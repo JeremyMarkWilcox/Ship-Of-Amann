@@ -1,24 +1,13 @@
 # --- user-supplied inputs: never commit them ---
-# the ROM (your own dump; scripts/setup.sh copies it here as baserom.us.z64)
+# the ROM (your own dump)
 *.z64
 *.n64
 *.v64
-# the compiler and any other tool you unpack (tools/README.md says what goes there)
-/tools/*
-!/tools/README.md
-# local configuration (variables for scripts/env.sh)
-/aidyn.local.sh
 
-# --- made by setup and the build ---
-/build/
-/.venv/
-/asm/
-/bin/
-/assets/
-*.ld
-undefined_syms_auto*
-undefined_funcs_auto*
-.splat_cache
+# --- made by the build ---
+/build*/
+/cmake-build-*/
+/out/
 __pycache__/
 *.pyc
 
@@ -28,4 +17,5 @@ __pycache__/
 
 # --- editors and agents ---
 .vscode/
+/.idea/
 .claude/

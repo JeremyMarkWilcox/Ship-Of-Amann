@@ -46,8 +46,7 @@ Every database works the same way:
   sword" quickly.
 - **Each record is copied with `RomCopy`** (`engine/romcopy.h`, the `ROMCOPYS`
   macro) into a 64-byte buffer on the stack, then field by field into the RAM
-  record. (The 64-byte buffer is how the original compiled: see "ROM record
-  reads" in CLAUDE.md's matching tips.) `FILENAME` at the top of each file is
+  record. (The 64-byte buffer is how the original compiled.) `FILENAME` at the top of each file is
   the original source file name that RomCopy prints if a copy fails.
 - **Two shapes per record**: a `..._ROM`/`...Rom` struct (exactly as the bytes
   sit on the cartridge) and a `...RAM`/`...Ram` struct (the game's own layout).

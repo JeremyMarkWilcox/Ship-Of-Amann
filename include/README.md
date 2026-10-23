@@ -29,4 +29,4 @@ switches), `debug.h`, and `unkFuncs.h` / `unkStructs.h` (functions and structs w
 no global variable definitions (only `extern`), no member default values, no field named like its own type,
 forward declarations as `struct X;` / `class X;`, GNU `args...` macros, `__typeof__` instead of `decltype`,
 and no anonymous structs inside unions. Every header must compile on its own:
-`bash scripts/header_check.sh` (also run by `scripts/eg291_all.sh`) ends `HEADERS: OK`.
+`bash legacy/n64/scripts/header_check.sh` (also run by `legacy/n64/scripts/eg291_all.sh`) ends `HEADERS: OK`.
