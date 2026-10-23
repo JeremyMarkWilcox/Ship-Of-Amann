@@ -8,6 +8,7 @@
 /build*/
 /cmake-build-*/
 /out/
+/x64/
 __pycache__/
 *.pyc
 

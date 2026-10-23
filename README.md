@@ -16,7 +16,68 @@ Early. The project is in stage A2: getting the code to compile on PC. See
 
 ## Building
 
-Coming in task T3; see [docs/PORT_PLAN.md](docs/PORT_PLAN.md).
+So far this builds an empty libultraship window titled "Gwernia Reborn"; the game code joins in the
+next tasks ([docs/PORT_PLAN.md](docs/PORT_PLAN.md)). libultraship is a git submodule, pinned to its
+release tag `2.0.0.0`.
+
+### Prerequisites (Windows, x64)
+
+- **Visual Studio 2022 Build Tools** (or Visual Studio 2022) with the "Desktop development with C++"
+  workload, which includes the **MSVC v143** x64 compiler and a **Windows SDK** (10 or 11).
+- **Git**, **Python 3** and **CMake** 3.24 or newer (CLion bundles CMake and Ninja).
+
+libultraship's other dependencies (SDL3, GLEW, libzip, zlib, bzip2, nlohmann-json, tinyxml2, spdlog,
+ImGui and a few small libraries) are downloaded and built automatically when CMake first configures the
+project. That first configure takes a while (around 15-30 minutes) and needs an internet connection. On
+Windows they come from [vcpkg](https://vcpkg.io), which is cloned into `build/vcpkg/` (git-ignored, shared
+by all build folders). A `VCPKG_ROOT` environment variable is ignored, because the Visual Studio developer
+environment sets it to Visual Studio's own read-only vcpkg. To use your own vcpkg checkout, pass
+`-DVCPKG_ROOT=<folder>` when configuring (the build runs `git pull` in it).
+
+### Getting the code
+
+```
+git clone --recursive https://github.com/JeremyMarkWilcox/gwernia-reborn.git
+```
+
+If you already cloned without `--recursive`:
+
+```
+git submodule update --init --recursive
+```
+
+### CLion
+
+1. Open the `gwernia-reborn` folder.
+2. *Settings > Build, Execution, Deployment > Toolchains*: add a **Visual Studio** toolchain (pointing at
+   Visual Studio 2022) with architecture **amd64**, and move it to the top.
+3. *Settings > Build, Execution, Deployment > CMake*: make sure the profile uses that toolchain, then let
+   CMake load (the first time is the long dependency build described above).
+4. Pick the **gwernia-reborn** configuration and build or run it.
+
+### Command line
+
+From an "x64 Native Tools Command Prompt for VS 2022":
+
+```
+cmake -S . -B build/x64 -G "Visual Studio 17 2022" -T v143 -A x64
+cmake --build build/x64 --config Debug --target gwernia-reborn
+```
+
+The program is `build\x64\Debug\gwernia-reborn.exe`. vcpkg builds the dependencies with the newest MSVC
+installed, and the game must use the same version or linking fails (for example `unresolved external symbol
+__std_find_first_of_trivial_pos_1` in spdlog). If you have more than one v143 toolset installed and
+Visual Studio's v143 default is an older one, use the Ninja build below, which takes the compiler
+`vcvars64` selects (the newest).
+
+Or, with Ninja (what CLion uses):
+
+```
+cmake -S . -B build/ninja-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/ninja-debug --target gwernia-reborn
+```
+
+It writes its settings (`gwernia-reborn.cfg.json`) and `logs/` next to the executable.
 
 ## Credits
 

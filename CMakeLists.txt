@@ -1,0 +1,68 @@
+# Gwernia Reborn: a native PC port of Aidyn Chronicles: The First Mage, built on libultraship.
+# Modelled on the HarbourMasters ports (Ghostship, Starship, SpaghettiKart): libultraship is a git
+# submodule added with add_subdirectory, and on Windows its dependencies come from vcpkg.
+
+# libultraship needs 3.24
+cmake_minimum_required(VERSION 3.24)
+
+project(gwernia-reborn LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+# x64 only for now.
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "Gwernia Reborn builds for 64-bit (x64) only.")
+endif()
+
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libultraship/CMakeLists.txt")
+    message(FATAL_ERROR "libultraship/ is empty: run `git submodule update --init --recursive`.")
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    if(NOT MSVC)
+        message(FATAL_ERROR "On Windows, build with the Visual Studio (MSVC v143) toolchain.")
+    endif()
+
+    # Only the Visual Studio generator sets this; libultraship picks its vcpkg triplet from it,
+    # so set it for Ninja (CLion's default) too, as Ghostship and Starship do.
+    if(NOT CMAKE_VS_PLATFORM_NAME)
+        set(CMAKE_VS_PLATFORM_NAME "x64")
+    endif()
+    if(NOT CMAKE_VS_PLATFORM_NAME STREQUAL "x64")
+        message(FATAL_ERROR "${CMAKE_VS_PLATFORM_NAME} is not supported: build for x64.")
+    endif()
+
+    # libultraship clones/bootstraps vcpkg and installs its dependencies (SDL3, GLEW, libzip,
+    # zlib, bzip2, nlohmann-json, tinyxml2, spdlog) as x64-windows-static at configure time.
+    set(USE_AUTO_VCPKG ON CACHE BOOL "Let libultraship download and bootstrap vcpkg")
+    # Left alone, it would use $VCPKG_ROOT and `git pull` there. The Visual Studio developer
+    # environment (and so CLion's Visual Studio toolchain) points that at Visual Studio's own
+    # read-only vcpkg, so keep one project copy in build/vcpkg (git-ignored, shared by every
+    # build folder) unless -DVCPKG_ROOT=... says otherwise.
+    set(VCPKG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/build/vcpkg" CACHE PATH "vcpkg checkout for the dependencies")
+
+    # Static runtime, to match libultraship and the x64-windows-static packages.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+# ---- libultraship ----
+add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
+
+# ---- the game ----
+add_executable(${PROJECT_NAME} port/main.cpp)
+
+# The game's display lists are F3DEX2 (libultraship's default GBI_UCODE).
+target_compile_definitions(${PROJECT_NAME} PRIVATE F3DEX_GBI_2)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    target_link_libraries(${PROJECT_NAME} PRIVATE libultraship)
+    # libultraship's headers include <windows.h>; keep its min/max macros out (as libultraship does).
+    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
+    set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT ${PROJECT_NAME})
+else()
+    # As Ghostship does: keep every libultraship object, including ones only reached at runtime.
+    target_link_libraries(${PROJECT_NAME} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,libultraship>")
+endif()
