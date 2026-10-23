@@ -1,0 +1,469 @@
+# Rev 1 (v1.1) yaml made by scripts/mapyaml.py from aidyn_chronicles.us.yaml (2026-10-12).
+# Code borders moved. RomDat (cartridge data) borders set to Rev 1 on 2026-10-19 (builder): +0x40 up to String/Common (the Borg
+# list's own size field gives 0xe7260 + 0x1ea29f0 = its Rev 1 start); from String/Copyright on they are the starts our C++
+# objects read (Rev 1's common strings are 0x130 longer and its controller strings 0x100 longer).
+# Now maintained by hand (do not regenerate). Each finished C++ file's segment border is checked by the build (IDENTICAL ROM);
+# os/ segments follow libreultra's files (ultra/src). Edit with care (the build checks every border).
+name: Aidyn_Chronicles (North America, Rev 1)
+options:
+  platform: n64
+  subalign: 4  # the game's files are 4-byte aligned; splat's default 16 adds padding
+  base_path: .
+  basename: aidyn_chronicles_rev1
+  find_file_boundaries: True
+  compiler: "SN64"
+  target_path: ./baserom.us.z64
+  symbol_addrs_path: ./symbol_addrs.rev1.txt
+  undefined_funcs_auto_path: ./undefined_funcs_auto.rev1.txt
+  undefined_syms_auto_path: ./undefined_syms_auto.rev1.txt
+segments:
+  - name: header
+    type: header
+    start: 0x0
+    vram: 0
+    files:
+    - [0x0, header, header]
+  - [0x40, bin,bootstrap] # tbd
+  - name: code
+    type: code
+    start: 0x00001000
+    vram:  0x80000400
+    subsegments:
+    - [0x01000, "textbin",init_]  # textbin: binary that sits inside the code (a plain "bin" is placed after it)
+    - [0x032f0, "asm",SaveFile]  # src/save/SaveFile.cpp (SaveParty::Init starts at 0x32f0, inside the old init_ piece)
+    - [0x03490, "asm",ArmorCraft]
+    - [0x03a50, "asm",potionCraft]
+    - [0x040a0, "asm",HealerMenu]
+    - [0x05080, "asm",ZoneEngine1]
+    - [0x056c0, "asm",Camp]  # was "crash": 0x56c0-0x59a0 is the camp code (debug yaml: Camp), the crash screen starts at 0x59a0
+    - [0x059a0, "asm",crash]  # src/engine/crashInfo.cpp (Crash_SetFrame ... crash_print, up to memCheck at 0x5fe0; was split at 0x5a00)
+    - [0x05fe0, "asm",memCheck]
+    - [0x060c0, "asm",gfx]
+    - [0x090b0, "asm",globals]  # src/game/Globals.cpp (rand_range .. minimap_struct_free_2), split off gfx
+    - [0x0a440, "asm",zoneEngine]  # src/world/ZoneEngine.cpp (FUN_8000c9e0 .. handleZoneEngineFrame), split off gfx
+    - [0x0f720, "asm",wander]
+    - [0x10990, "asm",objectJumpTables]  # the map object functions (replace_container_voxel..secret_door_func) follow wander.cpp
+    - [0x12330, "asm", actor]
+    - [0x15a20, "asm", actorMove]
+    - [0x16870, "asm", cameraVoxel]
+    - [0x17700, "asm", voxelObjects]  # really chestBoom.cpp (chest explosion particles)
+    - [0x18520, "asm", voxObjects]  # map object activation (set_ranger_float ... set_voxel_visibility)
+    - [0x187b0, "asm",partyMemberArray]
+    - [0x19130, "asm", saveParty]
+    - [0x1a310, "asm", questData]
+    - [0x1b030, "asm",seed]
+    - [0x1b290, "asm",app]
+    - [0x1bbb0, "asm",introMusic]
+    - [0x1bd50, "asm",splahScreens]
+    - [0x1cb10, "asm",sky]  # checked: a function ends just before (jr ra); v1.0 0x1cbe0, shift -0xd0
+    - [0x1eb40, "asm",weather]
+    - [0x1f9a0, "asm",game]
+    - [0x20390, "asm",gameover]  # src/game/Gameover.cpp: only gameover_func
+    - [0x204e0, "asm",gamestatefunnel]  # event flags / game state funnel (debug yaml: gamestatefunnel)
+    - [0x20a20, "asm", gametrek]
+    - [0x21a70, "asm", gametrekInit]  # gametrek holds three files (debug build: gametrek, gametrekInit, gametrekDebug, gamecombat); trekInit.cpp: initGameTrek, clear_HUD_elements; its rodata starts at 0x800ce2a0 ("GameTrekInit WanderHead")
+    - [0x21da0, "asm", gamecombat]  # ./src/gamecombat.cpp from Combat_SetHideMarkers (rodata from 0x800ce2c0)
+    - [0x24b60, "asm", compass]
+    - [0x252f0, "asm",memorymaker]
+    - [0x26170, "asm",portraits]  # Portraits:: functions, their own source file
+    - [0x267d0, "asm",borgmaps]  # getMapTerrain .. BorgMaps::LoadMap, their own source file
+    - [0x27720, "asm",memaker]  # MemoryMaker:: functions, their own source file
+    - [0x278d0, "asm",n64print]
+    - [0x27950, "asm",lensflare]
+    - [0x27ec0, "asm",clouds]
+    - [0x28710, "asm", widget/CombatScrollMenu]  # clouds ends here (Clouds::CalcWind + nop); WidgetCombatScrollMenu (no debug-yaml name)
+    - [0x28e50, "asm", widget/ScrollMenuGray]  # was unk_28e50: two classes (debug yaml widget/scrollmenugray)
+    - [0x29360, "asm", widget/FastScrollMenu]  # FastScrollMenu's constructor (0x80028760) starts here (debug yaml widget/fastscrollmenu)
+    - [0x29e20, "asm", widget/Timed]  # WidgetTimed (debug symbols: WidgetTimed at 0x80030300, the debug yaml leaves it unnamed)
+    - [0x29f10, "asm", skyobjects]  # Skyobjects::Init (0x80029310) starts here; same size as the debug build's
+    - [0x2ae40, "asm", lockpick]  # lockpicking_check (0x8002A240); debug yaml "lockpick"
+    - [0x2af50, "asm", widget/BufferedMenu]  # WidgetBufferedMenu's constructor (0x8002A350); debug yaml "widget/BufferedMenu"
+    - [0x2bc40, "asm",widget/group]
+    - [0x2c360, "asm", widget/MenuChild]  # WidgetSaveFile::unk3 (0x8002B760); a file of its own: 16-byte borders in code and data (8 zero bytes after WidgetGroup's vtable)
+    - [0x2cbe0, "asm",widget/credits]
+    - [0x2d940, "asm",widget/inputmenu]
+    - [0x2e390, "asm",widget/inputmenuController]
+    - [0x2ef80, "asm",widget/bigAssMenu]
+    - [0x2fd00, "asm", widget/bigAssMenuOpen]  # one original file up to 0x30b60: bigAssMenuFuncs joined (0x30264 was not 16-byte aligned)
+    - [0x30b60, "asm", widget/DollMenu]
+    - [0x31200, "asm", widget/TrainShop]  # 2nd original file in the DollMenu piece (WidgetTrainShop; nop padding before it)
+    - [0x31630, "asm", widget/DollMenuLists]  # 3rd original file (DollMenuLists; its ctor is called by WidgetDollMenu::InitMenu); runs to 0x32480 (the old unk_32150 piece was its last 3 functions: no padding at 0x32150)
+    - [0x32480, "asm", unk_32480]
+    - [0x32640, "asm", unk_32640]
+    - [0x33190, "asm", unk_33190]
+    - [0x33370, "asm", widget/ItemDetail]
+    - [0x357d0, "asm",FirstPotionSpell]
+    - [0x35980, "asm", unk_35980]
+    - [0x36ad0, "asm", widget/InvShopControl]  # 2nd original file in unk_35980 (WidgetInvShop AFunc/CDownFunc; nop padding before it)
+    - [0x37490, "asm", unk_37490]
+    - [0x37940, "asm", unk_37940]
+    - [0x38050, "asm", widget/SkillTrain]  # 2nd original file in unk_37940 (WidgetSkillTrain; nop padding before it)
+    - [0x39190, "asm", widget/SpellEntry]  # 3rd original file in unk_37940 (WidgetSpellEntry; nop padding before it)
+    - [0x39610, "asm", widget/SpellTrain]  # 4th original file in unk_37940 (WidgetSpellTrain; nop padding before it)
+    - [0x3a690, "asm", unk_3a690]
+    - [0x3ab10, "asm", unk_3ab10]
+    - [0x3b880, "asm", widget/HealthGold]
+    - [0x3c650, "asm", widget/HealthGoldWidget]  # 2nd original file in widget/HealthGold: WidgetHealthGold (its strings/float/vtable come after DollMenuPortraits' vtable in .rodata)
+    - [0x3cf30, "asm", unk_3cf30]
+    - [0x3d620, "asm", unk_3d620]
+    - [0x3ea60, "asm", unk_3ea60]
+    - [0x3ed50, "asm", widget/DollEquipMenu]  # 2nd original file in unk_3ea60: DollEquipmentMenu starts here (after WidgetDollMenu's button handlers); unk_3f310 joined (its end)
+    - [0x3f470, "asm",cheatCodes]  # Cheats::Check is the first function
+    - [0x3fce0, "asm", unk_3fce0]
+    - [0x3ff50, "asm", widget/OptionsMenu]
+    - [0x40d60, "asm", widget/Calendar]
+    - [0x41130, "asm", widget/CalendarWidget]  # 2nd original file in widget/Calendar: WidgetCalendar starts here (the first part is the options menu buttons)
+    - [0x41b50, "asm", widget/CampMenuController]  # 2nd original file in widget/CalendarWidget: ./menus/campmenucontroller.cpp (campMenuController + Calendar_StartFunc; its string comes after WidgetCalendar's vtable)
+    - [0x41c80, "asm", unk_41c80]
+    - [0x42bd0, "asm", optionsConfigControl]  # was the start of introMenu: selectResMode and the options menu button functions (OptionsConfigControl.cpp; rodata floats at 0x800d0d80)
+    - [0x432e0, "asm", introMenu]  # IntroMenu::IntroMenu is the first function; its rodata starts at 0x800d0da0
+    - [0x44af0, "asm", introMenuControl]  # was "titlescreen": the IntroMenu button functions (rodata: jump tables at 0x800d0e80, right after IntroMenu's vtable)
+    - [0x44ee0, "asm", theatreMenu]  # ./menus/theatermenu.cpp (its rodata starts a new block at 0x800d0ed0)
+    - [0x454a0, "asm", theatreMenuControl]  # the theatre menu's button functions and choose_cinematic: a file of its own (12 bytes of padding after TheatreMenu::GetNumber)
+    - [0x456b0, "asm", textPopup]
+    - [0x45a40, "asm", menuimages]
+    - [0x45dd0, "asm", widget/ChoiceDia]
+    - [0x472a0, "asm", supermenuclasses]
+    - [0x47450, "asm", dialougfuncs]
+    - [0x48ce0, "asm", dialougButtons]
+    - [0x48ee0, "asm", pauseMenu]
+    - [0x49bb0, "asm", widget/WorldMap]
+    - [0x4a290, "asm",maps/minimap]
+    - [0x4ce80, "asm", unk_4ce80]  # minimap ends here; PlaneObj_SetupGfx and the light code start
+    - [0x4d9b0, "asm", light]  # src/world/Light.cpp (InitLight_ .. DymanicLightTimers), split off unk_4ce80 (= PlaneObj)
+    - [0x4e880, "asm", sfx]
+    - [0x4fb10, "asm", dialogueActors]
+    - [0x509e0, "asm",CheckResolutionDelay]
+    - [0x50ab0, "asm", dialogueMode]
+    - [0x52c20, "asm", widget/Journal]
+    - [0x53b30, "asm", audiokey]
+    - [0x543b0, "asm", cinematic]
+    - [0x55010, "asm", cinematicText]
+    - [0x558a0, "asm", titleFlycam]
+    - [0x56330, "asm", widget/CinematicText]
+    - [0x56780, "asm", widget/Crafting]
+    - [0x56b90, "asm",menus/trapmenu]
+    - [0x57240, "asm", voxelChart]
+    - [0x57940, "asm", combat/ai]
+    - [0x5c570, "asm", unk_5c570]
+    - [0x5c910, "asm", combat/aiScores]  # 2 files here, as in the debug yaml (combat/aiScores 0x65B60, combat/combat 0x65e40)
+    - [0x5cbf0, "asm", combat/encounter]
+    - [0x5f350, "asm", unk_5f350]
+    - [0x5f600, "asm", combat/combatEntity]
+    - [0x67fd0, "asm", combat/combatMath]  # 3 original files here, as in the debug yaml (0x71290 / shadowMerge 0x713b0 / bossFlag 0x71650): distance and warrior_dividing helpers
+    - [0x680f0, "asm", combat/shadowMerge]
+    - [0x68390, "asm", combat/bossFlag]  # set_boss_flag in its own file: its jump table starts a new 16-byte .rodata block
+    - [0x68490, "asm", combat/substruct]
+    - [0x69230, "asm", combat/substructPath]  # path finding: a 2nd file (nop padding to 16 bytes before it; the debug yaml splits at 0x724F0)
+    - [0x69b10, "asm", combat/arrayB]
+    - [0x6ac60, "asm", combat/battleEnd]
+    - [0x6ba50, "asm", data/armordb]
+    - [0x6bfc0, "asm", data/chestdb]  # ChestDB (the debug yaml has data/ChestDB after data/ArmorDB)
+    - [0x6c570, "asm",data/dataglobals]  # get_array_size (0x70 bytes); the debug yaml has data/dataglobals before DialogEntityDB
+    - [0x6c5e0, "asm",data/DialogEntityDB]
+    - [0x6c7d0, "asm",data/EntityDB]
+    - [0x6d5e0, "asm",data/ids]
+    - [0x6dbe0, "asm",data/itemdb]
+    - [0x6dfd0, "asm", data/shopdb]
+    - [0x6e280, "asm",SpellDB]
+    - [0x6e750, "asm", data/weapondb]
+    - [0x6eb90, "asm", gameclasses/tempArmor]
+    - [0x6ec40, "asm", gameclasses/entity]
+    - [0x732c0, "asm", gameclasses/entityInfo]  # CharExp::Init, GetAspect (src_pseudo entityInfo.cpp)
+    - [0x73390, "asm", gameclasses/itemInstance]  # ItemInstance (the debug yaml's gameclasses/generic)
+    - [0x738e0, "asm", gameclasses/genericInventory]  # IInventory + GenericInventory (the debug yaml has genericInventory, Inventory, item, party here)
+    - [0x73dd0, "asm", gameclasses/inventory]  # PartyInventory
+    - [0x749e0, "asm", gameclasses/item]  # make_temp_item, CharGear (src_pseudo gameclasses/item.cpp)
+    - [0x75210, "asm", gameclasses/party]  # Party::Init onwards
+    # DUPLICATE (v1.0 had it twice) - [0x739b0, "asm"]
+    - [0x7a8d0, "asm",potion]  # PotionEffect, potion names, SetStatMod2 (the debug yaml has gameclasses/Potion before skills)
+    - [0x7a9f0, "asm",statsSkills]  # CharSkills
+    - [0x7b440, "asm",spells]
+    - [0x7bb40, "asm", gameclasses/twoByteArray]
+    - [0x7bb50, "asm", gameclasses/charStats]
+    - [0x7c1a0, "asm", gameclasses/tempWeapon]
+    - [0x7c2d0, "asm",terrain]
+    - [0x7d120, "asm",controllerPakData]
+    - [0x7fef0, "asm",contPakWidget]  # controllerPakData holds two files: the compiler-made WidgetContPakDataLoad destructor (0x7fed4) ends the first, and the rodata starts a new block at 0x800d3f10 after its vtables
+    - [0x81dd0, "asm",controllerPakSliders]
+    - [0x82db0, "asm",contPakInit]  # controllerPakSliders holds two files: the slider widgets, then the Controller Pak start-up checks (debug build: ControllerPakSliders/WidgetBlankFile end, appState_ContPakCheck starts)
+    - [0x83f80, "asm",romstrings]
+    - [0x84150, "asm",commonstrings]
+    - [0x842d0, "asm",voxelFuncs]  # GetVoxelFromObjectLink, ProcessVoxelObjects (v1.0 names); the debug yaml has "voxelFuncs" right after commonStrings
+    - [0x84630, "asm", combat/controls]
+    - [0x85d70, "asm", combat/markers]  # CombatMarkers (SetMarker, Init, Create, ..., Free); was part of combat/controls
+    - [0x865b0, "asm",HpPercentOfunc]
+    - [0x866b0, "asm", combat/gui]
+    - [0x88080, "asm", combat/sound]  # CombatSound (weapon sound ids); was part of combat/gui
+    - [0x88390, "asm", widget/CombatTextbox]  # WidgetCombatTextbox; was part of combat/gui
+    - [0x88790, "asm", combat/skillValues]
+    - [0x891e0, "asm", widget/CombatSkills]
+    - [0x89ba0, "asm", widget/CombatItems]
+    - [0x8a2b0, "asm", combat/targetVisuals]
+    - [0x8a600, "asm", combat/attackVisuals]
+    - [0x8ab30, "asm", combat/statIndicator]
+    - [0x8b550, "asm", combat/potionEffect]  # CombatPotionEffect (6 small functions); was the end of combat/statIndicator
+    - [0x8b5c0, "asm", combat/spellMarker]
+    - [0x8b890, "asm", combat/spellVisuals]
+    - [0x8dde0, "asm", combat/camera]
+    - [0x8e920, "asm", unk_8e920]
+    - [0x8efb0, "asm",ManualCrash]  # was a 2nd "crash" (same file name overwrote the first); the debug yaml calls it ManualCrash
+    - [0x8f160, "asm",heap]
+    - [0x8fb20, "asm",string]
+    - [0x90270, "asm",audio]
+    - [0x91290, "asm",dcm]  # dcm.cpp (DCM::Init..GetWordLE) follows audio.cpp
+    - [0x91ea0, "asm", controller]
+    - [0x938a0, "asm", romcopy]
+    - [0x93d70, "asm",random]
+    - [0x94320, "asm", n64Borg/anim]
+    - [0x994d0, "asm","n64borg/Borgmain"]
+    - [0x9b300, "asm","n64borg/Image"]
+    - [0x9db90, "asm","n64Borg/CollisionZone"]
+    - [0x9de20, "asm",n64borg4]
+    - [0x9e080, "asm","n64Borg/CollisionMaterial"]  # n64borg5 split: four original files (borg 10, 11, 13, 14), each one load/free group
+    - [0x9e170, "asm","n64Borg/Sample"]
+    - [0x9e280, "asm","n64Borg/Dialog"]
+    - [0x9e430, "asm","n64Borg/GameStates"]
+    - [0x9e550, "asm", n64Borg/scene]
+    - [0x9ff50, "asm",LZ01]  # miniLZO 1.06; was 0xa0c4c (decompress_LZ01), but the file starts with 23 more LZO functions
+    - [0xa12f0, "asm",LZB]
+    - [0xa1b70, "asm",math]
+    - [0xa4a40, "asm", unk_a4a40]  # math ends here; collision code starts (FUN_800adae0, getZonePositionShorts, CheckCollision...)
+    - [0xa56b0, "asm", unk_a56b0]
+    - [0xa6150, "asm", collide]
+    - [0xa6300, "asm", triggers]
+    - [0xa7060, "asm",camera]
+    - [0xa8680, "asm", particle]
+    - [0xaaea0, "asm", font]
+    - [0xac690, "asm", dialoug]  # debug yaml: "dialoug" then "widget/handler"; the dialogue code (set_dialougprecallback ...) is not the handler
+    - [0xadc50, "asm", widget/handler]  # border: first WidgetHandler function (Init, 0x800AD050), 16-aligned
+    - [0xae100, "asm",widget/widget]
+    - [0xaec30, "asm", widget/ClipText]
+    - [0xaf280, "asm", widget/ShadowText]
+    - [0xafb80, "asm", widget/Text]  # border: WidgetText is its own file (own "" and " " strings and constants at 0x800D5EE0, own vtable 0x800D5F00)
+    - [0xb0160, "asm", widget/Borg8Menu]
+    - [0xb0660, "asm", widget/WidgetMenu]  # border: debug yaml has widgetBorg8 (0x500), WidgetMenu (0xD0), ScrollMenu (0x940): same sizes in Rev 1
+    - [0xb0730, "asm", widget/ScrollMenu]
+    - [0xb1070, "asm", widget/WSM]
+    - [0xb1250, "asm", widget/WAM]
+    - [0xb1a40, "asm", widget/ScrollList]
+    - [0xb2230, "asm", widget/ScrollArrows]
+    - [0xb27f0, "asm", widget/utilities]
+    - [0xb3ef0, "asm", unk_b3ef0]
+    - [0xb4320, "asm",quicksort]
+    - [0xb4820, "asm",udivdi3]
+    - [0xb4db0, "asm",other/NOOP]
+    - [0xb4dc0, "asm",os/AfterPreNMI]
+    - [0xb4de0, "asm",os/AiFreq]
+    - [0xb4df0, "asm", os/aisetfreq]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xb4f10, "asm",os/AiSetNextBuffer]
+    - [0xb4fb0, "asm",os/AiDeviceBusy]
+    - [0xb4fd0, "asm",os/guAlign]
+    - [0xb5370, "asm",os/bzero]
+    - [0xb5410, "asm",os/contquery]
+    - [0xb54b0, "asm", os/contreaddata]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xb5690, "asm",os/controller]
+    - [0xb59a0, "asm",os/contsetch]
+    - [0xb5a00, "asm",os/cosf]
+    - [0xb5b50, "asm",os/CreateMesgQueue]
+    - [0xb5b80, "asm",os/CreateThread]
+    - [0xb5c50, "asm", os/exceptasm]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xb6a80, "asm",]
+    - [0xb8740, "textbin",os/exception] # textbin (inside the code); its asm did not assemble in the original setup
+    - [0xb9190, "asm",os/DestroyThread]
+    - [0xb9270, "asm",os/GbpakInit]
+    - [0xb9470, "asm",os/ContRamRead]
+    - [0xb9660, "asm",os/bcopy]
+    - [0xb9980, "asm",os/ContRamwrite]
+    - [0xb9b90, "asm",os/ContCrc]
+    - [0xb9c80, "asm",os/GetCurrFaultedThread]  # was "os/GetActiveQueue_": its function is __osGetCurrFaultedThread
+    - [0xb9c90, "asm",os/GetMemSize]
+    - [0xb9d30, "asm",os/GetTime]
+    - [0xb9dc0, "asm",os/GetCount]
+    - [0xb9dd0, "asm",os/alHeapDBAlloc]
+    - [0xb9e20, "asm",os/alHeapInit]
+    - [0xb9e60, "asm",os/Initialize]  # was "os/Initalize" (typo)
+    - [0xba260, "asm",os/GetCause]
+    - [0xba270, "asm",os/GetSR]
+    - [0xba280, "asm",os/InitRdb]
+    - [0xba300, "asm",os/Interrupt]
+    - [0xba390, "asm",os/InvalDCache]
+    - [0xba440, "asm",os/InvalICache]
+    - [0xba4c0, "asm",os/kdebugserver]
+    - [0xba780, "asm",os/lookatref]
+    - [0xbad70, "asm",os/MapTLBRdb]  # was "os/MapTBLRdb" (osMapTLBRdb)
+    - [0xbadd0, "asm",os/MotorInit]
+    - [0xbb160, "asm",os/MtxCat]
+    - [0xbb2f0, "asm", os/mtxutil]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbb570, "asm", os/normalize]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbb680, "asm", os/perspective]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbba00, "asm", os/pfsallocatefile]  # was "contpfs": osPfsAllocateFile is pfsallocatefile.c; contpfs.c starts at 0xbbe30
+    - [0xbbe30, "asm", os/contpfs]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbc8c0, "asm", os/bcmp]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbc9d0, "asm", os/pfsdeletefile]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbcbf0, "asm", os/pfsfilestate]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbcd90, "asm", os/pfsfreeblocks]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbcea0, "asm", os/pfsgetstatus]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbd0b0, "asm", os/pfsinitpak]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbd380, "asm", os/pfschecker]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbdaa0, "asm", os/pfsisplug]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbdd80, "asm", os/pfsreadwritefile]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbe1c0, "asm", os/pfsrepairid]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbe220, "asm", os/pfssearchfile]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbe3e0, "asm",os/PfsSelectBank]
+    - [0xbe450, "asm",os/PiStartDma]
+    - [0xbe500, "asm",os/JamMesg]
+    - [0xbe640, "asm", os/pigetcmdq]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbe660, "asm", os/pimgr]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbe910, "asm", os/devmgr]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbecd0, "asm", os/epirawdma]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbeec0, "asm", os/epirawread]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xbf030, "asm", os/epirawwrite]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xbf1a0, "asm",os/GetThreadPri]
+    - [0xbf1c0, "asm",os/piacs]
+    - [0xbf2b0, "asm",os/PiRawStartDma]
+    - [0xbf380, "asm",os/ReadHost]  # was "os/ReeadHost" (typo)
+    - [0xbf450, "asm",os/RecvMesg]
+    - [0xbf580, "asm",os/ResetGlobalIntMask]
+    - [0xbf5d0, "asm", os/rmonsio]  # libultra rmon file: its code uses the rmonsio_bss/rodata labels of the v1.0 symbol file; was unnamed
+    - [0xbf780, "asm",os/rmoncmds]
+    - [0xbf810, "asm",os/rmonbrk]
+    - [0xc01b0, "asm",os/GetActiveQueue]
+    - [0xc01c0, "asm", os/rmonmain]  # libultra rmon file: its code uses the rmonmain_bss/rodata labels of the v1.0 symbol file; was unnamed
+    - [0xc0560, "asm", os/rmonmem]  # libultra rmon file: its code uses the rmonmem_bss/rodata labels of the v1.0 symbol file; was unnamed
+    - [0xc0cd0, "asm", os/rmonmisc]  # libultra rmon file: its code uses the rmonmisc_bss/rodata labels of the v1.0 symbol file; was unnamed
+    - [0xc0e20, "asm", os/rmonregs]  # libultra rmon file: its code uses the rmonregs_bss/rodata labels of the v1.0 symbol file; was unnamed
+    - [0xc18e0, "asm"]
+    - [0xc2250, "asm",guRotateRPY]
+    - [0xc2570, "asm",guScale]
+    - [0xc2650, "asm",os/CreateScheduler]
+    - [0xc30f0, "asm",os/DpSetNextBuffer]
+    - [0xc3190, "asm",os/DpDeviceBusy]
+    - [0xc31b0, "asm",os/SendMesg]  # was a 2nd "os/DpSetNextBuffer"; the debug yaml has SendMesg here
+    - [0xc32e0, "asm", os/seteventmesg]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3390, "asm", os/setfpccsr]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc33a0, "asm", os/setglobalintmask]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc33e0, "asm", os/setintmask]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3480, "asm", os/setsr]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3490, "asm", os/setthreadpri]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3560, "asm",os/SetTimer]
+    - [0xc3600, "asm",os/siacs]
+    - [0xc36f0, "asm", os/sinf]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc3890, "asm", os/sirawdma]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3940, "asm",os/SiDeviceBusy]
+    - [0xc3990, "asm", os/si]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc39b0, "asm",os/SiRawWriteIo]
+    - [0xc3a00, "asm",os/Sl]
+    - [0xc3ab0, "asm",os/SpRawReadIo]
+    - [0xc3b00, "asm", os/sp]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3b20, "asm",os/SpRawWriteIo]
+    - [0xc3b70, "asm",os/sprintf]
+    - [0xc3c00, "asm",os/spTaskLoad]
+    - [0xc3c30, "asm", os/sptask]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3e70, "asm",os/SpRawStartDma]
+    - [0xc3f00, "asm",os/SpTaskYield]
+    - [0xc3f10, "asm", os/sptaskyield]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3f30, "asm", os/sptaskyielded]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc3f80, "asm",os/SpGetStatus]
+    - [0xc3f90, "asm",os/sqrtF]
+    - [0xc3fa0, "asm",os/StartThread]
+    - [0xc40c0, "asm",os/StopThread]
+    - [0xc4180, "asm",os/string]
+    - [0xc4210, "asm",os/alSyn]
+    - [0xc4260, "asm", os/synallocvoice]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc4440, "asm", os/syndelete]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc4450, "asm",os/alSynRemovePlayer]
+    - [0xc44f0, "asm", os/synsetpan]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc4580, "asm", os/synsetpitch]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc4610, "asm", os/synsetvol]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc46d0, "asm",os/alSynVoice]
+    - [0xc47d0, "asm", os/synstopvoice]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc4850, "asm", os/synthesizer]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc4e90, "asm", os/load]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc5d10, "asm", os/auxbus]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc5e60, "asm", os/drvrNew]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc6690, "asm", os/env]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc7340, "asm", os/filter]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc7360, "asm", os/mainbus]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc74d0, "asm", os/resample]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc7780, "asm", os/reverb]  # libultra file (function names matched to libreultra's ultra/src); was unnamed
+    - [0xc8320, "asm",os/alSave]
+    - [0xc83f0, "asm", os/synallocfx]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc8490, "asm",os/DequeueThread]
+    - [0xc84d0, "asm",os/TimerServices]
+    - [0xc8870, "asm", os/setcompare]  # libultra file (function names matched to libreultra's ultra/src)
+    - [0xc8880, "asm",os/guTranslateF]
+    - [0xc8950, "asm",os/UnmapTLBAll]
+    - [0xc89a0, "asm",os/ViBlack]
+    - [0xc8a00, "asm",os/ViInit]
+    - [0xc8b10, "asm",os/ViGetCurrentFramebuffer]
+    - [0xc8b50, "asm",os/ViGetNextFramebuffer]
+    - [0xc8b90, "asm",os/CreateViManager]
+    - [0xc8ed0, "asm",os/ViGetCurrentContext]
+    - [0xc8ee0, "asm",os/VirtualToPhysical]
+    - [0xc8f40, "asm",os/ProbeTLB]
+    - [0xc9000, "asm",os/ViSetEvent]
+    - [0xc9060, "asm",os/ViSetMode]
+    - [0xc90b0, "asm",os/ViSetSpecialFeatures]
+    - [0xc9220, "asm",os/ViSwapBuffer]
+    - [0xc9270, "asm",os/ViSwapContext]
+    - [0xc9580, "asm",os/WritebackDCache]
+    - [0xc9600, "asm",os/WritebackDCacheAll]
+    - [0xc9630, "asm",os/printf]
+    - [0xca060, "asm",os/ldtob]
+    - [0xcaae0, "asm",os/ldiv]
+    - [0xcaca0, "asm",os/divdi3]
+    - [0xcb290, "asm",os/Litob]
+    - [0xcb4e0, "asm",os/umoddi3]
+    - [0xcb9e0, "asm",os/YieldThread]  # was "os/YeildThread" (typo)
+    - [0xcba30, "asm",gamestatelib]
+    - [0xcc020, "asm",gamestatefilehandler]
+    - [0xcc260, "asm",other/stringDecrypt]
+    - [0xcc6f0, "asm",other/CRC]
+    - [0xcc840, "asm",other/CRCtable]
+    - [0xcc960, "asm",other/allocqueue]
+    - [0xcccb0, "asm",other/freequeue]
+    - [0xccf20, "asm",GuiAniManager]  # GuiAnimationManager: its own source file
+    - [0xcd190, "asm",other/doubleMalloc]
+    - [0xcd1b0, "asm",GuiAnimationU1]  # GuiAnimatorU1/Blip/CB methods + its own copy of GuiAnimator's inline ones (src_pseudo/GuiAnimationU1.cpp); was unnamed
+    - [0xcd470, "asm",GuiAnimationU234]  # GuiAnimatorS16/U16/U8 (src_pseudo/GuiAnimationU234.cpp); was unnamed
+    - [0x00CDAb0,"bin",RAM_DAT]
+  - name: RomDat
+    type: bin
+    start: 0x000e7260
+    vram:  0xb00e7260
+    files:
+    - [0x00e7260,"bin",Borg]
+    - [0x1f89c50,"bin",Borg_List]
+    - [0x1fc2be8,"bin",blank_0]
+    - [0x1fc2bf0,"bin",EntityDB]
+    - [0x1fca178,"bin",Blank_1]
+    - [0x1fca180,"bin",WeaponDB]
+    - [0x1fcb560,"bin",ArmorDB]
+    - [0x1fcc230,"bin",SpellDB]
+    - [0x1fccaa0,"bin",ItemDB]
+    - [0x1fcecb0,"bin",String/ItemDetails]  # itemdetails_ROM_START, item and scroll texts (was String/items)
+    - [0x1fcfb80,"bin",String/StatDetails]  # statdetails_ROM_START (was String/Stats)
+    - [0x1fcfe70,"bin",String/SpellDetails]  # spelldetails_ROM_START (was String/Spells)
+    - [0x1fd1210,"bin",String/SkillDetails]  # skilldetails_ROM_START (was String/ItemDetails)
+    - [0x1fd19a0,"bin",String/PotionDetails]
+    - [0x1fd2420,"bin",ChestDB]
+    - [0x1fd51a0,"bin",DialogEntity]
+    - [0x1fd551c,"bin",gamestateMod]
+    - [0x1fdad10,"bin",GameStateFunnel]
+    - [0x1fe67c0,"bin",Audiokey]
+    - [0x1fe7bc0,"bin",String/Common]
+    - [0x1fea520,"bin",String/Copyright]
+    - [0x1fea6a0,"bin",Journal_]
+    - [0x1fec730,"bin",TheatreMenu]
+    - [0x1fec790,"bin",CinematicText1]
+    - [0x1fed4a0,"bin",CinematicText_dat]
+    - [0x1fed6b0,"bin",RomStringController]
+    - [0x1fedbc0,"bin",RomstringCombat]
+    - [0x1fee0c0,"bin",CampEncounters]
+    - [0x1fee930,"bin",String/Cheats]
+    - [0x1feea20,"bin",String/Credits]
+    - [0x1fef140,"bin",String/PotionNames]
+    - [0x1fef240,"bin",Blank_end]
+
+  - [0x2000000]

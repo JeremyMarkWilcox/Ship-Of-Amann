@@ -1,0 +1,342 @@
+// =============================================================================
+// Menus: the barter screen (WidgetBarter)
+//
+// Shopping (a merchant's goods) and looting (a chest's or a body's treasure):
+// the other side's list on the left, the party's inventory (WidgetInvShop) on
+// the right, and under them the gold value of the highlighted item. Left /
+// right pick the list, A buys/takes or sells/drops, B leaves (asking first if
+// treasure is left behind), C-up has the party appraise an item, C-down shows
+// its details. Prices depend on the merchant's and the party's Merchant skill
+// (gBarterFloat).
+//
+// invType: 0 = a merchant, 1 = treasure.
+//
+// Used by: WidgetDollMenu (the pause menu while shopping or looting).
+//
+// ROM: 0x3D620-0x3EA60 (Rev 1), yaml piece unk_3d620.
+// All 17 functions are C++.
+// =============================================================================
+// BUILD: unk_3d620 3d620   (yaml file name, ROM start: this file is finished and built into the ROM)
+
+#include "globals.h"
+#include "ui/widgets/PauseWidget.h"
+#include "ui/widgets/DollMenu.h"
+#include "ui/widgets/WidgetBarter.h"
+#include "ui/widgets/WidgetTrainShop.h"
+#include "ui/widgets/WidgetScrollMenu.h"
+#include "ui/widgets/WidgetBorg8.h"
+#include "ui/widgets/WidgetClipText.h"
+#include "ui/widgets/WidgetChoiceDia.h"
+#include "ui/widgets/menuPrompt.h"
+#include "ui/widgets/textPopup.h"
+#include "ui/widgets/handler.h"
+#include "ui/widgets/Utilities.h"
+#include "gameclasses/GenericInventory.h"
+#include "gameclasses/PartyInventory.h"
+#include "gameclasses/entity.h"
+#include "gameclasses/party.h"
+#include "game/eventFlag.h"
+#include "game/Flagindecies.h"
+#include "ui/font.h"
+#include "lib/stringN64.h"
+
+#define INV_TREASURE 1
+#define ITEM_MAX 99                // the most of one item the party can hold
+#define HINT_X 23
+#define HINT_Y 70
+
+// "%ld", the format for the party's gold after a purchase. The ROM keeps this string
+// after the file's vtable (in its own 16-byte block), where GCC can't put a literal,
+// so AFunc uses the ROM's own copy (splat's label for its address).
+extern const char sBarterGoldFormat[] __asm__("D_800D0800");
+
+// Leaving: free the other side's inventory.
+WidgetBarter::~WidgetBarter() {
+    PauseVars* pause = &gGlobals.pause;
+    if (pause->shopInv) {
+        delete pause->shopInv;
+        pause->shopInv = NULL;
+    }
+}
+
+// The screen for merchant merchantID (0xFFFF: treasure); shop is the party's list.
+WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMenu() {
+    this->partyList = (WidgetInvShop*)shop;
+    this->partyPicker = gPartyPicker;
+    this->itemWidget = NULL;
+    this->description = NULL;
+    this->varU16 = merchantID;
+    if (this->varU16 == 0xFFFF) {
+        this->invType = INV_TREASURE;
+        gBarterFloat = 0.0f;
+    } else {
+        this->invType = 0;
+        EntityRAM* merchant = &gEntityDB->entities[GETINDEX(this->varU16)];
+        gBarterFloat = PARTY->Barter(merchant->stats[STAT_INT], merchant->Skills[SKILL_Merchant]);
+    }
+    WidgetBorg8* shadow = WidgetB8(BORG8_BarterBGShadow);
+    shadow->SetCoords(20, 62);
+    shadow->SetCoords(5, 60);
+    this->Link(shadow);
+    this->background = WidgetB8(BORG8_BarterBG);
+    this->background->SetCoords(20, 62);
+    this->background->SetCoords(0, 58);
+    this->Link(this->background);
+    WidgetBorg8* title;
+    if (this->invType == INV_TREASURE) title = WidgetB8(BORG8_TitleTreasure);
+    else title = WidgetB8(BORG8_TitleBuy);
+    title->SetCoords(90 - (title->GetWidth() >> 1), 85 - title->GetHeight());
+    this->Link(title);
+    this->itemWidget = new WidgetInvShop(gGlobals.pause.shopInv, NULL);
+    this->itemWidget->SetCoords(20, 88);
+    this->Link(this->itemWidget);
+    this->goldText = new WidgetClipText(NULL, 10);
+    this->goldText->SetColor(COLOR_RED1);
+    this->goldText->SetCoords(30, 169);
+    this->Link(this->goldText);
+    this->itemWidget->boundX0 = 20;
+    this->itemWidget->boundX1 = 157;
+    this->itemWidget->boundY0 = 88;
+    this->itemWidget->boundY1 = 166;
+    // start on the other side's list, or on the party's if that one is empty
+    if (this->itemWidget->scrollMenu->AFunc()) {
+        this->description = this->itemWidget;
+        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+    } else {
+        this->description = this->partyList;
+        this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    }
+    if (this->invType == INV_TREASURE && gGlobals.pause.moneypile)
+        PLAYSFX(BORG12_CoinJingle, 0, gGlobals.VolSFX, 300, 60);
+    UpdateGoldText();
+    this->itemWidget->Tick();
+    this->itemWidget->scrollMenu->Update();
+    this->itemWidget->SetArrows();
+}
+
+// The line under the lists: the gold found, or the highlighted item's value.
+void WidgetBarter::UpdateGoldText() {
+    BaseWidget* item = this->description->scrollMenu->AFunc();
+    this->partyPicker = gPartyPicker;
+    if (this->invType == INV_TREASURE) {
+        Gsprintf(Cstring(FoundXGold), gGlobals.pause.moneypile);
+        Utilities::ChangeWidgetText(this->goldText, gGlobals.text, true);
+    } else if (item) {
+        s32 price = this->description->GetGoldPrice(item->varU16);
+        sprintf(Utilities::GetWidgetText(this->goldText), Cstring(ItemGoldValue), price);
+    } else {
+        sprintf(Utilities::GetWidgetText(this->goldText), " ");
+    }
+}
+
+// Drawn in the narrow font.
+Gfx* WidgetBarter::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    SlimFont;
+    Gfx* ret = RenderChildren(g, x0, y0, x1, y1);
+    NormalFont;
+    return ret;
+}
+
+// Runs the children in the slim font.
+u8 WidgetBarter::Tick() {
+    SlimFont;
+    u8 state = TickChildren();
+    NormalFont;
+    return state;
+}
+
+// (Not called.)
+u32 Barter_Unused0() {
+    return 0;
+}
+
+// The lists changed: refill them and colour the chosen one.
+void WidgetBarter::m80044a94() {
+    this->partyPicker = gPartyPicker;
+    if (this->invType == INV_TREASURE) {
+        this->itemWidget->InitMenu();
+        if (this->description == this->itemWidget && this->description->scrollMenu->AFunc() == NULL)
+            this->RightFunc();   // the treasure is all taken: go to the party's list
+    }
+    this->partyList->InitMenu();
+    if (this->description == this->itemWidget) {
+        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+    } else {
+        this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    }
+}
+
+// The widget kind for the handler: a plain menu part.
+u32 WidgetBarter::GetNumber() {
+    return WidgetN_Other;
+}
+
+// Up: move in the shown list and update the gold line.
+BaseWidget* WidgetBarter::UpFunc() {
+    this->description->scrollMenu->UpFunc();
+    UpdateGoldText();
+    return NULL;
+}
+
+// Down: move in the shown list and update the gold line.
+BaseWidget* WidgetBarter::DownFunc() {
+    this->description->scrollMenu->DownFunc();
+    UpdateGoldText();
+    return NULL;
+}
+
+// Left: the other side's list (if it has anything).
+BaseWidget* WidgetBarter::LeftFunc() {
+    if (this->itemWidget->scrollMenu->AFunc() == NULL) return NULL;
+    this->description = this->itemWidget;
+    this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+    UpdateGoldText();
+    return NULL;
+}
+
+// Right: the party's list.
+BaseWidget* WidgetBarter::RightFunc() {
+    this->description = this->partyList;
+    this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
+    this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    UpdateGoldText();
+    return NULL;
+}
+
+// "Yes, leave them": close the pause menu.
+BaseWidget* WidgetBarter_ACallback(BaseWidget* w0, BaseWidget* w1) {
+    setGlobalsPointer(w1);
+    return NULL;
+}
+
+// B: leave (returns this: close). At a treasure with items left: ask first (a
+// key item can't be left behind).
+BaseWidget* WidgetBarter::BFunc() {
+    if ((this->invType ^ INV_TREASURE) != 0) return this;   // (xor: the ROM's test)
+    if (gGlobals.pause.shopInv->GetQuantity() == 0) return this;
+    if (!gGlobals.pause.shopInv->HasNoKeyItem()) {
+        TextPopup_New(Cstring(GetKeyItem), 155, 40, COLOR_WHITE, COLOR_DARKGRAY_T, true);
+    } else {
+        Color32 textColor;
+        char textColorPad[64 - 8];   // the original's 64-byte stack slots
+        Color32 backColor;
+        char backColorPad[64 - 8];
+        Color32_Set(&textColor, COLOR_WHITE);
+        Color32_Set(&backColor, COLOR_TAN);
+        strcpy(gGlobals.text, Cstring(LeaveItemsConfirm));
+        WidgetChoiceDia* dia = new WidgetChoiceDia(2, gGlobals.text, 150, &textColor, &backColor, 0, 0, 0);
+        WidgetClipText* yes = WClipTXT(Cstring(LeaveItemsYes));
+        yes->AButtonFunc = WidgetBarter_ACallback;
+        dia->AppendScrollMenu(yes);
+        dia->AppendScrollMenu(WClipTXT(Cstring(LeaveItemsNo)));
+        dia->Update();
+        WHANDLE->AddWidget(dia);
+    }
+    return NULL;
+}
+
+// A: buy/take the highlighted item, or sell/drop it (via DollBarterConfirm).
+BaseWidget* WidgetBarter::AFunc() {
+    u32 price;
+    ItemID* id;
+    u32 have;
+    u32 count;
+    PartyInventory* inv;
+    u32 isShop = this->invType == 0;
+    u32 buying = this->description != this->partyList;
+    BaseWidget* w = this->description->scrollMenu->AFunc();
+    if (w == NULL) {
+        ErrPopup(Cstring(LootNone));
+        return NULL;
+    } else {
+        price = this->description->GetGoldPrice(w->varU16);
+        if (buying) {
+            if (isShop && PARTY->Gold < price) {
+                ErrPopup(Cstring(CantAfford));
+                return NULL;
+            }
+            id = (ItemID*)w->ZFunc();
+            have = 0;
+            inv = PARTY->Inventory;
+            if (inv->HasItem(*id)) {
+                have = inv->GetItemQuantity(inv->GetItemIndex(*id));
+                if (have >= ITEM_MAX) {
+                    ErrPopup(Cstring(ItemFull));
+                    return NULL;
+                }
+            }
+            count = 1;
+            if (!isShop) {
+                // treasure: take the whole pile (as far as there is room)
+                count = w->BFunc()->varU16;
+                if (ITEM_MAX - have < count) count = ITEM_MAX - have;
+            }
+            if (!inv->AddItem(*id, count)) {
+                ErrPopup(Cstring(InventoryFull));
+                return NULL;
+            }
+            this->partyList->AddItem(*id, count, 0xFF, NULL, 0);
+            this->partyList->SortB();
+            this->partyList->m8003d674(*id, 0xFF);
+            this->partyList->Tick();
+            this->partyList->scrollMenu->Update();
+            if (!isShop) {
+                gGlobals.pause.shopInv->IncItemQuantity(w->varU8, -count);
+                this->itemWidget->SetHighlight(*id, count, 0xFF);
+                this->itemWidget->Tick();
+                this->itemWidget->scrollMenu->Update();
+            }
+            else PARTY->Gold -= price;
+            if (ITEMIDTYPE(*id) == DB_POTION && !getEventFlag(FLAG_GotFirstPotion)) {
+                // the first potion ever: explain how to drink one in combat
+                setEventFlag(FLAG_GotFirstPotion, true);
+                WHANDLE->AddWidget(new WidgetMenuPrompt(Cstring(PotionFirstPrompt), HINT_X, HINT_Y, COLOR_RED1));
+            }
+            m80044a94();
+            UpdateGoldText();
+            sprintf(Utilities::GetWidgetText(PauseSub->dollmenu->charStats_widget->GoldText), sBarterGoldFormat, PARTY->Gold);
+        } else if (price < 2) {
+            // selling (dropping at a treasure) the party's item
+            if (isShop) {
+                ErrPopup(Cstring(MerchantRefuse));
+                return NULL;
+            } else {
+                ErrPopup(Cstring(ItemCantDrop));
+                // written this way to match the original: the barrier keeps this popup's call
+                // apart (GCC would merge it with the shared one at the end)
+                COMPILER_BARRIER();
+            }
+        } else if (w->AFunc() == NULL) {
+            if (!isShop) price = 0;
+            WHANDLE->AddWidget(new DollBarterConfirm(this->partyList, price));
+        } else if (isShop) {
+            ErrPopup(Cstring(UnequipToSell));
+            return NULL;
+        } else {
+            ErrPopup(Cstring(UnequipToDrop));
+            return NULL;
+        }
+    }
+    return NULL;
+}
+
+// C-up: have the party appraise the other side's item.
+BaseWidget* WidgetBarter::CUpFunc() {
+    if (this->description != this->itemWidget) return NULL;
+    if (this->invType == INV_TREASURE) return NULL;
+    BaseWidget* w = this->description->scrollMenu->AFunc();
+    char* txt = PARTY->ApraisePrice(this->description->pricedItem, (u16)this->description->GetGoldPrice(w->varU16));
+    ErrPopup(txt);
+    return NULL;
+}
+
+// C-down: the highlighted item's details.
+BaseWidget* WidgetBarter::CDownFunc() {
+    this->description->CDownFunc();
+    return NULL;
+}

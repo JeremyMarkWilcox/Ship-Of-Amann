@@ -1,0 +1,289 @@
+// =============================================================================
+// Save: the save game ("quest data")
+//
+// Puts a whole game into a save file and takes it out again: the party
+// (through saveParty), inventory, weather, sound volumes and screen mode
+// (Save/Load), the event flags, the map position, the minimap, the voxel
+// chart, the play time and a small picture of the screen (the snapshot)
+// shown in the load menu. A CRC checks the file.
+// (The original file name was ./src/questdata.cpp.)
+//
+// Used by: the save and load menus (Controller Pak), the memory maker.
+//
+// ROM: 0x1A310-0x1B030 (Rev 1); yaml name "questData"
+// BUILD: questData 1a310
+//
+// All 19 functions match in C++.
+// =============================================================================
+
+#define FILENAME "./src/questdata.cpp"
+
+#include "include_rom.h"
+#include "globals.h"
+#include "save/QuestData.h"
+#include "save/SaveEntity.h"
+#include "world/voxelChart.h"
+#include "lib/CRC.h"
+#include "game/eventFlag.h"
+#include "world/MiniMap.h"
+#include "world/ZoneEngine.h"
+#include "gameclasses/party.h"
+#include "engine/graphics.h"
+
+void selectResMode(u8 hiRes);   // switches between the low and high screen resolution
+
+// Write the party, inventory, weather and options into `data`.
+void QuestData::Save(u8* data) {
+    u8 i;
+    SaveFile sav;
+    STACK_PAD(sav);
+    WeatherTemp weather;
+    STACK_PAD(weather);
+    Party* party = PARTY;
+    SaveParty::Init(&sav, data);
+    SaveEntity::BenchParty(PARTY);
+    SaveParty::SaveInGameTime(&sav);
+    SaveParty::SaveGold(&sav);
+    SaveParty::SaveTimer(&sav, party->TimeRunning);
+    SaveParty::SaveTimer(&sav, party->timeWalking);
+    SaveParty::SaveTimer(&sav, party->timeSneaking);
+    SaveParty::SaveCharSheetEffects(&sav, SaveEntity::GetMember(0));
+    SaveParty::SaveAlaron(&sav, SaveEntity::GetMember(0));
+    for (i = 1; i < MAXPARTY; i++) SaveParty::SaveCharSheetEffects(&sav, SaveEntity::GetMember(i));
+    for (; i < 9; i++) SaveParty::SaveCharSheet(&sav, SaveEntity::GetMember(i));   // the benched members
+    party->Inventory->Save(&sav);
+    memcpy(&weather, &gWeatherTemp, 16);
+    weather.PrecipScale *= 1000.0f;   // floats are saved as thousandths
+    weather.FogFloat *= 1000.0f;
+    weather.ThunderFloat *= 1000.0f;
+    SaveParty::SaveBits(&sav, (u32)weather.PrecipScale, SaveBits_Float);
+    SaveParty::SaveBits(&sav, (u32)weather.FogFloat, SaveBits_Float);
+    SaveParty::SaveBits(&sav, (u32)weather.ThunderFloat, SaveBits_Float);
+    SaveParty::SaveBits(&sav, weather.precip, SaveBits_Byte);
+    float sfx = gGlobals.VolSFX;   // (also saved as thousandths)
+    float bgm = gGlobals.VolBGM;
+    sfx *= 1000.0f;
+    bgm *= 1000.0f;
+    SaveParty::SaveBits(&sav, (u32)sfx, SaveBits_Float);
+    SaveParty::SaveBits(&sav, (u32)bgm, SaveBits_Float);
+    SaveParty::SaveBits(&sav, gGlobals.scene.ResolutionSelect, SaveBits_Bool);
+}
+
+// Read the party, inventory, weather and options from `data`.
+void QuestData::Load(u8* data) {
+    u8 i;
+    SaveFile sav;
+    STACK_PAD(sav);
+    WeatherTemp weather;
+    STACK_PAD(weather);
+    Party* party = PARTY;
+    SaveParty::Init(&sav, data);
+    SaveParty::LoadInGameTime(&sav);
+    party->Free();
+    party->Init();
+    party->Gold = SaveParty::LoadGold(&sav);
+    party->TimeRunning = SaveParty::LoadTimer(&sav);
+    party->timeWalking = SaveParty::LoadTimer(&sav);
+    party->timeSneaking = SaveParty::LoadTimer(&sav);
+    party->Members[0] = SaveParty::LoadCharSheetEffects(&sav);
+    SaveParty::LoadAlaron(&sav, party->Members[0]);
+    party->PartySize++;
+    for (i = 1; i < MAXPARTY; i++) {
+        party->Members[i] = SaveParty::LoadCharSheetEffects(&sav);
+        if (party->Members[i]) party->PartySize++;
+    }
+    for (; i < 9; i++) SaveEntity::LoadMember(SaveParty::LoadCharSheet(&sav), i);   // the benched members
+    party->Inventory->Load(&sav);
+    weather.PrecipScale = (float)SaveParty::LoadBits(&sav, SaveBits_Float);
+    weather.FogFloat = (float)SaveParty::LoadBits(&sav, SaveBits_Float);
+    weather.ThunderFloat = (float)SaveParty::LoadBits(&sav, SaveBits_Float);
+    weather.precip = SaveParty::LoadBits(&sav, SaveBits_Byte);
+    weather.PrecipScale *= (1.0f / 1000);
+    weather.FogFloat *= (1.0f / 1000);
+    weather.ThunderFloat *= (1.0f / 1000);
+    World::SetWithWeatherTemp(TerrainPointer, &weather);
+    memcpy(&gWeatherTemp, &weather, 16);   // (memcpy, as in Save: a struct copy keeps an extra register)
+    LoadedGameSaveFlag = 1;
+    float sfx = (float)SaveParty::LoadBits(&sav, SaveBits_Float);
+    float bgm = (float)SaveParty::LoadBits(&sav, SaveBits_Float);
+    sfx *= (1.0f / 1000);
+    bgm *= (1.0f / 1000);
+    gGlobals.VolSFX = sfx;
+    gGlobals.VolBGM = bgm;
+    selectResMode((u8)SaveParty::LoadBits(&sav, SaveBits_Bool));
+}
+
+// Write the voxel chart (which map objects have been used) into `out`.
+void QuestData::SaveVoxelChart(u8* out) {
+    u8* chart = (u8*)voxelChart;
+    *out = voxelChartIndex;
+    out++;
+    u16 i;
+    for (i = 0; i < sizeof(voxelChartIndecies); i++, out++) *out = voxelChartIndecies[i];
+    for (i = 0; i < sizeof(voxelChart); i++, out++) *out = *chart++;
+}
+
+// Read the voxel chart from `in`.
+void QuestData::LoadVoxelChart(u8* in) {
+    u8* chart = (u8*)voxelChart;
+    voxelChartIndex = *in;
+    in++;
+    u16 i;
+    for (i = 0; i < sizeof(voxelChartIndecies); i++) voxelChartIndecies[i] = *in++;
+    for (i = 0; i < sizeof(voxelChart); i++) *chart++ = *in++;
+}
+
+// Is the save file's checksum right?
+u8 QuestData::VerifyChecksum(SaveDatStruct* save) {
+    return CRC::VerifyChecksum(save, sizeof(*save));
+}
+
+// Copy the screen snapshot (if there is one) to `out`.
+void QuestData::CopySnapshot(void* out) {
+    if (gQuestdataSnapshot) memcpy(out, gQuestdataSnapshot, SNAPSHOT_SIZE);
+}
+
+// Copy an item ID if there is one.
+void QuestData::SaveItemID(ItemID* to, ItemID* from) {
+    if (from) *to = *from;
+}
+
+// Fill in the save file's header: Alaron's name, the play time and the party.
+void QuestData::SavePartyPlaytime(SavePartyHeader* header) {
+    Party* party = PARTY;
+    CharSheet* alaron = party->GetMemberById(gEntityDB->entities[EntInd_Alaron].ID);
+    header->time = TerrainPointer->PlayTime;
+    strcpy(header->name, alaron->name);
+    for (u8 i = 0; i < MAXPARTY; i++) SaveItemID(&header->party[i], &party->Members[i]->ID);
+}
+
+// Copy the player's map position into `out` (if `copy`).
+void QuestData::CopyEngineZone(mapFloatDat* out, u32 copy) {
+    if (copy) {
+        SaveEngineZone(gPlayer, &gGlobals.gameVars.MapFloatDatEntry);
+        COPY(out, &gGlobals.gameVars.MapFloatDatEntry);
+    }
+}
+
+// Write everything into the parts of a save file.
+void QuestData::SaveToFile(SaveDatPointers* p, u32 copy) {
+    SavePartyPlaytime(p->savePartyHead);
+    CopyEngineZone(p->mapdata, copy);
+    SaveGameState(gameStates, p->EventFlags);
+    MiniMap_Save(p->minimap);
+    Save(p->gamestate);
+    SaveVoxelChart(p->voxelChart);
+}
+
+// Make a complete save file in `save` (with snapshot and checksum).
+u8 QuestData::InitSaveFile(SaveDatStruct* save) {
+    SaveDatPointers p;
+    STACK_PAD(p);
+    SetPointers(save, &p);
+    CLEAR(save);
+    SaveToFile(&p, true);
+    CopySnapshot(p.screenshot);
+    CRC::SetChecksum(save, sizeof(*save));
+    return true;
+}
+
+// The ROM computes every part's address in the same register, one after the other:
+// the original went through one reused variable (`part`).
+#define SET_PART(field, value) part = (u8*)(value); p->field = (__typeof__(p->field))part
+
+// Point `p` at the parts of save file `save`.
+void QuestData::SetPointers(SaveDatStruct* save, SaveDatPointers* p) {
+    u8* part;
+    SET_PART(mapdata, &save->mapDat);
+    SET_PART(EventFlags, save->flags);
+    SET_PART(screenshot, save->screenshot);
+    SET_PART(minimap, save->minimap);
+    SET_PART(gamestate, save->gameState);
+    SET_PART(datStart, save);
+    SET_PART(savePartyHead, &save->headerDat);
+    SET_PART(voxelChart, save->voxelChart);
+}
+
+// Point `p` at the parts of a memory maker record (Jumper Pak saves).
+void QuestData::SetPointers(MemoryMakerStruct* mm, SaveDatPointers* p) {
+    u8* part;
+    SET_PART(mapdata, &mm->mapData);
+    SET_PART(EventFlags, mm->flags);
+    SET_PART(minimap, mm->minimapDat);
+    SET_PART(gamestate, mm->gameState);
+    SET_PART(datStart, mm);
+    SET_PART(savePartyHead, &mm->header);
+    SET_PART(voxelChart, mm->voxelChart);
+}
+
+// Read everything from the parts of a save file (and go to the saved place
+// if `teleport`).
+void QuestData::LoadFile(SaveDatPointers* p, u32 teleport) {
+    memset_voxelChart();
+    LoadGameState(gameStates, p->EventFlags);
+    setEventFlag(FLAG_NewJournalEntry, false);
+    Teleport(p->mapdata, teleport);
+    MiniMap_Load(p->minimap);
+    Load(p->gamestate);
+    LoadVoxelChart(p->voxelChart);
+    TerrainPointer->PlayTime = p->savePartyHead->time;
+    if (teleport) {
+        engineZone_flag = 0;
+        gGlobals.playerCharStruct.mapLoadBool = 1;
+        p->mapdata->mapDatB = -1;
+        gGlobals.gameVars.mapDatB = -1;
+        gGlobals.gameVars.MapFloatDatEntry.mapDatB = -1;
+    }
+}
+
+// Load a save file read from the Controller Pak.
+u8 QuestData::LoadFromMemPak(SaveDatStruct* save, s32 unused) {
+    SaveDatPointers p;
+    STACK_PAD(p);
+    SetPointers(save, &p);
+    LoadFile(&p, true);
+    return true;
+}
+
+// Take a small picture of the screen for the save file (once).
+void QuestData::TakeSnapshot(void) {
+    if (!gQuestdataSnapshot) {
+        ALLOCS(gQuestdataSnapshot, SNAPSHOT_SIZE, 648);
+        // The middle of a 320x240 screen, scaled to the real resolution below.
+        u16 left = 80, top = 60, right = 240, bottom = 180;
+        u16 h = Graphics::GetHRes();
+        u16 v = Graphics::GetVRes();
+        float hScale = h / 320.0f;
+        float vScale = v / 240.0f;
+        left = (u16)(left * hScale);
+        top = (u16)(top * vScale);
+        right = (u16)(right * hScale);
+        bottom = (u16)(bottom * vScale);
+        Graphics::getGfxLastFrame(gQuestdataSnapshot, SNAPSHOT_H, SNAPSHOT_V, 0x10, left, top, right, bottom);
+        CLEAR(&gWeatherTemp);
+        World::GetWeatherTemp(TerrainPointer, &gWeatherTemp);
+    }
+}
+
+// Free the screen picture again.
+void QuestData::FreeSnapshot(void) {
+    FREEPTR(gQuestdataSnapshot, 689);
+}
+
+// Move the player to the saved map position (if `teleport`).
+void QuestData::Teleport(mapFloatDat* pos, u32 teleport) {
+    mapFloatDat* entry = &gGlobals.gameVars.MapFloatDatEntry;
+    if (teleport) {
+        COPY(entry, pos);
+        gGlobals.playerCharStruct.mapLoadBool = 1;
+        if (gPlayer) set_teleport_obj_loadgame(pos->mapDatA, pos->MapShort1, pos->MapShort2, &pos->playerVec3);
+    }
+}
+
+// After loading a game, set the saved weather again (once).
+void QuestData::SetWeather(void) {
+    if (LoadedGameSaveFlag) {
+        LoadedGameSaveFlag = false;
+        World::SetWithWeatherTemp(TerrainPointer, &gWeatherTemp);
+    }
+}

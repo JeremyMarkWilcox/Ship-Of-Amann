@@ -1,0 +1,138 @@
+// =============================================================================
+// Menus: the party ("doll") menu
+//
+// The middle section of the pause menu: the party's portraits, the chosen
+// member's health and gold, their equipment slots (on the normal and combat
+// pause menu), the lists of items, skills and spells, plus the spell trainer
+// (training) or the barter widget (shopping). C-left/C-right switch the
+// party member.
+//
+// Used by: PauseWidget (widget/bigAssMenu), the trainer and the shops.
+//
+// ROM: 0x30B60-0x31200 (Rev 1), the first of three original files in the
+// yaml piece widget/DollMenu.
+// =============================================================================
+// BUILD: widget/DollMenu 30b60   (yaml file name, ROM start: this file is finished and built into the ROM)
+
+#include "globals.h"
+#include "ui/widgets/PauseWidget.h"
+#include "ui/widgets/DollMenu.h"
+#include "ui/widgets/WidgetBarter.h"
+#include "ui/widgets/WidgetBorg8.h"
+#include "ui/widgets/WidgetTrainShop.h"
+#include "ui/widgets/optionsMenu.h"
+#include "engine/Controller.h"
+#include "engine/crash.h"
+#include "audio/SFX.h"
+
+#define SFX_SWITCH_MEMBER 0x739
+
+// Build the menu for the given state.
+WidgetDollMenu::WidgetDollMenu(u8 unused, u8 list) : WidgetMenu() {
+    InitMenu(unused, list);
+}
+
+// Nothing of its own to free (the base class frees the children).
+WidgetDollMenu::~WidgetDollMenu() {}
+
+// Add the parts of the menu (which ones depends on why the pause menu is open).
+u32 WidgetDollMenu::InitMenu(u8 unused, u8 list) {
+    // (written this way to match the original: the trainer and barter tests read the
+    // state through `pause`, the others straight from gGlobals.pause)
+    PauseVars* pause = &gGlobals.pause;
+    this->spells_widget = NULL;
+    this->itemslots_widget = NULL;
+    this->barter_widget = NULL;
+    // the chosen member may have left the party: go back to one that is there
+    while (PARTY->Members[gPartyPicker] == NULL) {
+        if (gPartyPicker) gPartyPicker--;
+        else CRASH("DollMenu::InitMenu", "Party member not found.");
+    }
+    this->portraits = new DollMenuPortraits(PARTY, PARTY->PartySize, gPartyPicker);
+    this->Link(this->portraits);
+    this->charStats_widget = new WidgetHealthGold(PARTY->Members[gPartyPicker]);
+    this->Link(this->charStats_widget);
+    if (gGlobals.pause.pauseMenuState == PauseMenuState_DefaultOpen || gGlobals.pause.pauseMenuState == PauseMenuState_Combat) {
+        this->itemslots_widget = new DollEquipmentMenu(PARTY->Members[gPartyPicker]);
+        this->Link(this->itemslots_widget);
+    }
+    this->lists = new DollMenuLists(this->itemslots_widget, list);
+    this->Link(this->lists);
+    if (pause->pauseMenuState == PauseMenuState_Train) {
+        this->spells_widget = new WidgetMenuSpells(this->lists, 1);
+        this->Link(this->spells_widget);
+    }
+    if (pause->pauseMenuState == PauseMenuState_Barter) {
+        this->barter_widget = new WidgetBarter(this->lists->invMenu, pause->Shopkeep);
+        this->Link(this->barter_widget);
+    }
+    if (this->spells_widget) this->spells_widget->SetHighlight();
+    if (gGlobals.pause.pauseMenuState == PauseMenuState_DefaultOpen) {   // arrows: the sections left and right can be reached
+        WidgetBorg8* arrows = WidgetB8(BORG8_SliderArrowLR);
+        arrows->SetColor(COLOR_RED1);
+        arrows->SetCoords(126, 207);
+        this->Link(arrows);
+    } else if (gGlobals.pause.pauseMenuState == PauseMenuState_Combat) {   // in combat only the left one
+        WidgetBorg8* arrows = WidgetB8(BORG8_SliderArrowL);
+        arrows->SetColor(COLOR_RED1);
+        arrows->SetCoords(126, 207);
+        this->Link(arrows);
+    }
+    return Controller::GetDelay(0);
+}
+
+// Draw the parts (not while the Controller Pak menu of the options is open).
+Gfx* WidgetDollMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    Gfx* ret;
+    if (gOptionsMenuContPak == 0) ret = RenderChildren(g, x0, y0, x1, y1);
+    else ret = g;
+    return ret;
+}
+
+// Run the parts (not while the Controller Pak menu of the options is open).
+u8 WidgetDollMenu::Tick() {
+    u8 state;
+    if (gOptionsMenuContPak == 0) state = TickChildren();
+    else state = WidgetS_Running;
+    return state;
+}
+
+// Is any part still moving?
+bool WidgetDollMenu::IsAnimated() {
+    u8 animated = false;
+    if (this->portraits->AnimationCount() || this->charStats_widget->aniManage.present ||
+        (this->itemslots_widget && this->itemslots_widget->aniManage.present) ||
+        (this->spells_widget && this->spells_widget->isAnimating()) || this->lists->m80038bc0())
+        animated = true;
+    return animated;
+}
+
+// C-left (dir 1) / C-right (dir 0): show the previous / next party member.
+void WidgetDollMenu::CHorizontal(u8 dir) {
+    if (IsAnimated()) return;
+    if (PARTY->PartySize < 2) return;
+    if (dir != 0) {
+        if (dir == 1) {
+            s32 last = PARTY->PartySize - 1;   // one back = size - 1 forward
+            gPartyPicker = (gPartyPicker + last) % PARTY->PartySize;
+        }
+    } else {
+        gPartyPicker = (gPartyPicker + 1) % PARTY->PartySize;
+    }
+    this->portraits->SchoolAspectIcons(dir);
+    this->charStats_widget->Update(PARTY->Members[gPartyPicker]);
+    this->lists->UpdateMenus(gPartyPicker);
+    if (this->lists->invMenu) this->lists->invMenu->SortA();
+    if (this->itemslots_widget) this->itemslots_widget->GetSlotIcons(PARTY->Members[gPartyPicker]);
+    if (this->spells_widget) {
+        this->spells_widget->SetHighlight();
+        this->spells_widget->GetPrices();
+    }
+    this->lists->ShowEXPCosts();
+    PLAYSFX(SFX_SWITCH_MEMBER, 0, 1.0f, 60, 0);
+}
+
+// The widget kind for the handler: a plain menu part.
+u32 WidgetDollMenu::GetNumber() {
+    return WidgetN_Other;
+}

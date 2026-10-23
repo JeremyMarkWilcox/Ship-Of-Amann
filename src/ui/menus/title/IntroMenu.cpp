@@ -1,0 +1,479 @@
+// =============================================================================
+// UI menus: the title menu
+//
+// IntroMenu is the menu over the title screen's flycam: first the title card
+// with a blinking "Press Start", then the start menu (New Game, Load Game,
+// Options), the hero's name entry for a new game, the options page and the
+// Controller Pak load menu. Each page fades in while the previous one fades
+// out, on a dark shadow box made of gradient pictures.
+//
+// Used by: the title screen game state (titleFlycam.cpp makes it); its button
+// functions are in introMenuControl.cpp.
+//
+// ROM: 0x432E0-0x44AF0 (Rev 1); yaml name "introMenu"
+// =============================================================================
+// BUILD: introMenu 432e0
+
+#include "globals.h"
+#include "engine/crash.h"
+#include "ui/widgets/optionsMenu.h"
+#include "ui/widgets/InputMenu.h"
+#include "ui/widgets/WidgetText.h"
+#include "ui/widgets/WidgetBorg8.h"
+#include "ui/widgets/WidgetScrollMenu.h"
+#include "ui/widgets/ContPakData.h"
+
+// The title menu's own data.
+#define IntroSub ((IntroMenuSub*)this->substruct)
+
+void IntroMenu_SavedGameLoaded();
+
+// Fill a colour (used for the load menu's colours).
+static inline Color32* SetColor32(Color32* c, u8 r, u8 g, u8 b, u8 a) {
+    c->R = r;
+    c->G = g;
+    c->B = b;
+    c->A = a;
+    return c;
+}
+void IntroMenu_ExitContPakMenu();
+
+// Make the title menu.
+IntroMenu::IntroMenu() : WidgetMenu() {
+    InitMenu();
+}
+
+// Unlink and free one of the menu's pages.
+#define FREE_PAGE(w)                         \
+    if (w) {                                 \
+        Unlink(w);                           \
+        if (w) delete (BaseWidget*)w;        \
+        w = NULL;                            \
+    }
+
+// Free the title menu and all its pages.
+IntroMenu::~IntroMenu() {
+    IntroMenuSub* sub = IntroSub;
+    FREE_PAGE(sub->StartMenu);
+    FREE_PAGE(sub->inputMenu);
+    FREE_PAGE(sub->config);
+    FREE_PAGE(sub->pakDat);
+    FREE_PAGE(sub->titleShadow);
+    sub->PressStart = NULL;
+    sub->page = NULL;
+    delete sub;
+    substruct = NULL;
+    if (oldShadow) {
+        Unlink(oldShadow);
+        FREEQW(oldShadow);
+    }
+    if (shadow) {
+        Unlink(shadow);
+        FREEQW(shadow);
+    }
+}
+
+#undef FREE_PAGE
+
+// Set up the menu: no pages yet, the title card, and the button functions.
+void IntroMenu::InitMenu() {
+    IntroMenuSub* sub = new IntroMenuSub;
+    substruct = sub;
+    Controller::GetDelay(0);
+    sub->config = NULL;
+    sub->inputMenu = NULL;
+    sub->StartMenu = NULL;
+    sub->pakDat = NULL;
+    sub->titleShadow = NULL;
+    sub->PressStart = NULL;
+    sub->page = NULL;
+    sub->oldPage = NULL;
+    alpha1 = 0;
+    alpha0 = 0;
+    blinkTimer = 0;
+    pressStartVisible = 0;
+    alphaDelta = 20;
+    shadow = NULL;
+    oldShadow = NULL;
+    InitTitleCard();
+    LeftButtonFunc = IntroMenu_LeftFunc;
+    RightButtonFunc = IntroMenu_RightFunc;
+    UpButtonFunc = IntroMenu_UpFunc;
+    DownButtonFunc = IntroMenu_DownFunc;
+    AButtonFunc = IntroMenu_AFunc;
+    BButtonFunc = IntroMenu_BFunc;
+    StartButtonFunc = IntroMenu_StartFunc;
+    Tick();
+}
+
+// Draw the shadow boxes (old one fading out, new one fading in), the old page, and the menu.
+Gfx* IntroMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    IntroMenuSub* sub = IntroSub;
+    if (sub->menuState == IntroM_ConfigMenu) {
+        // on the options page, the boxes follow the options page or its name entry
+        WidgetOptionsConfig* config = sub->config;
+        OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
+        if (configSub->renameOpen) {
+            if (oldShadow) Utilities::SetAlpha(oldShadow, config->col.A);
+            if (shadow) Utilities::SetAlpha(shadow, configSub->nameEntry->col.A);
+        } else if (configSub->nameEntry) {
+            if (oldShadow) Utilities::SetAlpha(oldShadow, configSub->nameEntry->col.A);
+            if (shadow) Utilities::SetAlpha(shadow, sub->config->col.A);
+        } else {
+            if (oldShadow) Utilities::SetAlpha(oldShadow, alpha1);
+            if (shadow) Utilities::SetAlpha(shadow, sub->config->col.A);
+        }
+        // (the old box is drawn here, and again below while it is visible)
+        if (oldShadow) g = oldShadow->Render(g, x0, y0, x1, y1);
+    } else {
+        if (oldShadow) Utilities::SetAlpha(oldShadow, alpha1);
+    }
+    if (oldShadow && oldShadow->col.A) g = oldShadow->Render(g, x0, y0, x1, y1);
+    if (sub->oldPage && alpha1) {
+        sub->oldPage->Tick();
+        g = sub->oldPage->Render(g, x0, y0, x1, y1);
+    }
+    if (shadow && shadow->col.A) g = shadow->Render(g, x0, y0, x1, y1);
+    return RenderChildren(g, x0, y0, x1, y1);
+}
+
+// One frame: fade the new page in and the old one out (then free the old box).
+u8 IntroMenu::Tick() {
+    IntroMenuSub* sub = IntroSub;
+    if (sub->page && alpha0 < 255) {
+        if (alpha0 < 255 - alphaDelta) alpha0 += alphaDelta;
+        else alpha0 = 255;
+        Utilities::SetAlpha(sub->page, alpha0);
+    }
+    if (sub->oldPage && alpha1) {
+        if (alphaDelta < alpha1) alpha1 -= alphaDelta;
+        else alpha1 = 0;
+        Utilities::SetAlpha(sub->oldPage, alpha1);
+    }
+    if (alpha1 == 0) {
+        // the old page has faded out
+        if (sub->pakDat && sub->pakDat == sub->oldPage) {
+            sub->oldPage = NULL;
+            delete sub->pakDat;
+            sub->pakDat = NULL;
+        }
+        Unlink(oldShadow);
+        FREEQW(oldShadow);
+    }
+    if (sub->menuState == IntroM_StartGameMenu) BlinkTimer();
+    return TickChildren();
+}
+
+// Blink "Press Start" (it fades in with the title card).
+void IntroMenu::BlinkTimer() {
+    IntroMenuSub* sub = IntroSub;
+    if (++blinkTimer > 100) {
+        blinkTimer = 70;
+        pressStartVisible ^= 1;
+    }
+    sub->PressStart->col.A = sub->titleShadow->col.A * pressStartVisible;
+}
+
+// Make a black shadow box for the area x0..x1, y0..y1, with soft gradient edges.
+WidgetBorg8* IntroMenu_ShadowBG(s16 x0, s16 y0, s16 x1, s16 y1) {
+    WidgetBorg8* bg = WidgetB8(BORG8_Pixel);
+    bg->SetCoords(x0, y0);
+    s16 width = x1 - x0;
+    bg->SetWidth(width);
+    s16 height = y1 - y0;
+    bg->SetHeight(height);
+    WidgetBorg8* edge = WidgetB8(BORG8_GradientD);
+    edge->SetCoords(x0, y0 - edge->GetHeight());
+    edge->SetWidth(width);
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientC);
+    edge->SetCoords(x0, y1);
+    edge->SetWidth(width);
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientA);
+    edge->SetCoords(x0 - edge->GetWidth(), y0);
+    edge->SetHeight(height);
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientB);
+    edge->SetCoords(x1, y0);
+    edge->SetHeight(height);
+    bg->Link(edge);
+    // the corners
+    edge = WidgetB8(BORG8_GradientRoundA);
+    edge->SetCoords(x0 - edge->GetWidth(), y0 - edge->GetHeight());
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientRoundB);
+    edge->SetCoords(x1, y0 - edge->GetHeight());
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientRoundD);
+    edge->SetCoords(x0 - edge->GetWidth(), y1);
+    bg->Link(edge);
+    edge = WidgetB8(BORG8_GradientRoundC);
+    edge->SetCoords(x1, y1);
+    bg->Link(edge);
+    Utilities::SetWidgetColor(bg, 0, 0, 0, 255);
+    return bg;
+}
+
+// Show the title card with "Press Start".
+void IntroMenu::InitTitleCard() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    if (sub->titleShadow == NULL) {
+        sub->titleShadow = WidgetB8(BORG8_TitleCardShadow);
+        sub->titleShadow->SetCoords((SCREEN_CENTERW - 14) - (sub->titleShadow->GetWidth() >> 1),
+                                    110 - (sub->titleShadow->GetHeight() >> 1));
+        sub->titleShadow->col.A = 0;
+        BaseWidget* card = WidgetB8(BORG8_TitleCard);
+        card->SetCoords(SCREEN_CENTERW - (sub->titleShadow->GetWidth() >> 1),
+                        110 - (sub->titleShadow->GetHeight() >> 1));
+        card->col.A = 0;
+        sub->titleShadow->Link(card);
+    }
+    if (sub->PressStart == NULL) {
+        sub->PressStart = WidgetB8(BORG8_TitlePressStart);
+        sub->PressStart->SetCoords(SCREEN_CENTERW - (sub->PressStart->GetWidth() >> 1),
+                                   sub->titleShadow->posY + sub->titleShadow->GetHeight() + 5);
+        sub->PressStart->col.A = 0;
+        sub->titleShadow->Link(sub->PressStart);
+    }
+    sub->menuState = IntroM_StartGameMenu;
+    sub->page = sub->titleShadow;
+    Link(sub->titleShadow);
+    alpha0 = 0;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 0;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 0);
+    if (oldShadow) {
+        Unlink(oldShadow);
+        FREEQW(oldShadow);
+    }
+    oldShadow = shadow;
+    Unlink(shadow);
+}
+
+// Show the start menu (New Game, Load Game, Options).
+void IntroMenu::ShowStartGameMenu() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    if (sub->StartMenu == NULL) {
+        sub->StartMenu = StartGameMenu();
+        sub->StartMenu->SetColor(COLOR_OFFWHITE);
+    }
+    u16 x = sub->StartMenu->posX;
+    u16 y = sub->StartMenu->posY;
+    oldShadow = shadow;
+    shadow = IntroMenu_ShadowBG(x - 66, y - 48, x + 66, y + 68);
+    sub->menuState = IntroM_processIntoMenu;
+    sub->page = sub->StartMenu;
+    Link(sub->StartMenu);
+    alpha0 = 0;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 255;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 255);
+}
+
+// Show the options page.
+void IntroMenu::InitOptionsMenu() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    if (sub->config == NULL) {
+        sub->config = new WidgetOptionsConfig(false);
+        ((OptionsConfigSubstruct*)sub->config->substruct)->blendSteps = 15;
+    }
+    OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)sub->config->substruct;
+    BaseWidget* audio = configSub->AudioTitle;
+    oldShadow = shadow;
+    u16 x = audio->posX;
+    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->optionTitles[2]->posY + 20);
+    sub->menuState = IntroM_ConfigMenu;
+    sub->page = sub->config;
+    Link(sub->config);
+    alpha0 = 0;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 255;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 255);
+}
+
+// Show the name entry for a new game's hero.
+void IntroMenu::NamePlayer() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    if (sub->inputMenu == NULL) sub->inputMenu = new InputMenu(PARTY->Members[0]->name);
+    else sub->inputMenu->SetCurrentName(PARTY->Members[0]->name);
+    BaseWidget* letters = ((InputWidgetSubStruct*)sub->inputMenu->substruct)->arrayMenu;
+    oldShadow = shadow;
+    float width = (letters->boundX1 - letters->boundX0) + 8;
+    shadow = IntroMenu_ShadowBG(letters->posX - 8, 43, (float)(letters->posX - 8) + width, 179);
+    sub->menuState = IntroM_NameEntry;
+    sub->page = sub->inputMenu;
+    Link(sub->inputMenu);
+    alpha0 = 0;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 255;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 255);
+}
+
+// A saved game was loaded: fade out and start it.
+void IntroMenu_SavedGameLoaded() {
+    TitleVars* title = &gGlobals.title;
+    title->gameStartOption = 2;
+    gGlobals.screenFadeMode = ScreenFade_Out;
+    gGlobals.screenFadeSpeed = 1.0f / 20;
+}
+
+// The load menu was closed: back to the start menu.
+void IntroMenu_ExitContPakMenu() {
+    gGlobals.title.titleScreen->ShowStartGameMenu();
+}
+
+// Show the Controller Pak load menu.
+void IntroMenu::ShowContPakMenu() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    sub->menuState = IntroM_ContPakMenu;
+    if (sub->pakDat == NULL) {
+        Color32 col0;
+        STACK_PAD(col0);
+        Color32 col1;
+        STACK_PAD(col1);
+        Color32 col2;
+        STACK_PAD(col2);
+        SetColor32(&col0, COLOR_OFFWHITE);
+        col1.R = 100;
+        col1.G = 100;
+        col1.B = 100;
+        col1.A = 100;
+        col2.R = 255;
+        col2.G = 255;
+        col2.B = 255;
+        col2.A = 255;
+        sub->pakDat = WContPakData_Load(51, 24, IntroMenu_SavedGameLoaded, IntroMenu_ExitContPakMenu, &col0, &col1, &col2);
+    }
+    sub->page = sub->pakDat;
+    Link(sub->pakDat);
+    oldShadow = shadow;
+    WidgetBorg8* box = IntroMenu_ShadowBG(51, 24, 270, 216);
+    alpha0 = 0;
+    shadow = box;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 255;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 255);
+}
+
+// Make the start menu's list: New Game, Load Game, Options.
+WidgetScrollMenu* IntroMenu::StartGameMenu() {
+    WidgetScrollMenu* scroll = new WidgetScrollMenu(7);
+    WidgetBorg8* title = WidgetB8(BORG8_TitleMenui);
+    title->SetCoords(SCREEN_CENTERW - (title->GetWidth() >> 1), 75);
+    scroll->SetCoords(SCREEN_CENTERW, 115);
+    scroll->Link(title);
+    scroll->StartButtonFunc = scroll->AButtonFunc;
+    scroll->Append(WText(gGlobals.CommonStrings[0x9F]));   // New Game
+    scroll->Append(WText(gGlobals.CommonStrings[0xA0]));   // Load Game
+    scroll->Append(WText(gGlobals.CommonStrings[0xA1]));   // Options
+    ((WSMSub*)scroll->substruct)->vSpace = 8;
+    scroll->SetFlags(4);
+    return scroll;
+}
+
+// A start menu entry was chosen.
+void IntroMenu::ProcessIntroMenu(BaseWidget* entry) {
+    widgetTextSubstruct* text = (widgetTextSubstruct*)entry->substruct;
+    IntroMenuSub* sub = IntroSub;
+    if (strcmp(text->str, gGlobals.CommonStrings[0x9F]) == 0) NamePlayer();
+    else if (strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
+    else if (strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;
+    else CRASH("IntroMenu::ProcessIntroMenu()", "Unknown scroll menu item");
+}
+
+// The name entry was closed: start the new game (or go back if it was cancelled).
+void IntroMenu::ConfirmName(BaseWidget* entry) {
+    IntroMenuSub* sub = IntroSub;
+    if (entry) {
+        if (entry->varU8 == 0) ShowStartGameMenu();
+        else sub->menuState = IntroM_NewGame;
+    }
+}
+
+// Unused.
+void Ofunc_IntroMenuNoop() {
+}
+
+// The options page (or its name entry) was closed: back to the start menu, or
+// resize the shadow box when only the name entry closed.
+void IntroMenu::CloseConfig(BaseWidget* w) {
+    if (w == NULL) {
+        OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)IntroSub->config->substruct;
+        oldShadow = shadow;
+        if (configSub->renameOpen) {
+            // the name entry is open: a box around its letters
+            BaseWidget* letters = ((InputWidgetSubStruct*)configSub->nameEntry->substruct)->arrayMenu;
+            float width = (letters->boundX1 - letters->boundX0) + 8;
+            shadow = IntroMenu_ShadowBG(letters->posX - 8, 43, (float)(letters->posX - 8) + width, 179);
+        } else {
+            BaseWidget* audio = configSub->AudioTitle;
+            u16 x = audio->posX;
+            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->optionTitles[2]->posY + 20);
+        }
+    } else {
+        ShowStartGameMenu();
+    }
+}
+
+// Controller input (only once the page has faded in): the load menu gets it first; on the
+// options page, held left/right also change the volumes.
+BaseWidget* IntroMenu::Control(controller_aidyn* input) {
+    IntroMenuSub* sub = IntroSub;
+    if (alpha0 < 255 || alpha1 != 0) return NULL;
+    if (sub->config) {
+        u8 a = sub->config->col.A;
+        if (a != 0 && a != 255) return NULL;
+    }
+    if (sub->pakDat) return sub->pakDat->Control(input);
+    BaseWidget* w = BaseWidget::Control(input);
+    if (w) return w;
+    if (sub->menuState != IntroM_ConfigMenu) return NULL;
+    u32 held = input->held;
+    if (held & (ANA_LEFT | D_LEFT)) {
+        WidgetOptionsConfig* config = sub->config;
+        if (config) {
+            OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
+            if (!configSub->renameOpen && configSub->selected < 2) return config->LeftFunc();
+        }
+    }
+    if (held & (ANA_RIGHT | D_RIGHT)) {
+        WidgetOptionsConfig* config = sub->config;
+        if (config == NULL) return NULL;
+        OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
+        if (configSub->renameOpen) return NULL;
+        if (configSub->selected < 2) return config->RightFunc();
+        return NULL;
+    }
+    return NULL;
+}
+
+// The widget type number.
+u32 IntroMenu::GetNumber() {
+    return WidgetN_Other;
+}

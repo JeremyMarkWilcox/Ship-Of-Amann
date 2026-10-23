@@ -1,0 +1,145 @@
+// =============================================================================
+// Menus: the party menu's health/gold box (WidgetHealthGold)
+//
+// The chosen member's health bar, HP, level and the party's gold; when another
+// member is chosen the numbers fade over and the bar slides to the new length.
+//
+// Used by: WidgetDollMenu (the party menu).
+//
+// ROM: 0x3C650-0x3CF30 (Rev 1), yaml piece widget/HealthGoldWidget (a border
+// inside widget/HealthGold; DollMenuPortraits comes first).
+// Rev 1 notes: Update fades the OLD numbers out (the pseudocode had the new);
+// it matches thanks to support's patch-mode win.
+// =============================================================================
+// BUILD: widget/HealthGoldWidget 3c650   (yaml file name, ROM start: this file is finished and built into the ROM)
+
+#include "globals.h"
+#include "ui/widgets/DollMenu.h"
+#include "ui/widgets/WidgetBorg8.h"
+#include "ui/widgets/WidgetClipText.h"
+#include "ui/GuiAnimation.h"
+#include "ui/menuImages.h"
+#include "gameclasses/entity.h"
+#include "gameclasses/party.h"
+#include "ui/font.h"
+#include "lib/stringN64.h"
+
+#define BIG_PORTRAIT 40            // the chosen member's portrait size
+#define SMALL_PORTRAIT 24          // the others'
+#define HP_BAR_WIDTH 80
+#define FADE_TIME 15
+
+// The box for this member.
+WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7) {
+    char buff[64];
+    this->HpPercent = 0;
+    this->HpPercent = (float)Entity::getHPCurrent(chara) / Entity::getHPMax(chara) * 80.0f;
+    this->HPBar = WidgetB8(BORG8_HealthBar);
+    this->HPBar->SetWidth(HP_BAR_WIDTH);
+    this->HPBar->SetHeight(10);
+    this->HPBar->SetCoords(220, 27);
+    this->Link(this->HPBar);
+    sprintf(buff, "%u", Entity::GetLevel(chara));
+    this->LevelText = new WidgetClipText(buff, 5);
+    this->LevelText->SetCoords(223, 55);
+    this->LevelText->SetColor(COLOR_RED1);
+    this->Link(this->LevelText);
+    sprintf(buff, "%ld", PARTY->Gold);
+    this->GoldText = new WidgetClipText(buff, 10);
+    this->GoldText->SetCoords(223, 69);
+    this->GoldText->SetColor(COLOR_RED1);
+    this->Link(this->GoldText);
+    sprintf(buff, "%d", Entity::getHPCurrent(chara));
+    this->CurrHPText = new WidgetClipText(buff, 4);
+    this->CurrHPText->SetCoords(223, 41);
+    this->CurrHPText->SetColor(COLOR_RED1);
+    this->Link(this->CurrHPText);
+    sprintf(buff, "%d", Entity::getHPMax(chara));
+    this->MaxHPText = new WidgetClipText(buff, 4);
+    this->MaxHPText->SetCoords(255, 41);
+    this->MaxHPText->SetColor(COLOR_RED1);
+    this->Link(this->MaxHPText);
+}
+
+// Nothing of its own to free (the base class frees the children).
+WidgetHealthGold::~WidgetHealthGold() {}
+
+// Another member: slide the bar and fade the old numbers out and the new in.
+void WidgetHealthGold::Update(CharSheet* chara) {
+    GuiAnimationManager* fades = &this->aniManage;
+    if (fades->present) {
+        // finish the running fades first
+        fades->Tick(10000);
+        fades->Tick(10);
+        fades->Tick(10);
+    }
+    float ratio = (float)Entity::getHPCurrent(chara) / Entity::getHPMax(chara);
+    s16 width = ratio * this->HPBar->GetWidth();
+    if (this->HpPercent != width) fades->AddItem(new GuiAnimatorS16(&this->HpPercent, width, FADE_TIME, &double_array_0));
+    char buff[64];
+    // each number: the new text fades in, the old one out (and is then freed).
+    // (old and fadeOut are new locals in each block, as the ROM's registers show)
+    {
+        WidgetClipText* old = this->LevelText;
+        sprintf(buff, "%u", Entity::GetLevel(chara));
+        this->LevelText = new WidgetClipText(buff, 3);
+        this->LevelText->SetCoords(223, 55);
+        this->LevelText->posX += this->posX;
+        this->LevelText->boundX0 += this->posX;
+        this->LevelText->boundX1 += this->posX;
+        this->LevelText->SetColor(COLOR_RED1);
+        this->LevelText->col.A = 0;
+        fades->AddItem(new GuiAnimatorU8(&this->LevelText->col.A, 0xFF, FADE_TIME, &double_array_0));
+        this->Link(this->LevelText);
+        GuiAnimator* fadeOut = new GuiAnimatorU8(&old->col.A, 0, FADE_TIME, &double_array_0);
+        fades->AddItem(new GuiAnimatorL(fadeOut, old));
+    }
+    {
+        WidgetClipText* old = this->CurrHPText;
+        sprintf(buff, "%u", Entity::getHPCurrent(chara));
+        this->CurrHPText = new WidgetClipText(buff, 4);
+        this->CurrHPText->SetCoords(223, 41);
+        this->CurrHPText->posX += this->posX;
+        this->CurrHPText->boundX0 += this->posX;
+        this->CurrHPText->boundX1 += this->posX;
+        this->CurrHPText->SetColor(COLOR_RED1);
+        this->CurrHPText->col.A = 0;
+        fades->AddItem(new GuiAnimatorU8(&this->CurrHPText->col.A, 0xFF, FADE_TIME, &double_array_0));
+        this->Link(this->CurrHPText);
+        GuiAnimator* fadeOut = new GuiAnimatorU8(&old->col.A, 0, FADE_TIME, &double_array_0);
+        fades->AddItem(new GuiAnimatorL(fadeOut, old));
+    }
+    {
+        WidgetClipText* old = this->MaxHPText;
+        sprintf(buff, "%u", Entity::getHPMax(chara));
+        this->MaxHPText = new WidgetClipText(buff, 4);
+        this->MaxHPText->SetCoords(255, 41);
+        this->MaxHPText->posX += this->posX;
+        this->MaxHPText->boundX0 += this->posX;
+        this->MaxHPText->boundX1 += this->posX;
+        this->MaxHPText->SetColor(COLOR_RED1);
+        this->MaxHPText->col.A = 0;
+        fades->AddItem(new GuiAnimatorU8(&this->MaxHPText->col.A, 0xFF, FADE_TIME, &double_array_0));
+        this->Link(this->MaxHPText);
+        GuiAnimator* fadeOut = new GuiAnimatorU8(&old->col.A, 0, FADE_TIME, &double_array_0);
+        fades->AddItem(new GuiAnimatorL(fadeOut, old));
+    }
+}
+
+// Run the fades and cut the bar to its length.
+u8 WidgetHealthGold::Tick() {
+    this->aniManage.Tick(1);
+    this->HPBar->boundX0 = this->HPBar->posX;
+    this->HPBar->boundX1 = this->HPBar->posX + this->HpPercent;
+    return TickChildren();
+}
+
+// Draws the children.
+Gfx* WidgetHealthGold::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    RENDERCHILDREN();
+}
+
+// Are the fades still running?
+u32 WidgetHealthGold::GetAnimationCount() {
+    return this->aniManage.present;
+}

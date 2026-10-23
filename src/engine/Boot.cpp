@@ -1,0 +1,84 @@
+// =============================================================================
+// Engine: boot
+//
+// bootproc is the ROM's entry thread: it starts libultra and the init thread.
+// InitProc (the init thread) clears the game globals, installs the crash
+// handler, measures the RAM, sets up the heap, the PI manager and the
+// scheduler for the TV type, starts graphics, sound, the controllers and the
+// ROM copier, seeds the random generator from the clock and starts the app
+// thread; then it idles forever.
+//
+// Used by: the ROM entry point (romMain) only.
+//
+// ROM: 0x1B030-0x1B290 (Rev 1; splat name seed)
+// =============================================================================
+// BUILD: seed 1b030
+
+#include "globals.h"
+#include "engine/crash.h"
+#include "engine/memcheck.h"
+#include "engine/heapN64.h"
+#include "engine/graphics.h"
+#include "engine/Controller.h"
+#include "engine/romcopy.h"
+#include "audio/SFX.h"
+#include "borg/borgHead.h"
+
+// The boot thread's data. One block: the original addresses the scheduler and
+// the PI queue relative to the first field (written this way to match the
+// original: base + offset adds).
+struct BootData {
+    OSMesg *piMessages;        // the PI manager's 8 messages
+    void *schedStack;          // the scheduler thread's stack (0x2000 bytes)
+    u64 initThreadStack[105];  // the init thread's stack; it ends at initThread
+    OSThread initThread;
+    OSSched sched;
+    OSMesgQueue piQueue;
+};
+extern BootData gBoot;   // in the data block (D_800DA540; Sched and InitThread are its fields)
+
+// The Borg file table and the Borg files themselves, in the ROM (not declared in a header yet).
+extern u8 borg_listings[];
+extern u8 borg_files[];
+
+void InitProc(void *arg);
+
+// The entry thread: start the OS and the init thread.
+void bootproc(void) {
+    osInitialize();
+    osUnmapTLBAll();
+    osCreateThread(&gBoot.initThread, 1, InitProc, NULL, &gBoot.initThreadStack[105], 1);
+    osStartThread(&gBoot.initThread);
+}
+
+// The init thread: set up every system, start the app thread, then idle.
+void InitProc(void *arg) {
+    CLEAR(&gGlobals);
+    Crash::InitProc(crash_handler, NULL, 50, 6);
+    MemoryCheck((uintptr_t)&romMain, (uintptr_t)crash_framebuffer - (uintptr_t)&romMain);
+    HeapInit(gMemCheckStruct.heapStart, gMemCheckStruct.mem_free_allocated);
+    ALLOCS(gBoot.piMessages, sizeof(OSMesg) * 8, 173);
+    osCreatePiManager(OS_PRIORITY_PIMGR, &gBoot.piQueue, gBoot.piMessages, 8);
+    ALLOCS(gBoot.schedStack, 0x2000, 177);
+    switch (osTvType) {
+    case OS_TV_NTSC:
+        osCreateScheduler(&gBoot.sched, (u8 *)gBoot.schedStack + 0x2000, 12, OS_VI_NTSC_LAN1, 1);
+        break;
+    case OS_TV_MPAL:
+        osCreateScheduler(&gBoot.sched, (u8 *)gBoot.schedStack + 0x2000, 12, OS_VI_MPAL_LAN1, 1);
+        break;
+    case OS_TV_PAL:
+        osCreateScheduler(&gBoot.sched, (u8 *)gBoot.schedStack + 0x2000, 12, OS_VI_PAL_LAN1, 1);
+        break;
+    }
+    Graphics::initGfx(&gBoot.sched);
+    DCM::StartThread(&gBoot.sched, 44100, 11, 5);
+    DCM::Init();
+    Controller::Init(&gBoot.sched, 1, 10, 4);
+    RomCopy::Init(9, 3);
+    SetBorgListing(borg_listings, borg_files);
+    RAND.SetSeed(TIME_USEC);   // the app re-seeds it later with a fixed value
+    appInit(&gBoot.sched, 8, 2);
+    osSetThreadPri(&gBoot.initThread, OS_PRIORITY_IDLE);
+    while (1) {}
+}

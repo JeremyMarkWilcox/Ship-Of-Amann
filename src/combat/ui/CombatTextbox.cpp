@@ -1,0 +1,101 @@
+// =============================================================================
+// Widget: the combat text box
+//
+// The caption box at the bottom of the battle screen that tells what happens
+// ("X attacks Y"), with the portrait of the character whose turn it is. It is a
+// WidgetCinematicText with a portrait (and its highlight frame) added. Lock()
+// freezes text and portrait (used at the end of a battle).
+//
+// Used by: the combat loop (Init/Free/Tick) and combat messages (SetText/Lock).
+//
+// ROM: 0x88390-0x88790 (Rev 1); yaml name "widget/CombatTextbox" (split from
+// "combat/gui")
+// BUILD: widget/CombatTextbox 88390   (yaml file name, ROM start: this file is finished and built into the ROM)
+// =============================================================================
+
+#include "globals.h"
+#include "ui/widgets/WidgetCombatTextbox.h"
+#include "combat/CombatStruct.h"
+
+// Creates the text box (once per battle).
+void CombatTextboxWidget_Init(void){
+  if (!gWidgetCombatTextboxP) {
+    gWidgetCombatTextboxP = new WidgetCombatTextbox();
+    gCombatTextboxSpeaker = 0;
+  }
+}
+
+// Deletes the text box.
+void CombatTextboxWidget_Free(void){
+  if (gWidgetCombatTextboxP) {
+    delete gWidgetCombatTextboxP;
+    gWidgetCombatTextboxP = NULL;
+    gCombatTextboxSpeaker = 0;
+  }
+}
+
+// Each frame: shows the portrait of the character whose turn it is, runs the
+// box's Tick once per elapsed frame and draws it.
+Gfx * CombatTextboxWidget_Tick(Gfx *g,u8 delta){
+  if (gWidgetCombatTextboxP == NULL) return g;
+  CombatEntity *ent = gCombatP->current_Ent;
+  if (ent == NULL) return g;
+  CharSheet *chara = ent->charSheetP;
+  if (chara == NULL) return g;
+  if (chara->ID != gCombatTextboxSpeaker) {
+    gCombatTextboxSpeaker = chara->ID;
+    gWidgetCombatTextboxP->SetPortrait(gEntityDB->GetPortrait(gCombatTextboxSpeaker));
+  }
+  while (delta-- != 0) gWidgetCombatTextboxP->Tick();
+  return gWidgetCombatTextboxP->Render(g,FULL_SCREENSPACE);
+}
+
+// Shows a message (unless locked).
+void CombatTextboxWidget_SetText(char *txt){gWidgetCombatTextboxP->SetText(txt);}
+
+// Shows the portrait of `id` and freezes the box.
+void CombatTextboxWidget_Lock(ItemID id){
+  gWidgetCombatTextboxP->SetPortrait(gEntityDB->GetPortrait(id));
+  gWidgetCombatTextboxP->Lock();
+}
+
+// The box: text area (0,180)-(246,240) in off-white, plus the portrait frame
+// and an empty portrait. (The ROM builds the area and the colour as stack
+// temporaries before calling the base constructor; the GCC statement
+// expressions ({ ... }) give the same code, 64-byte stack slots included.)
+WidgetCombatTextbox::WidgetCombatTextbox():
+  WidgetCinematicText(({ u16 dims[4]; STACK_PAD(dims); u16 *d = dims; d[0] = 0; d[1] = 180; d[2] = 246; d[3] = 240; &dims; }),76,10,
+                      ({ Color32 col; STACK_PAD(col); col.R = 0xE1; col.G = 0xE1; col.B = 0xE1; col.A = 0xC8; &col; }),0){
+  this->locked = false;
+  this->portraitBG = Utilities::AddBorg8Widget(this,loadBorg8(BORG8_PortraitHighlight),0x14,0xae);
+  this->speakerPortrait = WigetB8Blank;
+  this->speakerPortrait->SetCoords(0x1a,0xb4);
+  this->Link(this->speakerPortrait);
+  this->speakerId = 0;
+}
+
+// Frees both portrait widgets (the base class frees the rest).
+WidgetCombatTextbox::~WidgetCombatTextbox(){
+  free_borg8_widget(portraitBG);
+  free_borg8_widget(speakerPortrait);
+}
+
+// Shows portrait image `borg8` (unless locked or already shown).
+void WidgetCombatTextbox::SetPortrait(u32 borg8){
+  if ((!locked) && (borg8 != speakerId)) {
+    speakerId = borg8;
+    free_borg8_widget(speakerPortrait);
+    Borg8Header *img = loadBorg8(borg8);
+    speakerPortrait->borg8 = img;
+    speakerPortrait->SetWidth(img->dat.Width);
+    speakerPortrait->SetHeight(img->dat.Height);
+  }
+}
+
+// Shows a message (unless locked).
+void WidgetCombatTextbox::SetText(char *txt){
+  if (!locked) WidgetCinematicText::SetText(txt);
+}
+
+// Freezes text and portrait.
+void WidgetCombatTextbox::Lock(){locked=true;}

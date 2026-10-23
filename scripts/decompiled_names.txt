@@ -1,0 +1,4 @@
+# Functions written in src/ that match: readable name (as in symbol_addrs.rev1.txt) -> compiler name.
+# make_splat_syms.py uses this so our objects and splat asm link together.
+# Empty since milestone B: our objects link by address (scripts/objsyms.py reads each outside address from the
+# ROM's own instructions), so no name has to be listed here. Kept so the old mechanism still works if needed.

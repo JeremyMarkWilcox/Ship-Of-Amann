@@ -1,0 +1,127 @@
+// =============================================================================
+// UI menus: the title menu's button functions
+//
+// The title menu (IntroMenu, "Press Start", "New Game / Load Game / Options")
+// passes each controller button to the widget it shows at the moment (the
+// substruct's page), then acts on the result for its current state: open the
+// start menu, start or load a game, confirm the hero's name, close the
+// options.
+//
+// Used by: IntroMenu (introMenu.cpp sets these as its button functions).
+//
+// ROM: 0x44AF0-0x44EE0 (Rev 1); yaml name "introMenuControl"
+// =============================================================================
+// BUILD: introMenuControl 44af0
+// =============================================================================
+
+#include "globals.h"
+
+// The title menu's own data (w1 is the title menu).
+#define IntroWSub ((IntroMenuSub*)w1->substruct)
+
+// The menu sounds.
+#define SFX_MOVE 0x73B
+#define SFX_SELECT 0x740
+#define SFX_BACK 0x741
+
+// Left: pass it on.
+BaseWidget* IntroMenu_LeftFunc(BaseWidget* w0, BaseWidget* w1) {
+    return IntroWSub->page->LeftFunc();
+}
+
+// Right: pass it on.
+BaseWidget* IntroMenu_RightFunc(BaseWidget* w0, BaseWidget* w1) {
+    return IntroWSub->page->RightFunc();
+}
+
+// Up: click, and pass it on.
+BaseWidget* IntroMenu_UpFunc(BaseWidget* w0, BaseWidget* w1) {
+    IntroMenuSub* sub = IntroWSub;
+    PLAYSFX(SFX_MOVE, 0, 1.0, 30, 0);
+    return sub->page->UpFunc();
+}
+
+// Down: click, and pass it on.
+BaseWidget* IntroMenu_DownFunc(BaseWidget* w0, BaseWidget* w1) {
+    IntroMenuSub* sub = IntroWSub;
+    PLAYSFX(SFX_MOVE, 0, 1.0, 30, 0);
+    return sub->page->DownFunc();
+}
+
+// B: go back one step.
+BaseWidget* IntroMenu_BFunc(BaseWidget* w0, BaseWidget* w1) {
+    IntroMenuSub* sub = IntroWSub;
+    BaseWidget* result = sub->page->BFunc();
+    PLAYSFX(SFX_BACK, 0, 1.0, 60, 0);
+    switch (sub->menuState) {
+        case IntroM_processIntoMenu:
+            break;
+        case IntroM_NameEntry:
+            if (result == NULL) return w1;
+            // (no name: fall through to the start menu)
+        case IntroM_StartGameMenu:
+            gGlobals.title.titleScreen->ShowStartGameMenu();
+            break;
+        case IntroM_ContPakMenu:
+            gGlobals.title.titleScreen->ShowStartGameMenu();
+            return result;
+        case IntroM_ConfigMenu:
+            gGlobals.title.titleScreen->CloseConfig(result);
+            break;
+        default:
+            return NULL;
+    }
+    return w1;
+}
+
+// Start: choose, like A.
+BaseWidget* IntroMenu_StartFunc(BaseWidget* w0, BaseWidget* w1) {
+    IntroMenuSub* sub = IntroWSub;
+    BaseWidget* result = sub->page->StartFunc();
+    switch (sub->menuState) {
+        case IntroM_StartGameMenu:
+            gGlobals.title.titleScreen->ShowStartGameMenu();
+            break;
+        case IntroM_processIntoMenu:
+            gGlobals.title.titleScreen->ProcessIntroMenu(result);
+            break;
+        case IntroM_NameEntry:
+            gGlobals.title.titleScreen->ConfirmName(result);
+            break;
+        case IntroM_ConfigMenu:
+            gGlobals.title.titleScreen->CloseConfig(result);
+            break;
+        case IntroM_ContPakMenu:
+        default:
+            return NULL;
+    }
+    PLAYSFX(SFX_SELECT, 0, 1.0, 60, 0);
+    return w1;
+}
+
+// A: choose the highlighted entry.
+BaseWidget* IntroMenu_AFunc(BaseWidget* w0, BaseWidget* w1) {
+    IntroMenuSub* sub = IntroWSub;
+    BaseWidget* result = sub->page->AFunc();
+    switch (sub->menuState) {
+        case IntroM_StartGameMenu:
+            gGlobals.title.titleScreen->ShowStartGameMenu();
+            break;
+        case IntroM_processIntoMenu:
+            gGlobals.title.titleScreen->ProcessIntroMenu(result);
+            break;
+        case IntroM_NameEntry:
+            gGlobals.title.titleScreen->ConfirmName(result);
+            break;
+        case IntroM_ContPakMenu:
+            sub->menuState = IntroM_State10;
+            return result;
+        case IntroM_ConfigMenu:
+            gGlobals.title.titleScreen->CloseConfig(result);
+            break;
+        default:
+            return NULL;
+    }
+    PLAYSFX(SFX_SELECT, 0, 1.0, 60, 0);
+    return w1;
+}

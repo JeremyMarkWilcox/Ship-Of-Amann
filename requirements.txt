@@ -1,0 +1,21 @@
+# Python packages the build uses (pip install -r requirements.txt, into the venv scripts/setup.sh makes).
+# Pinned to the versions the project was matched with: splat splits the ROM (yaml), spimdisasm makes the
+# function list (scripts/setup/make_funcs.sh), rabbitizer disassembles for the per-function compare (fcmp.py).
+splat64==0.50.1
+spimdisasm==1.42.4
+rabbitizer==1.16.2
+# their dependencies, as installed
+colorama==0.4.6
+crunch64==0.6.2
+cxxfilt==0.3.0
+intervaltree==3.1.0
+Levenshtein==0.27.5
+n64img==0.3.3
+pygfxd==1.0.5
+pylibyaml==0.1.0
+pypng==0.20220715.0
+PyYAML==6.0.3
+RapidFuzz==3.14.6
+sortedcontainers==2.4.0
+tqdm==4.67.1
+watchdog==6.0.0

@@ -1,0 +1,356 @@
+// =============================================================================
+// UI widgets: the save file "sliders" of the Controller Pak menu
+//
+// In the save/load menu each save slot is one panel that slides left and
+// right. ControllerPakSliders shows a used slot: the screenshot taken when
+// saving, the player's name, the time played and the party's portraits.
+// WidgetBlankFile shows an empty slot with one line of text. Both draw small
+// arrows above themselves when there are more slots to the left or right.
+// A panel only creates its child widgets when it is shown (SetEntry) and
+// frees them again when it slides away (Free).
+// (The original file name was ./src/controllerpaksliders.cpp.)
+//
+// Used by: the Controller Pak menu (ContPakData.cpp, WidgetMenuChild).
+//
+// ROM: 0x81DD0-0x82DB0 (Rev 1)
+//
+// All 16 functions match.
+// =============================================================================
+// BUILD: controllerPakSliders 81dd0
+
+#include "globals.h"
+#include "ui/widgets/WidgetChild6.h"
+#include "ui/widgets/Utilities.h"
+
+// the slider arrows: left only, both, right only
+#define ARROW_LEFT BORG8_SliderArrowL
+#define ARROW_BOTH BORG8_SliderArrowLR
+#define ARROW_RIGHT BORG8_SliderArrowR
+
+// A save slot panel starts with no neighbours.
+// (Inline here: the ROM's constructors below call WidgetMenu() directly and
+// clear prev/next themselves. WidgetGroup.cpp has the out-of-line copy.)
+inline WidgetSaveFile::WidgetSaveFile() {
+    prev = NULL;
+    next = NULL;
+}
+
+// ---- ControllerPakSliders: a used save slot ----
+
+// Make the panel for one save file (`dat`), inside `bounds`, drawn in `color`.
+ControllerPakSliders::ControllerPakSliders(SaveDatPointers* dat, s16* bounds, Color32* color) {
+    saveDat = dat;
+    screenshotWidget = NULL;
+    screenshotBorg8 = NULL;
+    PlayerName = NULL;
+    TimePlayed = NULL;
+    isEntrySet = false;
+    PartyPortraits[0] = NULL;
+    PartyPortraits[1] = NULL;
+    PartyPortraits[2] = NULL;
+    PartyPortraits[3] = NULL;
+    // (the original copies the bounds and the colour through locals:
+    // all four loads first, then the stores)
+    u16 x0 = bounds[0];
+    u16 y0 = bounds[1];
+    u16 x1 = bounds[2];
+    u16 y1 = bounds[3];
+    u16* myBounds = fileBounds;
+    myBounds[0] = x0;
+    myBounds[1] = y0;
+    myBounds[2] = x1;
+    myBounds[3] = y1;
+    u8 r = color->R;
+    u8 g = color->G;
+    u8 b = color->B;
+    u8 a = color->A;
+    Color32* myColor = &childCol;
+    myColor->R = r;
+    myColor->G = g;
+    myColor->B = b;
+    myColor->A = a;
+    arrows = NULL;
+    SetWidgetBounds(this, fileBounds[0], fileBounds[1], fileBounds[2], fileBounds[3]);
+    SetCoords(fileBounds[0], fileBounds[1]);
+}
+
+// Free the panel and its child widgets.
+ControllerPakSliders::~ControllerPakSliders() {
+    Free();
+}
+
+// Draw the panel (the screenshot widget borrows the screenshot picture).
+Gfx* ControllerPakSliders::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    Gfx* result;
+    if (isEntrySet) {
+        screenshotWidget->borg8 = screenshotBorg8;
+        result = WidgetMenu::Render(g, x0, y0, x1, y1);
+        screenshotWidget->borg8 = NULL;
+    } else {
+        result = WidgetMenu::Render(g, x0, y0, x1, y1);
+    }
+    return result;
+}
+
+// The panel is shown: create its widgets and the arrows.
+void ControllerPakSliders::OnShown() {
+    SetEntry();
+    if (next) {
+        if (prev) {
+            SetArrow(ARROW_BOTH, 116, 77);
+        } else {
+            SetArrow(ARROW_RIGHT, 116, 77);
+        }
+    } else if (prev) {
+        SetArrow(ARROW_LEFT, 116, 77);
+    }
+}
+
+// Does nothing.
+void ControllerPakSliders::UpdateArrows() {
+}
+
+// One portrait's box (40x40) from its left edge and the row's top and bottom.
+static inline void SetBoundsRow(u16* row, int left, u16 top, u16 bottom) {
+    row[0] = left;
+    row[1] = top;
+    u16 right = left + 40;
+    row[2] = right;
+    row[3] = bottom;
+}
+
+// Make the portrait widget of party member `index` (NULL for an empty place).
+WidgetBorg8* ControllerPakSliders::GetPortrait(int index) {
+    ItemID id = saveDat->savePartyHead->party[index];
+    if (!id) return NULL;
+    u16 x = boundX0;
+    u16 y = boundY0;
+    // x0, y0, x1, y1 of the four portraits (40x40 each)
+    u16 bounds[4][4];
+    STACK_PAD(bounds);
+    u16 top = y + 109;
+    u16 bottom = y + 149;
+    u16* row = bounds[0];
+    u16* table = row;
+    SetBoundsRow(row, x + 6, top, bottom);
+    row = bounds[1];
+    SetBoundsRow(row, x + 61, top, bottom);
+    row = bounds[2];
+    SetBoundsRow(row, x + 116, top, bottom);
+    row = bounds[3];
+    SetBoundsRow(row, x + 171, top, bottom);
+    Borg8Header* picture = loadBorg8(gEntityDB->GetPortrait(id));
+    WidgetBorg8* portrait = new WidgetBorg8(picture);
+    portrait->SetWidth(40);
+    portrait->SetHeight(40);
+    u16* box = &table[index * 4];
+    SetWidgetBounds(portrait, box[0], box[1], box[2], box[3]);
+    portrait->SetCoords(box[0], box[1]);
+    Link(portrait);
+    return portrait;
+}
+
+// Create the panel's widgets: screenshot, name, time played and portraits.
+void ControllerPakSliders::SetEntry() {
+    if (isEntrySet) return;
+    // the screenshot: a 64x32 RGBA16 picture inside the save data
+    ALLOC(screenshotBorg8, 131);
+    CLEAR(screenshotBorg8);
+    screenshotBorg8->dat.Width = 64;
+    screenshotBorg8->dat.Height = 32;
+    screenshotBorg8->dat.format = BORG8_RGBA16;
+    screenshotBorg8->dat.offset = saveDat->screenshot;
+    screenshotWidget = WigetB8Blank;
+    screenshotWidget->SetWidth(104);
+    screenshotWidget->SetHeight(78);
+    SetWidgetBounds(screenshotWidget, boundX0 + 6, boundY0 + 28, boundX1, boundY1);
+    screenshotWidget->SetCoords(boundX0 + 6, boundY0 + 28);
+    Link(screenshotWidget);
+    PlayerName = Utilities::AddClipTextWidget(this, saveDat->savePartyHead->name, boundX0 + 116,
+                                              boundY0 + 87, boundX1, boundY1, 256);
+    PlayerName->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
+    // the time played, as hours:minutes:seconds
+    u32 time = saveDat->savePartyHead->time;
+    u16 hours = time / HOURS(1);
+    u16 minutes = (time % HOURS(1)) / MINUTES(1);
+    u16 seconds = (time % MINUTES(1)) / SECONDS(1);
+    Gsprintf(Cstring(HoursXYZ), hours, minutes, seconds);
+    TimePlayed = Utilities::AddClipTextWidget(this, gGlobals.text, boundX0 + 116, boundY0 + 98,
+                                              boundX1, boundY1, 256);
+    TimePlayed->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
+    PartyPortraits[0] = GetPortrait(0);
+    PartyPortraits[1] = GetPortrait(1);
+    PartyPortraits[2] = GetPortrait(2);
+    PartyPortraits[3] = GetPortrait(3);
+    isEntrySet = true;
+}
+
+// Free the panel's widgets (when it slides away).
+void ControllerPakSliders::Free() {
+    if (!isEntrySet) return;
+    HFREE(screenshotBorg8, 174);
+    screenshotBorg8 = NULL;
+    Unlink(screenshotWidget);
+    delete screenshotWidget;
+    screenshotWidget = NULL;
+    Unlink(PlayerName);
+    delete PlayerName;
+    PlayerName = NULL;
+    Unlink(TimePlayed);
+    delete TimePlayed;
+    TimePlayed = NULL;
+    if (PartyPortraits[0]) {
+        Unlink(PartyPortraits[0]);
+        FREEQB8(PartyPortraits[0]->borg8);
+        delete PartyPortraits[0];
+        PartyPortraits[0] = NULL;
+    }
+    if (PartyPortraits[1]) {
+        Unlink(PartyPortraits[1]);
+        FREEQB8(PartyPortraits[1]->borg8);
+        delete PartyPortraits[1];
+        PartyPortraits[1] = NULL;
+    }
+    if (PartyPortraits[2]) {
+        Unlink(PartyPortraits[2]);
+        FREEQB8(PartyPortraits[2]->borg8);
+        delete PartyPortraits[2];
+        PartyPortraits[2] = NULL;
+    }
+    if (PartyPortraits[3]) {
+        Unlink(PartyPortraits[3]);
+        FREEQB8(PartyPortraits[3]->borg8);
+        delete PartyPortraits[3];
+        PartyPortraits[0] = NULL;  // (sic: the original clears [0] here)
+    }
+    if (arrows) {
+        Unlink(arrows);
+        free_borg8_widget(arrows);
+        delete arrows;
+        arrows = NULL;
+    }
+    isEntrySet = false;
+}
+
+// Add the arrows picture `index` at (x, y) inside the panel (once).
+void ControllerPakSliders::SetArrow(u32 index, s16 x, s16 y) {
+    if (arrows) return;
+    arrows = Utilities::AddBorg8Widget(this, loadBorg8(index), x + boundX0, y + boundY0);
+    arrows->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
+    SetWidgetBounds(arrows, boundX0, boundY0, boundX1, boundY1);
+}
+
+// ---- WidgetBlankFile: an empty save slot ----
+
+// Make the panel for an empty slot with the text `text`, inside `bounds`,
+// drawn in `color`; (offsetX, offsetY) moves the centered text.
+WidgetBlankFile::WidgetBlankFile(char* text, u16 (*bounds)[4], Color32* color, u16 offsetX, u16 offsetY) {
+    clipTxt = NULL;
+    str = text;
+    // (copied through locals, like ControllerPakSliders)
+    u16 x0 = (*bounds)[0];
+    u16 y0 = (*bounds)[1];
+    u16 x1 = (*bounds)[2];
+    u16 y1 = (*bounds)[3];
+    u16* myBounds = &newBoundX0;
+    myBounds[0] = x0;
+    myBounds[1] = y0;
+    myBounds[2] = x1;
+    myBounds[3] = y1;
+    u8 r = color->R;
+    u8 g = color->G;
+    u8 b = color->B;
+    u8 a = color->A;
+    Color32* myColor = &col94;
+    myColor->R = r;
+    myColor->G = g;
+    myColor->B = b;
+    myColor->A = a;
+    this->offsetX = offsetX;
+    this->offsetY = offsetY;
+    arrows = NULL;
+    SetWidgetBounds(this, newBoundX0, newBoundY0, newBoundX1, newBoundY1);
+    SetCoords(newBoundX0, newBoundY0);
+}
+
+// Free the panel and its child widgets.
+WidgetBlankFile::~WidgetBlankFile() {
+    Free();
+}
+
+// The panel is shown: create the text and the arrows.
+void WidgetBlankFile::OnShown() {
+    SetEntry();
+    if (next) {
+        if (prev) {
+            SetArrow(ARROW_BOTH);
+        } else {
+            SetArrow(ARROW_RIGHT);
+        }
+    } else if (prev) {
+        SetArrow(ARROW_LEFT);
+    }
+}
+
+// Add the arrows.
+void WidgetBlankFile::UpdateArrows() {
+    if (next) {
+        if (prev) {
+            SetArrow(ARROW_BOTH);
+        } else {
+            SetArrow(ARROW_RIGHT);
+        }
+    } else if (prev) {
+        SetArrow(ARROW_LEFT);
+    }
+}
+
+// Create the text widget, centered in the panel.
+void WidgetBlankFile::SetEntry() {
+    if (clipTxt || !str) return;
+    clipTxt = Utilities::AddClipTextWidget(this, str, 0, 0, 150, 1000, strlen(str) + 1);
+    clipTxt->SetColor(col94.R, col94.G, col94.B, col94.A);
+    clipTxt->Tick();
+    u16 halfHeight = (clipTxt->GetHeight() + 1) >> 1;
+    u16 halfWidth = (clipTxt->GetWidth() + 1) >> 1;
+    // how far the text's top left corner sits from the panel's, to center it
+    s32 dx = (u16)((boundX1 - boundX0 + 1) >> 1) - halfWidth;
+    s32 dy = (u16)((boundY1 - boundY0 + 1) >> 1) - halfHeight;
+    // then move it by (offsetX, offsetY)
+    s32 x = this->offsetX + ((u16)boundX0 + dx);
+    clipTxt->posX = x;
+    clipTxt->boundX0 = x;
+    s32 y = this->offsetY + ((u16)boundY0 + dy);
+    clipTxt->posY = y;
+    clipTxt->boundY0 = y;
+    s32 right = (u16)boundX1 - dx;
+    clipTxt->boundX1 = right;
+    Utilities::SetTextWidgetBoundsX(clipTxt, x, right);
+}
+
+// Free the text and the arrows.
+void WidgetBlankFile::Free() {
+    if (clipTxt) {
+        Unlink(clipTxt);
+        delete clipTxt;
+        clipTxt = NULL;
+    }
+    if (arrows) {
+        Unlink(arrows);
+        free_borg8_widget(arrows);
+        delete arrows;
+        arrows = NULL;
+    }
+}
+
+// Add the arrows picture `index` above the text (once).
+void WidgetBlankFile::SetArrow(u32 index) {
+    if (arrows) return;
+    arrows = Utilities::AddBorg8Widget(this, loadBorg8(index), 0, 0);
+    arrows->SetColor(col94.R, col94.G, col94.B, col94.A);
+    u16 halfArrow = arrows->GetWidth() >> 1;
+    u16 halfText = clipTxt->GetWidth() >> 1;
+    arrows->SetCoords(clipTxt->posX + halfText - halfArrow, clipTxt->posY - arrows->GetHeight() - 2);
+    SetWidgetBounds(arrows, arrows->posX, arrows->posY, arrows->posX + arrows->GetWidth(),
+                               arrows->posY + arrows->GetHeight());
+}
