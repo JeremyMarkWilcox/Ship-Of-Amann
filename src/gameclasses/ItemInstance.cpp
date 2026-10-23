@@ -124,7 +124,7 @@ u16 ItemInstance::GetPrice() {
         ArmorDB* db = gArmorDBp;
         u32 index12 = index * 12;
         COMPILER_BARRIER();
-        register ArmorRam* table asm("$4") = db->Armor;
+        ArmorRam* table = db->Armor;
         u32 off = (index12 + index) * 4;   // index * sizeof(ArmorRam)
         price = ((ArmorRam *)((u8 *)table + off))->price;
     } else if (type == DB_WEAPON) {
@@ -132,12 +132,12 @@ u16 ItemInstance::GetPrice() {
         WeaponDB* db = gWeaponsDB;
         u32 index12 = index * 12;
         COMPILER_BARRIER();
-        register WeaponRam* table asm("$4") = db->weapons;
+        WeaponRam* table = db->weapons;
         u32 off = (index12 + index) * 4;   // index * sizeof(WeaponRam)
         price = ((WeaponRam *)((u8 *)table + off))->price;
     } else if (type != DB_POTION) {
         u16 index = search_item_array(id);
-        register Gear_RAM* table asm("$3") = gItemDBp->Gear;
+        Gear_RAM* table = gItemDBp->Gear;
         u32 off = index * sizeof(Gear_RAM);
         price = ((Gear_RAM *)((u8 *)table + off))->price;
     } else {

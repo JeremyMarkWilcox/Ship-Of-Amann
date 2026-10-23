@@ -917,7 +917,7 @@ u8 Party::MechanicCheckUnused() {
 u8 Party::DisarmDamageUnused(u8 slot) {
     CharSheet* chara = Members[slot];
     if (!chara) return 0;
-    register s32 mechanic IN_REG("$18") = chara->Skills->getModdedSkill(SKILL_Mechanic);   // the ROM keeps it in $s2
+    s32 mechanic IN_REG("$18") = chara->Skills->getModdedSkill(SKILL_Mechanic);   // the ROM keeps it in $s2
     u16 target = CharStats::getModded(chara->Stats, STAT_INT) * 4 + mechanic * 10;
     COMPILER_BARRIER();   // the ROM sets up RollD's arguments only after the target
     u16 value = RollD(1, 100);   // the roll, then the Stamina cost
@@ -940,7 +940,7 @@ u8 Party::DisarmDamageUnused(u8 slot) {
 u8 Party::DisarmDamage(u8 slot) {
     CharSheet* chara = Members[slot];
     if (!chara) return 0;
-    register s32 mechanic IN_REG("$18") = chara->Skills->getModdedSkill(SKILL_Mechanic);   // the ROM keeps it in $s2
+    s32 mechanic IN_REG("$18") = chara->Skills->getModdedSkill(SKILL_Mechanic);   // the ROM keeps it in $s2
     u16 target = CharStats::getModded(chara->Stats, STAT_INT) * 4 + mechanic * 10;
     COMPILER_BARRIER();   // the ROM sets up RollD's arguments only after the target
     u16 value = RollD(1, 100);   // the roll, then the Stamina cost
@@ -1623,7 +1623,7 @@ u8 Party::SetWandererVal(u8 count) {
     STACK_PAD(change);
     u32 index = level;
     if (index > 3) index = 3;
-    register u32 result IN_REG("$3") = count + (u32)(sign * change[index] * count);   // the ROM keeps it in $v1 (pintest)
+    u32 result IN_REG("$3") = count + (u32)(sign * change[index] * count);   // the ROM keeps it in $v1 (pintest)
     if ((u8)result == 0) result = 1;
     if ((u8)result > 12) result = 12;
     return result;

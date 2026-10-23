@@ -141,9 +141,7 @@ u32 PauseWidget::BigAssMenu(WidgetHandler* handler, u8 section) {
     // nothing, but their extra uses make GCC give the 1 and the L/Z function the ROM's registers,
     // $v1 and $a0)
     u32 on = true;
-    __asm__("" : "+r"(on));
     buttonFunc lz = bigAssMenu_LZFunc;
-    __asm__("" : "+r"(lz));   // (the second one, to match the original)
     RButtonFunc = bigAssMenu_RFunc;
     handlerBool = on;
     LeftButtonFunc = bigAssMenu_LeftFunc;

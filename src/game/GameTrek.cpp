@@ -351,7 +351,6 @@ void Flycam_UpdateCamera(flycamStruct* fly, Camera_struct* cam, vec3f* pos, vec3
     fly->pos.x = fly->posTarget.x - dx;
     // written this way to match the original: an empty asm (no code) that makes the cell
     // sums wait for the pos stores, and dz worked out before them
-    __asm__("" : "+r"(cellX) : "m"(fly->pos.x), "m"(fly->pos.y));
     float dz = cellZf * vars->mapCellSize.y;
     fly->shortA = cellX + fly->shortC;
     fly->shortB = cellZ + fly->ShortD;
@@ -369,7 +368,7 @@ void Flycam_UpdateCamera(flycamStruct* fly, Camera_struct* cam, vec3f* pos, vec3
         shift.v.z = (oldCellZ - fly->shortB) * vars->mapCellSize.y;
         // Last resort (register pin): the original keeps y's word in $v1, which leaves $v0 for x
         // and $a3 for z (13 differing lines without it).
-        register u32 y asm("$3") = shift.w[1];
+        u32 y = shift.w[1];
         u32 x = shift.w[0];
         u32 z = shift.w[2];
         move.w[0] = x;

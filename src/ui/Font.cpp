@@ -163,7 +163,6 @@ int Font::printSimple(FontStruct* font, Gfx** gg, char* txt, int x, int y, float
     }
     // written this way to match the original: an empty asm that uses x (last-resort value barrier, no code):
     // the extra use ranks x above row, so x gets $s4 like in the ROM.
-    __asm__ volatile("" : : "r"(x));
     return x;
 }
 
@@ -373,7 +372,7 @@ int Font::GetHeightScaled(FontStruct* font, char* str, int inputX, int right, fl
     int x = inputX;   // the running x
     // written this way to match the original (last resort, no code): the starting x pinned to the
     // saved register $s7
-    register int startX asm("$23") = x;
+    int startX = x;
     int height = 0;
     if ((font->currFont == NULL) || (str == NULL) || (x >= right) || (*str == '\0')) return 0;
     int lineH = font->charH * scaleY + 2.0f;

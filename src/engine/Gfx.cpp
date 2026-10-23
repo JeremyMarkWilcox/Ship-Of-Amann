@@ -619,9 +619,9 @@ Gfx *Graphics::DisplaySystemMonitor(Gfx *g) {
     // written this way to match the original (last resort, outside helper's candidate): the heap
     // bar's first three arguments are set up before the width copy, so they are pinned to their
     // argument registers and used by an empty asm (emits nothing)
-    register Gfx *heapG asm("$4") = g;
-    register u32 heapX asm("$5") = x;
-    register u32 heapY asm("$6") = y;
+    Gfx *heapG = g;
+    u32 heapX = x;
+    u32 heapY = y;
     asm volatile("" : : "r"(heapG), "r"(heapX), "r"(heapY));
     u16 heapEnd = width;
     g = DebugDrawRect(heapG, heapX, heapY, x + heapEnd, y + 2, 0, 0, 0, 0xFF);

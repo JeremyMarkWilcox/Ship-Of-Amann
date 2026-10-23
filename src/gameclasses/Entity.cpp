@@ -1069,7 +1069,7 @@ s16 Entity::AddEquipStamina(CharSheet* chara, ItemInstance* item, s16 stam, u32 
 // equipment's stamina.
 void Entity::CampHeal(CharSheet* chara, float healing, u32 time) {
     u8 max = getHPMax(chara);
-    register u32 converted IN_REG("$3") = max * healing;   // the ROM converts into $v1
+    u32 converted IN_REG("$3") = max * healing;   // the ROM converts into $v1
     u16 heal = converted;
     u16 missing = max - getHPCurrent(chara);
     addHP(chara, missing < heal ? missing : heal);

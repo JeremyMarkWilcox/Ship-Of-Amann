@@ -195,14 +195,14 @@ Gfx * CombatStatIndicator::Tick(Gfx *g,int delta){
         pos.z = (x->statStartPos).z;
         // (pins, last resort: the ROM loads the growth into $f0 and the product into
         // $f4, and the camera z/y into $f2/$f0; source orders didn't change it)
-        register float growth IN_REG("$f0") = x->statGrowth;
-        register float grow IN_REG("$f4") = f * growth;
+        float growth IN_REG("$f0") = x->statGrowth;
+        float grow IN_REG("$f4") = f * growth;
         scale.x = (x->statStartScale).x + grow;
         scale.y = (x->statStartScale).y + f * 0.4f * x->statGrowth;
         rot.x = pos.x - gCamera.pos.x;
-        register float camZ IN_REG("$f2") = gCamera.pos.z;   // (pin to match the ROM, see above)
+        float camZ IN_REG("$f2") = gCamera.pos.z;   // (pin to match the ROM, see above)
         rot.z = pos.z - camZ;
-        register float camY IN_REG("$f0") = gCamera.pos.y;   // (pin to match the ROM, see above)
+        float camY IN_REG("$f0") = gCamera.pos.y;   // (pin to match the ROM, see above)
         rot.y = pos.y - camY;
         guNormalize(&rot.x,&rot.y,&rot.z);
         g = PlaneObj_Render(PlaneObj_GetTexture(g,x),x,&pos,&rot,&scale);

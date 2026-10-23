@@ -64,7 +64,7 @@ inline GuiAnimatorCB::GuiAnimatorCB(u8* p, f32 target, f32 speed) {
 inline GuiAnimatorCB::GuiAnimatorCB(u8* p, f32 target, f32 speed, int) {
     spd = speed;
     value = p;
-    register int initial asm("$6") = *p;
+    int initial = *p;
     start = initial;
     goal = target;
 }

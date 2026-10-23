@@ -117,17 +117,17 @@ Gfx* Clouds::Render(Gfx* g) {
         // where it is on screen, and whether it is in front of the camera
         // Last resort (register pins): the original keeps the direction's x in $f10 and inFront's
         // first product in $f8 (plain C++ gives both $f8, so the products come in another order).
-        register float dx asm("$f10") = toCloud2D.x;
+        float dx = toCloud2D.x;
         float screenX = (dx * camX - toCloud2D.y * camZ) * 300.0f + 160.0f;
-        register float inFrontX asm("$f8") = dx * camZ;
+        float inFrontX = dx * camZ;
         float inFront = inFrontX + toCloud2D.y * camX;
         // Last resort (register pins; plain form: flatLength = sqrt, alpha = A * fog * 1.5, screenY from
         // flatLength * camY + toCloud.y * camFlatLength): they keep the original's copy of the sqrt result,
         // the camFlatLength reload, the alpha product and the screenY sum in its registers.
-        register float flatLength asm("$f10") = _sqrtf(SQ(toCloud.x) + SQ(toCloud.z));
-        register float cameraFlat asm("$f0") = camFlatLength;
+        float flatLength = _sqrtf(SQ(toCloud.x) + SQ(toCloud.z));
+        float cameraFlat = camFlatLength;
         // first the part of the cloud hidden by fog, then what is left (A * fog in float, then * 1.5 in double)
-        register float alphaStep asm("$f2") = gGlobals.gameVars.weather.fogTime;
+        float alphaStep = gGlobals.gameVars.weather.fogTime;
         alphaStep = (float)gCloudData[i].col.A * alphaStep;
         double alphaWide = alphaStep;
         alphaWide *= 1.5;
@@ -137,7 +137,7 @@ Gfx* Clouds::Render(Gfx* g) {
         float p1 = flatLength * camY;
         float p2 = toCloud.y * cameraFlat;
         float p4 = toCloud.y * camY;
-        register float verticalSum asm("$f4") = p1 + p2;
+        float verticalSum = p1 + p2;
         float screenY = verticalSum * 300.0f + 120.0f;
         float aboveHorizon = p3 - p4;
         if (alpha > gCloudData[i].col.A) alpha = gCloudData[i].col.A;

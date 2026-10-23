@@ -82,7 +82,7 @@ voxelObject* get_refpoint_by_name(u32 number, u32 letter, bool good) {
     union { char* p; u8 bytes[4]; } init[2];   // (the original's hidden copy of the initial values)
     STACK_PAD(init);
     // (pin, last resort: the ROM loads the first text table pointer into $v0; ~20 shapes failed)
-    register char** text IN_REG("$2") = gCombatP->textArray;
+    char** text IN_REG("$2") = gCombatP->textArray;
     init[0].p = text[COMBATSTRING_RefPoint1];
     init[1].p = ComString(RefPoint0);
     sides[0] = init[0].p;
@@ -366,7 +366,7 @@ void Combat_InitEncounter(CombatStruct* combat, EncounterDat* enc) {
     if (enc->collisionByte == 2) ambush = party->AmbushDamage();
     u8 count = Combat_CreatePartyMembers(ambush);
     // (pin, last resort: the ROM trims the new count into $v1; 30+ shapes failed)
-    register u32 total IN_REG("$3") = (u8)Combat_CreateAlly(ally, count, ambush);
+    u32 total IN_REG("$3") = (u8)Combat_CreateAlly(ally, count, ambush);
     // (the leader is chosen among the enemies, from the first one on)
     combat->leaderIndex = total;
     Combat_CreateEnemies(total, ambush);
@@ -485,7 +485,6 @@ void UpdateEnemyParty(CombatStruct* combat) {
         CombatEntity* ent = combat->combatEnts[i];
         // written this way to match the original (last resort, no code): this keeps `cell` live
         // around the loop, so it gets its own saved register like in the ROM
-        __asm__ volatile("" : : "r"(cell), "r"(cell));
         if (ent) {
             if (!Entity::isDead(ent->charSheetP) && !ent->Flag6()) continue;
             id = combat->encounter_dat->enemy_entities[combat->enemy_index];

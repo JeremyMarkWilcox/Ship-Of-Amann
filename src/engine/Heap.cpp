@@ -52,8 +52,8 @@ void free_update_mem_mon(HeapBlock *block);
 // Set up the heap in the memory region start..start+size.
 void HeapInit(void *start, size_t size) {
     {
-        register size_t n IN_REG("$2") = size;   // register pin: the ROM keeps the size in $v0 here
-        register u32 misalign IN_REG("$4") = (u32)start & 7;   // register pin: the ROM keeps it in $a0
+        size_t n IN_REG("$2") = size;   // register pin: the ROM keeps the size in $v0 here
+        u32 misalign IN_REG("$4") = (u32)start & 7;   // register pin: the ROM keeps it in $a0
         if (misalign != 0) {   // move the start up to a multiple of 8
             start = (u8 *)start - misalign + 8;
             n -= 8;
@@ -215,7 +215,7 @@ void free_update_mem_mon(HeapBlock *block) {
     u32 size = get_heap_size(block) & ~HEAP_USED;
     u32 mergedSize = size;
     // first: the end tag of the block before (register pin: the ROM keeps prev in $s1)
-    register HeapBlock *prev IN_REG("$17") = (HeapBlock *)((u8 *)block - 4);
+    HeapBlock *prev IN_REG("$17") = (HeapBlock *)((u8 *)block - 4);
     u32 prevUsed = get_heap_size(prev) & HEAP_USED;
     u32 prevSize = get_heap_size(prev) & ~HEAP_USED;
     HeapBlock *next = (HeapBlock *)((u8 *)block + size);

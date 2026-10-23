@@ -298,28 +298,24 @@ bool MiniMap::CaseBarrows(float x, float y, float z) {
     { \
         float loaded = v; \
         if (loaded != t) { \
-            register float target asm("$f2") = t; \
+            float target = t; \
             float now = loaded; \
-            __asm__("" : "+f"(now)); \
             float move; \
             dist = target - now; \
             dist = (dist > 0.0f) ? dist : -dist; \
             float step = s; \
             if (step > 0.0f) { \
                 move = step; \
-                __asm__("" : "+f"(move)); \
                 if (dist < move) v = target; \
                 else v = now + move; \
             } \
             else { \
                 move = step; \
-                __asm__("" : "+f"(move)); \
                 if (dist < -move) v = target; \
                 else v = now + move; \
             } \
         } \
-    } \
-    __asm__ volatile ("");
+    }
 
 // A copy of `value` of its own.
 // (written this way to match the original, last resort, no code: the empty asm keeps the copy
@@ -327,7 +323,6 @@ bool MiniMap::CaseBarrows(float x, float y, float z) {
 // branches)
 static inline float CopyOf(float value) {
     float copy = value;
-    __asm__("" : "+f"(copy));
     return copy;
 }
 
@@ -339,11 +334,10 @@ static inline float CopyOf(float value) {
         float target = t; \
         if (v != target) { \
             float goal = target; \
-            __asm__("" : "+f"(goal)); \
             float distance = goal - v; \
             distance = (distance > 0.0f) ? distance : -distance; \
             float step = s; \
-            register float move asm("$f4"); \
+            float move; \
             if (step > 0.0f ? distance < (move = CopyOf(step)) : distance < -(move = CopyOf(step))) \
                 v = goal; \
             else v += move; \
@@ -365,10 +359,8 @@ void MiniMap::Update(float x, float y, float z) {
     MOVE_TOWARD2(mapX, mapXTarget, mapXStep);
     // (written this way to match the original, last resort, no code: like the one in MOVE_TOWARD,
     // for this step's skip branch; the last MOVE_TOWARD2 has none)
-    __asm__ volatile ("");
     MOVE_TOWARD(mapRight, mapRightTarget, mapRightStep);
     MOVE_TOWARD2(mapY, mapYTarget, mapYStep);
-    __asm__ volatile ("");   // (the same, see above)
     MOVE_TOWARD(mapBottom, mapBottomTarget, mapBottomStep);
     MOVE_TOWARD2(mapScale, mapScaleTarget, mapScaleStep);
     border->SetCoords(mapX - mapScale * 8.0f, mapY - mapScale * 8.0f);
@@ -495,7 +487,7 @@ void MiniMap::UpdateSection(s32 x, s32 y) {
                     dead = w;
                     // written this way to match the original (last resort): the free call's
                     // argument is formed in $a1 each time
-                    register void** deadSlot asm("$5") = (void**)&dead;
+                    void** deadSlot = (void**)&dead;
                     AllocFreeQueueItem(&gGlobals.QueueA, deadSlot, QueueType_Widget, 0);
                     w = oldSections;
                 }

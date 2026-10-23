@@ -379,7 +379,7 @@ Gfx* Sky::RenderGradient(Gfx* g, Color32* cols, u16 lines) {
 
 // Draw the sky for this frame and update the fades (`delta`: frames passed).
 Gfx* Sky::RenderSky(Gfx* gfx, s16 delta) {
-    register Gfx* g IN_REG("$19") = gfx;   // register pin: the ROM keeps g in $s3 (found by pintest)
+    Gfx* g IN_REG("$19") = gfx;   // register pin: the ROM keeps g in $s3 (found by pintest)
     vec3f camDir;
     STACK_PAD(camDir);
     float thunder = 0.0f;

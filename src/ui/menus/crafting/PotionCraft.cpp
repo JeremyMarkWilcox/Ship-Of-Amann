@@ -136,8 +136,8 @@ char* WidgetPotionCraft::FailString(u8 potion) {
     STACK_PAD(messages);
     Messages list;
     // (pinned to the ROM's registers, see above)
-    register char** strings IN_REG("$4") = gGlobals.CommonStrings;
-    register char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionFail];
+    char** strings IN_REG("$4") = gGlobals.CommonStrings;
+    char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionFail];
     list.text[0] = potionText;
     list.text[1] = strings[COMMONSTRING_AlchemyFlaskFail];
     STACK_PAD(list);
@@ -152,8 +152,8 @@ char* WidgetPotionCraft::CraftedString(u8 potion) {
     STACK_PAD(messages);
     Messages list;
     // (pinned to the ROM's registers, see above)
-    register char** strings IN_REG("$4") = gGlobals.CommonStrings;
-    register char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionSuccess];
+    char** strings IN_REG("$4") = gGlobals.CommonStrings;
+    char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionSuccess];
     list.text[0] = potionText;
     list.text[1] = strings[COMMONSTRING_AlchemyFlaskSuccess];
     STACK_PAD(list);
@@ -168,8 +168,8 @@ char* WidgetPotionCraft::NotEnoughString(u8 potion) {
     STACK_PAD(messages);
     Messages list;
     // (pinned to the ROM's registers, see above)
-    register char** strings IN_REG("$4") = gGlobals.CommonStrings;
-    register char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionComponents];
+    char** strings IN_REG("$4") = gGlobals.CommonStrings;
+    char* potionText IN_REG("$2") = strings[COMMONSTRING_AlchemyPotionComponents];
     list.text[0] = potionText;
     list.text[1] = strings[COMMONSTRING_AlchemyFlaskComponents];
     STACK_PAD(list);

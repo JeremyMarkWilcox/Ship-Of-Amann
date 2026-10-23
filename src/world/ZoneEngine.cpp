@@ -81,12 +81,11 @@ mapFloatDat *FindSavedPosition(vec3f *position, s16 cellX, s16 cellY, s16 mapDat
             // the later loads (the original's compiler didn't move them above it); the z offset is
             // pinned to the register the original gives it
             float offX = (float)(saved->MapShort1 * 100);
-            __asm__("" : "+f"(offX));
             pos.x = saved->playerVec3.x + offX;
             COMPILER_BARRIER();
             pos.y = saved->playerVec3.y;
             float z = saved->playerVec3.z;
-            register float offZ asm("$f4") = (float)(saved->MapShort2 * 100);
+            float offZ = (float)(saved->MapShort2 * 100);
             pos.z = z + offZ;
             savedPos = pos;
             float dist = Vec3Dist(&globalPos, &savedPos);
@@ -551,7 +550,6 @@ void loadGameBorgScenes(s16 cellX, s16 cellY) {
     ZoneDat *center = &vars->ZoneDatMtx[1][1];
     // written this way to match the original (last resort, no code): the empty asm keeps the
     // centre's address in its own saved register for the load and the borg9_id test
-    __asm__("" : "+r"(center));
     loading_map_data(center);   // the centre cell
     if (vars->ZoneDatMtx[1][1].borg5_ID == 0 || center->borg9_id == 0) {
         vec3f *pos;
@@ -1155,18 +1153,17 @@ u8 LineCrossesEdge(vec2f *a, vec2f *b, vec2f *c, vec2f *d, s16 swap) {
     // written this way to match the original (last resorts): p1.y is pinned to the register the
     // original loads it into, and the empty asm (emits nothing) keeps the p2.y load before the
     // first test, where the original has it
-    register float firstY asm("$f0") = p1.y;
+    float firstY = p1.y;
     float edgeY = edge1.y;
     float d1 = firstY - edgeY;
     float y2 = p2.y;
-    __asm__ volatile("" : : "f"(y2));
     float d2 = y2 - edgeY;
     if (d1 < 0.0f) below = 1;
     if (d2 < 0.0f) below++;
     if (below != 1) return false;  // both ends on the same side
     // One on each side: where does the line meet the edge?
     // (last resort: total, the first absolute value, is pinned to the original's register)
-    register float total asm("$f0") = d1;
+    float total = d1;
     if (total < 0.0f) total = -total;
     float part = d1 < 0.0f ? -d1 : d1;
     if (d2 < 0.0f) total -= d2;

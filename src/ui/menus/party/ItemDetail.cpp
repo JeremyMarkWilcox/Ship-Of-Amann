@@ -205,7 +205,6 @@ WidgetItemDetail::WidgetItemDetail(SpellInstance* spell) : WidgetMenu() {
     while (spellText[i][0] != spell->base.id) i++;
     // (last resort, no code: the text widget is read eight times only to raise its
     // allocation priority, so it gets $s4 ahead of the picture widget and this, as in the ROM)
-    __asm__("" : : "r"(textW), "r"(textW), "r"(textW), "r"(textW), "r"(textW), "r"(textW), "r"(textW), "r"(textW));
     char** text = RomString::Load(spelldetails_ROM_START, spelldetails_ROM_END - spelldetails_ROM_START);
     textW = AddLeftText(text[spellText[i][1]]);
     Utilities::SetTextWidgetBoundsX(textW, this->posX, DETAIL_RIGHT);

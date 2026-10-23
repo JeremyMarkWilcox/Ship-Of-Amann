@@ -105,7 +105,7 @@ BaseWidget* WidgetArmorCraft::AFunc() {
         Messages list;
         // written this way to match the original: the ROM keeps the string table in $a1;
         // no source shape gave that, so it is pinned (PROCEDURES 1.4, last resort).
-        register char** strings IN_REG("$5") = gGlobals.CommonStrings;
+        char** strings IN_REG("$5") = gGlobals.CommonStrings;
         list.text[0] = strings[COMMONSTRING_ArmorcraftFail];
         list.text[1] = strings[COMMONSTRING_ArmorcraftSuccess];
         STACK_PAD(list);

@@ -59,21 +59,19 @@ Gfx* WidgetDebugBG::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     if (top == bottom) bottom++;
     // written this way to match the original (last resort, no code): the visibility test's zero is
     // kept in $f2 until the red multiply
-    register float zero asm("$f2") = 0.0f;
+    float zero = 0.0f;
     if (zero < col.A * fadeFloatMirror) {
         // written this way to match the original (last resort, no code): g goes into its own
         // register early, so it reaches $a0 before the colour conversions like in the ROM
         Gfx* gfx = g;
-        __asm__("" : "+r"(gfx));
         float red = col.R * fadeFloatMirror;
         // (last resort, no code: keeps the zero live through the red multiply)
-        __asm__("" : "+f"(red) : "f"(zero));
         float limit = 2147483648.0f;
         // (last resort, no code: masks `bottom` only after red and the 2^31 limit are ready)
+        // PORT: removed the empty asm from the statement expression below; it still yields bottom
         g = DrawRectangle(gfx, left, top, right,
                           ({
                               int b = bottom;
-                              __asm__("" : "+r"(b) : "f"(red), "f"(limit));
                               b;
                           }),
                           red, col.G * fadeFloatMirror, col.B * fadeFloatMirror, col.A * fadeFloatMirror);

@@ -174,7 +174,6 @@ void moveBitmap32(Borg1Header* b1, int amount) {
                 s16 from = (x + w - amount & ~mask) ^ 2;
                 // written this way to match the original, last resort: empty asm, no code;
                 // one more use of `from` so the source index is worked out before x steps
-                __asm__("" : "+r"(from));
                 dst[row + (x ^ 2)] = src[row + from];
             }
         } else {
@@ -182,7 +181,6 @@ void moveBitmap32(Borg1Header* b1, int amount) {
                 s16 from = x + w - amount & ~mask;
                 // written this way to match the original, last resort: empty asm, no code;
                 // one more use of `from` so the source index is worked out before x steps
-                __asm__("" : "+r"(from));
                 dst[row + x] = src[row + from];
             }
         }
@@ -211,7 +209,6 @@ void moveBitmap16(Borg1Header* b1, int amount) {
                 s16 from = (x + w - amount & ~mask) ^ 2;
                 // written this way to match the original, last resort: empty asm, no code;
                 // one more use of `from` so the source index is worked out before x steps
-                __asm__("" : "+r"(from));
                 dst[row + (x ^ 2)] = src[row + from];
             }
         } else {
@@ -219,7 +216,6 @@ void moveBitmap16(Borg1Header* b1, int amount) {
                 s16 from = x + w - amount & ~mask;
                 // written this way to match the original, last resort: empty asm, no code;
                 // one more use of `from` so the source index is worked out before x steps
-                __asm__("" : "+r"(from));
                 dst[row + x] = src[row + from];
             }
         }
@@ -833,10 +829,6 @@ void ComputeModelMatrices(SceneData* scene, MtxF* mf) {
     // (written this way to match the original, last resort: 4 empty asms, no code; gcse counts
     // them, which changes its table size, so the two addresses it keeps across the
     // guPerspectiveF call get the ROM's stack slots)
-    __asm__ volatile ("");
-    __asm__ volatile ("");
-    __asm__ volatile ("");
-    __asm__ volatile ("");
     Borg5Transform* t = model->transforms;
     int left = model->transformCount;
     Borg5Transform* next;
@@ -848,8 +840,6 @@ void ComputeModelMatrices(SceneData* scene, MtxF* mf) {
         if (!(scene->flags & SCENE_0040)) {
             // (written this way to match the original, last resort: empty asm, no code; t and
             // left count as changed here, so next/rest below are worked out again like in the ROM)
-            __asm__("" : "+r"(t));
-            __asm__("" : "+r"(left));
             if (scene->flags & SCENE_0008) {
                 if (scene->flags & SCENE_0010) {
                     CopyMatrixUnscaled(&scene->matrixB, &mf5);
@@ -885,11 +875,9 @@ void ComputeModelMatrices(SceneData* scene, MtxF* mf) {
             // (no code) and a pin of persp to $a0 (the 1st argument register), so the 2.0
             // constant is loaded after persp, the flag and the far plane, like in the ROM.
             // The first asm makes nearZ come first and says $a0 is lost here.
-            __asm__("" : "+r"(b3), "+m"(t->flag) : "f"(nearZ) : "$4");
-            register float (*perspArg)[4] asm("$4") = persp;
+            float (*perspArg)[4] = persp;
             u32 flag = t->flag;
             // the flag read and the $a0 set-up come before the constant's register ($f4)
-            __asm__("" : "+r"(flag) : "r"(perspArg) : "$f4");
             t->flag = flag | 2;
             float farZ = b3->dat.farplane * 16.0f;
             guPerspectiveF(perspArg, b3->perspnorm + scene->perspNormIndex, b3->dat.fovy, b3->dat.aspect,
@@ -1457,7 +1445,6 @@ bool Borg7_TickAnimation(Borg7Header* b7, int delta) {
                     } else {
                         // written this way to match the original: an empty asm (no code) so the
                         // flag test's branch keeps an empty delay slot instead of taking branch++
-                        __asm__ volatile("");
                     }
                 }
                 branch++;
@@ -1466,8 +1453,7 @@ bool Borg7_TickAnimation(Borg7Header* b7, int delta) {
             if ((b7->current->sub->flag & 2) == 0) Borg7_StartAnimation(b7);
             // written this way to match the original: the speed is pinned to $a1 (the 2nd
             // argument register) and read by an empty asm, so it is set before the scene load
-            register int speed asm("$5") = 1;
-            __asm__("" : : "r"(speed));
+            int speed = 1;
             Scene::SetSpeed(b7->sceneDat, speed);
             i++;
             Scene::Tick(b7->sceneDat);
@@ -1709,10 +1695,10 @@ void AdvanceTrack(Borg6Struct4* track) {
             // the ones before the first value it has)
             // (pins, last resort: the ROM keeps value in $v1 and mask in $a1, the other
             // way round from GCC's choice; 10+ shapes and types failed)
-            register float* value IN_REG("$3") = channel->values;
+            float* value IN_REG("$3") = channel->values;
             int n = 4;
             channel->struct3 = key;
-            register s32 mask IN_REG("$5") = key->mask;  // (pin: the ROM keeps mask in $a1)
+            s32 mask IN_REG("$5") = key->mask;  // (pin: the ROM keeps mask in $a1)
             float* in = key->values;
             if ((mask & 1) == 0) {
                 do {
@@ -1732,8 +1718,8 @@ void AdvanceTrack(Borg6Struct4* track) {
         }
         // add the per-tick changes
         // (pins, last resort: the ROM reloads the key in $a0 and keeps v in $v1)
-        register Borg6Struct3* now IN_REG("$4") = channel->struct3;
-        register float* v IN_REG("$3") = channel->values;
+        Borg6Struct3* now IN_REG("$4") = channel->struct3;
+        float* v IN_REG("$3") = channel->values;
         s16 flags = now->mask;
         float* next = v + 1;
         // (each level steps v and next the same way, even the last: written this way to match)
@@ -1984,9 +1970,8 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
     // written this way to match the original: the flags are pinned to $a0 for both light
     // tests, and an empty asm (no code) that says $a2 is lost makes GCC load `scene` again
     // for the light count
-    register u32 flags asm("$4") = scene->flags;
+    u32 flags = scene->flags;
     if (flags & SCENE_8000) {
-        __asm__ volatile("" : : : "$6");
         if (scene->currLights != 0) {
             // the scene's lights, then the ambient light
             int lightCount[7] = {1, 2, 3, 4, 5, 6, 7};
@@ -2011,8 +1996,9 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
         // written this way to match the original: the mask is pinned to $v0, and an empty asm
         // (no code) makes GCC copy the count into another variable before testing it
         int tested;
-        register u32 masked asm("$2") = flags & SCENE_0080;
-        if (masked || ({ tested = count; __asm__("" : "+r"(tested)); tested == 0; })) {
+        u32 masked = flags & SCENE_0080;
+        // PORT: removed the empty asm from the statement expression; it still sets tested, then tests it
+        if (masked || ({ tested = count; tested == 0; })) {
             gSPLight(g++, &gBlackLight, 1);
             gSPLight(g++, &gWhiteLight, 2);
             gSPNumLights(g++, 1);

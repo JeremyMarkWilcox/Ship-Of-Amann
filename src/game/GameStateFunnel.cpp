@@ -37,9 +37,9 @@ void Event_flag_stat(u8 stat) {
     if (gameStates == NULL) return;
     // (pins, last resort: the ROM copies the found index to $v1 and builds the
     // offset in $v0; 20+ shapes and types failed)
-    register s32 index IN_REG("$3") = find_event_flag_array_index(stat, eventflagArrayStats, 0);
+    s32 index IN_REG("$3") = find_event_flag_array_index(stat, eventflagArrayStats, 0);
     if (index == 0) return;
-    register s32 offset IN_REG("$2") = index * sizeof(event_flag_array);  // (pin: the ROM builds it in $v0)
+    s32 offset IN_REG("$2") = index * sizeof(event_flag_array);  // (pin: the ROM builds it in $v0)
     event_flag_array* group = (event_flag_array*)((u8*)eventflagArrayStats + offset);
     s8 best = 0;
     for (u8 i = PARTY_SLOTS; i != 0; i--) {
@@ -61,9 +61,9 @@ void event_flag_skill_(u8 skill) {
     if (gameStates == NULL) return;
     // (pins, last resort: the ROM copies the found index to $v1 and builds the
     // offset in $v0; 20+ shapes and types failed)
-    register s32 index IN_REG("$3") = find_event_flag_array_index(skill, eventflagArraySkills, 0);
+    s32 index IN_REG("$3") = find_event_flag_array_index(skill, eventflagArraySkills, 0);
     if (index == 0) return;
-    register s32 offset IN_REG("$2") = index * sizeof(event_flag_array);  // (pin: the ROM builds it in $v0)
+    s32 offset IN_REG("$2") = index * sizeof(event_flag_array);  // (pin: the ROM builds it in $v0)
     event_flag_array* group = (event_flag_array*)((u8*)eventflagArraySkills + offset);
     u8 best = 0;
     for (u8 i = PARTY_SLOTS; i != 0; i--) {

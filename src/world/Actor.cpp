@@ -541,7 +541,6 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                 bool attacking = (u16)(p->lastAniType - 12) < 7;
                 // (last resort, no code: one more use of t raises its allocation priority, so the
                 // frame counter gets $s3 before the two flags, as in the ROM)
-                __asm__("" : "+r"(t));
                 if (p->ani_type == AniType_Dying && p->lastAniType != p->ani_type && finished) atEnd = false;
                 if (p->lastAniType == AniType_Dying && p->ani_type != AniType_Dying) p->isDying = true;
                 if (!((p->ani_type == AniType_Dying || p->isDying) && atEnd))

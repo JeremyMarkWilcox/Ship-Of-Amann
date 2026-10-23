@@ -925,7 +925,7 @@ void AimFireball(CombatAIInfo* info) {
                 if (sub_square_add_sqrt(myX, myY, cx, cy) > range) continue;
                 // written this way to match the original (last resort): `targets` is put in $a0
                 // before `info` is reloaded, and the no-code barrier keeps that order
-                register CombatSubstructB* callTargets asm("$4") = targets;
+                CombatSubstructB* callTargets = targets;
                 COMPILER_BARRIER();
                 CombatEntity* me = info->combatEnt;
                 gCombatP->SpellMarkerPos.x = cx;

@@ -136,8 +136,6 @@ void WidgetInvShop::InitMenu() {
             u8 member = (this->partyPicker + i) % PARTY->PartySize;
             // written this way to match the original: two empty asm (last resort, no code) make the loop
             // counter live 2 insns longer, so &gGlobals's copy outranks it for $s4 like in the ROM.
-            __asm__ volatile("");
-            __asm__ volatile("");
             if (PARTY->Members[member]->weapons)
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->weapons->base, 1, member));
             if (PARTY->Members[member]->armor[0])
@@ -224,7 +222,7 @@ u32 WidgetInvShop::GetGoldPrice(u16 index) {
     // written this way to match the original: the ROM computes the price in $v1 and copies it
     // to $v0 at the end; no source shape gave that (u16/s32/u32 result, a ternary, a copy
     // before the return, the permuter), so the result is pinned (PROCEDURES 1.4, last resort).
-    register u32 ret IN_REG("$3");
+    u32 ret IN_REG("$3");
     if (selling) ret = (u16)(price * (1.0f - barter) * 0.5f);
     else {
         float gold = price;

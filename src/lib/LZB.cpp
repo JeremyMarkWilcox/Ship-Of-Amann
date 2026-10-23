@@ -50,12 +50,13 @@
 #define ADD_BIT_8(x)  { u32 twice = (x) * 2; u32 bit = getbit(bb); (x) = twice + bit; }
 // The same for the 8-bit version (written this way to match the original, last resort, no
 // code: the bit is pinned to $v0, so its refill puts the byte there too).
-#define ADD_BIT_8_PINNED(x) { u32 twice = (x) * 2; register u32 bit asm("$2") = getbit(bb); (x) = twice + bit; }
+#define ADD_BIT_8_PINNED(x) { u32 twice = (x) * 2; u32 bit = getbit(bb); (x) = twice + bit; }
 #define ADD_BIT_32(x) { u32 twice = (x) * 2; (x) = twice + getbit(bb); }
 
 // (empty asm, last resort: it emits nothing, but the extra uses of m_off make the
 // 16-bit version give m_off its register before ilen, as the ROM does)
-#define M_OFF_HINT_ASM() __asm__("" : "+r"(m_off))
+// PORT: the empty asm is gone; M_OFF_HINT_ASM() expands to nothing, like the other two M_OFF_HINT()s
+#define M_OFF_HINT_ASM()
 
 // The decompressor itself (UCL's n2b_d.c), for one getbit().
 #define NRV2B_DECOMPRESS_BODY                                               \

@@ -28,11 +28,12 @@ Review the changes, build, commit (`A2 T<n>: <short title>`), tick the box, move
 
 ## Tools
 
-- **CLion** with the **Visual Studio 2022 Build Tools** ("Desktop development with C++", plus the
-  "C++ Clang tools for Windows" component).
-- Toolchain: **clang-cl, x64**. The decomp uses GNU extensions (statement expressions `({ ... })`,
-  `__attribute__`) that MSVC's own compiler rejects and clang accepts. libultraship builds with
-  either.
+- **CLion** with the **Visual Studio 2022 Build Tools**: "Desktop development with C++" workload, MSVC v143
+  and a Windows 10/11 SDK. Plus standalone **Git**, **Python 3** and **CMake**.
+- Toolchain: **MSVC v143, x64** (CLion's "Visual Studio" toolchain). It's the toolchain libultraship and
+  Ship of Harkinian document for Windows. The decomp has a few GNU-only constructs MSVC rejects
+  (statement expressions `({ ... })`, case ranges `case 1 ... 5:`, `typeof`, zero-length arrays); task T5
+  rewrites them in plain C++, which also keeps the Linux build simple.
 - Build on Windows, not WSL.
 
 ## Tasks
@@ -105,7 +106,7 @@ diff only removes tricks, never changes logic.
 - `port/main.cpp`: start libultraship with a window titled "Gwernia Reborn", run an empty frame loop,
   shut down cleanly.
 - Add a short "Building" section to `README.md`: prerequisites (above), open the folder in CLion, pick the
-  clang-cl x64 toolchain, build `gwernia-reborn`.
+  Visual Studio (MSVC v143) x64 toolchain, build `gwernia-reborn`.
 
 **Done when:** it builds on Windows and opens an empty libultraship window that closes cleanly.
 
@@ -144,7 +145,8 @@ libultra headers and an F3DEX2 GBI with 64-bit-safe display-list commands.
   - pointers cast to `u32`/`s32` (use `uintptr_t`; Rule 3)
   - display-list helpers that write `words.w0`/`w1` by hand (`borg/Image.cpp`, `engine/Gfx.cpp`,
     `engine/PlaneObj.cpp`): switch to libultraship's GBI macros where possible, else note for A5
-  - GNU extensions clang-cl rejects
+  - GNU extensions MSVC rejects: statement expressions `({ ... })` (5), case ranges (5), `typeof`,
+    zero-length arrays `[0]` (about 100; most become flexible-array or `[1]`-style members, check each)
 - Don't fix link errors yet (T6, T7). Don't touch the Borg loaders' data layout (A3).
 
 **Done when:** every file in `src/` (outside `globals/`) compiles; the log lists what kinds came up and

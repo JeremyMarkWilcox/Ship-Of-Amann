@@ -476,7 +476,7 @@ void ContPakWidget::LoadWindow() {
     u16 freeY = bottom - 20;
     // (pin, last resort: the ROM keeps label in $fp; without it GCC numbers all the
     // saved registers one off)
-    register WidgetText* label IN_REG("$30") = Utilities::AddTextWidget(this, Cstring(ContPakPagesFree), 0, freeY, COLOR_BROWN1);
+    WidgetText* label IN_REG("$30") = Utilities::AddTextWidget(this, Cstring(ContPakPagesFree), 0, freeY, COLOR_BROWN1);
     s16 labelWidth = label->GetWidth();
     label->posX = posX - labelWidth + 179;
     freePagesText = Utilities::AddTextWidget(this, sContPakBlank, label->posX + label->GetWidth() - 5, freeY,

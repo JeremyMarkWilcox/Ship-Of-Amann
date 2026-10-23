@@ -18,22 +18,17 @@
 
 extern s32 osAfterPreNMI(void); //not in libreultra
 
-// The game's compiler gives every local array or struct a stack slot whose size is a
-// multiple of 64 bytes (seen in the ROM's stack frames); GCC 2.95 only rounds to 8.
-// Put STACK_PAD(name); right after such a local to reserve the same space:
-//     u16 table[7] = {...};
-//     STACK_PAD(table);
-// (An uninitialized buffer can instead be a union with u8 space[64], see ROMCOPY_BUFFER.)
-#define STACK_PAD(var)     u8 var##_pad[((sizeof(var) + 63) / 64) * 64 - ((sizeof(var) + 7) / 8) * 8]
-
-// LAST RESORT ONLY (see CLAUDE.md "MATCHING TIPS"): for a function that matches in every
-// way except the compiler's register or ordering choice, after other ways of writing it
-// and the permuter have failed. Give every use a one-line comment saying why.
-//   IN_REG: keep a local in one register, as the ROM does:
-//       register u32 fixed IN_REG("$3");   // the ROM keeps each fixed-up pointer in $v1
-//   COMPILER_BARRIER: stop the compiler from moving memory reads/writes across this point.
-#define IN_REG(reg)          asm(reg)
-#define COMPILER_BARRIER()   __asm__ volatile("" : : : "memory")
+// PORT: STACK_PAD, IN_REG and COMPILER_BARRIER were matching aids for the N64 build (GCC 2.95
+// had to give the ROM's exact bytes). They never changed what the code does, so on PC they
+// expand to nothing; the uses stay so the decompiled code reads the same.
+//   STACK_PAD(name); after a local array or struct reserved the rest of the 64-byte stack slot
+//     the game's compiler gave it (GCC 2.95 only rounds to 8). Now an empty statement.
+//   IN_REG("$n") kept a local in one MIPS register, as the ROM does:
+//       u32 fixed IN_REG("$3");   // the ROM keeps each fixed-up pointer in $v1
+//   COMPILER_BARRIER() stopped the compiler from moving memory reads/writes across that point.
+#define STACK_PAD(var)
+#define IN_REG(reg)
+#define COMPILER_BARRIER()
 
 typedef long long    longlong;
 typedef unsigned int    uint;

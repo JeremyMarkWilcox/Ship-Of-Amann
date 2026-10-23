@@ -174,9 +174,9 @@ bool WaitForActorAnimation(Gfx** gg, u16 delta) {
 u8 CombatStateFunc_2(Gfx** gg, u16 delta) {
     // (pins, last resort: the ROM gives delta $s4 and gg $s6, so combat gets $s7;
     // GCC's own priorities rotate them. 10 unpinned shapes failed)
-    register Gfx** g IN_REG("$22") = gg;
+    Gfx** g IN_REG("$22") = gg;
     CombatBlock* combat = COMBAT_BLOCK;
-    register u32 d IN_REG("$20") = delta;
+    u32 d IN_REG("$20") = delta;
     u8 targetIndex = gCombatP->some_index;
     CombatEntity* user = gCombatP->current_Ent;
     CombatEntity* target = gCombatP->combatEnts[targetIndex];
