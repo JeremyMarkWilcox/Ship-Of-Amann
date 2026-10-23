@@ -179,7 +179,9 @@ u8* memmove(u8* dst, u8* src, s32 n) {
     u8* d = dst;
     s32 i;
     s32 end;
-    if ((s32)src >= (s32)dst) {
+    // PORT: compare the full addresses (was (s32) casts; on the N64 both were KSEG0 addresses,
+    // which a signed 32-bit compare orders the same way)
+    if ((uintptr_t)src >= (uintptr_t)dst) {
         // copy forwards: 8 bytes at a time, then the rest one by one
         end = n - (n & 7);
         for (i = 0; i < end; i += 8) {

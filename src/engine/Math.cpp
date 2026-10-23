@@ -9,7 +9,7 @@
 // Used by: almost everything that moves or draws (camera, collision, combat,
 // particles, weather, the player...).
 //
-// Matrices: MtxF is float[4][4]; m[3][0..2] is the translation. A few
+// Matrices: MtxF_t is float[4][4]; m[3][0..2] is the translation. A few
 // functions work on a 3x3 matrix stored as 9 floats in a row (m3[0..8]).
 //
 // All 65 functions match. Matching notes: matrix entries are written in
@@ -380,9 +380,9 @@ float Mtx3Determinant(vec3f* a, vec3f* b, vec3f* c) {
 }
 
 // Inverse of a matrix made only of rotation, scale and translation.
-void MtxInverseRST(MtxF* in, MtxF* out) {
-    MtxF& a = *in;
-    MtxF& b = *out;
+void MtxInverseRST(MtxF_t* in, MtxF_t* out) {
+    MtxF_t& a = *in;
+    MtxF_t& b = *out;
     // 1 / (squared length) of each axis
     float sx = a[0][0] * a[0][0] + a[0][1] * a[0][1] + a[0][2] * a[0][2];
     float sy = a[1][0] * a[1][0] + a[1][1] * a[1][1] + a[1][2] * a[1][2];
@@ -462,10 +462,10 @@ void Mtx3Inverse(float* m3, float* out) {
 }
 
 // res = a * b for matrices whose last column is (0,0,0,1).
-void ofunc_sub_800abd94(MtxF* res, MtxF* a, MtxF* b) {
-    MtxF& r = *res;
-    MtxF& A = *a;
-    MtxF& B = *b;
+void ofunc_sub_800abd94(MtxF_t* res, MtxF_t* a, MtxF_t* b) {
+    MtxF_t& r = *res;
+    MtxF_t& A = *a;
+    MtxF_t& B = *b;
     r[0][0] = A[0][0] * B[0][0] + A[1][0] * B[0][1] + A[2][0] * B[0][2];
     r[1][0] = A[0][0] * B[1][0] + A[1][0] * B[1][1] + A[2][0] * B[1][2];
     r[2][0] = A[0][0] * B[2][0] + A[1][0] * B[2][1] + A[2][0] * B[2][2];
@@ -485,10 +485,10 @@ void ofunc_sub_800abd94(MtxF* res, MtxF* a, MtxF* b) {
 }
 
 // res = a * b, where a's last column holds a scale for each axis.
-void some_matrix_func_1(MtxF* res, MtxF* a, MtxF* b) {
-    MtxF& r = *res;
-    MtxF& A = *a;
-    MtxF& B = *b;
+void some_matrix_func_1(MtxF_t* res, MtxF_t* a, MtxF_t* b) {
+    MtxF_t& r = *res;
+    MtxF_t& A = *a;
+    MtxF_t& B = *b;
     r[0][0] = A[0][0] * B[0][0] + A[1][0] * B[0][1] + A[2][0] * B[0][2];
     r[1][0] = A[0][0] * B[1][0] + A[1][0] * B[1][1] + A[2][0] * B[1][2];
     r[2][0] = A[0][0] * B[2][0] + A[1][0] * B[2][1] + A[2][0] * B[2][2];
@@ -511,10 +511,10 @@ void some_matrix_func_1(MtxF* res, MtxF* a, MtxF* b) {
 }
 
 // res = a * b, only the 3x3 rotation parts.
-void MtxMulRotation(MtxF* res, MtxF* a, MtxF* b) {
-    MtxF& r = *res;
-    MtxF& A = *a;
-    MtxF& B = *b;
+void MtxMulRotation(MtxF_t* res, MtxF_t* a, MtxF_t* b) {
+    MtxF_t& r = *res;
+    MtxF_t& A = *a;
+    MtxF_t& B = *b;
     r[0][0] = A[0][0] * B[0][0] + A[1][0] * B[0][1] + A[2][0] * B[0][2];
     r[1][0] = A[0][0] * B[1][0] + A[1][0] * B[1][1] + A[2][0] * B[1][2];
     r[2][0] = A[0][0] * B[2][0] + A[1][0] * B[2][1] + A[2][0] * B[2][2];
@@ -527,10 +527,10 @@ void MtxMulRotation(MtxF* res, MtxF* a, MtxF* b) {
 }
 
 // res = a * b, full 4x4 matrices.
-void some_other_matrix_math(MtxF* res, MtxF* a, MtxF* b) {
-    MtxF& r = *res;
-    MtxF& A = *a;
-    MtxF& B = *b;
+void some_other_matrix_math(MtxF_t* res, MtxF_t* a, MtxF_t* b) {
+    MtxF_t& r = *res;
+    MtxF_t& A = *a;
+    MtxF_t& B = *b;
     r[0][0] = A[0][0] * B[0][0] + A[1][0] * B[0][1] + A[2][0] * B[0][2] + A[3][0] * B[0][3];
     r[1][0] = A[0][0] * B[1][0] + A[1][0] * B[1][1] + A[2][0] * B[1][2] + A[3][0] * B[1][3];
     r[2][0] = A[0][0] * B[2][0] + A[1][0] * B[2][1] + A[2][0] * B[2][2] + A[3][0] * B[2][3];
@@ -551,8 +551,8 @@ void some_other_matrix_math(MtxF* res, MtxF* a, MtxF* b) {
 
 // res (3x3, 9 floats) = the 3x3 part of `mtx`, turned on its side,
 // times b (3x3, 9 floats).
-void Mtx3TransposeMul(float* res, MtxF* mtx, float* b) {
-    MtxF& m = *mtx;
+void Mtx3TransposeMul(float* res, MtxF_t* mtx, float* b) {
+    MtxF_t& m = *mtx;
     res[0] = m[0][0] * b[0] + m[1][0] * b[3] + m[2][0] * b[6];
     res[1] = m[0][0] * b[1] + m[1][0] * b[4] + m[2][0] * b[7];
     res[2] = m[0][0] * b[2] + m[1][0] * b[5] + m[2][0] * b[8];
@@ -565,16 +565,16 @@ void Mtx3TransposeMul(float* res, MtxF* mtx, float* b) {
 }
 
 // res = point v moved by matrix m (rotation and translation).
-void MtxTransformPoint(vec3f* res, MtxF* mtx, vec3f* v) {
-    MtxF& m = *mtx;
+void MtxTransformPoint(vec3f* res, MtxF_t* mtx, vec3f* v) {
+    MtxF_t& m = *mtx;
     res->x = m[0][0] * v->x + m[1][0] * v->y + m[2][0] * v->z + m[3][0];
     res->y = m[0][1] * v->x + m[1][1] * v->y + m[2][1] * v->z + m[3][1];
     res->z = m[0][2] * v->x + m[1][2] * v->y + m[2][2] * v->z + m[3][2];
 }
 
 // res = direction v turned by matrix m (no translation).
-void MtxXFMF(vec3f* res, MtxF* mtx, vec3f* v) {
-    MtxF& m = *mtx;
+void MtxXFMF(vec3f* res, MtxF_t* mtx, vec3f* v) {
+    MtxF_t& m = *mtx;
     res->x = m[0][0] * v->x + m[1][0] * v->y + m[2][0] * v->z;
     res->y = m[0][1] * v->x + m[1][1] * v->y + m[2][1] * v->z;
     res->z = m[0][2] * v->x + m[1][2] * v->y + m[2][2] * v->z;
@@ -590,7 +590,7 @@ void NOOP_800ACB9C(void) {}
 // first, then all the fraction halves) to a float matrix, like libultra's
 // guMtxL2F. Unused, and buggy: each step writes two floats 2 apart but only
 // moves on by 2, so most results land in the wrong place.
-void MtxFixedToFloat(MtxF* out, Mtx_t* in) {
+void MtxFixedToFloat(MtxF_t* out, Mtx_t* in) {
     u32* whole = (u32*)in;
     u32* frac = whole + 8;
     float* first = (float*)out;
@@ -609,8 +609,8 @@ void MtxFixedToFloat(MtxF* out, Mtx_t* in) {
 
 // Rotation matrix (3x3 part of res) for turning `angle` radians around the
 // unit vector `axis` (built from a quaternion).
-void ofunc_sub_800acc40(MtxF* res, vec3f* axis, float angle) {
-    MtxF& r = *res;
+void ofunc_sub_800acc40(MtxF_t* res, vec3f* axis, float angle) {
+    MtxF_t& r = *res;
     float half = angle * 0.5f;
     float w = __cosf(half);
     float s = __sinf(half);
@@ -640,8 +640,8 @@ void ofunc_sub_800acc40(MtxF* res, vec3f* axis, float angle) {
 }
 
 // Rotation matrix around `axis`, turning by the axis' length in radians.
-void MtxRotateAxis(MtxF* res, vec3f* axis) {
-    MtxF& r = *res;
+void MtxRotateAxis(MtxF_t* res, vec3f* axis) {
+    MtxF_t& r = *res;
     vec3f unit = *axis;
     STACK_PAD(unit);
     ofunc_sub_800acc40(res, &unit, Vec3Normalize(&unit));
@@ -655,8 +655,8 @@ void MtxRotateAxis(MtxF* res, vec3f* axis) {
 }
 
 // Rotation matrix (3x3 part) from three angles in degrees.
-void ofunc_sub_800ace10(MtxF* res, float x, float y, float z) {
-    MtxF& r = *res;
+void ofunc_sub_800ace10(MtxF_t* res, float x, float y, float z) {
+    MtxF_t& r = *res;
     float radX = x * (float)dtor;
     float radY = y * (float)dtor;
     float radZ = z * (float)dtor;
@@ -678,8 +678,8 @@ void ofunc_sub_800ace10(MtxF* res, float x, float y, float z) {
 }
 
 // Full rotation matrix from three angles in degrees.
-void MtxRotateXYZ(MtxF* res, float x, float y, float z) {
-    MtxF& r = *res;
+void MtxRotateXYZ(MtxF_t* res, float x, float y, float z) {
+    MtxF_t& r = *res;
     ofunc_sub_800ace10(res, x, y, z);
     r[3][0] = 0.0f;
     r[3][1] = 0.0f;
@@ -691,8 +691,8 @@ void MtxRotateXYZ(MtxF* res, float x, float y, float z) {
 }
 
 // Scale the matrix' x, y and z axes.
-void matrix_scale(MtxF* mtx, float x, float y, float z) {
-    MtxF& m = *mtx;
+void matrix_scale(MtxF_t* mtx, float x, float y, float z) {
+    MtxF_t& m = *mtx;
     m[0][0] *= x;
     m[0][1] *= x;
     m[0][2] *= x;
@@ -705,8 +705,8 @@ void matrix_scale(MtxF* mtx, float x, float y, float z) {
 }
 
 // Remove the scale from a matrix: make its x, y and z axes 1 long.
-void MtxRemoveScale(MtxF* mtx) {
-    MtxF& m = *mtx;
+void MtxRemoveScale(MtxF_t* mtx) {
+    MtxF_t& m = *mtx;
     float sx = m[0][0] * m[0][0] + m[0][1] * m[0][1] + m[0][2] * m[0][2];
     float sy = m[1][0] * m[1][0] + m[1][1] * m[1][1] + m[1][2] * m[1][2];
     float sz = m[2][0] * m[2][0] + m[2][1] * m[2][1] + m[2][2] * m[2][2];
@@ -726,8 +726,8 @@ void MtxRemoveScale(MtxF* mtx) {
 
 // Shadow matrix: flattens things onto the plane with normal `normal` through
 // `onPlane`, as seen from the light at `light`.
-void MtxShadow(MtxF* res, vec3f* normal, vec3f* onPlane, vec3f* light) {
-    MtxF& r = *res;
+void MtxShadow(MtxF_t* res, vec3f* normal, vec3f* onPlane, vec3f* light) {
+    MtxF_t& r = *res;
     vec3f diff;
     STACK_PAD(diff);
     diff.x = onPlane->x - light->x;
@@ -802,13 +802,13 @@ void Vec3RemoveAlong(vec3f* dir, vec3f* v) {
 
 // A matrix inside a struct, so a whole matrix can be copied with "=".
 struct MtxFCopy {
-    MtxF m;
+    MtxF_t m;
 };
 
 // Scale the 3x3 part of a matrix along three axes (not the x/y/z axes):
 // axis i (axisX, axisY, axisZ, 3 floats each) is stretched by scales[i].
-void Mtx3ScaleAxes(MtxF* mtx, float* scales, float* axisX, float* axisY, float* axisZ) {
-    MtxF& m = *mtx;
+void Mtx3ScaleAxes(MtxF_t* mtx, float* scales, float* axisX, float* axisY, float* axisZ) {
+    MtxF_t& m = *mtx;
     float scaled[9];   // the axes, each times its scale (one per row)
     STACK_PAD(scaled);
     float axes[9];     // the axes as columns
@@ -849,8 +849,8 @@ void Mtx3ScaleAxes(MtxF* mtx, float* scales, float* axisX, float* axisY, float* 
 
 // Turn the matrix so its y axis points along `up`, keeping the z axis as
 // close as possible to where it was.
-void MtxPointYUp(MtxF* mtx, vec3f* up) {
-    MtxF& m = *mtx;
+void MtxPointYUp(MtxF_t* mtx, vec3f* up) {
+    MtxF_t& m = *mtx;
     vec3f side;
     STACK_PAD(side);
     vec3f front;
@@ -893,8 +893,8 @@ u8 FloatToByteBits(float x) {
 
 // Fill a matrix with powers of t for a curve: rows (t^3, t^2, t, 1) and
 // their derivatives.
-void MtxCurvePowers(MtxF* mtx, float t) {
-    MtxF& m = *mtx;
+void MtxCurvePowers(MtxF_t* mtx, float t) {
+    MtxF_t& m = *mtx;
     float tt = t * t;
     m[0][0] = 0.0f;
     m[0][1] = 0.0f;
@@ -916,8 +916,8 @@ void MtxCurvePowers(MtxF* mtx, float t) {
 }
 
 // res = matrix m times the 4D vector v.
-void MtxMulVec4(vec4f* res, MtxF* mtx, vec4f* v) {
-    MtxF& m = *mtx;
+void MtxMulVec4(vec4f* res, MtxF_t* mtx, vec4f* v) {
+    MtxF_t& m = *mtx;
     res->x = m[0][0] * v->x + m[1][0] * v->y + m[2][0] * v->z + m[3][0] * v->w;
     res->y = m[0][1] * v->x + m[1][1] * v->y + m[2][1] * v->z + m[3][1] * v->w;
     res->z = m[0][2] * v->x + m[1][2] * v->y + m[2][2] * v->z + m[3][2] * v->w;

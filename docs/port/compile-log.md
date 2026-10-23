@@ -125,3 +125,69 @@ exits with code 0 when the window is closed (checked with a WM_CLOSE: it exits i
   Studio generator's `-T v143` picked 14.38 while vcpkg built its libraries with 14.44, and spdlog failed
   to link (`__std_find_first_of_trivial_pos_1` unresolved). Use the newest toolset for both
   (`-T v143,version=14.44`); CLion/Ninja uses whatever `vcvars64` selects (the newest by default).
+
+## T4: libultraship's libultra headers; the first game files compile
+
+**Headers.** `include/typedefs.h` now includes `libultraship/libultra.h` (libultraship's umbrella for its
+libultra headers: `types.h`, `os.h`, `message.h`, `thread.h`, `time.h`, `vi.h`, `sptask.h`, `gbi.h`, `gu.h`,
+`abi.h`, `pfs.h`, ...; not the C++ engine headers in `libultraship/libultraship.h`). It errors out if
+`F3DEX_GBI_2` isn't defined; the `aidyn` target defines it (PUBLIC, so `gwernia-reborn` gets it too), with
+`GAME_VERSION=VER_01_02_16` (US Rev 1, as the N64 build passed it) and `NOMINMAX`. Nintendo's `ultra64.h` used
+to bring in the scheduler and audio library too, so `typedefs.h` includes the port stand-ins below the same
+way. No `#include` in `src/` or `include/` refers to `../ultra/` or `<PR/...>` any more.
+
+**Port headers** (`include/port/`, written from how the game uses each name, not from an SDK header):
+- `sched.h` (replaced in A4): `OSScTask` with the game's `startTime`/`totalTime`; `OSScClient` and `OSSched`
+  (the game never reads their fields, so they are our own small layouts); the messages
+  `OS_SC_RETRACE_MSG`/`DONE_MSG`/`PRE_NMI_MSG`, the task flags `OS_SC_NEEDS_RDP`/`NEEDS_RSP`/`LAST_TASK`/
+  `SWAPBUFFER`; `osCreateScheduler`, `osScAddClient`, `osScGetCmdQ`.
+- `libaudio.h` (replaced in A6): `ALMicroTime`, `ALPan`, `ALLink`, `ALRawLoop`, `ALWaveTable` (raw samples
+  only), `ALVoice` (just `pvoice`, which points at the game's own `PVoice_s` in `audio/SFX.h`),
+  `ALVoiceConfig`, `ALPlayer`, `ALHeap`, `ALSynth` (`outputRate`), `ALGlobals`, `ALSynConfig`;
+  `AL_RAW16_WAVE`, `AL_RAW8_WAVE`, `AL_FX_SMALLROOM`; the 13 `al*` calls the game makes.
+  `ALSynConfig::dmaproc` is a `void*` because the game assigns `(void*)_amDmaNew`.
+- `ucode.h` (defined as stubs in T7): `rspbootTextStart/End`, `gspF3DEX2_fifoTextStart/DataStart`,
+  `aspMainTextStart/DataStart` (as `u8[]`), and the task sizes `SP_UCODE_SIZE`, `SP_UCODE_DATA_SIZE`,
+  `SP_DRAM_STACK_SIZE8`, which libultraship doesn't define either.
+- `os_internal.h` (stub in T7): `__osGetCurrFaultedThread`, the only `PR/os_internal.h` call (crash screen).
+
+`src/audio/Audio.cpp` and `src/engine/Gfx.cpp` include `port/sched.h` and `port/ucode.h`;
+`src/engine/crashInfo.cpp` includes `port/os_internal.h`.
+
+**The `aidyn` library:** `src/lib/` CRC, CRCTable, Quicksort, String, StringDecrypt, LZ01, LZB and
+`src/engine/` Random, Math. They compile with MSVC x64 (Ninja) with no errors; `gwernia-reborn` links it
+and still opens and closes its window. (Nothing calls into it yet, so no `aidyn` code is linked in.)
+
+**Errors fixed, by kind** (113 errors in the first build, all from shared headers but two):
+- *`MtxF` clash* (about 100): libultraship's `MtxF` (`fast/types.h`) is a union around `float mf[4][4]`;
+  the game's was `typedef float MtxF[4][4]`, which is libultraship's `MtxF_t`. `engine/mathN64.h` drops its
+  typedef and it and `Math.cpp` use `MtxF_t`.
+- *GNU named variadic macro:* `Gsprintf(fmt, args...)` in `globals.h` is now `Gsprintf(...)` with
+  `__VA_ARGS__` (same expansion).
+- *`__typeof__`:* `ALLOCS`/`ALLOCL` in `engine/heapN64.h` use `std::remove_reference_t<decltype(x)>`.
+- *String literal to `char*`:* `HeapAlloc`/`HeapFree` take `const char*` for the file name
+  (`engine/heapN64.h`).
+- *Macro clash:* `globals.h` `#undef`s libultraship's `RAND(x)` (from `gu.h`) before defining the game's
+  `RAND`. (It was only a warning, and the game's already won; now it's explicit.)
+- *`uintptr_t`:* `typedefs.h`'s fallback `typedef unsigned long uintptr_t` (32-bit on Windows) is gone;
+  `<stdint.h>` provides it.
+- *Pointers in 32-bit integers* (no compiler errors, found by searching the nine files):
+  `memmove` (`String.cpp`) chose its copy direction from `(s32)` casts of the two pointers, now
+  `uintptr_t`; `__lzo_ptr_linear`/`__lzo_align_gap` and the self test's alignment check (`LZ01.cpp`)
+  use `uintptr_t` (only the low bits matter there, so the results are the same).
+
+**For T5:**
+- `MtxF` is still used in 8 files: `borg/borg2.h`, `borg/borg5.h`, `borg/n64Borg.h`, `borg/SceneData.h`,
+  `src/borg/Anim.cpp`, `src/borg/Scene.cpp`, `src/combat/GameCombat.cpp`, `src/world/Actor.cpp`
+  (rename to `MtxF_t`).
+- `src/engine/Heap.cpp` must define `HeapAlloc`/`HeapFree` with `const char*`, or they become other
+  overloads. The names are also Win32 API functions: a file that includes `<windows.h>` will clash.
+- More GNU constructs: `CSprintf(x, args...)` in `combat/CombatStruct.h`; `__typeof__` in `borg/n64Borg.h`
+  (`SetPointer`, which also adds a pointer from ROM data: A3) and `src/save/QuestData.cpp`.
+- libultraship doesn't declare `osTvType`, `osViModeTable`, `osContSetCh` or `osSpTaskYield`, which other
+  files use.
+- `lib/stringN64.h` declares the game's own `strcpy`, `strcmp`, `memset`, `memmove`, ... with signatures
+  different from the C library's (C++ overloads, fine so far), and also `sprintf(char*, char*, ...)` and
+  `strlen(char*)`, which nothing defines: calls that pick those will fail to link.
+- Warnings in shared headers: duplicate `#define`s in `borg/Borgindecies.h` (4, e.g. `BORG11_PrecussionHitF`)
+  and `typedef struct X {...};` without a name in `ui/widgets/WidgetClipText.h` and `WorldMap.h` (C4091).

@@ -51,16 +51,37 @@ endif()
 # ---- libultraship ----
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
-# ---- the game ----
-add_executable(${PROJECT_NAME} port/main.cpp)
+# ---- the game's code (src/), as a static library ----
+# The files are added a few at a time while the decomp is made to compile (stage A2).
+add_library(aidyn STATIC
+    src/lib/CRC.cpp
+    src/lib/CRCTable.cpp
+    src/lib/Quicksort.cpp
+    src/lib/String.cpp
+    src/lib/StringDecrypt.cpp
+    src/lib/LZ01.cpp
+    src/lib/LZB.cpp
+    src/engine/Random.cpp
+    src/engine/Math.cpp
+)
+target_include_directories(aidyn PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# The US Rev 1 game (NA 1.1, "02.16a-LOT-CHECK"; versions.h), as the N64 build passed it.
+# F3DEX_GBI_2: the game's display lists are F3DEX2 (libultraship's default GBI_UCODE).
+target_compile_definitions(aidyn PUBLIC GAME_VERSION=VER_01_02_16 F3DEX_GBI_2)
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    # libultraship's headers include <windows.h>; keep its min/max macros out (as libultraship does).
+    target_compile_definitions(aidyn PUBLIC NOMINMAX)
+endif()
+# PUBLIC: the game's headers include libultraship's, so its users need them too.
+target_link_libraries(aidyn PUBLIC libultraship)
 
-# The game's display lists are F3DEX2 (libultraship's default GBI_UCODE).
-target_compile_definitions(${PROJECT_NAME} PRIVATE F3DEX_GBI_2)
+# ---- the program ----
+add_executable(${PROJECT_NAME} port/main.cpp)
+# (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
+target_link_libraries(${PROJECT_NAME} PRIVATE aidyn)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_link_libraries(${PROJECT_NAME} PRIVATE libultraship)
-    # libultraship's headers include <windows.h>; keep its min/max macros out (as libultraship does).
-    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT ${PROJECT_NAME})
 else()
     # As Ghostship does: keep every libultraship object, including ones only reached at runtime.

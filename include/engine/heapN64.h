@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <type_traits>
 #include "typedefs.h"
 #include "lib/stringN64.h"
 
@@ -33,8 +34,9 @@ typedef void (*memPrint)(u16 * , char *, s32 , int, int, int, int, s32, int);
 extern MemMon_struct gMemMonitor;
 
 void HeapInit(void *start,size_t size);
-void * HeapAlloc(size_t size,char *file,u32 line);
-void HeapFree(void *X,char *cpp,u32 line);
+// PORT: const char*: callers pass string literals (FILENAME or ""), which C++ makes const.
+void * HeapAlloc(size_t size,const char *file,u32 line);
+void HeapFree(void *X,const char *cpp,u32 line);
 u32 GetAllocSize(void *X);
 u32 Ofunc_get_MemFreeMax(void);
 u32 get_memUsed(void);
@@ -56,11 +58,12 @@ void operator delete(void* x);
 #define HALLOC(x,line) HeapAlloc(x,"",0)
 #define HFREE(x,line) HeapFree(x,"",0)
 #endif
-#define ALLOCS(x,s,line) x=(__typeof__(x))(HALLOC(s,line))  // __typeof__: GCC 2.95 has no C++11 decltype
+// PORT: the type of x without a reference (decltype; was GCC's __typeof__, which MSVC lacks)
+#define ALLOCS(x,s,line) x=(std::remove_reference_t<decltype(x)>)(HALLOC(s,line))
 #define ALLOC(x,line) ALLOCS(x,sizeof(*x),line)
 //lvalue alloc
 #define ALLOCL(x,line) {void* p=HALLOC(sizeof(*x),line);\
-                       x=(__typeof__(x))(p);}
+                       x=(std::remove_reference_t<decltype(x)>)(p);}
 #define FREE(x,line) HFREE(x,line); x=NULL
 //lvalue free
 #define FREEL(x,line) {void* p = x;HFREE(p,line); p=(NULL);}

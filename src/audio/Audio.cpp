@@ -20,8 +20,8 @@
 #include "audio/SFX.h"
 #include "engine/heapN64.h"
 #include "engine/crash.h"
-#include <PR/sched.h>
-#include <PR/ucode.h>
+#include "port/sched.h" // PORT: was <PR/sched.h>
+#include "port/ucode.h" // PORT: was <PR/ucode.h>
 
 #define FILENAME "./src/audio.cpp"
 

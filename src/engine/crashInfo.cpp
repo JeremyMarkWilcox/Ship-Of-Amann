@@ -25,7 +25,7 @@
 #include "globals.h"
 #include "include_rom.h"
 #include "lib/stringN64.h"
-#include "../ultra/include/2.0I/PR/os_internal.h"
+#include "port/os_internal.h" // PORT: was the SDK's PR/os_internal.h
 
 #define CRASH_WIDTH  400
 #define CRASH_HEIGHT 300

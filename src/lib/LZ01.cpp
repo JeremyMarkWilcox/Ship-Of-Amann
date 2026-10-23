@@ -75,15 +75,16 @@ extern u32 lzo_config_xn;       // "static unsigned xn = 3" in _lzo_config_check
 extern int lzo_config_x[3];     // "static int x[3]" in _lzo_config_check
 
 // A pointer as a number.
-u32 __lzo_ptr_linear(const void* ptr) {
-    return (u32)ptr;
+// PORT: uintptr_t (was u32: a pointer doesn't fit in 32 bits on 64-bit)
+uintptr_t __lzo_ptr_linear(const void* ptr) {
+    return (uintptr_t)ptr;
 }
 
 // How many bytes from ptr to the next multiple of `size`.
 u32 __lzo_align_gap(const void* ptr, u32 size) {
-    u32 p = __lzo_ptr_linear(ptr);
+    uintptr_t p = __lzo_ptr_linear(ptr);   // PORT: uintptr_t (was u32); the gap itself still fits in u32
     u32 s = size - 1;
-    return ((p + s) / size) * size - p;
+    return (u32)(((p + s) / size) * size - p);
 }
 
 // 1 if expr is true, else 0.
@@ -286,7 +287,7 @@ static int ptr_check(void) {
 
         k += __lzo_align_gap(&x[k], n);
         p0 = (u8*)&x[k];
-        r &= __lzo_assert(((u32)p0 & (n - 1)) == 0);
+        r &= __lzo_assert(((uintptr_t)p0 & (n - 1)) == 0);   // PORT: uintptr_t (was u32); only the low bits are tested
 
         r &= __lzo_assert(k >= 1);
         p1 = (u8*)&x[1];

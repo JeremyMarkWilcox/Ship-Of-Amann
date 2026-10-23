@@ -2,16 +2,17 @@
 
 #pragma once
 
-#include "../ultra/include/2.0I/ultra64.h"
-// The game's OSScTask has startTime/totalTime (0x68 bytes, seen in Graphics::CreateTask and
-// getTaskTime), which sched.h leaves out when _FINALROM is defined.
-#ifdef _FINALROM
-#undef _FINALROM
-#include "../ultra/include/2.0I/PR/sched.h"
-#define _FINALROM
-#else
-#include "../ultra/include/2.0I/PR/sched.h"
+// PORT: libultra (types, OS, GBI, gu...) comes from libultraship. The game's display lists are
+// F3DEX2, so F3DEX_GBI_2 must be defined before gbi.h (CMakeLists.txt defines it for every target).
+#ifndef F3DEX_GBI_2
+#error "F3DEX_GBI_2 must be defined (the game's display lists are F3DEX2)"
 #endif
+#include "libultraship/libultra.h"
+// PORT: libultraship has no scheduler or audio library; these are the port's own stand-ins
+// (the N64 SDK's ultra64.h used to bring both in). The game's OSScTask, with startTime/totalTime,
+// is in port/sched.h.
+#include "port/sched.h"
+#include "port/libaudio.h"
 
 
 #include "versions.h"
@@ -33,9 +34,7 @@ extern s32 osAfterPreNMI(void); //not in libreultra
 typedef long long    longlong;
 typedef unsigned int    uint;
 
-#ifndef uintptr_t
-typedef unsigned long uintptr_t;
-#endif
+// PORT: uintptr_t comes from <stdint.h> (via libultraship); the old fallback typedef was 32-bit.
 
 // One colour: red, green, blue, alpha (one byte each). A plain struct of bytes:
 // the ROM copies it with lwl/lwr (byte alignment, see getHPColor), and GCC 2.95

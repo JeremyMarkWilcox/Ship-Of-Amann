@@ -294,9 +294,11 @@ extern u16 doubleGlobalTickerFlag;
 #define APPSTACKMASK 0x12345678
 
 //shorthand for RNG funcs.
+#undef RAND // PORT: libultraship's gu.h has its own RAND(x); the game's code means this one
 #define RAND gGlobals.rngSeed
 //many sprintfs use "gGlobals.text" as the buffer.
-#define Gsprintf(fmt, args...)  sprintf(gGlobals.text, fmt, ##args)  // GNU-style variadic macro: the 1990s SN preprocessor has no __VA_ARGS__
+// PORT: standard variadic macro (was GNU-style "fmt, args..."; the format is the first argument)
+#define Gsprintf(...)  sprintf(gGlobals.text, __VA_ARGS__)
 //many strings are called from the CommonStrings field, likely for localization purposes.
 #define Cstring(name) gGlobals.CommonStrings[COMMONSTRING_##name]
 

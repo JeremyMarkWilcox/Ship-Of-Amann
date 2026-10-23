@@ -29,7 +29,8 @@ struct vec4f{
     union { float w; float a; };
 };
 
-typedef float MtxF[4][4];
+// PORT: the game's 4x4 float matrix (was its own typedef "MtxF", float[4][4]) is libultraship's
+// MtxF_t, the same type: libultraship's "MtxF" is a union around it.
 
 #define NORMALIZE_MIN 1.0E-6f
 #define TAU 6.2831855
@@ -76,36 +77,36 @@ float three_vec2_proximities(vec2f *X,vec2f *Y,vec2f *Z);
 float Vec3SinAngleAt(vec2f *A,vec2f *B,vec2f *C);
 float big_vec2_math_func(vec2f *A,vec2f *B,vec2f *C);
 float Mtx3Determinant(vec3f *A,vec3f *B,vec3f *C);
-void MtxInverseRST(MtxF *A,MtxF *B);
+void MtxInverseRST(MtxF_t *A,MtxF_t *B);
 float ofunc_sub_800aba2c(float *m3,int row,int col);
 float ofunc_sub_800abbbc(float *m3);
 void Mtx3Inverse(float *m3,float *out);
-void ofunc_sub_800abd94(MtxF *res,MtxF *A,MtxF *B);
-void some_matrix_func_1(MtxF *res,MtxF *A,MtxF *B);
-void MtxMulRotation(MtxF *res,MtxF *A,MtxF *B);
-void some_other_matrix_math(MtxF *res,MtxF *A,MtxF *B);
-void Mtx3TransposeMul(float *res,MtxF *A,float *B);
-void MtxTransformPoint(vec3f *res,MtxF *A,vec3f *B);
-void MtxXFMF(vec3f *A,MtxF *B,vec3f *C);
+void ofunc_sub_800abd94(MtxF_t *res,MtxF_t *A,MtxF_t *B);
+void some_matrix_func_1(MtxF_t *res,MtxF_t *A,MtxF_t *B);
+void MtxMulRotation(MtxF_t *res,MtxF_t *A,MtxF_t *B);
+void some_other_matrix_math(MtxF_t *res,MtxF_t *A,MtxF_t *B);
+void Mtx3TransposeMul(float *res,MtxF_t *A,float *B);
+void MtxTransformPoint(vec3f *res,MtxF_t *A,vec3f *B);
+void MtxXFMF(vec3f *A,MtxF_t *B,vec3f *C);
 void NOOP_800acb94(void);
 void NOOP_800ACB9C(void);
-void MtxFixedToFloat(MtxF *out, Mtx_t *in);
-void ofunc_sub_800acc40(MtxF *res,vec3f *v,float a);
-void MtxRotateAxis(MtxF *A,vec3f *B);
-void ofunc_sub_800ace10(MtxF *res,float x,float y,float z);
-void MtxRotateXYZ(MtxF *A,float X,float Y,float Z);
-void matrix_scale(MtxF *m,float x,float Y,float Z);
-void MtxRemoveScale(MtxF *X);
-void MtxShadow(MtxF *X,vec3f *A,vec3f *B,vec3f *C);
+void MtxFixedToFloat(MtxF_t *out, Mtx_t *in);
+void ofunc_sub_800acc40(MtxF_t *res,vec3f *v,float a);
+void MtxRotateAxis(MtxF_t *A,vec3f *B);
+void ofunc_sub_800ace10(MtxF_t *res,float x,float y,float z);
+void MtxRotateXYZ(MtxF_t *A,float X,float Y,float Z);
+void matrix_scale(MtxF_t *m,float x,float Y,float Z);
+void MtxRemoveScale(MtxF_t *X);
+void MtxShadow(MtxF_t *X,vec3f *A,vec3f *B,vec3f *C);
 void ofunc_sub_800ad30c(float *res, float *a, float *b);
 void Mtx3MulVec(vec3f *res,float *m3,vec3f *B);
 float Vec3SplitAlong(vec3f *A,vec3f *B,vec3f *C,vec3f *D);
 void Vec3RemoveAlong(vec3f *A,vec3f *B);
-void Mtx3ScaleAxes(MtxF *A,float *B,float *C,float *D,float *E);
-void MtxPointYUp(MtxF *A,vec3f *B);
+void Mtx3ScaleAxes(MtxF_t *A,float *B,float *C,float *D,float *E);
+void MtxPointYUp(MtxF_t *A,vec3f *B);
 u8 FloatToByteBits(float X);
-void MtxCurvePowers(MtxF *X,float A);
-void MtxMulVec4(vec4f *X,MtxF *Y,vec4f *Z);
+void MtxCurvePowers(MtxF_t *X,float A);
+void MtxMulVec4(vec4f *X,MtxF_t *Y,vec4f *Z);
 
 extern u64 udivdi3(u64 a, u64 b); // u64: 64-bit division (callers take the low half from $v1)
 
