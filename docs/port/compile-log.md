@@ -941,3 +941,33 @@ Check mode, in "D6 asset pipeline" (5 new checks):
   display list command (vertex loads marked with bit 0), the table and materials; a 32-command render buffer made per
   list (14,996 display lists, 423,892 commands, 1,020,924 vertices).
 - Linux (g++ 11): 153 passed, 0 failed.
+
+## D16: models (Borg type 5)
+
+- **Converter** (`src/port/borg/convert_b5.cpp`), laid out again: the 112-byte PC `Borg5Data`; the transforms
+  (64 -> 80 bytes: `links` and `matrices` are pointers); 8-byte slots for every transform's links and for the light,
+  geometry and texture file number lists (`InitBorgScene` replaces each number with a pointer in its own slot; on
+  the N64 numbers and pointers shared 4-byte slots); the instructions (u16, swapped: the drawing code reads each as a
+  whole u16, op in the high byte); the particle emitters (0xC0 bytes on both, each field swapped by its size: eight
+  u16, a float, four 16-bit values, 33 words of floats and one u32, then 32 bytes of colours and padding). It rejects
+  counts out of range, parts that don't fit, a link to a transform that doesn't exist, and `unused1c`, `unused20` or
+  animated textures set.
+- The ROM's models: the same order in all 1,402 (transforms, lights, geometry, textures, the animated-texture slot,
+  instructions, particles); `unused1c`, `unused20` and `aniTextureCount` 0 in every one; every model has a camera;
+  every list entry is a file of the right type; instruction ops 1, 2, 4 and 5 only; 75 models have particle emitters.
+- **The last open `PORT TODO (A3)` in `InitBorgScene`** (`geoDat->vertcount = (u32)p`, a vertex copy's address in a
+  u32) runs only for geometry with `unk0x3c` set: none in the ROM, and the geometry converter rejects it, so it can't
+  be reached.
+- **Models are loaded only as private copies** (`BorgAnimLoadScene` calls `setBorgFlag` first), and `borg5_free`
+  frees the private camera and lights on every free: the sweep uses its `privateOnly` setting, as for animated
+  objects.
+
+Check mode, in "D6 asset pipeline" (7 new checks):
+- models: all 1,402 load (two private copies at once, then one more) with everything they name, and free with it,
+  no leaks; each with the file's counts, transforms (links pointing at the transforms named), instructions and
+  particle emitters; the camera loaded privately with its matrices in the model's buffer, every light privately with
+  its `Light` there, every geometry piece and texture the file named (37,087 transforms, 18,097 files loaded with
+  them, 218 emitters).
+- model scenes: every model loaded through the game's `BorgAnimLoadScene`, each of a scene's 8 locators the first
+  geometry piece with that locator number (433 found), freed with `borganim_free`, heap back where it started.
+- Linux (g++ 11): 160 passed, 0 failed.

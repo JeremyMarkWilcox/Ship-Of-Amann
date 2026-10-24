@@ -266,9 +266,10 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   models: `borg5_func_b` loads geometry, textures, cameras and lights, so type 2 must be converted first.) **For A5:**
   Fast3D treats an address as segmented only when bit 0 is set: display lists the game builds at run time with
   segment addresses (gSPVertex, gSPDisplayList with 0x0A/0x0E...) will need the same marking.
-- [ ] **D16–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+- [x] **D16. Models** (type 5, 1,402 files): `src/port/borg/convert_b5.cpp`.
+- [ ] **D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
   registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D16 models (5, 1,402) · D17 maps (9, 584).
+  D17 maps (9, 584).
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
 
 ### Already known for A3 (from the compile log)

@@ -14,6 +14,7 @@
 #include "borg/borg1.h"
 #include "borg/borg2.h"
 #include "borg/borg3.h"
+#include "borg/borg5.h"
 #include "borg/borg4.h"
 #include "borg/borg5.h"
 #include "borg/borg7.h"
@@ -673,6 +674,87 @@ bool GeometrySane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
     return true;
 }
 
+// Models (the game loads them only as private copies: BorgAnimLoadScene): the header, every transform (its links
+// pointing at the transforms the file names), the instructions and the particle emitters equal the file's; and
+// InitBorgScene loaded what the model names: its camera (private, with its matrices in the model's buffer), every
+// light (private, with its Light there), every piece of geometry and every texture (the files named).
+u32 gModelParts, gModelLoads, gModelParticles;
+bool ModelSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg5Header* h = (const Borg5Header*)header;
+    const Borg5Data& d = h->dat;
+    if ((u32)d.transformCount != Port_ReadBe32(&n64[0]) || (u32)d.borg4Count != Port_ReadBe32(&n64[4]) ||
+        (u32)d.borg2Count != Port_ReadBe32(&n64[8]) || d.borg1Count != Port_ReadBe32(&n64[12]) ||
+        d.instructionCount != Port_ReadBe32(&n64[20]) || d.ParticleCount != Port_ReadBe32(&n64[0x40])) {
+        snprintf(why, whyLen, "its counts differ from the file's");
+        return false;
+    }
+    const u8* buf = (const u8*)h->allocedDat;
+    u32 tr = Port_ReadBe32(&n64[0x18]);
+    for (int i = 0; i < d.transformCount; i++) {
+        const Borg5Transform& T = d.transforms[i];
+        const u8* t = &n64[tr + 64 * i];
+        if (T.flag != Port_ReadBe16(t) || T.mtxOp != t[2] || T.tier != t[3] || T.unk0x8 != Port_ReadBe32(t + 8) ||
+            T.rot.x != BeF32(t + 16) || T.pos.y != BeF32(t + 32) || T.scale.z != BeF32(t + 48) || T.pivot.z != BeF32(t + 60) ||
+            (const u8*)T.matrices < buf) {
+            snprintf(why, whyLen, "transform %d differs from the file's", i);
+            return false;
+        }
+        u32 lk = Port_ReadBe32(t + 4);
+        for (int j = 0; j < T.tier; j++)
+            if (T.links[j] != &d.transforms[Port_ReadBe32(&n64[lk + 4 * j])]) {
+                snprintf(why, whyLen, "transform %d's link %d isn't the transform the file names", i, j);
+                return false;
+            }
+    }
+    u32 ins = Port_ReadBe32(&n64[0x38]);
+    for (u32 k = 0; k < d.instructionCount; k++)
+        if (d.instructions[k] != Port_ReadBe16(&n64[ins + 2 * k])) {
+            snprintf(why, whyLen, "instruction %u differs from the file's", k);
+            return false;
+        }
+    u32 pd = Port_ReadBe32(&n64[0x3C]);
+    for (u32 k = 0; k < d.ParticleCount; k++) {
+        const Borg5_particle& P = d.ParticleDat[k];
+        const u8* r = &n64[pd + 0xC0 * k];
+        if (P.locator0 != Port_ReadBe16(r) || P.flagE != Port_ReadBe16(r + 14) || P.emmiSpeed != BeF32(r + 16) ||
+            P.count != Port_ReadBe16(r + 26) || P.pos.x != BeF32(r + 28) || P.unk40 != Port_ReadBe32(r + 64) ||
+            P.colVA.r != BeF32(r + 68) || P.scaleValC != BeF32(r + 156) || memcmp(&P.colRandLo, r + 160, 32)) {
+            snprintf(why, whyLen, "particle emitter %u differs from the file's", k);
+            return false;
+        }
+    }
+    // what InitBorgScene loaded
+    s32 camera = (s32)Port_ReadBe32(&n64[0x24]);
+    if (camera != -1 && (!d.borg3P || d.borg3P->head.index != -1 || (const u8*)d.borg3P->dat.mtx_ < buf)) {
+        snprintf(why, whyLen, "its camera wasn't loaded (a private copy with its matrices)");
+        return false;
+    }
+    struct { u32 at; u32 n; int type; } lists[3] = { { Port_ReadBe32(&n64[0x28]), d.borg4Count, 4 },
+                                                     { Port_ReadBe32(&n64[0x2C]), (u32)d.borg2Count, 2 },
+                                                     { Port_ReadBe32(&n64[0x30]), d.borg1Count, 1 } };
+    for (auto& l : lists)
+        for (u32 k = 0; k < l.n; k++) {
+            u32 number = Port_ReadBe32(&n64[l.at + 4 * k]);
+            const borgHeader* part = l.type == 4 ? (const borgHeader*)d.borg4p[k]
+                                   : l.type == 2 ? (const borgHeader*)d.borg2p[k] : (const borgHeader*)d.borg1p[k];
+            bool ok = part != nullptr;
+            if (ok && l.type == 4) ok = part->index == -1 && (const u8*)((const Borg4Header*)part)->dat.l >= buf;
+            if (ok && l.type == 2) ok = part->index == (s32)number;
+            if (ok && l.type == 1) ok = part->index == (s32)number || part->index == -1;   // (procedural: private)
+            if (!ok) {
+                snprintf(why, whyLen, "its %s %u (file %u) wasn't loaded", l.type == 4 ? "light" : l.type == 2 ? "geometry" : "texture",
+                         k, number);
+                return false;
+            }
+        }
+    if (gSweepFirstOfFile) {
+        gModelParts += d.transformCount;
+        gModelLoads += (camera != -1) + d.borg4Count + d.borg2Count + d.borg1Count;
+        gModelParticles += d.ParticleCount;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
@@ -684,6 +766,8 @@ const TypeSweep kSweeps[] = {
     // loadBorg7 always calls setBorgFlag first, and borg7_free frees the cached animations on every free
     { 7, (FreeFn)borg7_free, AnimatedObjectSane, true },
     { 2, (FreeFn)borg_2_free, GeometrySane },
+    // BorgAnimLoadScene always calls setBorgFlag first, and borg5_free frees the private camera and lights each time
+    { 5, (FreeFn)borg5_free, ModelSane, true },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -789,6 +873,37 @@ void CheckMovingTextures() {
               "moving textures: %u of %u scroll every row (odd ones too) by one pixel through moveBitmap16/32, then swap",
               ok, tested);
         Check(get_memUsed() == used0, "moving textures: freed again");
+    });
+}
+
+// Every model through the game's own scene loader, BorgAnimLoadScene (as for an animated object or a map's
+// object): the scene holds the model, and each of its 8 locators is the first geometry piece with that locator
+// number (or -1). Freed with borganim_free.
+void CheckModelScenes() {
+    Guarded("model scenes", [] {
+        u32 used0 = get_memUsed(), scenes = 0, ok = 0, locators = 0;
+        for (s32 i = 0; i < kFiles; i++) {
+            if (get_borg_listing_type(i) != 5) continue;
+            scenes++;
+            SceneData* scene = BorgAnimLoadScene((u32)i);
+            const Borg5Data& d = scene->borg5->dat;
+            bool good = scene->borg5 && scene->borg5->head.index == -1;
+            for (u8 loc = 0; loc < 8 && good; loc++) {
+                s32 j = scene->locators[loc], first = -1;
+                for (s32 k = 0; k < d.borg2Count && first < 0; k++)
+                    if (d.borg2p[k]->dat->locator.A == loc) first = k;
+                if (j != first) good = false;
+                if (j >= 0) locators++;
+            }
+            if (good) ok++;
+            borganim_free(scene);
+            clearBorgFlag();
+        }
+        Check(scenes > 0 && ok == scenes,
+              "model scenes: all %u models load through the game's BorgAnimLoadScene, each locator the first geometry "
+              "with its number (%u locators found)", ok, locators);
+        Check(get_memUsed() == used0, "model scenes: freed again with borganim_free (heap used %u, was %u)", get_memUsed(),
+              used0);
     });
 }
 
@@ -899,6 +1014,9 @@ void CheckPipeline() {
           gAnimBranches);
     Check(gGeoLists > 0, "geometry: %u display lists (%llu commands) and %llu vertices checked (once per file)", gGeoLists,
           (unsigned long long)gGeoCommands, (unsigned long long)gGeoVertices);
+    Check(gModelParts > 0, "models: %u transforms, %u files loaded with them (cameras, lights, geometry, textures), %u "
+          "particle emitters checked (once per file)", gModelParts, gModelLoads, gModelParticles);
+    CheckModelScenes();
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
