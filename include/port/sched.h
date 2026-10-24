@@ -1,6 +1,7 @@
-// PORT: minimal PC-port stand-in for the N64 scheduler interface (libultraship has none).
-// Written from how the game uses it, not from Nintendo's or libreultra's headers. It only has
-// to let the game compile; the scheduler itself is replaced in stage A4.
+// PORT: the N64 scheduler's interface, for the PC port (libultraship has none).
+// Written from how the game uses it, not from Nintendo's or libreultra's headers. Stage A4 M1 made it
+// real: src/port/sched.cpp. On PC the scheduler isn't a thread: the main loop calls Port_SchedRetrace once
+// per retrace, which tells the clients and runs the game's threads (src/port/threads.cpp) until they wait.
 //
 // The game talks to the scheduler in three ways: it registers message queues as clients
 // (and gets a message each retrace / before a reset), it sends tasks to the command queue,
@@ -46,8 +47,15 @@ typedef struct OSScTask {
     OSTime totalTime;
 } OSScTask;
 
-// The scheduler. The game only passes pointers to it and embeds one (gBoot.sched); this
-// holds what the calls below need until A4 writes the real one.
+// A message the scheduler sends to its clients (they read only `type`, as the first 16 bits).
+typedef struct OSScMsg {
+    s16 type; // OS_SC_RETRACE_MSG or OS_SC_PRE_NMI_MSG
+} OSScMsg;
+
+// What the PC scheduler does with a task: draw it (A5), make sound from it (A6). Until then, nothing.
+typedef void (*Port_TaskHandler)(OSScTask* task);
+
+// The scheduler. The game only passes pointers to it and embeds one (gBoot.sched).
 typedef struct OSSched {
     OSMesgQueue cmdQ; // tasks go here (osScGetCmdQ)
     OSMesg cmdMsgBuf[8];
@@ -56,9 +64,27 @@ typedef struct OSSched {
     OSPri priority;
     u8 viMode;
     u8 numFields;
+    // PC only:
+    OSScMsg retraceMsg;  // sent to every client each frame
+    OSScMsg prenmiMsg;   // sent to every client before a reset
+    u32 retraceCount;    // retraces since the scheduler was made
+    u32 taskCount;       // tasks run
+    Port_TaskHandler gfxHandler;    // M_GFXTASK tasks (NULL: answered at once)
+    Port_TaskHandler audioHandler;  // M_AUDTASK tasks (NULL: answered at once)
 } OSSched;
 
 // stack: top of the scheduler thread's stack; viMode: OS_VI_*; numFields: retraces per frame.
 void osCreateScheduler(OSSched* sc, void* stack, OSPri priority, u8 viMode, u8 numFields);
 void osScAddClient(OSSched* sc, OSScClient* client, OSMesgQueue* msgQ);
 OSMesgQueue* osScGetCmdQ(OSSched* sc);
+
+// ---- PC only ----
+// One vertical retrace (60 a second): every numFields-th one, send OS_SC_RETRACE_MSG to each client;
+// then run the game's threads and the tasks they send, until every thread is waiting. Each task is
+// passed to its handler, then its `msg` goes to its `msgQ` (the "done" message).
+void Port_SchedRetrace(OSSched* sc);
+// The reset button: send OS_SC_PRE_NMI_MSG to each client, then run as above. (Not used yet.)
+void Port_SchedPreNMI(OSSched* sc);
+// Run the threads and tasks until every thread is waiting (Port_SchedRetrace does this itself).
+void Port_SchedRun(OSSched* sc);
+void Port_SchedSetHandlers(OSSched* sc, Port_TaskHandler gfx, Port_TaskHandler audio);

@@ -1,8 +1,7 @@
 // PORT: stand-ins for the libultra functions and data the game calls that libultraship doesn't provide.
-// Added in A2 task T7 so the game links. Nothing here runs yet (main.cpp doesn't start the game); each
+// Added in A2 task T7 so the game links; A4 replaces its groups task by task (threads and the scheduler: M1). Each
 // stub prints its name the first time it's called, so the first run of A4 shows which ones are reached.
-// Grouped by the stage that replaces them. The few that are already real (the scheduler's bookkeeping,
-// the audio heap) are simple enough to write properly now.
+// Grouped by the stage that replaces them. The audio heap is already real (simple enough to write properly).
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,33 +35,14 @@ s32 osAfterPreNMI(void) {
     return 0;
 }
 
-// ---- threads (A4: the single-threaded main loop replaces them) ----
-void osCreateThread(OSThread* thread, OSId id, void (*entry)(void*), void* arg, void* sp, OSPri priority) {
-    PORT_STUB();
-}
-void osStartThread(OSThread* thread) { PORT_STUB(); }
-void osSetThreadPri(OSThread* thread, OSPri priority) { PORT_STUB(); }
+// ---- threads: osCreateThread / osStartThread / osSetThreadPri are real now (src/port/threads.cpp, A4 M1).
+// The crash screen asks which thread faulted: on PC no thread faults (CRASH stops the game itself).
 OSThread* __osGetCurrFaultedThread(void) {
     PORT_STUB();
     return NULL;
 }
 
-// ---- the scheduler (A4). Its bookkeeping is real; nothing drives it yet. ----
-void osCreateScheduler(OSSched* sc, void* stack, OSPri priority, u8 viMode, u8 numFields) {
-    PORT_STUB();
-    memset(sc, 0, sizeof(*sc));
-    osCreateMesgQueue(&sc->cmdQ, sc->cmdMsgBuf, sizeof(sc->cmdMsgBuf) / sizeof(sc->cmdMsgBuf[0]));
-    sc->stack = stack;
-    sc->priority = priority;
-    sc->viMode = viMode;
-    sc->numFields = numFields;
-}
-void osScAddClient(OSSched* sc, OSScClient* client, OSMesgQueue* msgQ) {
-    client->msgQ = msgQ;
-    client->next = sc->clientList;
-    sc->clientList = client;
-}
-OSMesgQueue* osScGetCmdQ(OSSched* sc) { return &sc->cmdQ; }
+// ---- the scheduler: real now (src/port/sched.cpp, A4 M1) ----
 
 // ---- the RSP and microcode (A5: Fast3D draws; A6: audio) ----
 void osSpTaskYield(void) { PORT_STUB(); }

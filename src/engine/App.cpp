@@ -26,6 +26,7 @@
 #include "game/game.h"
 #include "game/title/titlesplash.h"
 #include "save/contpak/ContPakInit.h"
+#include "port/threads.h"   // PORT: the app thread as a step (A4 M1)
 
 #define FILENAME "./src/app.cpp"
 #define APP_MESGS 180   // size of the app thread's message queue
@@ -48,6 +49,7 @@ Borg8Header *sRegionWarningImage;  // PORT: was extern (N64 data block). zero in
 u8 sRegionWarningFlag;   // the warning image is still to be loaded  // PORT: was extern (N64 data block). initial values from ROM 0xDB8EC, filled at start-up (port/data_image.h)
 
 void appProc(void *arg);
+static bool appProc_Step();   // PORT: one pass of appProc's loop (include/port/threads.h)
 void appProc_init();
 Gfx *appProc_caseSwitch(Gfx *g);
 void clear_audio_video();
@@ -65,21 +67,29 @@ void appInit(OSSched *sched, u8 pri, u8 id) {
     osStartThread(&appManager.thread);
 }
 
-// The app thread: handle the scheduler's messages forever.
-void appProc(void *arg) {
-    GtaskMsg *msg;
-    GtaskMsg **msgPtr;
-    OSMesg rawMsg;   // PORT: received here, then *msgPtr = its .ptr
-    u16 framesInFlight = 0;   // display lists sent to the RSP and not done yet
+// PORT: appProc's local, now kept between steps.
+static u16 sFramesInFlight = 0;   // display lists sent to the RSP and not done yet
 
+// The app thread: handle the scheduler's messages forever.
+// PORT: on PC this is the part before the loop; the loop is appProc_Step, run by the scheduler (A4 M1).
+void appProc(void *arg) {
+    sFramesInFlight = 0;
     ALLOCS(appManager.Mesg, sizeof(OSMesg) * APP_MESGS, 279);
     osCreateMesgQueue(&appManager.MesgQ2, appManager.Mesg, APP_MESGS);
     appManager.MesgQ = osScGetCmdQ(appManager.sched);
     appProc_init();
     osScAddClient(appManager.sched, &appManager.client, &appManager.MesgQ2);
-    msgPtr = &msg;
-    while (true) {
-        osRecvMesg(&appManager.MesgQ2, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+    Port_SetThreadStep(appProc_Step);
+}
+
+// PORT: one pass of appProc's loop: handle one message, or return false if there is none.
+static bool appProc_Step() {
+    GtaskMsg *msg;
+    GtaskMsg **msgPtr = &msg;
+    OSMesg rawMsg;   // PORT: received here, then *msgPtr = its .ptr
+    u16 &framesInFlight = sFramesInFlight;
+    {   // (the loop's body, as it was)
+        if (osRecvMesg(&appManager.MesgQ2, &rawMsg, OS_MESG_NOBLOCK) == -1) return false;   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union); waiting
         *msgPtr = (GtaskMsg *)rawMsg.ptr;
         if (msg->state == OS_SC_RETRACE_MSG && (doubleGlobalTickerFlag == 0 || framesInFlight == 0)) {
             if (Graphics::ResolutionCheck()) {
@@ -143,6 +153,7 @@ void appProc(void *arg) {
             else gGlobals.lensFlareBool = false;
         }
     }
+    return true;
 }
 
 // Set up the game once the thread runs: graphics, queues, fonts, widgets,

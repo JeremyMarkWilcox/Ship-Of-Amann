@@ -321,7 +321,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: planned** (2026-10-24, with Jeremy). Not started.
+**Status: in progress.** Planned 2026-10-24 with Jeremy. M1 done.
 
 ### What the code does now (found while planning)
 
@@ -374,7 +374,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
 
 ### Tasks
 
-- [ ] **M1. The PC scheduler and step functions.** `osCreateScheduler` / `osScAddClient` / the command queue for real;
+- [x] **M1. The PC scheduler and step functions.** `osCreateScheduler` / `osScAddClient` / the command queue for real;
   `appProc`, `Controller::proc` and `audioProc` split into set-up and step. The graphics task is answered with DONE at
   once (A5 draws it), the audio task too (A6). *Check:* check mode with fake clients (message order, DONE replies).
 - [ ] **M2. Boot on PC.** `InitProc` on the main thread, returning instead of idling; real depth and frame buffers in

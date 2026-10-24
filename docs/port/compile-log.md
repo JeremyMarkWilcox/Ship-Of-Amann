@@ -1021,3 +1021,46 @@ Check mode, in "D6 asset pipeline" (5 new checks):
 Check mode: 168 checks (3 new), all passing on Linux in 3.6 s: the ROM and RomCopy (D1), the heap (D2), CRASH (D3),
 the data block (D4), the databases and tables (D5), the Borg listing, every file unpacked, every type's sweep and the
 real-use checks (D6-D17), and the one-pass sweep (D18).
+
+# Stage A4: main loop and saves
+
+## M1: the PC scheduler and the threads as step functions
+
+Checked with g++ here (every file compiles; the check passes on Linux: 186 passed, 3.7 s). Build on Windows to confirm.
+
+- **The threads** (`include/port/threads.h`, `src/port/threads.cpp`, replacing the T7 stubs). libultraship's
+  message queues never block, so each game thread is split in two: its entry function (the part before the loop)
+  and a step (one pass of the loop: handle one message and return true, or return false at once when there is
+  none). `osCreateThread` records the thread; `osStartThread` runs its entry at once (every game thread is
+  started by one of lower priority, so on the N64 too it ran at once until it first waited), and the entry ends with
+  `Port_SetThreadStep`. `Port_RunThreads` runs the steps, highest priority first, starting again from the top after
+  each step that did something; a step that never stops working CRASHes instead of hanging. `osSetThreadPri(NULL)`
+  means the running thread, as in libultra. Everything runs on the main thread.
+- **The scheduler** (`src/port/sched.cpp`, replacing the T7 stand-ins; `OSSched` gained PC-only fields in
+  `include/port/sched.h`). `Port_SchedRetrace` is one retrace: every `numFields`-th one it sends
+  `OS_SC_RETRACE_MSG` to each client (a full queue misses it, as on the N64), then runs the threads and the tasks
+  they put in the command queue until all wait. A task goes to its handler (graphics for A5, audio for A6; none yet,
+  so it is answered at once), its time is measured with `osGetTime`, and its `msg` goes to its `msgQ`.
+  `Port_SchedPreNMI` sends the reset message (not used yet).
+- **The game's four thread loops split** (`// PORT:`), each loop body kept as it was inside its step:
+  - `appProc` → `appProc_Step` (App.cpp). Its local `framesInFlight` is now a file static (`sFramesInFlight`).
+  - `Controller::proc` → `ControllerProc_Step` (Controller.cpp). The loop's `continue` is `return true`.
+  - `audioProc` → `audioProc_Step` (Audio.cpp). The loop sent its task and waited for the done message in the same
+    pass; on PC the wait is the next step (`sAudioTaskInFlight`), so the audio thread still handles nothing else
+    until its task is done.
+  - `Crash::CrashProc` → `CrashProc_Step` (CrashThread.cpp). Nothing sends it a message on PC (no CPU faults reach
+    the game, and nothing calls `ManualCrash`).
+  - The controller lock (send, then receive on a one-slot queue) and the waits for SI messages work unchanged on
+    one thread: the lock's queue is always free when taken, and an SI wait returns at once.
+  - RomCopy's thread was already gone (A3 D1). The init thread (`InitProc`, which ends in `while (1) {}`) is M2.
+- **Check mode: "A4 M1 scheduler and threads"** (`port/check_sched.cpp`, 18 checks, runs before the ROM is loaded).
+  Fake threads shaped like the game's (audio 11 sends a task and waits for it, controller 10, app 8 sends a graphics
+  task and counts it back, plus one that never reads its queue) are started from a fake init thread. The checks
+  compare each thread's trace with the N64 order: entries run when started, even one inside another; per retrace
+  `A:retrace C:retrace P:retrace A:done P:done`; 100 more retraces the same; priority changes; the reset message;
+  `numFields` 2; and both CRASHes (`Port_SetThreadStep` outside an entry, a thread that never waits).
+- **Linux harness:** `tools/port/linux_check/lus_stubs.cpp` now has stand-ins for libultraship's message queues and
+  `osGetTime` (same behaviour; libultraship's own file needs its whole header tree). `build.sh --link` and
+  CMakeLists.txt's `add_executable` list `port/check_sched.cpp`.
+- **The real game threads first run in M2** (the boot): the check uses fake threads because the real ones need the
+  window, the ControlDeck and the fonts.

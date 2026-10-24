@@ -25,6 +25,7 @@
 #include "engine/Controller.h"
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
+#include "port/threads.h"   // PORT: the controller thread as a step (A4 M1)
 
 #define FILENAME "./src/controller.cpp"
 #define INPUT_LOG_SIZE 128     // inputs kept per port (a ring buffer)
@@ -77,24 +78,33 @@ void Controller::Init(OSSched *sched, u8 ports, u8 pri, u8 id) {
     osStartThread(&gContManager.Thread);
 }
 
+static bool ControllerProc_Step();   // PORT: one pass of Controller::proc's loop (include/port/threads.h)
+
 // The controller thread: read the controllers on every retrace.
+// PORT: on PC this is the part before the loop; the loop is ControllerProc_Step, run by the scheduler (A4 M1).
 void Controller::proc(void *arg) {
+    InitBuffer();
+    Port_SetThreadStep(ControllerProc_Step);
+}
+
+// PORT: one pass of Controller::proc's loop: handle one message, or return false if there is none.
+static bool ControllerProc_Step() {
     s16 *msg;
     OSMesg rawMsg;   // PORT: received here, then msg = its .ptr
-    InitBuffer();
-    while (true) {
-        osRecvMesg(&gContManager.mesgClient, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+    {   // (the loop's body, as it was)
+        if (osRecvMesg(&gContManager.mesgClient, &rawMsg, OS_MESG_NOBLOCK) == -1) return false;   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union); waiting
         msg = (s16 *)rawMsg.ptr;
-        if (*msg != OS_SC_RETRACE_MSG) continue;
-        ReadInput();
+        if (*msg != OS_SC_RETRACE_MSG) return true;   // PORT: was continue
+        Controller::ReadInput();
         gContManager.Timer++;
         if (osTvType == OS_TV_PAL) {
             // PAL runs at 50 Hz: read twice every 5th frame to keep 60 reads a second
             gContManager.Timer %= 5;
-            if (gContManager.Timer == 0) ReadInput();
+            if (gContManager.Timer == 0) Controller::ReadInput();
         }
         else gContManager.Timer %= 6;
     }
+    return true;
 }
 
 // Set up the message queues, the input buffers and the controllers.

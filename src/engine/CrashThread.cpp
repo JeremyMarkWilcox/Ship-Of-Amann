@@ -14,6 +14,7 @@
 
 #include "engine/crash.h"
 #include "lib/stringN64.h"
+#include "port/threads.h"   // PORT: the crash thread as a step (A4 M1)
 
 CrashManager gCrashManager;   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero in the ROM too (0xE3EB0)
 
@@ -27,14 +28,22 @@ void Crash::InitProc(void (*handle)(CrashSub *), void *arg, u8 Pri, u16 ID) {
     osStartThread(&gCrashManager.Thread);
 }
 
+static bool CrashProc_Step();   // PORT: one pass of Crash::CrashProc's loop (include/port/threads.h)
+
 // The crash thread: wait for a fault, then call the handler.
+// PORT: on PC this is the part before the loop; the loop is CrashProc_Step (A4 M1). Nothing sends it a message
+// on PC (no CPU faults reach the game, and nothing calls ManualCrash: CRASH goes to Port_GameCrash).
 void Crash::CrashProc(void *arg) {
-    OSMesg msg;
     InitEventMesg();
-    while (true) {
-        osRecvMesg(&gCrashManager.MesgQ, &msg, OS_MESG_BLOCK);
-        (*gCrashManager.Func)(&gCrashManager.sub);
-    }
+    Port_SetThreadStep(CrashProc_Step);
+}
+
+// PORT: one pass of Crash::CrashProc's loop: handle one message, or return false if there is none.
+static bool CrashProc_Step() {
+    OSMesg msg;
+    if (osRecvMesg(&gCrashManager.MesgQ, &msg, OS_MESG_NOBLOCK) == -1) return false;   // waiting
+    (*gCrashManager.Func)(&gCrashManager.sub);
+    return true;
 }
 
 // Ask to be woken when the CPU faults.

@@ -22,6 +22,7 @@
 #include "engine/crash.h"
 #include "port/sched.h" // PORT: was <PR/sched.h>
 #include "port/ucode.h" // PORT: was <PR/ucode.h>
+#include "port/threads.h"   // PORT: the audio thread as a step (A4 M1)
 
 #define FILENAME "./src/audio.cpp"
 
@@ -192,11 +193,14 @@ u32 DCM::GetSampleCount(u8 voice) {
 }
 
 // The audio thread: on every retrace, build an audio list and run it on the RSP.
-void audioProc(void *arg) {
-    Acmd *listEnd;
-    s16 *msg;
-    OSMesg rawMsg;   // PORT: received here, then msg = its .ptr
+static bool audioProc_Step();   // PORT: one pass of audioProc's loop (include/port/threads.h)
+// PORT: the loop's wait for the audio task, which is a separate step on PC: true from sending the task
+// until its done message has come back.
+static bool sAudioTaskInFlight = false;
 
+// PORT: on PC this is the part before the loop; the loop is audioProc_Step, run by the scheduler (A4 M1).
+void audioProc(void *arg) {
+    sAudioTaskInFlight = false;
     ALLOCS(gAudioManager.OsMsgPtr0x74, sizeof(OSMesg) * 4, 449);
     osCreateMesgQueue(&gAudioManager.mesgQ, gAudioManager.OsMsgPtr0x74, 4);
     osCreateMesgQueue(&gAudioManager.mesgQ_2, &gAudioManager.OSmesg0x2e0, 1);
@@ -204,8 +208,23 @@ void audioProc(void *arg) {
     AudioProcInit();
     gAudioManager.taskMsg = 2;
     osScAddClient(gAudioManager.sched, &gAudioManager.Client, &gAudioManager.mesgQ);
-    while (true) {
-        osRecvMesg(&gAudioManager.mesgQ, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+    Port_SetThreadStep(audioProc_Step);
+}
+
+// PORT: one pass of audioProc's loop: handle one message, or return false if there is none.
+static bool audioProc_Step() {
+    Acmd *listEnd;
+    s16 *msg;
+    OSMesg rawMsg;   // PORT: received here, then msg = its .ptr
+    if (sAudioTaskInFlight) {
+        // wait until the RSP has finished it
+        if (osRecvMesg(&gAudioManager.mesgQ_2, &rawMsg, OS_MESG_NOBLOCK) == -1) return false;   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union); waiting
+        msg = (s16 *)rawMsg.ptr;
+        sAudioTaskInFlight = false;
+        return true;
+    }
+    {   // (the loop's body, as it was)
+        if (osRecvMesg(&gAudioManager.mesgQ, &rawMsg, OS_MESG_NOBLOCK) == -1) return false;   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union); waiting
         msg = (s16 *)rawMsg.ptr;
         if (*msg == OS_SC_RETRACE_MSG) {
             listEnd = NULL;
@@ -213,12 +232,11 @@ void audioProc(void *arg) {
             if (listEnd && gAudioManager.ACMDList < listEnd) {
                 AudioSetTask(listEnd);
                 osSendMesg(gAudioManager.MesgQ_3, MesgPtr(&gAudioManager.Task), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-                // wait until the RSP has finished it
-                osRecvMesg(&gAudioManager.mesgQ_2, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-                msg = (s16 *)rawMsg.ptr;
+                sAudioTaskInFlight = true;   // PORT: the wait for it is the next step
             }
         }
     }
+    return true;
 }
 
 // Set up the synthesizer, the 32 voices and the output buffers.

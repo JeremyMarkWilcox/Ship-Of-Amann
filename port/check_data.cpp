@@ -3,6 +3,7 @@
 #include "check_data.h"
 #include "check_report.h"
 #include "check_borg.h"
+#include "check_sched.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -785,6 +786,8 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
 
     Line("Gwernia Reborn data check");
     auto start = std::chrono::steady_clock::now();
+
+    CheckSchedAndThreads();   // A4: doesn't need the ROM
 
     std::string error;
     if (!Rom::Load(romPath, exeDir, &error)) {
