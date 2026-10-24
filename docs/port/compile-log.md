@@ -916,3 +916,28 @@ Check mode, in "D6 asset pipeline" (5 new checks):
   animations), no leaks; each with the file's header, sets and branches, the sets table made, the first set's
   animation loaded (the file it names) and cached, the current set `firstSet` (1,932 sets, 9,227 branches).
 - Linux (g++ 11): 148 passed, 0 failed.
+
+## D15: geometry and display lists (Borg type 2)
+
+- **Order changed:** geometry before models (now D16), because `borg5_func_b` loads geometry (and textures, cameras
+  and lights: all converted now).
+- **Converter** (`src/port/borg/convert_b2.cpp`), laid out again: the 112-byte PC `Borg2Data`; both vertex lists
+  (`Vtx`, 16 bytes on both: the six 16-bit fields swapped, the 4 colour/normal bytes kept); the display list table
+  (8-byte entries); the display lists (`Gfx` 8 -> 16 bytes: the F3DEX2 encoding is kept, each word widened); the
+  materials (u32 flags and 4 floats, swapped). The offsets point at the PC parts; `borg2_func_a`/`func_b` unchanged.
+- **Segment addresses get bit 0.** Every vertex load in the ROM's display lists names segment 0xA (`vertlist2`) or
+  0xE (`vertlist`), set at draw time (`Anim.cpp`, `gSPSegment`). libultraship's Fast3D treats an address as
+  segmented only when bit 0 is set (`Interpreter::SegAddr`; the offset mask drops the bit), so the converter writes
+  them as `w1 | 1`. Otherwise Fast3D would read 0x0A0001F0 as a pointer. Display lists built at run time with
+  segment addresses will need the same in A5 (noted in the plan).
+- **What the ROM's geometry holds:** only G_VTX, G_MODIFYVTX, G_CULLDL, G_TRI1, G_TRI2 and G_ENDDL (no textures,
+  calls or matrices); segment 0xA's list is `vertcount` long, segment 0xE's runs from `vertlist` to `vertlist2`
+  (shorter in most files); 101 files have no vertices. **`unk0x3c` is 0 in every file**, so the four
+  `PORT TODO (A3)` lines in `borg2_func_a` (pointers written into its 32-bit table) never run on the ROM's data;
+  the converter rejects a file that sets it, as it does any other command or a vertex load outside the two lists.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- geometry: all 5,636 load, share, private copies, no leaks; each with the file's header, both vertex lists, every
+  display list command (vertex loads marked with bit 0), the table and materials; a 32-command render buffer made per
+  list (14,996 display lists, 423,892 commands, 1,020,924 vertices).
+- Linux (g++ 11): 153 passed, 0 failed.

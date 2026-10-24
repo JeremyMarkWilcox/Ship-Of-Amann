@@ -12,6 +12,7 @@
 #include "borg/borgHead.h"
 #include "borg/n64Borg.h"
 #include "borg/borg1.h"
+#include "borg/borg2.h"
 #include "borg/borg3.h"
 #include "borg/borg4.h"
 #include "borg/borg5.h"
@@ -607,6 +608,71 @@ bool AnimatedObjectSane(borgHeader* header, const std::vector<u8>& n64, char* wh
     return true;
 }
 
+// Geometry: the header, both vertex lists (six 16-bit fields read big-endian, 4 bytes kept), every display list
+// command (vertex loads' segment addresses marked with bit 0 for Fast3D), the table and the materials equal the
+// file's; borg2_func_b made a 32-command render buffer per list.
+u64 gGeoVertices, gGeoCommands;
+u32 gGeoLists;
+bool GeometrySane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg2Header* h = (const Borg2Header*)header;
+    const Borg2Data& d = *h->dat;
+    if (d.alpha != BeF32(&n64[0]) || (u32)d.dsplistcount != Port_ReadBe32(&n64[4]) || d.scale != BeF32(&n64[8]) ||
+        d.pos.x != BeF32(&n64[0x0C]) || d.rot.z != BeF32(&n64[0x20]) || memcmp(&d.locator, &n64[0x24], 4) ||
+        d.hidden != Port_ReadBe32(&n64[0x28]) || d.vertcount != Port_ReadBe32(&n64[0x38]) || d.unk0x3c != nullptr) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    u32 vl = Port_ReadBe32(&n64[0x30]), vl2 = Port_ReadBe32(&n64[0x34]);
+    struct { const Vtx* v; u32 at, n; } lists[2] = { { d.vertlist, vl, (vl2 - vl) / 16 }, { d.vertlist2, vl2, d.vertcount } };
+    for (auto& l : lists)
+        for (u32 i = 0; i < l.n; i++) {
+            const u16* pc = (const u16*)&l.v[i];
+            const u8* r = &n64[l.at + 16 * i];
+            for (int k = 0; k < 6; k++)
+                if (pc[k] != Port_ReadBe16(r + 2 * k)) {
+                    snprintf(why, whyLen, "a vertex differs from the file's");
+                    return false;
+                }
+            if (memcmp((const u8*)&l.v[i] + 12, r + 12, 4)) {
+                snprintf(why, whyLen, "a vertex's colour differs from the file's");
+                return false;
+            }
+        }
+    u32 table = Port_ReadBe32(&n64[0x2C]), mats = Port_ReadBe32(&n64[0x40]);
+    u64 commands = 0;
+    for (int i = 0; i < d.dsplistcount; i++) {
+        const Gfx* g = d.dsplists[i];
+        u32 at = Port_ReadBe32(&n64[table + 4 * i]);
+        for (u32 c = 0;; c++) {
+            u32 w0 = Port_ReadBe32(&n64[at + 8 * c]), w1 = Port_ReadBe32(&n64[at + 8 * c + 4]);
+            uintptr_t want = (w0 >> 24) == 0x01 ? (uintptr_t)(w1 | 1) : (uintptr_t)w1;
+            if (g[c].words.w0 != w0 || g[c].words.w1 != want) {
+                snprintf(why, whyLen, "display list %d command %u differs from the file's", i, c);
+                return false;
+            }
+            commands++;
+            if ((w0 >> 24) == 0xDF) break;
+        }
+        const u8* m = &n64[mats + 20 * i];
+        const Borg2Struct& M = d.materials[i];
+        if (M.flags != Port_ReadBe32(m) || M.tint.r != BeF32(m + 4) || M.tint.g != BeF32(m + 8) || M.tint.b != BeF32(m + 12) ||
+            M.tint.a != BeF32(m + 16)) {
+            snprintf(why, whyLen, "material %d differs from the file's", i);
+            return false;
+        }
+        if (!h->dlist || !h->dlist[i] || !h->dlistSet || h->dlistSet[i] != 1) {
+            snprintf(why, whyLen, "display list %d has no render buffer", i);
+            return false;
+        }
+    }
+    if (gSweepFirstOfFile) {
+        gGeoVertices += lists[0].n + lists[1].n;
+        gGeoCommands += commands;
+        gGeoLists += d.dsplistcount;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
@@ -617,6 +683,7 @@ const TypeSweep kSweeps[] = {
     { 6, (FreeFn)borg_6_free, AnimationSane },
     // loadBorg7 always calls setBorgFlag first, and borg7_free frees the cached animations on every free
     { 7, (FreeFn)borg7_free, AnimatedObjectSane, true },
+    { 2, (FreeFn)borg_2_free, GeometrySane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -830,6 +897,8 @@ void CheckPipeline() {
           (unsigned long long)gAnimKeys, (unsigned long long)gAnimValues);
     Check(gAnimSets > 0, "animated objects: %u animation sets and %u branches checked (once per file)", gAnimSets,
           gAnimBranches);
+    Check(gGeoLists > 0, "geometry: %u display lists (%llu commands) and %llu vertices checked (once per file)", gGeoLists,
+          (unsigned long long)gGeoCommands, (unsigned long long)gGeoVertices);
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "

@@ -262,9 +262,13 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 - [x] **D13. Animations** (type 6, 1,988 files): `src/port/borg/convert_b6.cpp`. (Swapped with animated objects:
   `borg7_func_b` loads an animation, so type 6 must be converted first.)
 - [x] **D14. Animated objects** (type 7, 203 files): `src/port/borg/convert_b7.cpp`.
-- [ ] **D15–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+- [x] **D15. Geometry and display lists** (type 2, 5,636 files): `src/port/borg/convert_b2.cpp`. (Swapped with
+  models: `borg5_func_b` loads geometry, textures, cameras and lights, so type 2 must be converted first.) **For A5:**
+  Fast3D treats an address as segmented only when bit 0 is set: display lists the game builds at run time with
+  segment addresses (gSPVertex, gSPDisplayList with 0x0A/0x0E...) will need the same marking.
+- [ ] **D16–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
   registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D15 models (5, 1,402) · D16 geometry and display lists (2, 5,636) · D17 maps (9, 584).
+  D16 models (5, 1,402) · D17 maps (9, 584).
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
 
 ### Already known for A3 (from the compile log)
