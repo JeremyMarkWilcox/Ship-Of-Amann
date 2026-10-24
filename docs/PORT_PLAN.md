@@ -189,8 +189,79 @@ in the compile log shows which stage replaces each one. **That's the end of A2.*
 
 ---
 
-## After A2
+## Stage A3: data
 
-A3 (data) starts with reading the player's ROM, checking its SHA-1, and converting one simple asset type
-(Borg 8 images) from its file layout (big-endian, 32-bit offsets) into the runtime struct. Its task list
-gets written when A2 is done.
+**Goal:** every piece of game data comes out of the player's ROM in the shape the PC code expects: the
+14,585 asset files (Borg), the database and string tables, and the ~220 global tables the N64 kept in its
+data block. **Done when** a check mode (`gwernia-reborn --check-data`) loads and converts all of it without an
+error and its spot checks match the real game. Nothing is drawn or played yet: that's A4 (main loop), A5
+(graphics) and A6 (audio).
+
+**How we work now:** Claude writes the code and checks it with g++ on the Linux side of your PC; Jeremy builds
+on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode. Claude reads
+`build/dev44/build-log.txt` and the check report directly.
+
+### What the ROM holds (US Rev 1)
+
+| Kind | Where | How the game reads it | What A3 must do |
+|---|---|---|---|
+| Asset files (Borg types 1–13) | listing 0x1F89C50 (14,585 entries), files from 0xE7260; 96% LZB-compressed | `getBorgItem` → `decompressBorg` (RomCopy + unpack) → the type's `func_a` (offsets to pointers) → `func_b` | convert each file from N64 layout (big-endian, 32-bit offsets) into the runtime structs, between unpacking and `func_a` |
+| Database and string tables | 15 blocks after the Borg files (EntityDB, ItemDB, strings, cinematic text...) | ~20 `ROMCOPYS` calls copy records straight into structs | byte-swap each record after it's copied |
+| The data block | ROM 0xCDAB0–0xE7260 (N64 0x800CCEB0–0x800E6660) | was part of the program on the N64 | fill the ~220 `TODO(A3)` definitions at start-up |
+
+### Decisions
+
+- **Read the ROM at run time; ship no game data.** The ROM is loaded into memory at start-up and checked
+  against SHA-1 `f80e135e7e962308f51bb9f7600b25213549c688`. Nothing from it is written into the source.
+  (An `.o2r` extraction for mods comes later, reusing the same converters.)
+- **Convert at load time, in one place per kind.** Asset converters sit at the single point every asset passes
+  through; the game's own loaders and free functions stay as they are.
+- **The runtime structs are the ones in `include/`.** Converters read the file bytes by offset (the tables in
+  `docs/formats/`) and write the runtime struct; no big-endian copies of the structs are needed.
+- **Leave what Fast3D reads in N64 byte order alone.** Fast3D reads texture pixels and palettes byte by byte
+  in N64 order, so texture data is not converted. Vertices, matrices, display lists, numbers and offsets are.
+- **Display lists in model files:** each 8-byte N64 command becomes one libultraship `Gfx` (16 bytes on PC);
+  segment addresses (0x0A, 0x0B, 0x0C, 0x0E) stay segment addresses, resolved by Fast3D at draw time.
+- **The game heap gets a large arena.** The game's own heap code is kept, on a 256 MB block (PC structs are
+  bigger than the N64's), so its allocation behaviour and memory monitor still work.
+- **The data block is loaded as an image.** The 104 KB block is read from the ROM once; each `TODO(A3)` global
+  is filled from it with a converter for its type. Pointers in it are translated: to the PC address of the
+  global they point at, or into the image itself (strings).
+
+### Tasks
+
+- [ ] **D1. The ROM.** `port/rom.cpp`: find the ROM (`--rom <path>`, else `baserom.us.z64` next to the exe or
+  in the working folder), load it, check its SHA-1, explain clearly if it's missing or wrong. `osPiStartDma`
+  copies from it (address = ROM offset; the `0xB0000000` cartridge bit is masked off). `RomCopy::Copy` copies
+  at once on PC (no worker thread). *Check:* the report shows the ROM's internal name.
+- [ ] **D2. The game heap.** Start-up sets up the game's heap on a 256 MB arena with its own init code.
+  *Check:* HALLOC and HFREE round-trip in the report; the memory monitor shows the arena.
+- [ ] **D3. The check mode.** `gwernia-reborn --check-data`: no window; runs every check, writes
+  `logs/check-data.txt`, prints a summary, exits non-zero on failure. Later tasks add their checks to it.
+- [ ] **D4. The data block.** A script (`tools/port/gen_data_table.py`) lists every `TODO(A3)` global with its
+  N64 address and type; start-up fills them from the data-block image. Per-type converters for the ~70 types
+  (most are plain numbers); a pointer map for the pointer fields. Remove each `TODO(A3)` comment as it's filled.
+  *Check:* known tables match the ROM (experience table, potion prices, the Controller Pak character set,
+  map lists).
+- [ ] **D5. Database and string tables.** Byte-swap after each `ROMCOPYS` of a record (EntityDB, ItemDB,
+  WeaponDB, ArmorDB, SpellDB, ShopDB, ChestDB, DialogEntityDB, the string tables, cinematic text, game-state
+  funnel, audio keys, camp ambushes, journal, theatre). *Check:* every database loads; names and stats of a
+  few known items, spells and monsters are right.
+- [ ] **D6. The asset pipeline.** A conversion hook in `getBorgItem`/`decompressBorg` with one converter per
+  type, and a sweep check: load and free every file of a type through the game's own `getBorgItem`, with
+  sanity checks (counts, offsets inside the file, pointers inside the block) and a leak check (heap back to
+  where it started).
+- [ ] **D7–D18. One converter per type**, simplest first, each with its sweep:
+  8 pictures (560) · 1 textures (2,183) · 11 samples (149) · 12 music (476) · 13 dialogue (892) ·
+  4 lights (507) · 3 cameras (5) · 7 animated objects (203) · 6 animations (1,988) · 5 models (1,402) ·
+  2 geometry and display lists (5,636) · 9 maps (584).
+- [ ] **D19. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
+
+### Already known for A3 (from the compile log)
+
+- `gCloudData` must be filled before clouds run (its end marker).
+- The 8 `PORT TODO (A3)` lines in `BorgMain.cpp`/`GameStates.cpp` are exactly the in-place offset-to-pointer
+  writes the converters replace.
+- `Borgindecies.h` defines four asset names twice with different values (two different assets share a name).
+- `SetPointer` in `n64Borg.h` adds the address of the pointer variable, not its value (unused; check before use).
+- `Borg6Struct1::borgInd` holds a file number that is later overwritten with a pointer (widened in T5).
