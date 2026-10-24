@@ -25,6 +25,7 @@
 #include "engine/romcopy.h"
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/rom_records.h"   // PORT: big-endian caption table (A3 D5)
 
 #define FILENAME "./src/cinematictext.cpp"
 
@@ -199,6 +200,8 @@ void CinematicText::LoadNextLine(void) {
     u16 len = (size + 1) & ~1;
     ROMCOPYS(packed, cinematicText_ROM_START + offset, len, 263);
     decompress_LZ01(packed, len, (u8 *)&unpacked, &unpackedSize, 0);
+    unpacked.start = Port_Swap16(unpacked.start);   // PORT: the line's times are big-endian
+    unpacked.end = Port_Swap16(unpacked.end);
     s32 textLen = (u16)unpackedSize - 4;
     memcpy(gCinematicTextP->nextCaption, unpacked.text, textLen);
     u16 start = unpacked.start;
@@ -217,6 +220,8 @@ void CinematicText::AllocPointer8(void) {
     gCinematicTextP->shortsPointer = table;
     ROMCOPYS(gCinematicTextP->shortsPointer, cinematicTextTable_ROM_START,
              cinematicTextTable_ROM_END - cinematicTextTable_ROM_START, 287);
+    // PORT: the caption table is all u16, big-endian in the ROM
+    Port_Swap16Array(table, (cinematicTextTable_ROM_END - cinematicTextTable_ROM_START) / 2);
     cinematictext_struct *p = gCinematicTextP;
     u16 scenes = *p->shortsPointer++;
     p->caption_index = 0;

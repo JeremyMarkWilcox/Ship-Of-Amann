@@ -20,6 +20,7 @@
 #include "globals.h"
 #include "game/romstring.h"
 #include "lib/decompress.h"
+#include "port/rom_records.h"   // PORT: big-endian sizes (A3 D5)
 
 #define FILENAME "./src/romstrings.cpp"
 
@@ -34,6 +35,7 @@ char** RomString::Load(void* romAddr, size_t size) {
     char** strings;
 
     ROMCOPYS(header, romAddr, 8, 54);
+    header[0] = Port_Swap16(header[0]);   // PORT: big-endian in the ROM
     ALLOCS(table, header[0], 60);
     ALLOCS(bytes, size, 63);
     ROMCOPYS(bytes, romAddr, size, 66);
@@ -41,6 +43,7 @@ char** RomString::Load(void* romAddr, size_t size) {
     decompress_LZ01(bytes + 2, size, (u8*)table, &count);
     HFREE(bytes, 74);
 
+    table[0] = Port_Swap16(table[0]);   // PORT: the string count is big-endian
     bytes = (u8*)(table + 1);  // the first string
     count = table[0];
     ALLOCS(strings, count * sizeof(char*), 85);

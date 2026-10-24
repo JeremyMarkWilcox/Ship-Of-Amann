@@ -25,6 +25,7 @@
 #include "engine/romcopy.h"
 #include "world/MiniMap.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/rom_records.h"   // PORT: the camp ambush table is big-endian (A3 D5)
 
 #define FILENAME "./src/globals.cpp"
 
@@ -344,8 +345,8 @@ void battle_setup_func(voxelObject *obj, u16 encounterID, u16 index) {
     TRACE(789);
 }
 
-// The camp ambush table, read from the cartridge (at 0xB1FFE0C0, ROM offset
-// 0x1FFE0C0): per terrain 80 bytes, per level tier 2 monster party entries.
+// The camp ambush table, read from the cartridge (at 0xB1FEE0C0, ROM offset
+// 0x1FEE0C0): per terrain 80 bytes, per level tier 2 monster party entries.
 static monsterpartyEntry* const campAmbushTable = ROM_PTR(monsterpartyEntry, campAmbushTable_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Start an ambush at camp: 2 kinds of enemies for the terrain and the party's level.
@@ -373,6 +374,7 @@ void load_camp_ambush() {
     index = (u16)(index * sizeof(fromRom));
     uintptr_t romAddr = (uintptr_t)campAmbushTable + index;   // PORT: uintptr_t (was u32; campAmbushTable is a ROM table's symbol: A3)
     RomCopy::Copy(fromRom, (void *)(terrainOffset + romAddr), sizeof(fromRom), 1, (char *)sGlobalsFilenameText, 840);
+    for (u32 i = 0; i < 2; i++) fromRom[i].enemyID = Port_Swap16(fromRom[i].enemyID);   // PORT: big-endian in the ROM (A3 D5)
     monsterparty_dat party;
     STACK_PAD(party);
     CLEAR(&party);

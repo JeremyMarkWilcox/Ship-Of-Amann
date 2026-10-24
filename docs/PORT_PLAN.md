@@ -243,7 +243,7 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   (most are plain numbers); a pointer map for the pointer fields. Remove each `TODO(A3)` comment as it's filled.
   *Check:* known tables match the ROM (experience table, potion prices, the Controller Pak character set,
   map lists).
-- [ ] **D5. Database and string tables.** Byte-swap after each `ROMCOPYS` of a record (EntityDB, ItemDB,
+- [x] **D5. Database and string tables.** Byte-swap after each `ROMCOPYS` of a record (EntityDB, ItemDB,
   WeaponDB, ArmorDB, SpellDB, ShopDB, ChestDB, DialogEntityDB, the string tables, cinematic text, game-state
   funnel, audio keys, camp ambushes, journal, theatre). *Check:* every database loads; names and stats of a
   few known items, spells and monsters are right.

@@ -650,3 +650,48 @@ A2 is done.
   and the crash font compared with the ROM; the experience table rising level by level; the opening cinematic's
   four slices and the first fade record followed through their ROM pointers.
 - Windows (MSVC 14.44, build/dev44): 22 passed, 0 failed; the window opens and closes normally.
+
+## D5: the databases and the other tables read straight from the ROM
+
+What each of the ~20 `ROMCOPYS` of a record needed on PC (the Borg ones in BorgMain.cpp are D6):
+
+- **The eight databases** (characters and monsters, weapons, armor and shields, spells, gear, loot, shops,
+  dialogue characters): nothing. Every `*_ROM` record struct holds only bytes, and the loaders already build
+  their 16-bit fields from bytes (the ROM stores prices, gold and IDs low byte first). The check walks each
+  table through the ROM by its own headers and record size: each ends where the next table starts (0-8 bytes
+  of padding), which proves the record sizes.
+- **String tables** (`RomString::Load`: common, copyright, Controller Pak, combat, cheats, credits, potion
+  names and the five detail tables): the unpacked size and the string count are big-endian u16; swapped.
+- **Cinematic captions** (`CinematicText`): the caption table is all u16 (swapped after the copy); each line's
+  start and end times are swapped after unpacking.
+- **Event flags** (`load_gamestateFunnel`) and **audio keys** (`load_audiokey`): these structs hold pointers
+  (stored as 32-bit offsets), so the PC struct is bigger than the ROM record. The ROM bytes go to a scratch
+  buffer and `src/port/rom_records.cpp` builds the PC struct: numbers swapped, the offsets moved to where the
+  arrays are on PC (the game's own setGSF_pointers / set_pointer_offset still turn them into pointers).
+  Both CRASH if the table doesn't have the expected shape (sizes, offsets inside the table).
+- **Camp ambushes** (`load_camp_ambush`): the monster ID is a big-endian u16; swapped. The comment's ROM
+  address was wrong (0x1FFE0C0, which is blank); the table is at 0x1FEE0C0, as `campAmbushTable_OFFSET` says.
+- **Journal and theatre titles**: read byte by byte; nothing to convert.
+
+**Unsigned char (fix for the whole game).** The N64 build used `-funsigned-char` (legacy/n64/scripts/eg291.sh,
+"also in the original makefile"), so the game's code was matched with `char` 0..255. MSVC and GCC make it
+signed. Found through the journal: it builds each entry's 2-byte length from two `char`s, and 15 of its 71
+entries have a low byte of 0x80 or more; with signed char those lengths become 0xFFxx and the copy runs past
+its 8 KB buffer. CMakeLists.txt now builds the game (`aidyn`) and the program with `/J` (MSVC) or
+`-funsigned-char`; `rom_records.cpp` has a static_assert, and the check mode checks it too.
+
+**Linux check harness** (Claude's test setup) is now in the repo: `tools/port/linux_check/` (main.cpp,
+lus_stubs.cpp, build.sh). The session home is new each session, so the objects in `$HOME/objs` are rebuilt
+with `build.sh` (in chunks of ~150 s); `build.sh --link` links and runs the check.
+
+Check mode, two new sections (65 checks):
+- "D5 databases": the eight tables' extents in the ROM; each database loaded through the game's own Init
+  (counts per group, every name readable, every ID of the right type); known records: Alaron level 1, Wolf
+  level 2, Fireball (damage 5, stamina 15), Dagger 50 and Broadsword 1125 gold, Leather Armor 80, Belt of
+  Teleport 25500. Every record is listed in the report.
+- "D5 text and tables": all 12 string tables (each fills its unpacked size exactly) and freed; the caption
+  table (15 scenes, 82 lines) and every line unpacked through Sequence/LoadNextLine; the event flag table
+  (5,627 flags, records and input lists equal to the ROM, flag 1 true); the audio key table (in range); the
+  camp ambushes (270 entries, all known monsters); the journal (71 entries) and theatre titles (4); unsigned
+  char; the databases freed back to where the heap started.
+- Linux (g++ 11, -funsigned-char): 87 passed, 0 failed.

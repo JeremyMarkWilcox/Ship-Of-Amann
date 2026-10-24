@@ -21,6 +21,7 @@
 #include "engine/romcopy.h"
 #include "combat/CombatStruct.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/rom_records.h"   // PORT: the table is converted to its PC layout (A3 D5)
 
 #define FILENAME "./src/audiokey.cpp"
 
@@ -30,8 +31,15 @@ static u8* const audiokey_ROM_END = ROM_PTR(u8, audiokey_ROM_END_OFFSET);  // PO
 
 // Load the audio key table and turn its three offsets into pointers.
 audiokey_struct *load_audiokey(void) {
-    audiokey_struct *key = (audiokey_struct *)HALLOC(audiokey_ROM_END - audiokey_ROM_START, 70);
-    ROMCOPYS(key, audiokey_ROM_START, audiokey_ROM_END - audiokey_ROM_START, 72);
+    // PORT: the N64 copied the table straight into the struct. On PC the struct is bigger (its three offsets
+    // become 8-byte pointers) and the numbers are big-endian, so the ROM bytes go to a scratch buffer first
+    // and are converted into the PC struct.
+    u32 romSize = audiokey_ROM_END - audiokey_ROM_START;
+    u8 *rom = (u8 *)HALLOC(romSize, 70);
+    ROMCOPYS(rom, audiokey_ROM_START, romSize, 72);
+    audiokey_struct *key = (audiokey_struct *)HALLOC(sizeof(audiokey_struct), 70);
+    Port_ConvertAudiokey(key, rom, romSize);
+    HFREE(rom, 72);
     key->a = (audiokeyEntryA *)set_pointer_offset(key, key->a);
     key->b = (audioKeyEntryB *)set_pointer_offset(key, key->b);
     key->c = (u16 *)set_pointer_offset(key, key->c);

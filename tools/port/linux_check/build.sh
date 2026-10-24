@@ -1,0 +1,34 @@
+#!/bin/bash
+# Linux g++ check of the whole game, then the data check (Claude's test setup on Jeremy's PC; see HANDOFF.md).
+#   tools/port/linux_check/build.sh [files.txt]   compile what is out of date (all of src/, or the listed files)
+#   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
+# Objects go to $HOME/objs (the session home; it is recreated each session). Compiling stops starting new files
+# after ~150 s so one call fits in a shell call's time limit: run it again until it says "left 0".
+# After editing a shared header, run it with FORCE=1 to recompile everything.
+set -u
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+OBJS="$HOME/objs"; LT="$HOME/lt"
+FLAGS="-std=c++20 -w -fpermissive -funsigned-char -Iinclude -Ilibultraship/include -Iport -DGAME_VERSION=VER_01_02_16 -DF3DEX_GBI_2"
+cd "$REPO"; mkdir -p "$OBJS" "$LT"
+obj() { echo "$OBJS/$(echo "$1" | tr / _).o"; }
+if [ "${1:-}" = "--link" ]; then
+  g++ $FLAGS -c port/check_data.cpp -o "$OBJS/check_data.o" || exit 1
+  g++ $FLAGS tools/port/linux_check/main.cpp tools/port/linux_check/lus_stubs.cpp "$OBJS/check_data.o" \
+      $(find src -name "*.cpp" | while read f; do obj "$f"; done) -no-pie -Wl,--unresolved-symbols=ignore-all \
+      -o "$LT/check" || exit 1
+  [ -f "$LT/baserom.us.z64" ] || cp baserom.us.z64 "$LT/"
+  cd "$LT" && ./check .
+  exit $?
+fi
+list="${1:-}"; [ -z "$list" ] && { find src -name "*.cpp" > "$OBJS/srcs.txt"; list="$OBJS/srcs.txt"; }
+end=$((SECONDS+150)); todo=()
+while read f; do o=$(obj "$f"); [ -z "${FORCE:-}" ] && [ -f "$o" ] && [ "$o" -nt "$f" ] && continue; todo+=("$f"); done < "$list"
+echo "to compile: ${#todo[@]}"
+i=0
+for f in "${todo[@]}"; do
+  [ $SECONDS -ge $end ] && break
+  { g++ $FLAGS -c "$f" -o "$(obj "$f")" 2> "$(obj "$f").err" || echo "FAILED $f"; } &
+  i=$((i+1)); [ $((i % $(nproc))) -eq 0 ] && wait
+done; wait
+left=0; while read f; do o=$(obj "$f"); { [ -f "$o" ] && [ "$o" -nt "$f" ]; } || left=$((left+1)); done < "$list"
+echo "left $left"

@@ -70,11 +70,21 @@ if(MSVC)
     # The game's code only (PRIVATE); libultraship keeps its default.
     target_compile_options(aidyn PRIVATE /Zc:preprocessor)
 endif()
+# Unsigned char, as the N64 build (GCC 2.95 with -funsigned-char; legacy/n64/scripts/eg291.sh): the game's code
+# was written and matched with char 0..255 (e.g. the journal's 2-byte lengths are built from two chars).
+# MSVC and GCC on PC make char signed by default. port/rom_records.cpp checks this at compile time.
+if(MSVC)
+    set(AIDYN_UNSIGNED_CHAR /J)
+else()
+    set(AIDYN_UNSIGNED_CHAR -funsigned-char)
+endif()
+target_compile_options(aidyn PRIVATE ${AIDYN_UNSIGNED_CHAR})
 # PUBLIC: the game's headers include libultraship's, so its users need them too.
 target_link_libraries(aidyn PUBLIC libultraship)
 
 # ---- the program ----
 add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp)
+target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
 # Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,
 # not only the ones main.cpp reaches (none yet), so every missing symbol shows up.

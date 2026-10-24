@@ -23,6 +23,7 @@
 #include "game/eventFlag.h"
 #include "world/world.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/rom_records.h"   // PORT: the table is converted to its PC layout (A3 D5)
 
 // The event flag table in the ROM (copied to the heap at start).
 static u8* const gamestatefunnel_rom = ROM_PTR(u8, gamestatefunnel_rom_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
@@ -104,8 +105,14 @@ s32 find_event_flag_array_index(char id, event_flag_array* list, u8 count) {
 // Load the event flag table from the ROM.
 u8 load_gamestateFunnel() {
     u32 size = gamestatefunnel_rom_end - gamestatefunnel_rom;
-    ALLOCS(gameStates, size, 291);
-    ROMCOPYS(gameStates, gamestatefunnel_rom, size, 293);
+    // PORT: the N64 copied the table straight into the struct. On PC the struct is bigger (its offsets become
+    // 8-byte pointers) and the numbers are big-endian, so the ROM bytes go to a scratch buffer first and are
+    // converted into the PC struct.
+    u8* rom = (u8*)HALLOC(size, 291);
+    ROMCOPYS(rom, gamestatefunnel_rom, size, 293);
+    ALLOCS(gameStates, sizeof(GameStateFunnel), 291);
+    Port_ConvertGameStateFunnel(gameStates, rom, size);
+    HFREE(rom, 293);
     setGSF_pointers(gameStates);
     return true;
 }

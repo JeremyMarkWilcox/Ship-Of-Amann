@@ -22,6 +22,18 @@
 #include "gameclasses/entity.h"
 #include "ui/menuImages.h"
 #include "world/borgMaps.h"
+#include "borg/borg9/b9voxel.h"
+#include "data/armordb.h"
+#include "data/chestdb.h"
+#include "data/dialougEnt.h"
+#include "data/itemDB.h"
+#include "data/shopdb.h"
+#include "data/weapondb.h"
+#include "game/eventFlag.h"
+#include "game/romstring.h"
+#include "gameclasses/PlayerData.h"
+#include "gameclasses/spells.h"
+#include "port/rom_records.h"
 
 #define FILENAME "port/check_data.cpp"
 
@@ -262,6 +274,491 @@ void CheckDataBlock() {
     Check(fades, "cinematic fades: the first fade record reads as a CinematicFade");
 }
 
+// ---- D5: the databases and the other tables copied straight from the ROM ----
+
+// A name from a database: not empty, ends within its field, no control characters.
+bool GoodName(const char* s, size_t field) {
+    size_t n = strnlen(s, field);
+    if (n == 0 || n == field) return false;
+    for (size_t i = 0; i < n; i++)
+        if ((u8)s[i] < 0x20 || s[i] == 0x7F) return false;
+    return true;
+}
+
+u8 IdType(ItemID id) {
+    return (u8)(id >> 8);
+}
+
+// Each database walked through the ROM by its own headers, with the record struct's size: it must end where the
+// next table starts (up to 15 bytes of padding). This proves the record sizes the loaders step by. The structs
+// hold only bytes, so they are the same size on PC, and the loaders build every 16-bit field from bytes.
+struct DbTable {
+    const char* name;
+    uintptr_t start;
+    int groups;   // group headers after the total (0: the records follow the total directly)
+    size_t record;
+    uintptr_t next;
+    bool exactEnd;   // false: other data follows, so it only has to end before `next`
+};
+
+void CheckTableExtents() {
+    const DbTable tables[] = {
+        { "characters and monsters", entityDBROM_OFFSET, 7, sizeof(Entity_ROM), weaponDBROM_OFFSET, true },
+        { "weapons", weaponDBROM_OFFSET, 11, sizeof(Weapon_ROM), armorDBROM_OFFSET, true },
+        { "armor and shields", armorDBROM_OFFSET, 2, sizeof(ArmorRom), spellDBROM_OFFSET, true },
+        { "spells", spellDBROM_OFFSET, 6, sizeof(Spell_ROM), itemDBRom_OFFSET, true },
+        { "gear", itemDBRom_OFFSET, 11, sizeof(Gear_Rom), itemdetails_ROM_START_OFFSET, true },
+        { "loot tables", chestdb_OFFSET, 0, sizeof(loot_ROM), shopDBROM_OFFSET, true },
+        { "shops", shopDBROM_OFFSET, 0, sizeof(shop_ROM), dialouge_entity_OFFSET, true },
+        { "dialogue characters", dialouge_entity_OFFSET, 0, sizeof(DialougeEntity_ROM), gamestatefunnel_rom_OFFSET, false },
+    };
+    static_assert(sizeof(ArrayHeader) == 4, "the table headers are 4 bytes");
+    for (const DbTable& t : tables) {
+        const u8* rom = Rom::Data();
+        uintptr_t p = t.start;
+        u32 total = rom[p], counted = 0;
+        p += sizeof(ArrayHeader);
+        if (t.groups == 0) {
+            counted = total;
+            p += total * t.record;
+        } else {
+            for (int g = 0; g < t.groups; g++) {
+                u32 n = rom[p];
+                counted += n;
+                p += sizeof(ArrayHeader) + n * t.record;
+            }
+        }
+        bool ends = t.exactEnd ? (p <= t.next && t.next - p < 16) : p <= t.next;
+        Check(counted == total && ends, "%s: %u records of %zu bytes; the table ends at 0x%zX, %s 0x%zX", t.name, total,
+              t.record, (size_t)p, t.exactEnd ? "the next one starts at" : "before", (size_t)t.next);
+    }
+}
+
+u32 CheckDatabases() {
+    Section("D5 databases");
+    CheckTableExtents();
+    u32 used0 = get_memUsed();
+    Guarded("databases", [&] {
+        ALLOC(gSpellDBp, __LINE__);
+        ALLOC(gWeaponsDB, __LINE__);
+        ALLOC(gItemDBp, __LINE__);
+        ALLOC(gEntityDB, __LINE__);
+        ALLOC(gArmorDBp, __LINE__);
+        ALLOC(gChestDBp, __LINE__);
+        ALLOC(gShopDBP, __LINE__);
+        ALLOC(gDialogEntityDBp, __LINE__);
+        gSpellDBp->Init();
+        gWeaponsDB->Init();
+        gItemDBp->Init();
+        gEntityDB->Init();
+        gArmorDBp->Init();
+        gChestDBp->Init();
+        gShopDBP->Init();
+        gDialogEntityDBp->Init();
+
+        // spells
+        {
+            SpellDB* db = gSpellDBp;
+            u32 sum = 0;
+            for (u8 n : db->Schools) sum += n;
+            bool ok = db->Total && sum == db->Total;
+            for (u32 i = 0; i < db->Total; i++)
+                if (!GoodName(db->spells[i].name, sizeof db->spells[i].name) || IdType(db->spells[i].Id) != DB_SPELL) ok = false;
+            Check(ok, "spells: %u in %u schools, every name readable, every ID a spell", db->Total, 6);
+            for (u32 i = 0; i < db->Total && i < 400; i++)
+                Line("    spell %3u  %04X  %-22s school %u damage %u stamina %u", i, db->spells[i].Id, db->spells[i].name,
+                     db->spells[i].school, db->spells[i].damage, db->spells[i].stamina);
+        }
+        // weapons
+        {
+            WeaponDB* db = gWeaponsDB;
+            u32 sum = 0;
+            for (u8 n : db->Types) sum += n;
+            bool ok = db->Total && sum == db->Total;
+            for (u32 i = 0; i < db->Total; i++)
+                if (!GoodName(db->weapons[i].name, sizeof db->weapons[i].name) || IdType(db->weapons[i].ID) != DB_WEAPON) ok = false;
+            Check(ok, "weapons: %u in 11 classes, every name readable, every ID a weapon", db->Total);
+            for (u32 i = 0; i < db->Total; i++)
+                Line("    weapon %3u  %04X  %-22s class %u hit %u damage %u price %u", i, db->weapons[i].ID, db->weapons[i].name,
+                     db->weapons[i].wepClass, db->weapons[i].Hit, db->weapons[i].damage, db->weapons[i].price);
+        }
+        // armor and shields
+        {
+            ArmorDB* db = gArmorDBp;
+            bool ok = db->total;
+            for (u32 i = 0; i < db->total; i++) {
+                u8 t = IdType(db->Armor[i].ID);
+                if (!GoodName(db->Armor[i].name, sizeof db->Armor[i].name) || (t != DB_ARMOR && t != DB_SHIELD)) ok = false;
+            }
+            Check(ok, "armor and shields: %u, every name readable, every ID armor or a shield", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    armor %3u  %04X  %-22s defence %u protection %u price %u", i, db->Armor[i].ID, db->Armor[i].name,
+                     db->Armor[i].defence, db->Armor[i].protection, db->Armor[i].price);
+        }
+        // gear
+        {
+            ItemDB* db = gItemDBp;
+            u32 sum = 0;
+            for (u8 n : db->totalPerGear) sum += n;
+            bool ok = db->total && sum == db->total;
+            for (u32 i = 0; i < db->total; i++) {
+                u8 t = IdType(db->Gear[i].ID);
+                if (!GoodName(db->Gear[i].name, sizeof db->Gear[i].name) || t == DB_EMPTY || t == DB_ENTITY ||
+                    t == DB_SPELL || t == DB_WEAPON || t == DB_ARMOR || t == DB_SHIELD || t == DB_CHEST)
+                    ok = false;
+            }
+            Check(ok, "gear: %u in 11 groups, every name readable, every ID a gear type", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    gear %3u  %04X  %-22s price %u", i, db->Gear[i].ID, db->Gear[i].name, db->Gear[i].price);
+        }
+        // characters and monsters
+        {
+            EntityDB* db = gEntityDB;
+            u32 sum = 0;
+            for (u8 n : db->catSizes) sum += n;
+            bool ok = db->total && sum == db->total;
+            for (u32 i = 0; i < db->total; i++)
+                if (!GoodName(db->entities[i].Name, sizeof db->entities[i].Name) || IdType(db->entities[i].ID) != DB_ENTITY) ok = false;
+            Check(ok, "characters and monsters: %u in 7 groups, every name readable, every ID an entity", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    entity %3u  %04X  %-22s level %u morale %u", i, db->entities[i].ID, db->entities[i].Name,
+                     db->entities[i].Level, db->entities[i].morale);
+        }
+        // loot
+        {
+            ChestDB* db = gChestDBp;
+            bool ok = db->total;
+            for (u32 i = 0; i < db->total; i++)
+                if (!GoodName(db->lootCat[i].Name, sizeof db->lootCat[i].Name) || IdType(db->lootCat[i].ID) != DB_CHEST) ok = false;
+            Check(ok, "loot tables: %u, every name readable, every ID a loot table", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    loot %3u  %04X  %-22s gold %u-%u", i, db->lootCat[i].ID, db->lootCat[i].Name, db->lootCat[i].GoldLo,
+                     db->lootCat[i].GoldHi);
+        }
+        // shops
+        {
+            ShopDB* db = gShopDBP;
+            bool ok = db->total;
+            for (u32 i = 0; i < db->total; i++)
+                if (IdType(db->shops[i].shopkeep) != DB_ENTITY) ok = false;
+            Check(ok, "shops: %u, every shopkeeper an entity", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    shop %3u  keeper %04X  stock %04X %04X %04X", i, db->shops[i].shopkeep, db->shops[i].stock[0],
+                     db->shops[i].stock[1], db->shops[i].stock[2]);
+        }
+        // a few known records, read through the game's loaders (16-bit prices above 255 test the byte order:
+        // the ROM stores them low byte first)
+        {
+            auto spell = [](ItemID id) -> const SpellRAM* {
+                for (u32 i = 0; i < gSpellDBp->Total; i++) if (gSpellDBp->spells[i].Id == id) return &gSpellDBp->spells[i];
+                return nullptr;
+            };
+            auto weapon = [](ItemID id) -> const WeaponRam* {
+                for (u32 i = 0; i < gWeaponsDB->Total; i++) if (gWeaponsDB->weapons[i].ID == id) return &gWeaponsDB->weapons[i];
+                return nullptr;
+            };
+            auto armor = [](ItemID id) -> const ArmorRam* {
+                for (u32 i = 0; i < gArmorDBp->total; i++) if (gArmorDBp->Armor[i].ID == id) return &gArmorDBp->Armor[i];
+                return nullptr;
+            };
+            auto gear = [](ItemID id) -> const Gear_RAM* {
+                for (u32 i = 0; i < gItemDBp->total; i++) if (gItemDBp->Gear[i].ID == id) return &gItemDBp->Gear[i];
+                return nullptr;
+            };
+            auto entity = [](ItemID id) -> const EntityRAM* {
+                for (u32 i = 0; i < gEntityDB->total; i++) if (gEntityDB->entities[i].ID == id) return &gEntityDB->entities[i];
+                return nullptr;
+            };
+            const EntityRAM* alaron = entity(0x023F);
+            Check(alaron && !strcmp(alaron->Name, "Alaron") && alaron->Level == 1, "Alaron (0x023F): level %u",
+                  alaron ? alaron->Level : 0);
+            const EntityRAM* wolf = entity(0x0279);
+            Check(wolf && !strcmp(wolf->Name, "Wolf") && wolf->Level == 2, "Wolf (0x0279): level %u", wolf ? wolf->Level : 0);
+            const SpellRAM* fb = spell(0x0305);
+            Check(fb && !strcmp(fb->name, "Fireball") && fb->damage == 5 && fb->stamina == 15,
+                  "Fireball (0x0305): damage %u, stamina %u", fb ? fb->damage : 0, fb ? fb->stamina : 0);
+            const WeaponRam* dagger = weapon(0x0726);
+            const WeaponRam* sword = weapon(0x0725);
+            Check(dagger && !strcmp(dagger->name, "Dagger") && dagger->price == 50 && sword &&
+                      !strcmp(sword->name, "Broadsword") && sword->price == 1125 && sword->Hit == 40 && sword->damage == 3,
+                  "Dagger (0x0726) price %u; Broadsword (0x0725) price %u, hit %u, damage %u", dagger ? dagger->price : 0,
+                  sword ? sword->price : 0, sword ? sword->Hit : 0, sword ? sword->damage : 0);
+            const ArmorRam* leather = armor(0x0501);
+            Check(leather && !strcmp(leather->name, "Leather Armor") && leather->price == 80 && leather->protection == 2,
+                  "Leather Armor (0x0501): price %u, protection %u", leather ? leather->price : 0,
+                  leather ? leather->protection : 0);
+            const Gear_RAM* belt = gear(0x0E01);
+            Check(belt && !strcmp(belt->name, "Belt of Teleport") && belt->price == 25500, "Belt of Teleport (0x0E01): price %u",
+                  belt ? belt->price : 0);
+        }
+        // dialogue characters
+        {
+            DialogEntityDB* db = gDialogEntityDBp;
+            bool ok = db->total;
+            for (u32 i = 0; i < db->total; i++)
+                if (!GoodName(db->ents[i].name, sizeof db->ents[i].name)) ok = false;
+            Check(ok, "dialogue characters: %u, every name readable", db->total);
+            for (u32 i = 0; i < db->total; i++)
+                Line("    dialogue %3u  %04X  %s", i, db->ents[i].ID, db->ents[i].name);
+        }
+    });
+    return used0;
+}
+
+bool EntityExists(ItemID id) {
+    for (u32 i = 0; i < gEntityDB->total; i++)
+        if (gEntityDB->entities[i].ID == id) return true;
+    return false;
+}
+
+const char* EntityName(ItemID id) {
+    for (u32 i = 0; i < gEntityDB->total; i++)
+        if (gEntityDB->entities[i].ID == id) return gEntityDB->entities[i].Name;
+    return "?";
+}
+
+// Readable text: printable bytes, newlines and tabs, nothing else below 0x20.
+bool GoodText(const char* s, size_t max) {
+    size_t n = strnlen(s, max);
+    if (n == max) return false;
+    for (size_t i = 0; i < n; i++) {
+        u8 c = (u8)s[i];
+        if (c < 0x20 && c != '\n' && c != '\t' && c != '\r') return false;
+    }
+    return true;
+}
+
+void CheckStringTables() {
+    struct Table {
+        const char* name;
+        uintptr_t start, end;
+    } tables[] = {
+        { "common strings", commonstrings_ROM_START_OFFSET, commonstrings_ROM_END_OFFSET },
+        { "copyright", copyright_ROM_START_OFFSET, copyright_ROM_END_OFFSET },
+        { "Controller Pak", controller_ROM_START_OFFSET, controller_ROM_END_OFFSET },
+        { "combat", combatstrings_ROM_START_OFFSET, combatstrings_ROM_END_OFFSET },
+        { "cheat codes", cheatstrings_ROM_START_OFFSET, cheatstrings_ROM_END_OFFSET },
+        { "credits", credits_ROM_START_OFFSET, credits_ROM_END_OFFSET },
+        { "potion names", potionnames_ROM_START_OFFSET, potionnames_ROM_END_OFFSET },
+        { "item details", itemdetails_ROM_START_OFFSET, itemdetails_ROM_END_OFFSET },
+        { "stat details", statdetails_ROM_START_OFFSET, statdetails_ROM_END_OFFSET },
+        { "spell details", spelldetails_ROM_START_OFFSET, spelldetails_ROM_END_OFFSET },
+        { "skill details", skilldetails_ROM_START_OFFSET, skilldetails_ROM_END_OFFSET },
+        { "potion details", potiondetails_ROM_START_OFFSET, potiondetails_ROM_END_OFFSET },
+    };
+    for (const Table& t : tables) {
+        Guarded(t.name, [&] {
+            u32 used = get_memUsed();
+            u32 unpacked = Rom::Be16(t.start);
+            char** strings = RomString::Load(ROM_PTR(u8, t.start), t.end - t.start);
+            // the table: u16 count, then for each string a length byte and the text; it fills the unpacked size
+            const u8* table = (const u8*)strings[0] - 3;
+            u16 count = *(const u16*)table;
+            bool ok = count > 0;
+            const u8* p = table + 2;
+            for (u16 i = 0; i < count && ok; i++) {
+                if (strings[i] != (const char*)p + 1 || !GoodText(strings[i], *p)) ok = false;
+                p += *p + 1;
+            }
+            size_t filled = p - table;
+            ok = ok && filled <= unpacked && unpacked - filled < 4;
+            Check(ok, "%s: %u strings, readable, filling the unpacked table (%zu of %u bytes); first: \"%.40s\"", t.name,
+                  count, filled, unpacked, count ? strings[0] : "");
+            RomString::Free(strings);
+            Check(get_memUsed() == used, "%s: freed again", t.name);
+        });
+    }
+}
+
+void CheckCinematicText() {
+    Guarded("cinematic captions", [] {
+        u32 used = get_memUsed();
+        cinematictext_struct* text;
+        ALLOC(text, __LINE__);
+        memset(text, 0, sizeof *text);
+        gCinematicTextP = text;
+        CinematicText::AllocPointer8();
+        u16 words = (cinematicTextTable_ROM_END_OFFSET - cinematicTextTable_ROM_START_OFFSET) / 2;
+        u16 scenes = text->sceneCount;
+        // walk the table as Sequence does: per scene a line count, then 3 numbers per line
+        u32 pos = 1, lines = 0;
+        for (u16 s = 0; s < scenes && pos < words; s++) {
+            u16 n = text->captionTable[pos++];
+            lines += n;
+            pos += 3 * n;
+        }
+        bool fits = scenes > 0 && pos <= words && words - pos < 8;
+        Check(fits, "caption table: %u scenes, %u lines, %u of its %u u16 used", scenes, lines, pos, words);
+
+        // every line of every scene, through the game's own Sequence and LoadNextLine
+        bool ok = fits;
+        u32 checked = 0;
+        char first[64] = "";
+        for (u16 s = 0; s < scenes && ok; s++) {
+            CinematicText::Sequence(s);
+            u16 n = text->caption_scene_max;
+            u16 prevStart = 0;
+            for (u16 l = 0; l < n && ok; l++) {
+                if (!GoodText(text->nextCaption, sizeof text->nextCaption) || text->nextCaption[0] == 0) ok = false;
+                if (text->runtime < prevStart || text->captionTime == 0 || text->captionTime > 60 * 60) ok = false;
+                if (!ok) Line("    scene %u line %u: time %u for %u: \"%.60s\"", s, l, text->runtime, text->captionTime,
+                              text->nextCaption);
+                if (checked == 0) snprintf(first, sizeof first, "%s", text->nextCaption);
+                prevStart = text->runtime;
+                checked++;
+                if (l + 1 < n) CinematicText::LoadNextLine();
+            }
+        }
+        Check(ok && checked == lines,
+              "all %u caption lines unpack to readable text with rising times; first: \"%.50s\"", checked, first);
+        CinematicText::FreePointer8();
+        HFREE(text, __LINE__);
+        gCinematicTextP = nullptr;
+        Check(get_memUsed() == used, "captions: freed again");
+    });
+}
+
+void CheckEventFlags() {
+    Guarded("event flags", [] {
+        u32 used = get_memUsed();
+        load_gamestateFunnel();
+        GameStateFunnel* g = gameStates;
+        const u8* rom = Rom::Data() + gamestatefunnel_rom_OFFSET;
+        Check(g->flagTotal == 5001 + 626 && g->bitFlags == 5001 && g->flagCountB == 1372,
+              "event flag table: %u flags (%u one-bit), %u input-list entries", g->flagTotal, g->bitFlags, g->flagCountB);
+        Check(g->States_pointer == g->states && g->other_pointer == g->unklist,
+              "its two offsets point at its own arrays on PC (states, input lists)");
+        bool same = true;
+        for (int i = 0; i < 5001 + 626; i++) {
+            const Struct_State& s = g->states[i];   // otherStates follows states directly
+            const u8* r = rom + 0x20 + 8 * i;
+            if (s.shortA != Port_ReadBe16(r) || s.shortB != Port_ReadBe16(r + 2) || s.type != r[4] || s.command != r[5] ||
+                s.length != r[7])
+                same = false;
+        }
+        for (int i = 0; i < 1372; i++)
+            if (g->unklist[i] != Port_ReadBe16(rom + 0xAFF8 + 2 * i)) same = false;
+        Check(same, "every flag record and input list matches the ROM (the Flag bytes may change: computed at load)");
+        bool inputs = true;
+        for (int i = 0; i < 5001 + 626; i++) {
+            const Struct_State& s = g->states[i];
+            if (s.type < FLAG_BIT && s.shortB + s.length > 1372) inputs = false;
+        }
+        Check(inputs, "every computed flag's input list lies inside the table");
+        Check(getEventFlag(1) && !getEventFlag(0), "flag 1 reads true, flag 0 false");
+        clear_gamestatefunnel();
+        Check(get_memUsed() == used, "event flags: freed again");
+    });
+}
+
+void CheckAudioKeys() {
+    Guarded("audio keys", [] {
+        u32 used = get_memUsed();
+        audiokey_struct* k = load_audiokey();
+        Check(k->a == k->d && k->b == k->e && k->c == k->f, "audio keys: the three offsets point at the PC struct's arrays");
+        Check(k->aLen == 220 && k->bLen == 276 && k->cLen == 560, "audio keys: %u actors, %u keys, %u list entries",
+              k->aLen, k->bLen, k->cLen);
+        bool ok = true;
+        for (const audiokeyEntryA& a : k->d)
+            if (a.first + a.count > 560) ok = false;
+        for (u16 c : k->f)
+            if (c >= 276) ok = false;
+        for (const audioKeyEntryB& b : k->e)
+            if (b.frame > 65500 || b.arrLen > 4) ok = false;
+        Check(ok, "audio keys: every actor's list, key index and frame is in range (first actor: %u keys from %u)",
+              k->d[0].count, k->d[0].first);
+        Audiokey_free(k);
+        Check(get_memUsed() == used, "audio keys: freed again");
+    });
+}
+
+void CheckCampAmbushes() {
+    Guarded("camp ambushes", [] {
+        // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
+        u32 terrains = (cheatstrings_ROM_START_OFFSET - campAmbushTable_OFFSET) / 80;
+        bool ok = terrains > 0;
+        u32 entries = 0;
+        for (u32 t = 0; t < terrains; t++)
+            for (u32 tier = 0; tier < 5; tier++) {
+                monsterpartyEntry e[2];
+                RomCopy::Copy(e, ROM_PTR(u8, campAmbushTable_OFFSET + t * 80 + tier * sizeof e), sizeof e, 1, FILENAME,
+                              __LINE__);
+                for (auto& x : e) {
+                    x.enemyID = Port_Swap16(x.enemyID);
+                    if (x.enemyID == 0) continue;
+                    entries++;
+                    if (!EntityExists(x.enemyID) || x.min > x.max) ok = false;
+                }
+            }
+        monsterpartyEntry e0;
+        memcpy(&e0, Rom::Data() + campAmbushTable_OFFSET, sizeof e0);
+        e0.enemyID = Port_Swap16(e0.enemyID);
+        Check(ok && entries > 0, "camp ambushes: %u terrains, %u monster entries, each a known monster (first: %s, %u-%u)",
+              terrains, entries, EntityName(e0.enemyID), e0.min, e0.max);
+    });
+}
+
+// The journal and the theatre titles are read byte by byte (lengths and text), so they need no conversion.
+// The journal's 2-byte length is built from two `char`s, which only works with unsigned char (as on the N64).
+void CheckJournal() {
+    Check((char)-1 > 0, "char is unsigned in this build, as on the N64 (/J, -funsigned-char)");
+    const u8* j = Rom::Data() + journal_ROM_START_OFFSET;
+    size_t size = journal_ROM_END_OFFSET - journal_ROM_START_OFFSET;
+    size_t end = 0;
+    while (end + 5 <= size && memcmp(j + end, "*****", 5) != 0) end++;
+    u32 entries = 0;
+    bool lengthsOk = end + 5 <= size, sameAsSigned = true;
+    for (size_t pos = 0; pos < end && lengthsOk; entries++) {
+        char hi = (char)j[pos], lo = (char)j[pos + 1];
+        u16 len = (hi << 8) & ~0xFF;   // as Journal::Load builds it
+        len |= lo;
+        u16 truth = (u16)(j[pos] << 8 | j[pos + 1]);
+        if (len != truth) sameAsSigned = false;
+        pos += 2 + truth;
+        if (pos > end) lengthsOk = false;
+    }
+    Check(lengthsOk, "journal: %u entries end exactly at its \"*****\" marker", entries);
+    Check(sameAsSigned, "journal: every length reads right through the game's char arithmetic");
+
+    const u8* t = Rom::Data() + cinematic_titles_OFFSET;
+    size = cinematic_titles_end_OFFSET - cinematic_titles_OFFSET;
+    end = 0;
+    while (end + 5 <= size && memcmp(t + end, "*****", 5) != 0) end++;
+    u32 titles = 0;
+    bool titlesOk = end + 5 <= size;
+    for (size_t pos = 0; pos < end && titlesOk; titles++) {
+        pos += 1 + t[pos];
+        if (pos > end) titlesOk = false;
+    }
+    Check(titlesOk && titles > 0, "theatre: %u cinematic titles end exactly at its \"*****\" marker", titles);
+}
+
+void CheckTables() {
+    Section("D5 text and tables");
+    CheckStringTables();
+    CheckCinematicText();
+    CheckEventFlags();
+    CheckAudioKeys();
+    if (gEntityDB) CheckCampAmbushes();
+    CheckJournal();
+}
+
+void FreeDatabases(u32 usedBefore) {
+    Guarded("freeing the databases", [&] {
+#define FREEDB(db) if (db) { db->Free(); HFREE(db, __LINE__); db = nullptr; }
+        FREEDB(gDialogEntityDBp);
+        FREEDB(gShopDBP);
+        FREEDB(gChestDBp);
+        FREEDB(gArmorDBp);
+        FREEDB(gEntityDB);
+        FREEDB(gItemDBp);
+        FREEDB(gWeaponsDB);
+        FREEDB(gSpellDBp);
+#undef FREEDB
+        Check(get_memUsed() == usedBefore, "the databases freed again: heap used %u (was %u)", get_memUsed(), usedBefore);
+    });
+}
+
 // ---- D3: CRASH ----
 
 void CheckCrash() {
@@ -299,6 +796,9 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckHeap();
         CheckCrash();
         CheckDataBlock();
+        u32 heapBeforeDatabases = CheckDatabases();
+        CheckTables();
+        FreeDatabases(heapBeforeDatabases);
     }
 
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
