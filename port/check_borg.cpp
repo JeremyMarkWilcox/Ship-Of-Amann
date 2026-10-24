@@ -21,6 +21,7 @@
 #include "borg/borg11.h"
 #include "borg/borg12.h"
 #include "borg/borg13.h"
+#include "borg/borg6.h"
 #include "dialogue/dialoug.h"
 #include "audio/SFX.h"
 #include "engine/crash.h"
@@ -496,6 +497,68 @@ bool CameraSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_
     return true;
 }
 
+// Animations: the whole tree (tracks, channels, key frames and their values) equals the file's, walked through the
+// loaded pointers; and borg6_func_b made the playback state (one Borg6Struct4 per track, weight 1). 102 animations
+// in the ROM have no tracks.
+u64 gAnimKeys, gAnimValues;
+bool AnimationSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg6Header* h = (const Borg6Header*)header;
+    const Borg6Data& d = *h->dat;
+    u32 tracksAt = Port_ReadBe32(&n64[8]);
+    if (d.borg5 != Port_ReadBe32(&n64[0]) || (u32)d.struct1Count != Port_ReadBe32(&n64[4]) ||
+        (u32)d.aniLength != Port_ReadBe32(&n64[12]) || (d.struct1Count > 0 && !h->struct4) || h->weight != 1.0f) {
+        // (an animation with no tracks gets no playback state: HALLOC(0) is NULL, as on the N64)
+        snprintf(why, whyLen, "its header or playback state differs from the file's");
+        return false;
+    }
+    u64 keys = 0, values = 0;
+    for (s32 i = 0; i < d.struct1Count; i++) {
+        const Borg6Struct1& T = d.struct1[i];
+        const u8* t = &n64[tracksAt + 0x18 * i];
+        if (T.borgInd != Port_ReadBe32(t) || T.type != Port_ReadBe32(t + 4) || (uintptr_t)T.target != Port_ReadBe32(t + 8) ||
+            T.channelMask != Port_ReadBe32(t + 12) || T.struct2Count != Port_ReadBe32(t + 16) || h->struct4[i].struct1 != &T) {
+            snprintf(why, whyLen, "track %d differs from the file's", i);
+            return false;
+        }
+        u32 chAt = Port_ReadBe32(t + 20);
+        for (u32 j = 0; j < T.struct2Count; j++) {
+            const Borg6Struct2& C = T.struct2[j];
+            const u8* c = &n64[chAt + 16 * j];
+            if (C.lastFrame != (s16)Port_ReadBe16(c) || C.unk2 != (s16)Port_ReadBe16(c + 2) || C.loopType != (s32)Port_ReadBe32(c + 8) ||
+                C.unkc != Port_ReadBe32(c + 12)) {
+                snprintf(why, whyLen, "track %d channel %u differs from the file's", i, j);
+                return false;
+            }
+            u32 keyAt = Port_ReadBe32(c + 4);
+            for (u32 k = 0;; k++) {
+                const Borg6Struct3& K = C.struct3[k];
+                const u8* e = &n64[keyAt + 8 * k];
+                if (K.frame != Port_ReadBe16(e) || K.mask != (s16)Port_ReadBe16(e + 2)) {
+                    snprintf(why, whyLen, "track %d channel %u key %u differs from the file's", i, j, k);
+                    return false;
+                }
+                u32 vAt = Port_ReadBe32(e + 4), n = 0;
+                for (int b = 0; b < 4; b++)
+                    if (K.mask & (1 << b)) {
+                        if (K.values[n] != BeF32(&n64[vAt + 4 * n])) {
+                            snprintf(why, whyLen, "track %d channel %u key %u value %u differs from the file's", i, j, k, n);
+                            return false;
+                        }
+                        n++;
+                    }
+                keys++;
+                values += n;
+                if ((s16)K.frame == C.lastFrame) break;
+            }
+        }
+    }
+    if (header->index != -1) {
+        gAnimKeys += keys;
+        gAnimValues += values;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
@@ -503,6 +566,7 @@ const TypeSweep kSweeps[] = {
     { 12, (FreeFn)n64BorgDCMModule_free, MusicSane },
     { 13, (FreeFn)borg13_free, DialogueSane },
     { 3, (FreeFn)borg3_free, CameraSane },
+    { 6, (FreeFn)borg_6_free, AnimationSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -695,6 +759,8 @@ void CheckPipeline() {
     Check(gMusicInstruments > 0, "music: %u instruments loaded as samples and attached (shared loads)", gMusicInstruments);
     Check(gDialogueLines > 0, "dialogue: %u script lines (each line's text read through get_borg_13_text) and %u actors checked", gDialogueLines,
           gDialogueActors);
+    Check(gAnimKeys > 0, "animations: %llu key frames and %llu values checked through the loaded pointers (shared loads)",
+          (unsigned long long)gAnimKeys, (unsigned long long)gAnimValues);
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "

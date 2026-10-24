@@ -868,3 +868,27 @@ Check mode, in "D6 asset pipeline" (4 new checks):
 - cameras: all 5 load (the data after the header), share, private copies, no leaks; each with the file's floats and
   viewport, the viewport pointer at the viewport, the matrix pointer NULL. The report lists each camera.
 - Linux (g++ 11): 138 passed, 0 failed.
+
+## D13: animations (Borg type 6)
+
+- **Order changed:** animations before animated objects (now D14), because `borg7_func_b` loads each animated
+  object's first animation through `getBorgItem`.
+- **Converter** (`src/port/borg/convert_b6.cpp`): an animation is a tree of offsets (tracks -> channels -> key frames
+  -> float values), and every struct in it holds a pointer, so all of them grow on PC (Borg6Data 16 -> 24, tracks
+  0x18 -> 40, channels 0x10 -> 24, keys 8 -> 16 bytes). The PC data is laid out as the header, the tracks, every
+  track's channels, every channel's keys (each array contiguous, as the game walks them with ++), then a copy of the
+  file in which each key's values are swapped to floats in place (each word once). The offsets point at the PC parts;
+  `borg6_func_a` and `borg6_func_b` are unchanged. A channel's keys are found as `borg6_func_a` finds them: up to the
+  key whose frame is the channel's `lastFrame`. It rejects anything that doesn't fit, unaligned values, a channel
+  whose keys don't end inside the file, and track types other than 1 and 2.
+- **Track targets:** every one of the ROM's 29,473 tracks is type 1 (a part of the scene's model, given by number),
+  kept in the pointer slot as `ConnectBorg6ToScene` expects. Type 0 would be an offset into another file's N64 header
+  layout and would need remapping; there are none, so the converter rejects it rather than guess.
+- The ROM's animations: 84,958 channels, 816,725 key frames, 1,678,457 values; the channels' unknown fields are
+  always 0; 102 animations (the unpacked ones) have no tracks, so `borg6_func_b` gets no playback state for them
+  (HALLOC(0) is NULL, as on the N64).
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- animations: all 1,988 load, share, private copies, and free (with their playback state), no leaks; the whole tree
+  of each, walked through the loaded pointers, equals the file's, down to every value; the playback state made.
+- Linux (g++ 11): 143 passed, 0 failed (2.0 s).
