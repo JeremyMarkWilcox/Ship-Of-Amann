@@ -316,7 +316,9 @@ u8 InitBorgTexture(Borg1Header* header, Borg1Data* texture) {
 // Free a texture.
 void borg1_free(Borg1Header* header) {
     s32 memBefore = get_memUsed();
-    if ((header->dat->flag & B1_Procedural) && header->dat->type < B1_CI8) {
+    // PORT FIX: InitBorgTexture copies the bitmap of a procedural RGBA16, IA16 or RGBA32 texture, but the N64
+    // freed the copy only for the 16-bit ones (type < CI8): each RGBA32 one leaked 4 KB (4 moving textures).
+    if ((header->dat->flag & B1_Procedural) && (header->dat->type < B1_CI8 || header->dat->type == B1_RGBA32)) {
         HFREE(header->bitmapB, 996);
     }
     if (header->head.index == -1) {

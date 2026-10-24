@@ -11,6 +11,7 @@
 #include "typedefs.h"
 #include "borg/borgHead.h"
 #include "borg/n64Borg.h"
+#include "borg/borg1.h"
 #include "borg/borg3.h"
 #include "borg/borg4.h"
 #include "borg/borg5.h"
@@ -255,8 +256,82 @@ bool PictureSane(borgHeader* header, const std::vector<u8>& n64, char* why, size
     return true;
 }
 
+// Textures: the header equals the file's, the pointers point where the file had them, the palette is the file's,
+// and the pixels are the file's once put back in TMEM order (the converter un-swaps the odd rows). Also measures
+// whether plain row order is the smoother one (odd rows against their neighbours), per texture.
+u32 gTexSmoother, gTexRougher, gTexFlat;
+
+u64 RowDiff(const u8* a, const u8* b, u32 bytes, bool four) {
+    u64 d = 0;
+    for (u32 i = 0; i < bytes; i++) {
+        if (four) d += (u64)abs((a[i] >> 4) - (b[i] >> 4)) + (u64)abs((a[i] & 15) - (b[i] & 15));
+        else d += (u64)abs(a[i] - b[i]);
+    }
+    return d;
+}
+
+bool TextureSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    Borg1Header* h = (Borg1Header*)header;
+    const Borg1Data& d = *h->dat;
+    const u8* base = (const u8*)&d;
+    const size_t move = sizeof(Borg1Data) - 24;
+    if (d.type != Port_ReadBe16(&n64[0]) || (d.flag != Port_ReadBe16(&n64[2])) || d.Width != n64[4] ||
+        d.Height != n64[5] || d.lods != n64[6] || d.move != n64[7] || d.dList != nullptr || d.unk14 != Port_ReadBe32(&n64[20])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    s32 depth = GetN64ImageDimension((s16)d.type);
+    u32 bmp = Port_ReadBe32(&n64[12]), pal = Port_ReadBe32(&n64[16]);
+    size_t pixels = 0;
+    for (u32 w = d.Width, hh = d.Height, i = 0; (s32)i <= (s8)d.lods; i++, w = half(w), hh = half(hh))
+        pixels += GetBitmapSize(w, hh, depth);
+    const u8* shown = d.bmp;   // a procedural texture shows its own copy (bitmapA8 is the file's block)
+    if ((const u8*)h->bitmapA != base + bmp + move) {
+        snprintf(why, whyLen, "its bitmap is not where the file had it");
+        return false;
+    }
+    std::vector<u8> tmem((const u8*)h->bitmapA, (const u8*)h->bitmapA + pixels);
+    Port_TextureFromTmemOrder(tmem.data(), d.type, d.Width, d.Height, (s8)d.lods);
+    if (memcmp(tmem.data(), &n64[bmp], pixels) != 0) {
+        snprintf(why, whyLen, "its pixels, put back in TMEM order, are not the file's (%ux%u type %u)", d.Width, d.Height,
+                 d.type);
+        return false;
+    }
+    if (shown != h->bitmapA && shown != h->bitmapB) {
+        snprintf(why, whyLen, "it shows neither of its bitmaps");
+        return false;
+    }
+    if (pal) {
+        size_t palBytes = d.type == B1_CI8 ? 512 : d.type == B1_CI4 ? 32 : 0;
+        if ((const u8*)d.pallette != base + pal + move || (palBytes && memcmp(d.pallette, &n64[pal], palBytes) != 0)) {
+            snprintf(why, whyLen, "its palette is not the file's");
+            return false;
+        }
+    } else if (d.pallette != nullptr) {
+        snprintf(why, whyLen, "it has a palette pointer the file didn't");
+        return false;
+    }
+    // smoothness of the first level, once per file (shared load only: index != -1, or a private one)
+    u32 row = GetBitmapSize(d.Width, 1, depth);
+    if (header->index != -1 && d.Height >= 3 && row >= 8) {
+        bool four = depth == -1;
+        const u8* p = (const u8*)h->bitmapA;
+        u64 plain = 0, file = 0;
+        for (u32 y = 1; y + 1 < d.Height; y += 2) {
+            plain += RowDiff(p + y * row, p + (y - 1) * row, row, four) + RowDiff(p + y * row, p + (y + 1) * row, row, four);
+            const u8* t = tmem.data() + y * row;
+            file += RowDiff(t, p + (y - 1) * row, row, four) + RowDiff(t, p + (y + 1) * row, row, four);
+        }
+        if (plain * 10 < file * 8) gTexSmoother++;
+        else if (file * 10 < plain * 8) gTexRougher++;
+        else gTexFlat++;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
+    { 1, (FreeFn)borg1_free, TextureSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -267,7 +342,7 @@ void Sweep(const TypeSweep& s) {
     const char* name = kTypeNames[s.type];
     Guarded(name, [&] {
         u32 used0 = get_memUsed(), mem0 = borg_mem[s.type], count0 = borg_count[s.type];
-        u32 files = 0, sane = 0, shared = 0, privateOk = 0;
+        u32 files = 0, sane = 0, shared = 0, privateOk = 0, privateByType = 0;
         s32 firstBad = -1;
         char why[160] = "";
         for (s32 i = 0; i < kFiles; i++) {
@@ -278,12 +353,15 @@ void Sweep(const TypeSweep& s) {
             borgHeader* a = getBorgItem(i);
             borgHeader* b = getBorgItem(i);
             bool share = get_borg_index_count(i) == 2 && a && b && a->index == i && b->index == i;
-            if (share) shared++;
+            // (a type's func_b may make each load a private copy: procedural textures)
+            bool madePrivate = a && b && a != b && a->index == -1 && b->index == -1 && get_borg_index_count(i) == 0;
+            if (madePrivate) privateByType++;
+            if (share || madePrivate) shared++;
             char w[160] = "";
             bool ok = s.sane(a, n64, w, sizeof w);
             s.free(b);
             s.free(a);
-            share = share && get_borg_index_count(i) == 0 && getLoadedBorg(i) == nullptr;
+            share = (share || madePrivate) && get_borg_index_count(i) == 0 && getLoadedBorg(i) == nullptr;
             setBorgFlag();
             borgHeader* c = getBorgItem(i);
             bool priv = c && c->index == -1 && get_borg_index_count(i) == 0 && s.sane(c, n64, w, sizeof w);
@@ -298,13 +376,50 @@ void Sweep(const TypeSweep& s) {
         }
         Check(files > 0 && sane == files, "%s: all %u files load and convert to sane data%s%s", name, files,
               firstBad >= 0 ? "; first bad file: " : "", firstBad >= 0 ? why : "");
-        Check(shared == files, "%s: a second load shares the first, and two frees release it (%u of %u)", name, shared,
-              files);
+        Check(shared == files, "%s: a second load shares the first, and two frees release it (%u of %u; %u made private "
+              "by the type itself)", name, shared, files, privateByType);
         Check(privateOk == files, "%s: a private copy (setBorgFlag) loads and frees on its own (%u of %u)", name,
               privateOk, files);
         Check(get_memUsed() == used0 && borg_mem[s.type] == mem0 && borg_count[s.type] == count0,
               "%s: no leaks: heap used %u (was %u), the type's memory and count back to %u and %u", name, get_memUsed(),
               used0, mem0, count0);
+    });
+}
+
+// Moving textures (flag 0x200): the game's moveBitmap16/32 scroll the shown bitmap into the other one, one pixel
+// sideways, then SwapMovingTexture shows it. On PC every row (odd ones too) must be the source row rotated.
+void CheckMovingTextures() {
+    Guarded("moving textures", [] {
+        u32 used0 = get_memUsed(), tested = 0, ok = 0;
+        for (s32 i = 0; i < kFiles; i++) {
+            alignas(8) BorgListing l;
+            if (GetBorgItemInfo(&l, i) != 1) continue;
+            std::vector<u8> n64 = UnpackN64(i);
+            if (!(Port_ReadBe16(&n64[2]) & 0x200)) continue;
+            tested++;
+            clearBorgFlag();
+            Borg1Header* b1 = (Borg1Header*)getBorgItem(i);
+            const Borg1Data& d = *b1->dat;
+            u32 w = d.Width, h = d.Height;
+            bool wide = d.type == B1_RGBA32;
+            size_t px = wide ? 4 : 2;
+            std::vector<u8> before((u8*)d.bmp, (u8*)d.bmp + w * h * px);
+            u8* other = (d.bmp == b1->bitmapA8) ? b1->bitmapB : b1->bitmapA8;
+            if (d.type < B1_CI8) moveBitmap16(b1, 1);
+            else moveBitmap32(b1, 1);
+            bool good = other != d.bmp;
+            for (u32 y = 0; y < h && good; y++)
+                for (u32 x = 0; x < w && good; x++)
+                    if (memcmp(other + (y * w + x) * px, &before[(y * w + ((x + w - 1) & (w - 1))) * px], px) != 0) good = false;
+            SwapMovingTexture(b1);
+            good = good && d.bmp == other;
+            if (good) ok++;
+            borg1_free(b1);
+        }
+        Check(tested > 0 && ok == tested,
+              "moving textures: %u of %u scroll every row (odd ones too) by one pixel through moveBitmap16/32, then swap",
+              ok, tested);
+        Check(get_memUsed() == used0, "moving textures: freed again");
     });
 }
 
@@ -403,6 +518,10 @@ void CheckPipeline() {
         if (gPictureFormats[f])
             snprintf(formats + strlen(formats), sizeof formats - strlen(formats), " %s %u", kFormats[f], gPictureFormats[f]);
     Line("    picture loads by format (shared and private copies):%s", formats);
+    Check(gTexRougher == 0 && gTexSmoother > 1000,
+          "textures in plain row order: odd rows match their neighbours better in %u, worse in %u, about the same in %u "
+          "(flat or noisy)", gTexSmoother, gTexRougher, gTexFlat);
+    CheckMovingTextures();
     CheckFontFaces();
     CheckRejection();
 }

@@ -19,7 +19,7 @@ namespace {
 
 const PortBorgConverter* const kConverters[kBorgTypes] = {
     nullptr,             // 0  unused (no files)
-    nullptr,             // 1  textures (D8)
+    &kBorg1Converter,    // 1  textures (D8)
     nullptr,             // 2  geometry and display lists (D16)
     nullptr,             // 3  cameras (D12)
     &kBorg4Converter,    // 4  lights (D6: the reference converter)

@@ -151,8 +151,9 @@ load:
 
 // Scroll a 32-bit texture sideways by `amount` pixels. The texture has two
 // bitmaps: the one shown now is read, the other one is written (then
-// SwapMovingTexture swaps them). Odd rows are stored with their words swapped in
-// pairs (the RDP's texture memory layout), hence the "^ 2".
+// SwapMovingTexture swaps them). On the N64 odd rows were stored with their words
+// swapped in pairs (the RDP's texture memory layout), hence a "^ 2" there; on PC
+// the rows are plain (PORT: see port/borg/convert_b1.cpp).
 void moveBitmap32(Borg1Header* b1, int amount) {
     u32* src;
     u32* dst;
@@ -171,10 +172,10 @@ void moveBitmap32(Borg1Header* b1, int amount) {
         u16 mask = w;
         if (y & 1) {
             for (x = 0; x < w; x++) {
-                s16 from = (x + w - amount & ~mask) ^ 2;
-                // written this way to match the original, last resort: empty asm, no code;
-                // one more use of `from` so the source index is worked out before x steps
-                dst[row + (x ^ 2)] = src[row + from];
+                // PORT: plain rows on PC (the N64 had odd rows TMEM-swapped: "^ 2" on both indices). The
+                // texture converter un-swaps them (port/borg/convert_b1.cpp), as Fast3D reads plain rows.
+                s16 from = x + w - amount & ~mask;
+                dst[row + x] = src[row + from];
             }
         } else {
             for (x = 0; x < w; x++) {
@@ -206,10 +207,10 @@ void moveBitmap16(Borg1Header* b1, int amount) {
         u16 mask = w;
         if (y & 1) {
             for (x = 0; x < w; x++) {
-                s16 from = (x + w - amount & ~mask) ^ 2;
-                // written this way to match the original, last resort: empty asm, no code;
-                // one more use of `from` so the source index is worked out before x steps
-                dst[row + (x ^ 2)] = src[row + from];
+                // PORT: plain rows on PC (the N64 had odd rows TMEM-swapped: "^ 2" on both indices). The
+                // texture converter un-swaps them (port/borg/convert_b1.cpp), as Fast3D reads plain rows.
+                s16 from = x + w - amount & ~mask;
+                dst[row + x] = src[row + from];
             }
         } else {
             for (x = 0; x < w; x++) {

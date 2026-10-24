@@ -761,3 +761,35 @@ Check mode, in "D6 asset pipeline" (9 new checks):
 - font faces: each face of `font_face` (2, ended by a zero entry) loaded with `loadBorg8` and measured by the
   game's `Font::SetupBorg8`: 138 characters each, widths 1-12 (the report lists them), blank cells as above.
 - Linux (g++ 11): 112 passed, 0 failed (1.4 s).
+
+## D8: textures (Borg type 1)
+
+- **Converter** (`src/port/borg/convert_b1.cpp`): the 24-byte N64 header becomes the 40-byte PC `Borg1Data` (three
+  8-byte pointers); the offsets move by 16. It rejects unknown formats, sizes that aren't powers of two, pixels
+  (all mipmap levels) or a palette that don't fit, and a display list (no texture in the ROM has one: `dList` is
+  0 in all 2,183 files).
+- **The pixels are stored TMEM-interleaved, and the converter un-swaps them.** The game loads a texture with one
+  `gDPLoadBlock` and dxt 0 (`borganim_LoadTextureImage`), so the RDP doesn't swap odd rows while loading: the files
+  have them swapped already (each 8 bytes' two 4-byte halves; RGBA32: each 16 bytes' two 8-byte halves).
+  `moveBitmap16/32` show it (their "^ 2" on odd rows). Fast3D ignores dxt and reads plain rows
+  (`Interpreter::GfxDpLoadBlock`), so odd rows would show scrambled. Measured on the ROM: un-swapping makes odd
+  rows match their neighbours better in 1,247 textures and worse in none (833 are flat or noisy), for every format
+  and mipmap level. Levels are sized as the game's own `GetBitmapSize` and `half` (rows at least 8 bytes).
+  Chosen over teaching Fast3D about TMEM order (a libultraship change). **To confirm on screen in A5.**
+- **`moveBitmap16` / `moveBitmap32`** (src/borg/Anim.cpp) now scroll plain rows (the odd-row "^ 2" removed).
+- **Bytes keep their N64 order** (Fast3D reads pixels and palettes big-endian). The game's other CPU uses of
+  texture pixels copy bytes or whole pixels (procedural copies, the combat damage digits).
+- **Fix: a leak in the original.** `InitBorgTexture` copies the bitmap of a procedural RGBA16, IA16 or RGBA32
+  texture, but `borg1_free` freed the copy only for the 16-bit ones: each of the 4 moving RGBA32 textures (files
+  1941, 6134, 6842, 7761) leaked 4 KB per load. The check's leak test found it (4 x 3 loads x 4,104 bytes).
+- The ROM's textures: 1,769 CI8, 137 RGBA16, 135 CI4, 62 IA8, 56 IA16, 12 RGBA32, 6 I4, 5 I8, 1 IA4; most have 5
+  extra mipmap levels; 103 are moving (procedural) RGBA16, IA16 or RGBA32.
+
+Check mode, in "D6 asset pipeline" (7 new checks):
+- textures: all 2,183 load, share (103 are made private copies by `InitBorgTexture` itself, which the sweep now
+  accepts), private copies, no leaks; each with the file's header, the file's palette, and the file's pixels once
+  put back in TMEM order.
+- the TMEM decision measured on every texture (as above): none rougher in plain row order.
+- moving textures: all 103 scrolled one pixel by the game's `moveBitmap16/32` (every row, odd ones too, is the
+  source row rotated), then swapped by `SwapMovingTexture`; freed again.
+- Linux (g++ 11): 119 passed, 0 failed.
