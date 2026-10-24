@@ -22,7 +22,7 @@ struct CombatMenuSpell{
     u32 index;
 };
 WidgetCombatSkills* InitCombatSkillsMenu(u8 *spells,s32 troub,s32 hands,s32 herbs); // (s32: combat_menu_C_down passes them unconverted)
-WidgetGroup * char_func_icon(char *str, BaseWidget::buttonFunc AFunc, u16 index16, u8 index8, Color32 *col, u32 borg8, u16 height);
+WidgetGroup * char_func_icon(const char* str, BaseWidget::buttonFunc AFunc, u16 index16, u8 index8, Color32 *col, u32 borg8, u16 height);
 u16 MaxWidgetWidth(BaseWidget *w,u16 wMax);
 int find_char_in_party(CharSheet *chara);
 void init_combatSkillValues();

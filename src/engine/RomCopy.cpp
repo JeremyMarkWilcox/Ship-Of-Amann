@@ -73,7 +73,7 @@ void RomCopy::InitQueue() {
 // Copy <len> bytes from ROM address <source> to <dest> (dest aligned to 8,
 // source and len to 2). type 1: wait for it; type 0: return the slot number
 // at once (wait later with Cancel). cpp/line are for the debug build's errors.
-u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, char *cpp, u32 line) {
+u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, const char* cpp, u32 line) {
     osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     if (((u32)dest & 7) || ((u32)source & 1) || (len & 1)) {
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "not aligned");

@@ -43,10 +43,10 @@ struct Utilities {
     static void MoveWidget(BaseWidget *w, s16 x, s16 y);
     static void MoveWidget2(BaseWidget *w, int x, int y); // ints: the ROM narrows only the differences (callers pass them unnarrowed)
     static WidgetDebugBG* DebugBackground(BaseWidget *wP, u16 x, u16 y, u16 width, u16 height, u8 r, u8 g, u8 b, u8 a);
-    static WidgetText* AddTextWidget(BaseWidget* w, char* str, u16 x, u16 y, u8 r, u8 g, u8 b, u8 a); // x and y are u16: callers mask them (ContPakWidget::LoadWindow)
+    static WidgetText* AddTextWidget(BaseWidget* w, const char* str, u16 x, u16 y, u8 r, u8 g, u8 b, u8 a); // x and y are u16: callers mask them (ContPakWidget::LoadWindow)
     static WidgetText* AddTextWidget2(BaseWidget* w, char* str, u16 x0, u16 y0, u16 x1, u16 y1);
-    static WidgetText* AddTextWidget3(BaseWidget* w, char* str, u16 x0, u16 y0, u16 x1, u16 y1, u8 r, u8 g, u8 b, u8 a);
-    static WidgetClipText* AddClipTextWidget(BaseWidget* w, char* txt, u16 bX0, u16 bY0, u16 bX1, u16 bY1, u16 len);
+    static WidgetText* AddTextWidget3(BaseWidget* w, const char* str, u16 x0, u16 y0, u16 x1, u16 y1, u8 r, u8 g, u8 b, u8 a);
+    static WidgetClipText* AddClipTextWidget(BaseWidget* w, const char* txt, u16 bX0, u16 bY0, u16 bX1, u16 bY1, u16 len);
     static WidgetArrayMenu* AddWidgetArrayMenu(BaseWidget *w,u16 len,u8 rowSize,u16 x,u16 y,u16 bx0,u16 by0,u16 bx1,u16 by1,u8 r,u8 g,u8 b,u8 a);
     static WidgetBorg8* AddBorg8Widget(BaseWidget* w, Borg8Header *b8, u16 x, u16 y); // (u16: the ROM's callers mask x and y with andi 0xFFFF)
     static WidgetBorg8* AddBorg8Widget2(BaseWidget *w,Borg8Header *b8,u16 x0,u16 y0,u16 x1,u16 y1); // u16: callers mask them (ContPakWidget::LoadWindow)

@@ -312,7 +312,7 @@ u8 Controller::GetPakFreeBlocks8(u8 *pages, u8 port) {
 }
 
 // Make a new save file on the Controller Pak; its number goes in *fileno.
-u8 Controller::NewPakSave(u8 *fileno, char *filename, char *filecode, u16 compCode, u32 GameCode,
+u8 Controller::NewPakSave(u8 *fileno, const char* filename, char *filecode, u16 compCode, u32 GameCode,
                           u16 EXTName, u8 port) {
     u8 name[16];
     SLOT_PAD(name);
@@ -489,7 +489,7 @@ void Controller::DecodeString(char *ascii, u8 *pfs, u8 len) {
 }
 
 // ASCII -> Controller Pak characters, <len> of them (padded with 0).
-void Controller::EncodeString(u8 *pfs, char *ascii, u8 len) {
+void Controller::EncodeString(u8 *pfs, const char* ascii, u8 len) {
     u8 asciiLen = strlen(ascii);
     u8 done = 0;
     for (u8 i = 0; i < len; i++) {

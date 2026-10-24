@@ -7,7 +7,7 @@
 //Text widget
 class WidgetClipText : public BaseWidget {
 public:
-  WidgetClipText(char* str, u16 len);
+  WidgetClipText(const char* str, u16 len);
   ~WidgetClipText();
   Gfx * Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1);
   u16 GetWidth();

@@ -118,7 +118,7 @@ static inline void SetBox(u16* box, u16 x0, u16 y0, u16 x1, u16 y1) {
 }
 
 // A choice box with the frame, text and menu boxes given (x0, y0, x1, y1 each).
-WidgetChoiceDia::WidgetChoiceDia(u16 choices, char* msg, u16* frameBox, u16* textBox, u16* menuBox,
+WidgetChoiceDia::WidgetChoiceDia(u16 choices, const char* msg, u16* frameBox, u16* textBox, u16* menuBox,
                                  Color32* textCol, Color32* menuCol, u32 cancel)
     : WidgetMenu() {
     gChoiceDiaPrevFreeFunc = freeWidgetFunc;
@@ -134,7 +134,7 @@ WidgetChoiceDia::WidgetChoiceDia(u16 choices, char* msg, u16* frameBox, u16* tex
 
 // A centered choice box `width` wide with a text above the choices
 // (Update sets the heights).
-WidgetChoiceDia::WidgetChoiceDia(u16 choices, char* msg, u16 width, Color32* textCol, Color32* menuCol,
+WidgetChoiceDia::WidgetChoiceDia(u16 choices, const char* msg, u16 width, Color32* textCol, Color32* menuCol,
                                  u32 cancel, u16 gap, u16 margin)
     : WidgetMenu() {
     gChoiceDiaPrevFreeFunc = freeWidgetFunc;

@@ -136,8 +136,8 @@ struct CinematicText {
     static void SetText(char *txt, int time);
     static void Render(Gfx **GG, int delta);
     static void ResetTimer();
-    static bool StringEquals(char *str, char *word);
-    static void InsertPlayerName(char *out, char *in, char *name, char *find);
+    static bool StringEquals(char *str, const char* word);
+    static void InsertPlayerName(char *out, char *in, char *name, const char* find);
     static void NextLine();
     static void ClearRuntime();
     static void IncRuntime(Gfx **unused,int delta); // (gets the frame like Render)

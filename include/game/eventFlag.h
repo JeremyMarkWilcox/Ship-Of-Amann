@@ -109,7 +109,7 @@ u16 FindSortedPairValue(GameStateFunnel *states, u16 key);
 void setGSF_pointers(GameStateFunnel* states);
 u16  gameStateBitmask(GameStateFunnel *states, Struct_State *state);
 u16 gamestate_func_with_ANDgate(u16 bits);
-void GameStateCrash(char *txt,u8 command,u16 value);
+void GameStateCrash(const char* txt,u8 command,u16 value);
 void ProcessGameStates(GameStateFunnel *states);
 void set_gamestateFunnel_f(GameStateFunnel *states);
 u8 set_journalentry_flag(GameStateFunnel *states, EventFlag flag, u16 bit);  // returns the old value

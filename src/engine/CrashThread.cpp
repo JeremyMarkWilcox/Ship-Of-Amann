@@ -46,8 +46,8 @@ void Crash::InitEventMesg() {
 
 // Stop the game on purpose (an error the game found itself).
 void Crash::ManualCrash() {
-    char *pos = "RELEASE VERSION";   // the debug build passed these in
-    char *cause = "NO CRASH INFO";
+    const char *pos = "RELEASE VERSION";   // the debug build passed these in (PORT: const, literals)
+    const char *cause = "NO CRASH INFO";
     gCrashManager.sub.IsManualCrash = true;
     STRCPYSafe(gCrashManager.sub.position, pos);
     STRCPYSafe(gCrashManager.sub.Cause, cause);

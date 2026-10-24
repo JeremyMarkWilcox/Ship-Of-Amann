@@ -32,7 +32,7 @@ static inline void SetFontColor(FontStruct* font, u8 r, u8 g, u8 b, u8 a) {
 
 // Make a text widget with a copy of `str` (NULL: a space) and a black shadow
 // (no offset yet). `len` is the buffer size; 400 means "as long as str".
-WidgetShadowText::WidgetShadowText(char* str, u16 len) : BaseWidget() {
+WidgetShadowText::WidgetShadowText(const char* str, u16 len) : BaseWidget() {
     WSTSub* sub = new WSTSub;
     sub->clipRight = SCREEN_WIDTH;
     sub->clipLeft = 0;

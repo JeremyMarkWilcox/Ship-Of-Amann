@@ -124,7 +124,7 @@ void CinematicText::ResetTimer(void) {
 void NOOP_8005d704(int x) {}
 
 // Does `str` start with `word`?
-bool CinematicText::StringEquals(char *str, char *word) {
+bool CinematicText::StringEquals(char *str, const char* word) {
     char c = *word;
     while (c != '\0') {
         word++;
@@ -136,7 +136,7 @@ bool CinematicText::StringEquals(char *str, char *word) {
 }
 
 // Copy `in` to `out`, putting `name` in place of every `find`.
-void CinematicText::InsertPlayerName(char *out, char *in, char *name, char *find) {
+void CinematicText::InsertPlayerName(char *out, char *in, char *name, const char* find) {
     u8 findLen = strlen(find);
     u8 nameLen = strlen(name);
     while (*in) {

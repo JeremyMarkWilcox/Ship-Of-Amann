@@ -51,7 +51,7 @@ void stack_dump(CrashSub *,CrashBuff *);
 void crash_handler(CrashSub *crash);
 void heap_error(CrashBuff*,char*,s32,int,int,int,int,s32,int);
 void heap_walk(CrashSub *,CrashBuff *);
-void crash_print(CrashBuff *screen, char *text, u16 x, u16 y, u8 r, u8 g, u8 b);
+void crash_print(CrashBuff *screen, const char* text, u16 x, u16 y, u8 r, u8 g, u8 b);
 extern u8 gCrashFont[][8];
 extern u8 crash_framebuffer[]; //memory for the crash screen; crash_handler aligns it to 64 bytes
 

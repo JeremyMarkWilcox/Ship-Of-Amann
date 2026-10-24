@@ -30,7 +30,7 @@ WidgetCombatSkills* InitCombatSkillsMenu(u8 *spells,s32 troub,s32 hands,s32 herb
 // One menu entry: an icon (if any) and a text, in colour col; choosing it
 // calls AFunc. index8/index16 are stored in the entry for AFunc.
 WidgetGroup *
-char_func_icon(char *str,BaseWidget::buttonFunc AFunc,u16 index16,u8 index8,Color32 *col,u32 borg8,u16 height){
+char_func_icon(const char* str,BaseWidget::buttonFunc AFunc,u16 index16,u8 index8,Color32 *col,u32 borg8,u16 height){
   WidgetGroup *wg = new WidgetGroup(2);
   if (borg8) {
     Borg8Header *img = loadBorg8(borg8);

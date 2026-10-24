@@ -23,8 +23,8 @@ class WidgetChoiceDia :public WidgetMenu{
     u16 border;     // margin between the contents and the frame
     u32 canCancel;  // B closes the box (as "no choice")
     // (types from the ROM: the boxes are u16 arrays, all sizes u16)
-    WidgetChoiceDia(u16 choices,char *msg,u16 *frameBox,u16 *textBox,u16 *menuBox,Color32 *textCol,Color32 *menuCol,u32 canCancel);
-    WidgetChoiceDia(u16 choices,char *msg,u16 width,Color32 *textCol,Color32 *menuCol,u32 canCancel,u16 textGap,u16 border);
+    WidgetChoiceDia(u16 choices,const char* msg,u16 *frameBox,u16 *textBox,u16 *menuBox,Color32 *textCol,Color32 *menuCol,u32 canCancel);
+    WidgetChoiceDia(u16 choices,const char* msg,u16 width,Color32 *textCol,Color32 *menuCol,u32 canCancel,u16 textGap,u16 border);
     WidgetChoiceDia(u16 choices,u16 width,Color32 *menuCol,u32 canCancel,u16 border);
     WidgetChoiceDia(u16 choices,u16 width,u16 height,u32 canCancel,u16 border);
     ~WidgetChoiceDia();

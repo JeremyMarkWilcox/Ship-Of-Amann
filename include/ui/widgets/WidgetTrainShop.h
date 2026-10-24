@@ -77,7 +77,7 @@ class WidgetInvShop: public WidgetTrainShop{
     u8 SetHighlight(ItemID id, u8 quantity, u8 owner);
     bool TakeItem(u8 quantity);
     bool NewItem(ItemInstance* item, u8 quantity, u8 owner);
-    bool AddItem(u16 id, u8 quantity, u8 owner, char* script, u16 line);
+    bool AddItem(u16 id, u8 quantity, u8 owner, const char* script, u16 line);
     void SortA();
     void SortB();
     bool m8003d674(u16 id, u8 owner);

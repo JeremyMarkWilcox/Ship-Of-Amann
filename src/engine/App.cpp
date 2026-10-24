@@ -22,6 +22,10 @@
 #include "globals.h"
 #include "world/skyObjects.h"
 #include "engine/memaker.h"
+// PORT: these declare the app states and check_for_controller (used here)
+#include "game/game.h"
+#include "game/title/titlesplash.h"
+#include "save/contpak/ContPakInit.h"
 
 #define FILENAME "./src/app.cpp"
 #define APP_MESGS 180   // size of the app thread's message queue

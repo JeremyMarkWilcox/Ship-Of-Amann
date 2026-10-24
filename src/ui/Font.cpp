@@ -326,12 +326,12 @@ int Font::PrintChara(FontStruct* font, Gfx** gg, u8 chara, s32 x, int y, s16 cli
 }
 
 // Width of txt at the font's own scale.
-int Font::GetWidth(FontStruct* font, char* txt) {
+int Font::GetWidth(FontStruct* font, const char* txt) {
     return GetWidthScaled(font, txt, font->scale);
 }
 
 // Width of txt (one line) at `scale`.
-int Font::GetWidthScaled(FontStruct* font, char* txt, float scale) {
+int Font::GetWidthScaled(FontStruct* font, const char* txt, float scale) {
     int w = 0;
     if (font->currFont == NULL) return 0;
     while (*txt) {
@@ -362,12 +362,12 @@ int Font::GetCharWidthScaled(FontStruct* font, char chara, float scale) {
 }
 
 // Height of str word-wrapped between x positions h and w, at the font's scale.
-int Font::GetHeight(FontStruct* font, char* str, int h, int w) {
+int Font::GetHeight(FontStruct* font, const char* str, int h, int w) {
     return GetHeightScaled(font, str, h, w, font->scale, font->scale);
 }
 
 // Height of str word-wrapped between x positions `x` and `right`.
-int Font::GetHeightScaled(FontStruct* font, char* str, int inputX, int right, float scaleX, float scaleY) {
+int Font::GetHeightScaled(FontStruct* font, const char* str, int inputX, int right, float scaleX, float scaleY) {
     int i = 0;
     int x = inputX;   // the running x
     // written this way to match the original (last resort, no code): the starting x pinned to the

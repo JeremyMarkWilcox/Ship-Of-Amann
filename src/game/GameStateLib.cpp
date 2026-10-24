@@ -20,6 +20,7 @@
 // BUILD: gamestatelib cba30   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "globals.h"
+#include "game/game.h" // PORT: declares SetNewJounalEntry (used here)
 
 // Does nothing.
 void Ofunc_NOOP(void) {}
@@ -77,7 +78,7 @@ u16 gamestate_func_with_ANDgate(u16 bits) {
 
 // Report a bad rule (only the debug build shows it). The retail calls still
 // pass the rule's command and input value (they decide the registers).
-void GameStateCrash(char* text, u8 command, u16 value) {
+void GameStateCrash(const char* text, u8 command, u16 value) {
 #if DEBUGVER
     CRASH("gamestatelib.cpp::\nProcessGameStates", text);
 #endif

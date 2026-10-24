@@ -21,6 +21,7 @@
 #include "world/ZoneEngine.h"
 #include "engine/heapN64.h"
 #include "engine/crash.h"
+#include "game/game.h" // PORT: declares isPaused, FadeToTrekState (used here)
 
 #define FILENAME "./src/wander.cpp"
 

@@ -87,14 +87,17 @@ u8 GuiAnimatorU8::vMethC(f32 progress) {
 // like GuiAnimatorL::vMethB.)
 inline u32 GuiAnimatorU8::vMethB(f32 progress) {
     *value = vMethC(progress);
+    return *value;   // PORT: an explicit return (none before: the ROM returned vMethC's result, still in $v0; no caller reads it)
 }
 
 // The same for GuiAnimatorU16.
 inline u32 GuiAnimatorU16::vMethB(f32 progress) {
     *value = vMethC(progress);
+    return *value;   // PORT: an explicit return (none before: the ROM returned vMethC's result, still in $v0; no caller reads it)
 }
 
 // The same for GuiAnimatorS16.
 inline u32 GuiAnimatorS16::vMethB(f32 progress) {
     *value = vMethC(progress);
+    return *value;   // PORT: an explicit return (none before: the ROM returned vMethC's result, still in $v0; no caller reads it)
 }

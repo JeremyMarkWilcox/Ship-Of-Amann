@@ -579,7 +579,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
 
     // then hand out the buffer
     header->allocedDat = (u8*)HALLOC(size, 1727);
-    u8* p = header->allocedDat;
+    u8* p = (u8*)header->allocedDat;   // PORT: explicit cast from void* (C++)
     transform = header->dat.transforms;
     for (i = header->dat.transformCount; i != 0; i--) {
         transform->matrices = (Borg5Struct2*)p;

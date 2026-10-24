@@ -413,7 +413,7 @@ WidgetDebugBG * Utilities::DebugBackground(BaseWidget *wP,u16 x,u16 y,u16 width,
 }
 
 // A new text widget at (x, y) in colour (r, g, b, a), linked to w if given.
-WidgetText * Utilities::AddTextWidget(BaseWidget *w,char *str,u16 x,u16 y,u8 r,u8 g,u8 b,u8 a){
+WidgetText * Utilities::AddTextWidget(BaseWidget *w,const char* str,u16 x,u16 y,u8 r,u8 g,u8 b,u8 a){
   WidgetText*ret = WText(str);
   ret->SetCoords(x,y);
   ret->SetColor(r,g,b,a);
@@ -434,7 +434,7 @@ WidgetText * Utilities::AddTextWidget2(BaseWidget *w,char *str,u16 x0,u16 y0,u16
 }
 
 // The same, with a colour.
-WidgetText * Utilities::AddTextWidget3(BaseWidget *w,char *str,u16 x0,u16 y0,u16 x1,u16 y1,u8 r,u8 g, u8 b, u8 a){
+WidgetText * Utilities::AddTextWidget3(BaseWidget *w,const char* str,u16 x0,u16 y0,u16 x1,u16 y1,u8 r,u8 g, u8 b, u8 a){
     WidgetText*ret = WText(str);
     ret->SetCoords(x0,y0);
     ret->boundX0 = x0;
@@ -449,7 +449,7 @@ WidgetText * Utilities::AddTextWidget3(BaseWidget *w,char *str,u16 x0,u16 y0,u16
 // A new clipped text widget (room for len characters) in the rectangle
 // (bX0, bY0)-(bX1, bY1), linked to w if given.
 WidgetClipText *
-Utilities::AddClipTextWidget(BaseWidget *w,char *txt,u16 bX0,u16 bY0,u16 bX1,u16 bY1,u16 len){
+Utilities::AddClipTextWidget(BaseWidget *w,const char* txt,u16 bX0,u16 bY0,u16 bX1,u16 bY1,u16 len){
   WidgetClipText* ret = new WidgetClipText(txt,len);
   ret->SetCoords(bX0,bY0);
   ret->boundX0 = bX0;

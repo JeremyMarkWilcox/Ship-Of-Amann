@@ -33,7 +33,7 @@ static inline void SetFontColor(FontStruct* font, u8 r, u8 g, u8 b, u8 a) {
 
 // Make a text widget with a copy of `str` (NULL: a space). `len` is the
 // buffer size; 400 means "as long as str" (20 for no text).
-WidgetClipText::WidgetClipText(char* str, u16 len) : BaseWidget() {
+WidgetClipText::WidgetClipText(const char* str, u16 len) : BaseWidget() {
     WidgetSubstruct_ClipText* sub = new WidgetSubstruct_ClipText;
     sub->clipRight = SCREEN_WIDTH;
     sub->clipLeft = 0;

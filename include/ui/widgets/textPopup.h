@@ -10,8 +10,8 @@ extern u8 textbox_bgAlpha;  // the popup box's alpha (0x800DEB31; set, but nothi
 u8 TextPopup_FadeIn(BaseWidget *w);
 u8 TextPopup_FadeOut(BaseWidget *w);
 BaseWidget* TextPopup_Close(BaseWidget* caller, BaseWidget* popup);
-WidgetMenu *TextPopup_New(char *txt,u16 x,u16 y,u8 red0,u8 green0,u8 blue0,u8 alpha0,u8 red1,u8 green1,u8 blue1,u8 alpha1,u32 addToHandler); // text colour, then background colour (TrapMenu::TakeDamage passes all 8)
-WidgetMenu * TextBox_Centered(char *txt,u16 lenMax,Color32 *txtCol,Color32 *bgCol,u32 addToHandler);
+WidgetMenu *TextPopup_New(const char* txt,u16 x,u16 y,u8 red0,u8 green0,u8 blue0,u8 alpha0,u8 red1,u8 green1,u8 blue1,u8 alpha1,u32 addToHandler); // text colour, then background colour (TrapMenu::TakeDamage passes all 8)
+WidgetMenu * TextBox_Centered(const char* txt,u16 lenMax,Color32 *txtCol,Color32 *bgCol,u32 addToHandler);
 
 
 // Fill in a colour byte by byte (the ROM stores the four bytes; a {r,g,b,a}

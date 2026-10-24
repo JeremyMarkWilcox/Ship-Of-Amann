@@ -73,7 +73,7 @@ class ControllerPakSliders: public WidgetSaveFile {
 class WidgetBlankFile: public WidgetSaveFile {
     public:
     BaseWidget* clipTxt;
-    char *str;
+    const char *str;   // PORT: const (the text it was made with; only read)
     u16 newBoundX0;
     u16 newBoundY0;
     u16 newBoundX1;
@@ -82,7 +82,7 @@ class WidgetBlankFile: public WidgetSaveFile {
     u16 offsetX;   // where the file's contents sit inside its box
     u16 offsetY;
     WidgetBorg8* arrows;
-    WidgetBlankFile(char *text,u16 (*bounds)[4],Color32 *color,u16 offsetX,u16 offsetY);
+    WidgetBlankFile(const char* text,u16 (*bounds)[4],Color32 *color,u16 offsetX,u16 offsetY);
     ~WidgetBlankFile();
     void Free();
     void SetArrow(u32 index);

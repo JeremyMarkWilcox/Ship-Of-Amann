@@ -132,7 +132,7 @@ void crash_handler(CrashSub* crash) {
 
 // Write a text at (x, y) in the colour (r, g, b). '\n' starts a new line, and
 // long lines wrap at x = 370.
-void crash_print(CrashBuff* screen, char* text, u16 x, u16 y, u8 r, u8 g, u8 b) {
+void crash_print(CrashBuff* screen, const char* text, u16 x, u16 y, u8 r, u8 g, u8 b) {
     int pixel, font;   // (declared first: this gives the ROM's register choice)
     u16 posX = x;
     u16 posY = y;

@@ -45,6 +45,9 @@
 #include "ui/widgets/PauseWidget.h"
 #include "gameclasses/GenericInventory.h"
 
+// PORT: declared before use (defined below)
+bool dialougmode_struct_init(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 MapShortB, u16 voxIndex);
+
 #define FILENAME "./src/dialogmode.cpp"
 
 // Start a conversation: load it, put the hero's name into its texts and run

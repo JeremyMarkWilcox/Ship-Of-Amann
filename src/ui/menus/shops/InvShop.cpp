@@ -286,7 +286,7 @@ bool WidgetInvShop::NewItem(ItemInstance* item, u8 quantity, u8 owner) {
 
 // An item was added (owner 0xFF: to the inventory, else equipped by that
 // member): update its count or add an entry.
-bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, char* script, u16 line) {
+bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u16 line) {
     ItemInstance* item;
     WSMSub* sub = (WSMSub*)this->scrollMenu->substruct;
     if (owner == 0xFF) {

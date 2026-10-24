@@ -616,7 +616,7 @@ u8 ret1_800791c8(CharSheet* chara, u8 id, u8 level, u8 pow) { return true; }
 // Append an "Immune/Resistant/Vulnerable to <element>" line to `text`.
 u8 print_element_resist(ElemResist* resist, char* text, char* line, u8 length) {
     if (!resist->element) return length;
-    char* format = "Immune to %s";
+    const char* format = "Immune to %s";   // PORT: const (points at literals)
     if (0.0f < resist->percent) format = "Resistant to %s";
     if (2.0f <= resist->percent) format = "Vulnerable to %s";
     sprintf(line, format, element_labels[resist->element]);

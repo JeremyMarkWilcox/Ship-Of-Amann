@@ -20,6 +20,9 @@
 #include "ui/widgets/CombatScrollMenu.h"
 #include "ui/widgets/textPopup.h"
 
+// PORT: declared before use (defined below); const: it only passes the text on
+BaseWidget * combat_text_No_use(const char *text);
+
 extern BaseWidget* gCombatCVertMenu;
 
 // Sets up the skill and item menus' values for a battle.
@@ -254,7 +257,7 @@ bool equip_has_spell(ItemInstance *item){
 }
 
 // A centred text box that tells the player nothing can be used.
-BaseWidget * combat_text_No_use(char *text){
+BaseWidget * combat_text_No_use(const char *text){
   Color32 colA;
   STACK_PAD(colA);
   Color32 colB;

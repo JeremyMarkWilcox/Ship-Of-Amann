@@ -244,7 +244,7 @@ void ControllerPakSliders::SetArrow(u32 index, s16 x, s16 y) {
 
 // Make the panel for an empty slot with the text `text`, inside `bounds`,
 // drawn in `color`; (offsetX, offsetY) moves the centered text.
-WidgetBlankFile::WidgetBlankFile(char* text, u16 (*bounds)[4], Color32* color, u16 offsetX, u16 offsetY) {
+WidgetBlankFile::WidgetBlankFile(const char* text, u16 (*bounds)[4], Color32* color, u16 offsetX, u16 offsetY) {
     clipTxt = NULL;
     str = text;
     // (copied through locals, like ControllerPakSliders)

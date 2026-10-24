@@ -78,12 +78,12 @@ static int PrintMain(FontStruct *font, Gfx **gg, char *txt, int x, int y, s16 wr
 static void PrintCharaWapper(FontStruct *font, Gfx **gg, u32 chara, u32 x, int y, s16 clipX0, s16 clipY0, s16 clipX1, s16 clipY1);
 
 static int PrintChara(FontStruct *fontP, Gfx **gg, u8 chara, s32 x, int y, s16 clipX0, s16 clipY0, s16 clipX1, s16 clipY1, float scaleX, float scaleY);
-static int GetWidth(FontStruct *font,char *str);
-static int GetWidthScaled(FontStruct *font,char *str,float scale);
+static int GetWidth(FontStruct *font,const char* str);
+static int GetWidthScaled(FontStruct *font,const char* str,float scale);
 static u16 GetCharWidth(FontStruct *font, u8 chara);
 static int GetCharWidthScaled(FontStruct *font, char chara, float scale);
-static int GetHeight(FontStruct *f,char *str,int h,int w);
-static int GetHeightScaled(FontStruct *font,char *str,int h,int w,float scaleX,float scaleY);
+static int GetHeight(FontStruct *f,const char* str,int h,int w);
+static int GetHeightScaled(FontStruct *font,const char* str,int h,int w,float scaleX,float scaleY);
 static u8 SetupBorg8(FontStruct *font,Borg8Header *b8,u16* sizes,u16 rows,u16 cols);
 };
 

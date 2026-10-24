@@ -21,6 +21,9 @@
 #include "audio/SFX.h"
 #include "world/world.h"
 
+// PORT: declared before use (defined below)
+void start_intermediate_game();
+
 // Globals of this file (their data is still in the ROM's data block):
 extern u8 flycam_flag;                    // the current scene is ending: go to the next one
 extern Borg6Header* gFlycamBorg6P;        // the flycam animation

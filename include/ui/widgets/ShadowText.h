@@ -18,7 +18,7 @@ struct WSTSub {
 //Text Class used during dialoug scenes. has Drop shadow.
 class WidgetShadowText : public BaseWidget{
     public:
-    WidgetShadowText(char* str, u16 len);
+    WidgetShadowText(const char* str, u16 len);
     ~WidgetShadowText();
     Gfx * Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1);
     u16 GetWidth();

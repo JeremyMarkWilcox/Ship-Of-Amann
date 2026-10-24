@@ -578,7 +578,7 @@ BaseWidget *secretdoor_widget_AB(BaseWidget *self, BaseWidget *w) {
 }
 
 // Show a text popup in the middle of the screen.
-BaseWidget *TrekTextPopup(char *text) {
+BaseWidget *TrekTextPopup(const char* text) {
     Color32 textColor;
     STACK_PAD(textColor);
     Color32 backColor;

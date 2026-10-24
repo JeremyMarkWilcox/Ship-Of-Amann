@@ -54,11 +54,11 @@ DollMenuPortraits::DollMenuPortraits(Party* party, u8 size, u8 selected)
         // height array's start in a pointer of its own, cleared after use so it isn't
         // moved out of the loop; the width pointer is the start plus the index)
         u32 off = j * 2;
-        u16* base = this->Hs;
+        u16* base = (u16*)this->Hs;   // PORT: explicit cast (C++ won't convert between these pointer types; same reads as before)
         u16* h = (u16*)((u8*)base + off);
         base = 0;
         if (j == this->selectedMember) portraitSize = BIG_PORTRAIT;
-        u16* w = this->Ws;
+        u16* w = (u16*)this->Ws;   // PORT: explicit cast (C++ won't convert between these pointer types; same reads as before)
         w += j;
         *h = portraitSize;
         *w = portraitSize;

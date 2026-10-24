@@ -62,7 +62,7 @@ void render_container(voxelObject* v, Borg9Data *map);
 void set_container_obj_visible(voxelObject* v, Borg9Data *map);
 BaseWidget* textbox_func_AB(BaseWidget* self, BaseWidget *w);
 BaseWidget* secretdoor_widget_AB(BaseWidget* self, BaseWidget *w);
-BaseWidget* TrekTextPopup(char *txt);
+BaseWidget* TrekTextPopup(const char* txt);
 u8 container_open_check(u16 flag);
 u8 container_explode_check(u16 flag);
 u8 Teleport_lock_check(u16 flag);

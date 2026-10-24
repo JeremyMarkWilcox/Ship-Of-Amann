@@ -113,7 +113,7 @@ struct Controller {
   static u8 RepairPak(u8 port);
   static u8 GetPakFreeBlocks16(u16 *b,u8 port);
   static u8 GetPakFreeBlocks8(u8 *b,u8 port);
-  static u8 NewPakSave(u8 *fileno,char *filename,char *filecode,u16 compCode,u32 GameCode, u16 EXTName,u8 port);
+  static u8 NewPakSave(u8 *fileno,const char* filename,char *filecode,u16 compCode,u32 GameCode, u16 EXTName,u8 port);
   static u8 GetPakSave(u8 *fileno,char* filename,char* filecode,u16 compCode, u32 GameCode,u8 port);
   static u8 GetPakSaveState(fileState_aidyn *FS,u8 file_no,u8 port);
   static u8 WritePakSave(u8 *buff,u8 filenum,u16 offset,u16 size,u8 port);
@@ -125,7 +125,7 @@ struct Controller {
   static s32 SetJoystick(float H,float V,u8 port);
   static u8 GetInput(controller_aidyn** input,u8 port);
   static void DecodeString(char *ascii,u8 *pfs,u8 len);
-  static void EncodeString(u8 *pfs,char *ascii,u8 len);
+  static void EncodeString(u8 *pfs,const char* ascii,u8 len);
   static u16 GetDelay(u8 port);
 };
 

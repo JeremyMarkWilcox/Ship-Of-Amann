@@ -56,4 +56,6 @@ void GuiAnimatorL::vMethA(s32 time) {
 }
 
 // (nothing to show: the linked animator does the work)
-inline u32 GuiAnimatorL::vMethB(f32 progress) {}
+inline u32 GuiAnimatorL::vMethB(f32 progress) {
+    return 0;   // PORT: an explicit return (none before; no caller reads it)
+}

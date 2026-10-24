@@ -88,7 +88,7 @@ void ChestDB::Orphaned2(u16 id) {
 // the next free slot.
 u8 item_chances(container_Dat* chest, u8 chance, u8 lo, u8 hi, u8 slot, ItemID item, u32 isMulti) {
     if (chance && RollD(1, 100) <= chance) {
-        s16* drop = chest->lootCatDrop[slot++];   // item, amount
+        s16* drop = (s16*)chest->lootCatDrop[slot++];   // item, amount (PORT: explicit cast, as GCC converted it)
         drop[1] = 1;
         drop[0] = item;
         if (isMulti) drop[1] = rand_range(lo, hi);

@@ -32,7 +32,7 @@ static inline void SetFontColor(FontStruct* font, u8 r, u8 g, u8 b, u8 a) {
 
 // Make a text widget with a copy of `str` (NULL: a space) in a buffer of
 // `len` bytes (at least 2).
-WidgetText::WidgetText(char* str, u16 len) : BaseWidget() {
+WidgetText::WidgetText(const char* str, u16 len) : BaseWidget() {
     widgetTextSubstruct* sub = new widgetTextSubstruct;
     sub->scale.x = 1.0f;
     sub->scale.y = 1.0f;

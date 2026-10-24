@@ -53,7 +53,7 @@ BaseWidget* TextPopup_Close(BaseWidget* caller, BaseWidget* popup) {
 // Make a w x h popup in the middle of the screen showing `txt` in the first
 // colour, on a box with the second colour's alpha. Adds it to the widget
 // handler if `addToHandler`.
-WidgetMenu* TextPopup_New(char* txt, u16 w, u16 h, u8 red0, u8 green0, u8 blue0, u8 alpha0,
+WidgetMenu* TextPopup_New(const char* txt, u16 w, u16 h, u8 red0, u8 green0, u8 blue0, u8 alpha0,
                           u8 red1, u8 green1, u8 blue1, u8 alpha1, u32 addToHandler) {
     u16 x = (SCREEN_WIDTH - w) / 2;
     u16 y = (SCREEN_HEIGHT - h) / 2;
@@ -76,7 +76,7 @@ WidgetMenu* TextPopup_New(char* txt, u16 w, u16 h, u8 red0, u8 green0, u8 blue0,
 }
 
 // A popup as wide as `txt` (at most `widthMax`) and as tall as it needs.
-WidgetMenu* TextBox_Centered(char* txt, u16 widthMax, Color32* txtCol, Color32* bgCol, u32 addToHandler) {
+WidgetMenu* TextBox_Centered(const char* txt, u16 widthMax, Color32* txtCol, Color32* bgCol, u32 addToHandler) {
     u16 width = Font::GetWidth(gGlobals.scene.font, txt);
     if (width < widthMax) widthMax = width;
     return TextPopup_New(txt, widthMax, Font::GetHeight(gGlobals.scene.font, txt, 0, widthMax) + 5,

@@ -368,3 +368,31 @@ For A4: the scheduler, controller and crash code must send and read every messag
 (gyro and right-stick fields); the game only uses it as a local (`Controller::ReadInput`).
 For A5: `gSPSegment`/`gSPDisplayList`/`gSPVertex` are aliases (`port/gbi_extra.h`); they become functions
 if display lists or vertices come from archives by path.
+
+### Batch 6: old C++
+
+99 errors -> **0**: every `.cpp` in `src/` outside `globals/` now compiles, and `aidyn` builds.
+- **String literals passed as `char*`** (79 errors): `const` added where the function only reads the text
+  (each checked: it copies it, measures it, prints it or passes it on, never writes through it), declaration
+  and definition: 26 functions. First the ones called with literals: `RomCopy::Copy` (file name),
+  `crash_print`, `GameStateCrash`, `TextBox_Centered`, `TrekTextPopup`, `char_func_icon`,
+  `Utilities::AddTextWidget`, `Controller::NewPakSave` (file name), `CinematicText::InsertPlayerName`
+  (`find`), `WidgetInvShop::AddItem` (script name), and the constructors of `WidgetText`, `WidgetClipText`,
+  `WidgetShadowText`, `WidgetChoiceDia` (both), `WidgetBlankFile` (and its member `str`, which it only
+  reads); then what those pass the text to: `Utilities::AddTextWidget3`, `AddClipTextWidget`,
+  `TextPopup_New`, `Font::GetWidth`/`GetHeight`/`GetWidthScaled`/`GetHeightScaled`,
+  `Controller::EncodeString`, `CinematicText::StringEquals`, `combat_text_No_use`; plus 3 locals that point
+  at literals (`Entity.cpp`, `CrashThread.cpp`). No `const_cast` was needed.
+- **Functions used before they are declared** (12): 8 are declared in headers the file didn't include
+  (`Wander.cpp`, `GameStateLib.cpp`: `game/game.h`; `App.cpp`: `game/game.h`, `game/title/titlesplash.h`,
+  `save/contpak/ContPakInit.h`); 3 are defined later in the same file with no declaration anywhere, so they
+  get one near the top (`DialogueMode.cpp`, `TitleFlycam.cpp`, `CVertMenus.cpp`).
+- **Missing return values** (4, `GuiAnimator*::vMethB`): the original returned whatever was in `$v0`; the
+  only caller (`GuiAnimation.h`) ignores the result. The U8/U16/S16 versions now `return *value` (what was in
+  `$v0`: `vMethC`'s result), `GuiAnimatorL`'s returns 0.
+- **Implicit pointer conversions C++ rejects** (4): `int16_t[]` <-> `uint16_t*` (`DollMenuPortraits.cpp`
+  x2, `ChestDB.cpp`) and `void*` -> `u8*` (`BorgMain.cpp`): explicit casts to the pointer type the code
+  already reads through (what GCC did implicitly), not a change of the variable's type.
+
+For T7: `WidgetMenuWorldMap::WidgetMenuWorldMap()` is defined twice (an inline copy in `Calendar.cpp`, as the
+original compiled it, and the real one in `WorldMap.cpp`; same body). The librarian keeps one (LNK4006).

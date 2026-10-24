@@ -32,7 +32,7 @@ struct RomCopy {
   static void Init(u8 pri,u8 id); // u8 in the ROM (andi 0xFF)
   static void proc(void* arg);
   static void InitQueue(void);
-  static u8 Copy(void *dest,void *source,u32 len,u32 type,char *cpp,u32 line); // the symbol file's RomCopy::RomCopy (a struct can't have a function with its own name)
+  static u8 Copy(void *dest,void *source,u32 len,u32 type,const char* cpp,u32 line); // the symbol file's RomCopy::RomCopy (a struct can't have a function with its own name)
   static u8 Cancel(u8 index,u32 wait); // wait: not masked in the ROM
 };
 
