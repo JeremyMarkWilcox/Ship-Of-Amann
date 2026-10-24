@@ -77,7 +77,9 @@ target_link_libraries(aidyn PUBLIC libultraship)
 # ---- the program ----
 add_executable(${PROJECT_NAME} port/main.cpp)
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
-target_link_libraries(${PROJECT_NAME} PRIVATE aidyn)
+# Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,
+# not only the ones main.cpp reaches (none yet), so every missing symbol shows up.
+target_link_libraries(${PROJECT_NAME} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,aidyn>")
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_link_libraries(${PROJECT_NAME} PRIVATE libultraship)

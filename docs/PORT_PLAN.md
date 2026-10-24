@@ -38,12 +38,12 @@ Review the changes, build, commit (`A2 T<n>: <short title>`), tick the box, move
 
 ## Tasks
 
-- [ ] **T1. Retire the N64 build**
-- [ ] **T2. Compile out the matching tricks**
-- [ ] **T3. Add libultraship and open a window**
-- [ ] **T4. Switch to libultraship's libultra headers; first game files compile**
-- [ ] **T5. Compile all of `src/`**
-- [ ] **T6. Define the missing data**
+- [X] **T1. Retire the N64 build**
+- [X] **T2. Compile out the matching tricks**
+- [X] **T3. Add libultraship and open a window**
+- [X] **T4. Switch to libultraship's libultra headers; first game files compile**
+- [X] **T5. Compile all of `src/`**
+- [X] **T6. Define the missing data**
 - [ ] **T7. Map or stub the Nintendo library calls; link**
 
 ---
