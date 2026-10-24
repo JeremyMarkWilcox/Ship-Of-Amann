@@ -15,9 +15,11 @@
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
 
+void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
+
 namespace {
 
-enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Quit };
+enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Video, Quit };
 enum class What { App, Game, Title };
 
 struct Command {
@@ -144,6 +146,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' ||
                   ch == '_'))
                 ok = false;
+    } else if (op == "video") {
+        c->op = Op::Video;
+        ok = (in >> c->value) && c->value >= 0 && c->value <= 2 && !(in >> a);
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -281,6 +286,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
         case Op::Screenshot:
             Port_ScreenshotRequest(c.name);   // taken from the frame drawn this retrace
+            done = true;
+            break;
+        case Op::Video:
+            selectResMode((u8)c.value);   // as the options menu does; applied when no frame is being drawn
+            Port_Log("script line %d: video mode %d", c.line, c.value);
             done = true;
             break;
         case Op::Quit:

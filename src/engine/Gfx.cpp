@@ -40,6 +40,7 @@ gfxManager gGfxManager;   // in the data block (not split yet)  // PORT: was ext
 // A 32-bit fill colour from r, g, b, a.
 #define gDPSetFillColorRGBA32(pkt, r, g, b, a) \
     gDPSetFillColor(pkt, ((r) << 24) | ((g) << 16) | ((b) << 8) | (a))
+#define PORT_FILL_RGBA5551 true   // PORT (A5 G7): fill colours are always packed RGBA5551 (see SomeOtherInit)
 
 // Set up graphics: buffers, display lists, the video mode and the debug font.
 void Graphics::initGfx(OSSched *sched) {
@@ -197,7 +198,9 @@ Gfx *Graphics::SomeOtherInit(Gfx *gfx, u16 x0, u16 y0, u16 x1, u16 y1, u8 r, u8 
     gDPPipeSync(gfx++);
     gDPSetCycleType(gfx++, G_CYC_FILL);
     gDPSetRenderMode(gfx++, 0, 0);
-    if (gGfxManager.colordepth[1] == 16) {
+    // PORT (A5 G7): Fast3D reads a fill colour as RGBA5551 whatever the frame's depth, so the 32-bit screen's
+    // RGBA8888 colour (gDPSetFillColorRGBA32) would come out wrong (black as blue): pack it as for 16 bits.
+    if (gGfxManager.colordepth[1] == 16 || PORT_FILL_RGBA5551) {
         gDPSetFillColor(gfx++, GPACK_RGBA5551(r, g, b, a) << 16 | GPACK_RGBA5551(r, g, b, a));
     }
     else {
@@ -240,7 +243,9 @@ Gfx *Graphics::DebugDrawRect(Gfx *gfx, u16 x0, u16 y0, u16 x1, u16 y1, u8 r, u8 
     s16 right = x1 * scaleX;
     s16 bottom = y1 * scaleY;
     gDPPipeSync(gfx++);
-    if (gGfxManager.colordepth[1] == 16) {
+    // PORT (A5 G7): Fast3D reads a fill colour as RGBA5551 whatever the frame's depth, so the 32-bit screen's
+    // RGBA8888 colour (gDPSetFillColorRGBA32) would come out wrong (black as blue): pack it as for 16 bits.
+    if (gGfxManager.colordepth[1] == 16 || PORT_FILL_RGBA5551) {
         gDPSetFillColor(gfx++, GPACK_RGBA5551(r, g, b, a) << 16 | GPACK_RGBA5551(r, g, b, a));
     }
     else {

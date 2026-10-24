@@ -12,6 +12,8 @@
 //   save-test                                the save round trip (port/save_order.h): save, pak, load, save
 //   screenshot <name>                        save this retrace's picture as screens/<name>.png (port/screenshot.h;
 //                                            A-Z a-z 0-9 - _; logged with numbers about the picture)
+//   video <0|1|2>                            the video mode, as the options menu sets it: 0 Normal Resolution,
+//                                            1 High Resolution (512x240), 2 32 Bit Color (A5 G7)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA) or title (the title menu's state); see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).

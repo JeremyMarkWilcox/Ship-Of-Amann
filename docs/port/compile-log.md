@@ -1607,3 +1607,28 @@ Checked here: check 275 passed, `--syntax` ok; `new-game.txt`, `late-skip.txt` a
 - **Result on Windows:** the band is gone. Three fights played through, chests opened and gold picked up: no
   crash, nothing wrong seen. (The sun and the lens flare: not reached yet; checked when they come.)
 
+## G7: video modes
+
+- **The three modes** (`res_colormode`, `src/engine/globals/graphics.cpp`): Normal Resolution 320x240 16-bit, High
+  Resolution 512x240 16-bit, 32 Bit Color 320x240 32-bit; the two high ones need the Expansion Pak, which the PC
+  always has (`osGetMemSize` 8 MB). Since G3 Fast3D's native size follows the mode (`FollowVideoMode`), so 512x240 is
+  drawn as the same 4:3 picture, as on a TV.
+- **Fill colours** (`src/engine/Gfx.cpp`, `// PORT:`): on the 32-bit screen `SomeOtherInit` and `DebugDrawRect`
+  packed the colour RGBA8888 (`gDPSetFillColorRGBA32`), as the RDP wants there; Fast3D reads every fill colour as
+  RGBA5551 (`GfxDpSetFillColor`: the low 16 bits), so black (0x000000FF) came out blue. Both now pack RGBA5551 in
+  every mode (`PORT_FILL_RGBA5551`; the N64 branch is kept). No other fill colours depend on the depth (the depth
+  clear is a z value; `Ofunc_rspcode` is unused).
+- **Reaching 32 Bit Color:** the options menu's Right goes from Normal to High only, and Left back down (vanilla:
+  the 32-bit mode is in the table and `SetGfxMode` accepts it, but the menu never offers it). The save file keeps the
+  mode as one bit (`QuestData.cpp`), so a 32-bit save would load as High; vanilla, and unreachable there. For testing,
+  the debug window has "Video mode (test)" (shows the screen size and depth) and scripts have `video <0|1|2>`; both
+  call the menu's own `selectResMode`, which the game applies between frames (`ResolutionCheck`).
+- **Already right for the other modes:** `getGfxLastFrame` reads the 32-bit screen (G6, checked in both depths); the
+  2D drawing scales by the screen width (`sImageHScale`); the lens flare's x uses `(u16)(GetHRes() / 320)`, which is 1
+  at 512 wide too, so in High Resolution the flare tests the depth at the 320-wide position (vanilla; left as it is).
+- **Check mode**, "A5 G7 video modes": fill colours from `SomeOtherInit` and `DebugDrawRect` (black, white, a colour)
+  are RGBA5551 in both depths (the 32-bit case fails with the old code); the three modes are accepted by
+  `SetGfxMode`. Check 280 passed.
+- **`tools/port/scripts/video-modes.txt`:** a new game to the first map, then High Resolution (map, pause menu),
+  32 Bit Color (map, pause menu) and back to Normal, with screenshots `video-*.png`. On Linux: passed, 4733
+  retraces, walker clean.

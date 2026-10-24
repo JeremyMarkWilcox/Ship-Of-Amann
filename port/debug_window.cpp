@@ -9,6 +9,10 @@
 #include "port/script.h"
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
+#include "engine/graphics.h"
+#include "globals.h"
+
+void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp
 
 namespace {
 
@@ -114,6 +118,14 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::Checkbox("Clear the texture cache every frame (test)", &clearCache)) {
             Port_TexSetClearEveryFrame(clearCache);
             Port_Log("debug window: clear the texture cache every frame %s", clearCache ? "on" : "off");
+        }
+        // the video mode (A5 G7): the options menu offers Normal and High Resolution only (its Right goes no further
+        // than High), so 32 Bit Color is reached from here; the same switch the menu makes (selectResMode)
+        ImGui::Text("Screen %ux%u, %u-bit", Graphics::GetHRes(), Graphics::GetVRes(), Graphics::GetColorDepth());
+        int mode = gGlobals.scene.ResolutionSelect;
+        if (ImGui::Combo("Video mode (test)", &mode, res_mode_string, 3) && mode != gGlobals.scene.ResolutionSelect) {
+            selectResMode((u8)mode);
+            Port_Log("debug window: video mode %d, %s", mode, res_mode_string[mode]);
         }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {

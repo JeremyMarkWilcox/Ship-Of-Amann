@@ -412,6 +412,49 @@ void CheckRadarBlips() {
     Check(party == 0 && enemy == 1, "the first free blip of each side is found (party %u, enemies %u)", party, enemy);
 }
 
+// The fill colour of the game's rectangles (SomeOtherInit, DebugDrawRect: the screen borders, the fades). Fast3D
+// reads it as RGBA5551, so it is packed that way for the 32-bit screen too; before G7 black came out blue there.
+u32 FillColourOf(const Gfx* list, int count) {
+    for (int i = 0; i < count; i++)
+        if ((u8)(list[i].words.w0 >> 24) == (u8)G_SETFILLCOLOR) return (u32)list[i].words.w1;
+    return 0xDEADBEEF;
+}
+
+void CheckVideoModes() {
+    gfxManager saved = gGfxManager;
+    const u8 colours[3][4] = {{0, 0, 0, 255}, {255, 255, 255, 255}, {200, 40, 90, 255}};
+    bool right[2] = {true, true};
+    u32 got32 = 0;
+    for (int mode = 0; mode < 2; mode++) {
+        gGfxManager.Hres[1] = 320;
+        gGfxManager.Vres[1] = 240;
+        gGfxManager.colordepth[1] = mode == 0 ? 16 : 32;
+        for (const auto& c : colours) {
+            u32 want = (u32)GPACK_RGBA5551(c[0], c[1], c[2], c[3]) << 16 | GPACK_RGBA5551(c[0], c[1], c[2], c[3]);
+            Gfx list[8];
+            Gfx* end = Graphics::SomeOtherInit(list, 0, 0, 320, 240, c[0], c[1], c[2], c[3]);
+            u32 a = FillColourOf(list, (int)(end - list));
+            end = Graphics::DebugDrawRect(list, 0, 0, 320, 240, c[0], c[1], c[2], c[3]);
+            u32 b = FillColourOf(list, (int)(end - list));
+            if (a != want || b != want) right[mode] = false;
+            if (mode == 1 && c == colours[0]) got32 = a;
+        }
+    }
+    // the three modes of the options menu (res_colormode) are accepted with the Expansion Pak (8 MB on PC)
+    gGfxManager.ram_size = 0x800000;
+    bool accepted = true;
+    for (int i = 0; i < 3; i++) {
+        Graphics::SetGfxMode(res_colormode[i].Hres, res_colormode[i].Vres, res_colormode[i].colorDepth);
+        if (gGfxManager.Hres[0] != res_colormode[i].Hres || gGfxManager.colordepth[0] != res_colormode[i].colorDepth)
+            accepted = false;
+    }
+    gGfxManager = saved;
+    Check(right[0], "fill colours on the 16-bit screen are RGBA5551, both halves");
+    Check(right[1], "fill colours on the 32-bit screen are RGBA5551 too, as Fast3D reads them (black: %08X)", got32);
+    Check(accepted, "Normal Resolution, High Resolution and 32 Bit Color are accepted modes (320x240 16-bit, 512x240 "
+          "16-bit, 320x240 32-bit)");
+}
+
 } // namespace
 
 void CheckGfxWithAssets() {
@@ -433,4 +476,6 @@ void CheckGfx(const std::string& dir) {
     Guarded("the texture cache", CheckTexCache);
     Section("A5 G6 read-backs");
     Guarded("the read-backs", CheckReadback);
+    Section("A5 G7 video modes");
+    Guarded("the video modes", CheckVideoModes);
 }

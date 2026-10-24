@@ -549,8 +549,10 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 - [x] **G6. Read-backs.** The lens flare through Fast3D's pixel depth; `getGfxLastFrame` from the last-frame copy,
   16/32-bit output in N64 order (`port/gfx_readback.h`). *Check:* `getGfxLastFrame` from a fake frame (check mode);
   `pause.txt`; on Windows the pause background, the load menu's picture, the flare where there is a sun.
-- [ ] **G7. Video modes.** RGBA5551 fill colours; High Resolution and 32 Bit Color from the options menu. *Check:*
-  screenshots in all three modes.
+- [ ] **G7. Video modes.** RGBA5551 fill colours; High Resolution and 32 Bit Color. The options menu offers only
+  Normal and High (vanilla), so 32 Bit Color is reached by the debug window's "Video mode (test)" and the script
+  command `video`. *Check:* fill colours in both depths (check mode); `video-modes.txt`, screenshots in all three
+  modes, the map and the pause menu.
 - [ ] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.
   Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks.
 - [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
