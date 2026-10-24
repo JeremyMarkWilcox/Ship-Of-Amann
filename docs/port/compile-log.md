@@ -811,3 +811,26 @@ Check mode, in "D6 asset pipeline" (5 new checks):
 - samples: all 149 load, share, private copies, no leaks; each with the file's header and wave data at the right
   place; the byte order of the 16-bit ones measured (76 big-endian, 0 little-endian).
 - Linux (g++ 11): 124 passed, 0 failed.
+
+## D10: music (Borg type 12)
+
+- **Converter** (`src/port/borg/convert_b12.cpp`): the file is laid out again, because two parts grow on PC:
+  - N64: the 32-byte header, `instrument_count` 16-byte `dcmStruct2` entries (at 0x20), the channel data
+    (`dataSize` bytes), then the instrument list (u32 Borg 11 file numbers), aligned to 4. The same in all 476 files.
+  - PC: the 48-byte `Borg12Data`, 24-byte `dcmStruct2`s (an 8-byte `instrumentDat` pointer), the channel data
+    copied as is, then the instrument list as 8-byte slots. The three offsets point at the PC parts.
+  - It rejects 0 or more than 256 instruments, and entries, channel data or a list that don't fit.
+- **The instrument list was a u32 array shared by numbers and pointers.** `borg12_func_a` read `instrumentsI[i]`
+  (4 bytes apart) and wrote `intrumentsP[i]` (8 bytes apart on PC) into the same memory, so from the second
+  instrument on it would have read numbers it had already overwritten. The list is now 8-byte slots holding the
+  numbers, and `borg12_func_a` reads each number from its own slot (`src/borg/DCMModule.cpp`, one line).
+- **The channel data needs no conversion.** The music player (`src/audio/DCM.cpp`) reads it byte by byte, and its
+  16-bit pitch with `GetShortLE`, which builds it from two bytes.
+- The ROM's music: 1 to 12 instruments (206 pieces have 1, 196 have 2), every instrument number a Borg 11 sample,
+  `unk4` always 0, `instrumentDat` always 0 in the file.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- music: all 476 load (each loading its instruments through `loadBorg11`), share, private copies, and free with
+  their instruments, no leaks; each with the file's header, entries and channel data, and each instrument the
+  loaded sample the file names, its entry pointing at that sample's data (1,051 instruments).
+- Linux (g++ 11): 129 passed, 0 failed.

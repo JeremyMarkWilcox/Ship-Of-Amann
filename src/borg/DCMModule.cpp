@@ -39,7 +39,8 @@ void borg12_func_a(Borg12Data* music) {
 
     // the instrument list holds Borg file numbers: replace each with the loaded file
     for (u32 i = 0; i < sub->instrument_count; i++) {
-        Borg11Header* instrument = loadBorg11(music->instrumentsI[i]);
+        // PORT: the number is read from the pointer slot it shares (8 bytes on PC; port/borg/convert_b12.cpp)
+        Borg11Header* instrument = loadBorg11((u32)(uintptr_t)music->intrumentsP[i]);
         music->intrumentsP[i] = instrument;
         sub->ptr0x18[i].instrumentDat = instrument->dat;
     }

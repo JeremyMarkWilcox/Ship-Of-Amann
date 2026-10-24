@@ -19,6 +19,8 @@
 #include "borg/borg8.h"
 #include "borg/borg9.h"
 #include "borg/borg11.h"
+#include "borg/borg12.h"
+#include "audio/SFX.h"
 #include "engine/crash.h"
 #include "engine/heapN64.h"
 #include "lib/decompress.h"
@@ -364,10 +366,46 @@ bool SampleSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_
     return true;
 }
 
+// Music: the header and every instrument entry equal the file's, the channel data is the file's bytes, and each
+// instrument is the loaded sample the file names, with its entry pointing at that sample's data.
+u32 gMusicInstruments;
+bool MusicSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg12Data& d = *((Borg12Header*)header)->dat;
+    const Borg12Sub& s = d.sub;
+    u32 count = Port_ReadBe32(&n64[0x0C]);
+    if (d.unk4 != Port_ReadBe32(&n64[4]) || s.channelCount != Port_ReadBe32(&n64[8]) || (u32)s.instrument_count != count ||
+        s.dataSize != Port_ReadBe32(&n64[0x10]) || s.byteIndex != Port_ReadBe32(&n64[0x14])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    u32 channels = Port_ReadBe32(&n64[0x1C]), entries = Port_ReadBe32(&n64[0x18]), list = Port_ReadBe32(&n64[0]);
+    if (memcmp(s.channelDat, &n64[channels], s.dataSize) != 0) {
+        snprintf(why, whyLen, "its channel data is not the file's");
+        return false;
+    }
+    for (u32 i = 0; i < count; i++) {
+        const u8* e = &n64[entries + 16 * i];
+        const dcmStruct2& ent = s.ptr0x18[i];
+        u32 number = Port_ReadBe32(&n64[list + 4 * i]);
+        const Borg11Header* inst = d.intrumentsP[i];
+        if (ent.sampleStart != Port_ReadBe32(e + 4) || ent.sampleEnd != Port_ReadBe32(e + 8) || memcmp(ent.loops, e + 12, 4)) {
+            snprintf(why, whyLen, "instrument entry %u differs from the file's", i);
+            return false;
+        }
+        if (!inst || inst->head.index != (s32)number || ent.instrumentDat != inst->dat) {
+            snprintf(why, whyLen, "instrument %u is not the loaded sample %u", i, number);
+            return false;
+        }
+    }
+    if (header->index != -1) gMusicInstruments += count;
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
     { 11, (FreeFn)borg11_free, SampleSane },
+    { 12, (FreeFn)n64BorgDCMModule_free, MusicSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -557,6 +595,7 @@ void CheckPipeline() {
     Check(gTexRougher == 0 && gTexSmoother > 1000,
           "textures in plain row order: odd rows match their neighbours better in %u, worse in %u, about the same in %u "
           "(flat or noisy)", gTexSmoother, gTexRougher, gTexFlat);
+    Check(gMusicInstruments > 0, "music: %u instruments loaded as samples and attached (shared loads)", gMusicInstruments);
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
