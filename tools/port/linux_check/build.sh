@@ -2,7 +2,7 @@
 # Linux g++ check of the whole game, then the data check (Claude's test setup on Jeremy's PC; see HANDOFF.md).
 #   tools/port/linux_check/build.sh [files.txt]   compile what is out of date (all of src/, or the listed files)
 #   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
-#   tools/port/linux_check/build.sh --syntax      syntax-check port/main.cpp and port/debug_window.cpp (Windows-only)
+#   tools/port/linux_check/build.sh --syntax      syntax-check the Windows-only program files (main, debug window, draw)
 #   then: cd $HOME/lt && ./check --boot <frames> .  boot the game and run <frames> retraces (log: stderr and
 #                                                    $HOME/lt/logs/gwernia-port.txt; a crash prints a backtrace:
 #                                                    pipe it through c++filt). PRESS="120:8000,300:1000" presses
@@ -22,7 +22,7 @@ if [ "${1:-}" = "--syntax" ]; then
   # The program's Windows-only files (they need libultraship's headers): syntax only, with the header-only
   # libraries from the Windows build's vcpkg folder and _deps (so build/dev44 must have been configured).
   V=build/vcpkg/installed/x64-windows-static/include
-  for f in port/main.cpp port/debug_window.cpp; do
+  for f in port/main.cpp port/debug_window.cpp port/gfx_draw.cpp; do
     g++ $FLAGS -Ilibultraship/src -I$V -Ibuild/dev44/_deps/imgui-src -Ibuild/dev44/_deps/threadpool-src/include \
         -DNOMINMAX -fsyntax-only "$f" && echo "ok $f" || echo "FAILED $f"
   done

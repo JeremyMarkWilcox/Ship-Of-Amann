@@ -1,5 +1,6 @@
 // The check mode's graphics section (stage A5).
 //   G1: the display-list walker (port/gfx_walk.h) on small constructed lists, one per kind of finding.
+//   G3: the frame the port gives Fast3D (port/gfx_frame.h) around a game list.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -7,6 +8,7 @@
 #include "typedefs.h"
 #include "engine/graphics.h"
 #include "port/gfx_walk.h"
+#include "port/gfx_frame.h"
 
 using namespace CheckReport;
 
@@ -124,9 +126,28 @@ void CheckWalker() {
     Port_GfxWalkReset();
 }
 
+void CheckFrame() {
+    static Gfx game[3];
+    Gfx* g = game;
+    gDPPipeSync(g++);
+    gDPFullSync(g++);
+    gSPEndDisplayList(g++);
+    Gfx* frame = Port_GfxWrapFrame(game);
+    u8 op0 = (u8)(frame[0].words.w0 >> 24), op1 = (u8)(frame[1].words.w0 >> 24);
+    bool callsGame = op0 == G_DL && (Gfx*)frame[0].words.w1 == game && ((frame[0].words.w0 >> 16) & 0xFF) == G_DL_PUSH;
+    Check(callsGame && op1 == G_ENDDL, "the frame calls the game's list (push), then ends (0x%02X 0x%02X)", op0, op1);
+    const Port_GfxWalkStats& s = Walk(frame, sizeof(game), 0x6400 * sizeof(Gfx));
+    u32 commands = s.maxCommands;
+    Check(Port_GfxWalkFindingCount() == 0 && commands == 5, "the frame walks clean: the game's 3 commands and its 2 (%u)",
+          commands);
+    Port_GfxWalkReset();
+}
+
 } // namespace
 
 void CheckGfx() {
     Section("A5 G1 display-list walker");
     Guarded("the walker", CheckWalker);
+    Section("A5 G3 the frame");
+    Guarded("the frame", CheckFrame);
 }

@@ -525,8 +525,8 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   today's 0xB/0xC texture loads (an expected failure), with examples; check mode tests it on constructed lists.
 - [x] **G2. Mark run-time segment addresses.** `SEGMENT_ADDR` in Anim.cpp `| 1`, and anything else G1 finds.
   *Check:* the walker is clean on `new-game.txt`.
-- [ ] **G3. Draw the frame.** The handler (`port/gfx_frame.cpp`), the wrapper list, main.cpp's GUI-only frame,
-  native dimensions from the mode. *Check (Windows):* the title and the first map appear; F2 on top; 60 a second; the
+- [x] **G3. Draw the frame.** The handler (`port/gfx_draw.cpp`), the wrapper list (`src/port/gfx_frame.cpp`),
+  main.cpp's GUI-only frame, native dimensions from the mode. With it, the MSVC header and library pin in CMake. *Check (Windows):* the title and the first map appear; F2 on top; 60 a second; the
   script still passes.
 - [ ] **G4. Script screenshots.** The `screenshot` command; `new-game.txt` takes them at the title, the name entry,
   the cinematic, the dialogue and the map. *Check:* Claude reads them; fixes go in the compile log.

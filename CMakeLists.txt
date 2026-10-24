@@ -46,6 +46,20 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
 
     # Static runtime, to match libultraship and the x64-windows-static packages.
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+    # Pin the C++ headers and runtime libraries to the compiler's own MSVC version. The compiler and linker paths
+    # are fixed at configure time, but the headers and libraries come from the prompt (INCLUDE and LIB); a prompt
+    # for another version (e.g. the Native Tools one, 14.38) mixed them and the link failed (__std_search_1,
+    # __std_find_* unresolved in libultraship and spdlog). /I and /LIBPATH are searched before INCLUDE and LIB.
+    # cl.exe is <MSVC>/bin/Host<arch>/<arch>/cl.exe.
+    get_filename_component(AIDYN_MSVC_DIR "${CMAKE_CXX_COMPILER}/../../../.." ABSOLUTE)
+    if(EXISTS "${AIDYN_MSVC_DIR}/include/vector" AND EXISTS "${AIDYN_MSVC_DIR}/lib/x64/libcpmt.lib")
+        include_directories(BEFORE SYSTEM "${AIDYN_MSVC_DIR}/include")
+        link_directories(BEFORE "${AIDYN_MSVC_DIR}/lib/x64")
+        message(STATUS "MSVC headers and libraries pinned to ${AIDYN_MSVC_DIR}")
+    else()
+        message(WARNING "Couldn't find the compiler's MSVC folder (${AIDYN_MSVC_DIR}): headers and libraries come from the prompt")
+    endif()
 endif()
 
 # ---- libultraship ----
@@ -83,12 +97,26 @@ target_compile_options(aidyn PRIVATE ${AIDYN_UNSIGNED_CHAR})
 target_link_libraries(aidyn PUBLIC libultraship)
 
 # ---- the program ----
-add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/debug_window.cpp)
+add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/debug_window.cpp port/gfx_draw.cpp)
 target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
 # Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,
 # not only the ones main.cpp reaches (none yet), so every missing symbol shows up.
 target_link_libraries(${PROJECT_NAME} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,aidyn>")
+
+# Fast3D's shaders (libultraship/src/fast/shaders) as f3d.o2r next to the exe (an .o2r is a zip), as the HarbourMasters
+# ports make it. libultraship loads them through its resource manager, which opens every .o2r in the exe's folder
+# (port/main.cpp: archivePaths); without it the first frame aborts ("missing f3d.o2r?"). Remade when a shader changes.
+set(AIDYN_FAST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast)
+file(GLOB_RECURSE AIDYN_SHADERS CONFIGURE_DEPENDS ${AIDYN_FAST_DIR}/shaders/*)
+add_custom_command(
+    OUTPUT ${CMAKE_BINARY_DIR}/f3d.o2r
+    COMMAND ${CMAKE_COMMAND} -E tar cf ${CMAKE_BINARY_DIR}/f3d.o2r --format=zip shaders
+    WORKING_DIRECTORY ${AIDYN_FAST_DIR}
+    DEPENDS ${AIDYN_SHADERS}
+    COMMENT "Packing Fast3D's shaders into f3d.o2r")
+add_custom_target(f3d_o2r DEPENDS ${CMAKE_BINARY_DIR}/f3d.o2r)
+add_dependencies(${PROJECT_NAME} f3d_o2r)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_link_libraries(${PROJECT_NAME} PRIVATE libultraship)

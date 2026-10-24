@@ -7,6 +7,7 @@
 #include "engine/graphics.h"
 #include "port/boot.h"
 #include "port/game_heap.h"
+#include "port/gfx_frame.h"
 #include "port/port_log.h"
 
 extern gfxManager gGfxManager;   // src/engine/Gfx.cpp (the list buffer's size)
@@ -184,15 +185,19 @@ void Port_GfxWalk(const Gfx* list, u32 listBytes, u32 bufferBytes, const char* c
     if (listBytes > gStats.maxListBytes) gStats.maxListBytes = listBytes;
 }
 
-void Port_GfxWalkTask(OSScTask* task) {
-    if (task->list.t.type != M_GFXTASK) return;
+void Port_GfxWalkFrame(OSScTask* task, const Gfx* frame) {
     Port_GameStatus s;
     Port_GetGameStatus(&s);
     OSSched* sched = Port_GameScheduler();
     char context[96];
     snprintf(context, sizeof(context), "retrace %u, app %d, game %d, title %d", sched ? sched->retraceCount : 0,
              s.appState, s.gameState, s.titleMenu);
-    Port_GfxWalk((const Gfx*)task->list.t.data_ptr, task->list.t.data_size, gGfxManager.dListSize, context);
+    Port_GfxWalk(frame, task->list.t.data_size, gGfxManager.dListSize, context);
+}
+
+void Port_GfxWalkTask(OSScTask* task) {
+    if (task->list.t.type != M_GFXTASK) return;
+    Port_GfxWalkFrame(task, Port_GfxWrapFrame((Gfx*)task->list.t.data_ptr));
 }
 
 void Port_GfxWalkReset(bool logFindings) {

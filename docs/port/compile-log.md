@@ -1350,3 +1350,50 @@ Checked with g++ here (check: 257 passed; `new-game.txt` passes on Linux, the wa
   place the game makes a segment address at run time (no other code builds one from a shift or a constant).
 - **Result on Linux:** `new-game.txt` passes again; the walk: 4,184 frames, 10,212 commands a frame, at most 14,806,
   **no findings**. States on the same retraces as before (first map 3585, end 4185).
+
+## G3: the frame drawn
+
+Checked with g++ here (check: 259 passed; `--syntax` ok for main.cpp, debug_window.cpp and the new gfx_draw.cpp;
+`new-game.txt` passes on Linux, the walk clean). Drawing: Windows.
+
+- **`include/port/gfx_frame.h`, `src/port/gfx_frame.cpp`** (portable): the frame the port gives Fast3D,
+  `Port_GfxWrapFrame(gameList)`: `gSPDisplayList(game list)`, end (G5 puts the texture invalidations in front, G6 the
+  last-frame copy after). The walker now walks this wrapper (`Port_GfxWalkFrame(task, frame)`; `Port_GfxWalkTask`
+  wraps first, for the Linux program), so it checks what Fast3D runs: 2 more commands a frame (10,214 on average, at
+  most 14,808 in `new-game.txt`).
+- **`port/gfx_draw.h`, `port/gfx_draw.cpp`** (Windows; in `add_executable` and `build.sh --syntax`): the graphics
+  handler. `Port_DrawTask` wraps the game's list, walks it in scripted runs, gives Fast3D the game's screen size
+  when the video mode changes (`Interpreter::SetNativeDimensions(GetHRes(), GetVRes())`: 320x240, or 512x240 in High
+  Resolution; logged), and draws (`DrawAndRunGraphicsCommands`), inside the retrace, before the done message.
+  `Port_DrawEndRetrace`: a retrace with no game frame draws the GUI over an empty frame (counted, first 10 logged).
+  Counted: frames drawn, dropped by libultraship (frame not ready), GUI only, two in one retrace.
+- **`port/main.cpp`:** sets `Port_DrawTask` as the handler (always; it walks only in scripts); the empty frame each
+  retrace is gone. The 10-second log line and the window-closed line give the draw counts; the debug panel shows
+  them ("Frames drawn, dropped, GUI only").
+- **Check mode:** "A5 G3 the frame": the wrapper calls the game's list (push) and ends; it walks clean (5 commands
+  for a 3-command game list).
+- **`CMakeLists.txt`, the MSVC pin:** the C++ headers and runtime libraries come from the compiler's own folder
+  (`<MSVC>/include` with `include_directories(BEFORE SYSTEM)`, `<MSVC>/lib/x64` with `link_directories(BEFORE)`,
+  found from `CMAKE_CXX_COMPILER`; a configure message says so), searched before the prompt's INCLUDE and LIB, so a
+  prompt for another MSVC version can no longer mix them (the 14.38 link failure, A4).
+- **`f3d.o2r`** (Jeremy's first run: the window opened, then the first frame aborted: "Failed to load default directx
+  shader, missing f3d.o2r?"). Fast3D loads its shaders through libultraship's resource manager, from an archive.
+  `CMakeLists.txt` now zips `libultraship/src/fast/shaders` into `build/dev44/f3d.o2r` (`cmake -E tar --format=zip`,
+  as Starship does; target `f3d_o2r`, a dependency of the exe, remade when a shader changes). The resource manager
+  opens every .o2r in the exe's folder (`archivePaths`), so nothing else changes. It has to ship with the exe.
+  The second run aborted the same way: libultraship's app directory (`GetAppDirectoryPath`) is the folder the
+  program is started from (the repo root, where its log and config also go), not the exe's. `port/main.cpp` now
+  passes the exe's folder as the archive path (as it finds the ROM, the port log and the saves), which also stops
+  libultraship opening the whole repo folder as an archive at start-up (half a second).
+- **Result on Windows:** drawn. `new-game.txt` passes with the window showing the title fly-through, menus, name
+  entry, cinematic, conversation and the first map; Jeremy (who played the game) found it all correct except the
+  menu font's i, l and t, which look incomplete (below). 60.0 retraces a second; 4,178 of 4,184 frames drawn,
+  6 dropped by libultraship (frame not ready; all in the first 20 seconds, the loading at the title), no GUI-only
+  retrace, none with two frames; the walk clean.
+- **The font's i, l, t** (open): the menu font (Borg8 28/29, IA8, 36x414, 12x9 cells, looked up through
+  `struct_unk_.textIndexies`) is drawn by `N64BorgImageDraw` one glyph at a time with bilinear filtering. Its data
+  is right: every glyph's width (`Font::SetupBorg8`, from its top row) covers all its ink, and Fast3D loads the
+  narrow 4-pixel tiles exactly (`GfxDpLoadTile`, `ImportTextureIA8`). i, l and t are the letters made of one-pixel
+  strokes: at 320x240 the N64 samples each texel whole, Fast3D at the window's resolution blends a one-pixel stroke
+  with the transparent column beside it. Being tested with libultraship's `gTextureFilter` (0 three-point, the
+  default; 1 linear; 2 none).

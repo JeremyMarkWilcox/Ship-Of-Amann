@@ -1,5 +1,6 @@
 // Gwernia Reborn: load the ROM, start libultraship, boot the game, then run it one retrace per frame until
-// the window is closed. (Stage A4: the game runs, but nothing is drawn yet: A5. --check-data: port/check_data.cpp.)
+// the window is closed. Each retrace the game builds a frame, which is drawn right away (port/gfx_draw.h; stage A5).
+// Nothing is heard yet (A6). --check-data: port/check_data.cpp.
 //
 // libultraship 2.0.0.0 ("epoch 2") builds the engine as a tree of components under a Context.
 // This adds the same components, in the same order, as Context::CreateDefaultInstance, but passes
@@ -36,6 +37,7 @@
 
 #include "check_data.h"
 #include "debug_window.h"
+#include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
 #include "port/data_image.h"
@@ -56,7 +58,7 @@ namespace {
 const std::string kAppName = "Gwernia Reborn";
 const std::string kConfigFile = "gwernia-reborn.cfg.json";
 
-std::shared_ptr<Ship::Context> StartLibultraship() {
+std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto context = Ship::Context::CreateInstance(kAppName, kAppName);
     // Neither CreateInstance nor CreateDefaultInstance marks the Context initialized, but the GUI
     // requires it when the window starts. Context has nothing else to initialize.
@@ -99,10 +101,11 @@ std::shared_ptr<Ship::Context> StartLibultraship() {
     auto bridge = std::make_shared<LUS::UltraBridge>();
     children.Add(bridge);
 
-    // No asset archive yet (A3). The default main archive path is the app folder; with no
-    // .o2r/.otr in it, libultraship opens the folder itself as an archive.
+    // The exe's folder: libultraship opens every .o2r in it. The one there is f3d.o2r, Fast3D's shaders (made by the
+    // build next to the exe, CMakeLists.txt); the game's own assets come from the ROM, not from archives. (Not
+    // libultraship's app directory: that is the folder the program is started from, e.g. the repo root.)
     nlohmann::json resourceArgs;
-    resourceArgs["archivePaths"] = std::vector<std::string>{ Ship::Context::GetAppDirectoryPath() };
+    resourceArgs["archivePaths"] = std::vector<std::string>{ exeDir };
     resourceManager->Init(resourceArgs);
 
     console->Init();
@@ -169,7 +172,7 @@ int main(int argc, char** argv) {
 
     std::shared_ptr<Ship::Context> context;
     try {
-        context = StartLibultraship();
+        context = StartLibultraship(exeDir);
     } catch (const std::exception& e) {
         std::cerr << "Gwernia Reborn: libultraship failed to start: " << e.what() << std::endl;
         return 1;
@@ -203,18 +206,17 @@ int main(int argc, char** argv) {
         return 1;
     }
     OSSched* sched = Port_GameScheduler();
-    // a scripted run walks every frame's display list (A5 G1; checked at the script's end). Until G3 draws them, the
-    // lists are otherwise dropped as before.
-    if (!scriptPath.empty()) Port_SchedSetHandlers(sched, Port_GfxWalkTask, nullptr);
+    // The game's frames are drawn by the graphics handler, inside the retrace (port/gfx_draw.h). A scripted run also
+    // walks every frame's display list (A5 G1; checked at the script's end). Audio tasks: A6.
+    Port_DrawStart(window, !scriptPath.empty());
+    Port_SchedSetHandlers(sched, Port_DrawTask, nullptr);
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,
              status.heapFree / 1024);
 
-    // Each frame: the window's events, one retrace of the game (its threads build a frame), then draw. Until A5
-    // the game's display list is dropped (the scheduler's graphics handler is empty), so the window shows an
-    // empty frame and libultraship's menus only.
-    static Gfx emptyFrame[] = { gsSPEndDisplayList() };
+    // Each frame: the window's events, then one retrace of the game: its threads build a frame, which the graphics
+    // handler draws (with libultraship's GUI over it). A retrace with no game frame still draws the GUI.
     int lastAppState = status.appState;
     int lastGameState = -1;
     int lastTitleMenu = -1;
@@ -227,12 +229,14 @@ int main(int argc, char** argv) {
         // a scripted run: its input for this retrace; the window closes when it ends
         if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) break;
         Port_SchedRetrace(sched);
-        window->DrawAndRunGraphicsCommands(emptyFrame, {});
+        Port_DrawEndRetrace(sched->retraceCount);
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         Port_GetGameStatus(&status);
         double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-        Port_DebugSetFrame({status, sched->retraceCount, sched->taskCount, secs > 0 ? sched->retraceCount / secs : 0});
+        Port_DrawCounts draws = Port_GetDrawCounts();
+        Port_DebugSetFrame({status, sched->retraceCount, sched->taskCount, secs > 0 ? sched->retraceCount / secs : 0,
+                            draws.drawn, draws.dropped, draws.guiOnly});
         if (status.appState != lastAppState) {
             Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastAppState, status.appState);
             lastAppState = status.appState;
@@ -251,12 +255,15 @@ int main(int argc, char** argv) {
             lastButtons = status.buttons;
         }
         if (sched->retraceCount % 600 == 0) {
-            Port_Log("retrace %u (%.1f s, %.1f a second): app state %d, ticker %u, tasks %u, heap used %u KB",
+            Port_Log("retrace %u (%.1f s, %.1f a second): app state %d, ticker %u, tasks %u, heap used %u KB; "
+                     "frames drawn %u, dropped %u, GUI only %u",
                      sched->retraceCount, secs, sched->retraceCount / secs, status.appState, status.ticker,
-                     sched->taskCount, status.heapUsed / 1024);
+                     sched->taskCount, status.heapUsed / 1024, draws.drawn, draws.dropped, draws.guiOnly);
         }
     }
-    Port_Log("window closed after %u retraces", sched->retraceCount);
+    Port_DrawCounts draws = Port_GetDrawCounts();
+    Port_Log("window closed after %u retraces; frames drawn %u, dropped %u, GUI only %u, twice in a retrace %u",
+             sched->retraceCount, draws.drawn, draws.dropped, draws.guiOnly, draws.twice);
     int exitCode = 0;
     if (!scriptPath.empty()) {
         exitCode = (Port_ScriptActive() || Port_ScriptFailures()) ? 1 : 0;   // still running: closed early

@@ -1,5 +1,5 @@
 // The port's debug window (stage A4 M4): a small read-only ImGui panel over the game, toggled with F2. Code:
-// port/debug_window.cpp. While nothing is drawn (until A5) it is the one thing on screen that shows the game running.
+// port/debug_window.cpp. Shown over the game's picture.
 
 #pragma once
 
@@ -18,6 +18,9 @@ struct PortDebugFrame {
     u32 retraces;
     u32 tasks;
     double rate;   // retraces a second, over the run
+    u32 drawn;     // game frames drawn (port/gfx_draw.h)
+    u32 dropped;   // game frames libultraship skipped
+    u32 guiOnly;   // retraces with no game frame
 };
 void Port_DebugSetFrame(const PortDebugFrame& frame);
 

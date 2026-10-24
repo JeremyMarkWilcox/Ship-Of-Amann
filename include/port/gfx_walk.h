@@ -47,7 +47,9 @@ struct Port_GfxWalkStats {
 // Walk one list. listBytes: its length; bufferBytes: its buffer (0: no overflow check). `context` goes into the
 // log with each finding (e.g. "retrace 785, app 0, game 15").
 void Port_GfxWalk(const Gfx* list, u32 listBytes, u32 bufferBytes, const char* context);
-// A scheduler graphics handler that walks the game's list (Port_SchedSetHandlers).
+// Walk a frame as Fast3D gets it: `frame` is the port's wrapper (port/gfx_frame.h) around the task's list.
+void Port_GfxWalkFrame(OSScTask* task, const Gfx* frame);
+// A scheduler graphics handler that wraps the task's list and walks it (the Linux test program: nothing is drawn).
 void Port_GfxWalkTask(OSScTask* task);
 // Forget everything walked. logFindings: log each kind's first finding as it happens (the check mode turns it off).
 void Port_GfxWalkReset(bool logFindings = true);
