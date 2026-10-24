@@ -304,3 +304,97 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 - `Borgindecies.h` defines four asset names twice with different values (two different assets share a name).
 - `SetPointer` in `n64Borg.h` adds the address of the pointer variable, not its value (unused; check before use).
 - `Borg6Struct1::borgInd` holds a file number that is later overwritten with a pointer (widened in T5).
+
+---
+
+## Stage A4: main loop and saves
+
+**Goal:** the game boots and runs its own main loop on PC, 60 retraces a second, with real controller input, and
+saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds its display lists and A5 draws them.
+
+**Done when:**
+1. `gwernia-reborn` runs `InitProc` to the end on PC, then the app, controller and audio code every retrace; none of
+   the A4-group stubs (console, threads, scheduler, controllers, Controller Pak) prints any more.
+2. A scripted run (M8) goes region check → Controller Pak check → title → new game → the first map (app state 1),
+   and keeps running for a few thousand frames with no CRASH and the heap level steady.
+3. The game's pak checks find a Controller Pak; in check mode a save written through the game's own `QuestData` /
+   `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
+4. `--check-data` still passes, with the A4 checks added.
+
+**Status: planned** (2026-10-24, with Jeremy). Not started.
+
+### What the code does now (found while planning)
+
+- **Boot:** `bootproc` starts `InitProc` as a thread. It sets up the crash thread, `MemoryCheck`, the heap, the PI
+  manager, the scheduler, graphics, the audio thread, the controller thread, RomCopy, the Borg listing and the RNG,
+  starts the app thread, then spins in `while (1) {}`.
+- **Threads:** app (`appProc`: RETRACE builds a frame and sends it as a task; DONE counts it and tests the lens-flare
+  depth pixel; PRE_NMI stops sound and video), controller (`Controller::proc`: one read per RETRACE, two every 5th on
+  PAL), audio (`audioProc`: one audio list per RETRACE, then waits for its task), crash (waits for a CPU fault).
+- **App states:** 5 region check → 3 Controller Pak check (4 if no controller) → 0 intro and title → 1 game;
+  2 is the Controller Pak menus.
+- **Game speed comes from input reads:** each game state's `delta` is the number of controller inputs queued since
+  its last frame, one per 60 Hz retrace. With 60 retraces a second the game runs at the right speed however fast frames
+  are built.
+- **libultraship's message queues never block:** `osRecvMesg(..., OS_MESG_BLOCK)` returns -1 when the queue is
+  empty. The game's `while (true) { osRecvMesg(BLOCK) ... }` thread loops can't run as written. Outside them the game
+  only waits in the controller lock (send, then receive on a one-slot queue), which works unchanged on one thread.
+- **libultraship already provides** message queues, `osContInit` / `osContGetReadData` (its ControlDeck), `osGetTime`,
+  `osMotor*`, a no-op PI manager and the VI calls. Ours (A2 T7 stubs): threads, the scheduler,
+  `osContSetCh` / `osContStartQuery` / `osContGetQuery`, all of `osPfs*` ("no pak" for now), `osInitialize` and friends.
+- **`MemoryCheck` makes N64 addresses** for the depth buffer and frame buffers (`PORT TODO (A5)`); `video_settings()`
+  clears the frame buffer and the lens flare reads the depth buffer, so both need real memory before the game can boot.
+- **Saves:** the party, inventory and settings go through the bit stream and the event flags byte by byte (portable).
+  `SavePartyHeader` (int, item IDs, name) and `mapFloatDat` (floats, s16) are copied in as raw structs (native byte
+  order). The screenshot (`QuestData::TakeSnapshot`) reads the frame buffer: real pixels come with A5.
+- From the A2 log: HALLOC/HFREE use the game heap, `new`/`delete` the system allocator (TODO(A4)).
+
+### Decisions
+
+- **Threads become step functions on one thread** (as Ship of Harkinian does). Each thread loop is split into its
+  set-up and "handle one message" (`// PORT:`). A PC scheduler (`src/port/sched.cpp`) runs each retrace in a fixed
+  order: send RETRACE to its clients, run the controller, app and audio steps, take the tasks they queued and send each
+  task's DONE message back. No locks, deterministic, easy to debug. `osCreateThread` only records the thread; the
+  init thread runs on the main thread and returns instead of idling; the crash thread isn't run (`CRASH` already goes to
+  `Port_GameCrash`).
+- **A fixed 60 Hz retrace (NTSC).** The game builds a frame each retrace when it can (its own `taskTicks` rule).
+  Other frame rates can be a quality-of-life toggle later.
+- **Memory: still an Expansion Pak (8 MB).** The depth buffer and the two frame buffers are real allocations (320×240,
+  32-bit, the largest the game uses); the heap stays the D2 arena; `MemoryCheck`'s N64 arithmetic is bypassed on PC.
+- **Saves: an emulated Controller Pak.** A 32 KB `.mpk` image in `saves/` next to the exe (like `logs/`), the format
+  emulators use, with `osPfs*` implemented over it. The header and map data are stored in N64 byte order (swapped at
+  save and load), so a save is byte-identical to the N64's and saves can move between the port and emulators. The
+  128 KB layout some emulators use (four paks in one file) can be read too.
+- **Display lists in A4 are built and size-checked, then dropped.** The window draws an empty frame. A libultraship
+  (ImGui) debug window shows progress: app state, game state, ticker, delta, heap use, input, stubs seen.
+- **HALLOC and `new` stay separate, with a guard:** HFREE CRASHes, naming the caller, if a pointer isn't in the game
+  arena. The `delete` / HFREE pairs are checked during M5.
+- **Not sent or not used:** reset (pre-NMI; closing the window shuts down cleanly), the Transfer Pak (stays "none").
+  Rumble through libultraship's `osMotor*` where it covers the game's calls.
+
+### Tasks
+
+- [ ] **M1. The PC scheduler and step functions.** `osCreateScheduler` / `osScAddClient` / the command queue for real;
+  `appProc`, `Controller::proc` and `audioProc` split into set-up and step. The graphics task is answered with DONE at
+  once (A5 draws it), the audio task too (A6). *Check:* check mode with fake clients (message order, DONE replies).
+- [ ] **M2. Boot on PC.** `InitProc` on the main thread, returning instead of idling; real depth and frame buffers in
+  place of `MemoryCheck`'s N64 addresses; `osInitialize` and friends as plain no-ops. `main.cpp`: ROM, data, libultraship,
+  boot, then each frame: events → retrace → draw. *Check:* the log shows `appProc_init` finished.
+- [ ] **M3. Controllers.** `osContSetCh` / `osContStartQuery` / `osContGetQuery` from the ControlDeck; rumble.
+  *Check:* `Controller::CheckStatus(0)` is true; presses show in the debug window.
+- [ ] **M4. The debug window** (see Decisions).
+- [ ] **M5. Boot to the title.** Run, fix what breaks, log each fix in the compile log. Includes the HALLOC / `new`
+  check and guard.
+- [ ] **M6. The Controller Pak file.** `osPfs*` over the `.mpk` image: ID area, inode table, directory, repair, free
+  blocks, find / allocate / delete / read / write. Each write goes to a temp file that then replaces the pak. Reads the
+  32 KB and the 128 KB layouts. *Check:* create, write, read and delete through the game's `Controller::` functions;
+  the pak's structure and checksums are valid.
+- [ ] **M7. Save byte order.** The header and map data swapped at save and load (`// PORT:`). *Check:* a constructed
+  game state survives save → load → save with identical bytes, and the CRC passes.
+- [ ] **M8. Scripted run.** `--script <file>`: timed button presses injected at `Controller::ReadInput`, every app and
+  game state change logged, exit at the end. The script: title → new game → the first map; if the menus allow it, save
+  to the pak and load it back.
+- [ ] **M9. Wrap-up.** Only A5 / A6 stubs left; docs updated, "A4 result: what later stages inherit" written for A5.
+
+Tested on Linux by Claude: M1, M6, M7 (and the logic of the rest). Needs Jeremy's Windows runs: M2–M5, M8 (the window
+and the ControlDeck).
