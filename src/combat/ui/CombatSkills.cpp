@@ -20,7 +20,7 @@
 #include "combat/CombatStruct.h"
 #include "lib/quicksort.h"
 
-s8 gCombatSkillSelections[16];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3DC0 (size from the N64 layout; confirm in A3)
+s8 gCombatSkillSelections[16];  // PORT: was extern (N64 data block). initial values from ROM 0xE3DC0, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Opens the skills menu.
 WidgetCombatSkills* InitCombatSkillsMenu(u8 *spells,s32 troub,s32 hands,s32 herbs){
@@ -220,3 +220,6 @@ WidgetCombatSkills::~WidgetCombatSkills(){
 // A and B do nothing themselves (the entries handle A).
 BaseWidget* WidgetCombatSkills::AFunc(){return NULL;}
 BaseWidget* WidgetCombatSkills::BFunc(){return NULL;}
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/combat_ui_CombatSkills.inc"

@@ -27,21 +27,21 @@
 
 // This file's own variables. They are defined in this file in the original;
 // until the build can place our data they are only declared here.
-void* gAnimUnusedPointer;   // set by SetAnimUnusedPointer (unused)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5370
-Borg1Header* gLastTexture;   // the texture loaded last  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5374
-vec3f gLookAtLastSide;   // last good side vector of some_matrix_func  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5444
+void* gAnimUnusedPointer;   // set by SetAnimUnusedPointer (unused)  // PORT: was extern (N64 data block). zero in the ROM too (0xE5370)
+Borg1Header* gLastTexture;   // the texture loaded last  // PORT: was extern (N64 data block). zero in the ROM too (0xE5374)
+vec3f gLookAtLastSide;   // last good side vector of some_matrix_func  // PORT: was extern (N64 data block). initial values from ROM 0xE5444, filled at start-up (port/data_image.h)
 MtxF_t gBoneScratchMtx;   // scratch matrix for ComputePartMatrices  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 MtxF_t some_mtx;   // a scene's root matrix (ComputeSceneMatrices)  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 MtxF_t unused_matrix;   // root matrix for ComputeSceneMatricesFrom  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
-u32 gBorg7TickStarted;   // set on the first Borg7_TickOnce (never read)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5450
+u32 gBorg7TickStarted;   // set on the first Borg7_TickOnce (never read)  // PORT: was extern (N64 data block). zero in the ROM too (0xE5450)
 u32 gBorg7TickAnimStarted;   // set on the first Borg7_TickAnimation (never read)  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
 Random gBorg7Rand;   // random branches in Borg7_TickOnce  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 Random gAniRandSeed;   // random branches in Borg7_TickAnimation  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
 vec3f sZeroVec;   // (0,0,0), used by Borg7_Render  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
-vec3f gLightCameraPos;   // camera position for lighting  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5438
-Gfx gDefaultRenderModeDL[20];   // default render state display list  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5398 (size from the N64 layout; confirm in A3)
-Light gWhiteLight;   // white ambient light  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
-Light gBlackLight;   // black ambient light  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
+vec3f gLightCameraPos;   // camera position for lighting  // PORT: was extern (N64 data block). initial values from ROM 0xE5438, filled at start-up (port/data_image.h)
+Gfx gDefaultRenderModeDL[20];   // default render state display list  // PORT: was extern (N64 data block). initial values from ROM 0xE5398, filled at start-up (port/data_image.h) (size from the N64 layout)
+Light gWhiteLight;   // white ambient light  // PORT: was extern (N64 data block). initial values from ROM 0xE5378, filled at start-up (port/data_image.h) (no Rev 1 address known yet)
+Light gBlackLight;   // black ambient light  // PORT: was extern (N64 data block). zero in the ROM too (0xE5388) (no Rev 1 address known yet)
 Gfx sEndDL = gsSPEndDisplayList();  // a lone gsSPEndDisplayList (marks empty lists)  // PORT: was extern (N64 data block); its value is known
 
 // Forget the texture loaded last.
@@ -2189,3 +2189,6 @@ void NOOP_800a2448() {
 Gfx* ret_A0(Gfx* g) {
     return g;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/borg_Anim.inc"

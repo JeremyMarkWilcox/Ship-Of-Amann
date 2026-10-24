@@ -29,7 +29,7 @@
 // (defined with the other data globals; see src/pending_globals/).
 extern u8 weapons_with_borg5[];
 // Items that have a 3D model, by item index, ended by 0xFFFF.
-u16 items_with_borg5[14];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE35A4 (size from the N64 layout; confirm in A3)
+u16 items_with_borg5[14];  // PORT: was extern (N64 data block). initial values from ROM 0xE35A4, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Is `id` one of the map items?
 u8 ItemIsMap(ItemID id) {
@@ -186,3 +186,6 @@ s32 get_item_borg5(ItemID id) {
     }
     return -1;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/data_Ids.inc"

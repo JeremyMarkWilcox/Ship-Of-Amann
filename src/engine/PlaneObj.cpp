@@ -20,7 +20,7 @@
 #define CosPIOver4 0.707107  // cos(45 degrees): the square's corners
 
 // The render settings shared by all plane objects (in the data block).
-Gfx gPlaneObjDlist[18];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0900 (size from the N64 layout; confirm in A3)
+Gfx gPlaneObjDlist[18];  // PORT: was extern (N64 data block). initial values from ROM 0xE0900, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Start drawing plane objects. flags 1: test the depth buffer; 4: another
 // render mode.
@@ -121,3 +121,6 @@ Gfx *PlaneObj_Render(Gfx *g, PlaneObj *plane, vec3f *pos, vec3f *rot, vec2f *sca
 Gfx *PlaneObj_FastRender(Gfx *g, PlaneObj *plane, vec3f *pos, vec3f *rot, vec2f *scale, u32 flags) {
     return PlaneObj_Render(PlaneObj_GetTexture(PlaneObj_SetupGfx(g, flags), plane), plane, pos, rot, scale);
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/engine_PlaneObj.inc"

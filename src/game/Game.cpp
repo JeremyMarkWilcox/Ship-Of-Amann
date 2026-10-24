@@ -33,11 +33,11 @@
 
 #define FILENAME "./src/game.cpp"
 
-u8 initdb_flag;   // 1: load the databases on the next frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB30
-u8 cleardb_flag;   // 1: free the databases at the end of this frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB31
-u8 fadeOutCount;   // fade-outs in a row (three, then the fade stops)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB32
-u8 creditsStarting;   // 1: the credits still have to be set up  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB33
-WidgetCredits* gCreditsWidget;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB34
+u8 initdb_flag;   // 1: load the databases on the next frame  // PORT: was extern (N64 data block). initial values from ROM 0xDBB30, filled at start-up (port/data_image.h)
+u8 cleardb_flag;   // 1: free the databases at the end of this frame  // PORT: was extern (N64 data block). zero in the ROM too (0xDBB31)
+u8 fadeOutCount;   // fade-outs in a row (three, then the fade stops)  // PORT: was extern (N64 data block). zero in the ROM too (0xDBB32)
+u8 creditsStarting;   // 1: the credits still have to be set up  // PORT: was extern (N64 data block). initial values from ROM 0xDBB33, filled at start-up (port/data_image.h)
+WidgetCredits* gCreditsWidget;  // PORT: was extern (N64 data block). zero in the ROM too (0xDBB34)
 
 // Make all game databases and set up a new game's world and party.
 void init_DBs(void) {
@@ -279,3 +279,6 @@ u8 Credits_GameState(Gfx** GG) {
     }
     return next;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/game_Game.inc"

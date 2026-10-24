@@ -29,9 +29,9 @@
 
 // The fixed-slot item lists (in the data block).
 ItemID D_800F1890[STACKED_COUNT];   // the 80 stackable items (slots 128-207)  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
-ItemID key_item_array_2[31];   // the 31 key items (slots 208-238)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3A30
-u16 key_item_flags_1[31];   // "has key item" event flags  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE39F0
-u16 key_item_flags_2[31];   // map items: the map region they reveal (0: none)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3A70
+ItemID key_item_array_2[31];   // the 31 key items (slots 208-238)  // PORT: was extern (N64 data block). initial values from ROM 0xE3A30, filled at start-up (port/data_image.h)
+u16 key_item_flags_1[31];   // "has key item" event flags  // PORT: was extern (N64 data block). initial values from ROM 0xE39F0, filled at start-up (port/data_image.h)
+u16 key_item_flags_2[31];   // map items: the map region they reveal (0: none)  // PORT: was extern (N64 data block). initial values from ROM 0xE3A70, filled at start-up (port/data_image.h)
 ItemID D_800F19F0[13];   // the 13 special pieces of equipment (slots 239-251)  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
 
 // The base class's destructor has nothing to do (its copy for the vtable
@@ -292,3 +292,6 @@ void PartyInventory::ChangeAspectPotions() {
         TakeItem(item->base.id, item->Quantity);
     }
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/gameclasses_PartyInventory.inc"

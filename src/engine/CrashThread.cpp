@@ -15,7 +15,7 @@
 #include "engine/crash.h"
 #include "lib/stringN64.h"
 
-CrashManager gCrashManager;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3EB0
+CrashManager gCrashManager;   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero in the ROM too (0xE3EB0)
 
 // Start the crash thread: <handle> is called with the crash details (and <arg>).
 void Crash::InitProc(void (*handle)(CrashSub *), void *arg, u8 Pri, u16 ID) {

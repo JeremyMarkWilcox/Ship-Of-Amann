@@ -29,7 +29,7 @@
 // local); a no-op on PC, like STACK_PAD. (With 8-byte pointers the size went negative.)
 #define SLOT_PAD(var)
 
-MemoryMakerStruct *gMemoryMaker;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDE790
+MemoryMakerStruct *gMemoryMaker;   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero in the ROM too (0xDE790)
 
 // Make the save buffer (only without the Expansion Pak).
 void MemoryMaker::Init() {

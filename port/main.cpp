@@ -33,6 +33,7 @@
 
 #include "check_data.h"
 #include "port/rom.h"
+#include "port/data_image.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -133,6 +134,8 @@ int main(int argc, char** argv) {
     std::string romError;
     if (!Rom::Load(romPath, exeDir, &romError)) {
         std::cerr << "Gwernia Reborn: " << romError << std::endl;
+    } else {
+        Port_FillData(&romError);   // the game's global tables, from the ROM
     }
 
     std::shared_ptr<Ship::Context> context;

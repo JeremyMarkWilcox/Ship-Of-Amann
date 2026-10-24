@@ -637,7 +637,7 @@ void FadeTintOut(playerData *p, float time) {
     p->tintScaleMod = -(1.0 / time);
 }
 
-u16 light_count;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0990
+u16 light_count;  // PORT: was extern (N64 data block). zero in the ROM too (0xE0990)
 
 // Light a part of an actor: sky light, the sun and the moon, and the dynamic
 // lights around it.

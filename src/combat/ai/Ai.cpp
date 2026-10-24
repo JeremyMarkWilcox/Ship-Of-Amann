@@ -22,15 +22,15 @@
 
 // For each AI spell slot: the spell "page" and slot to select (data, in
 // another file).
-u8 D_800ef6e0[8];  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
-u8 D_800ef6e8[8];  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
+u8 D_800ef6e0[8];  // PORT: was extern (N64 data block). initial values from ROM 0xE17B0, filled at start-up (port/data_image.h) (no Rev 1 address known yet)
+u8 D_800ef6e8[8];  // PORT: was extern (N64 data block). initial values from ROM 0xE17B8, filled at start-up (port/data_image.h) (no Rev 1 address known yet)
 
 // One AI command: the function that scores the choices for a fighting style.
 struct CombatAi_command {
     u32 unk; // always 0xFFFF
     void (*cmd)(CombatAIInfo*);
 };
-CombatAi_command combatAI_commands[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE17C0 (size from the N64 layout; confirm in A3)
+CombatAi_command combatAI_commands[12];  // PORT: was extern (N64 data block). initial values from ROM 0xE17C0, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // The smaller / larger of two values.
 #define MIN(a, b) ((a) > (b) ? (b) : (a))
@@ -1588,3 +1588,6 @@ void CombatAI::LookToFlee(CombatAIInfo* info) {
         info->flags |= AIFlag_01;
     }
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/combat_ai_Ai.inc"

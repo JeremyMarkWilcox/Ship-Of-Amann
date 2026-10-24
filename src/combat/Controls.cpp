@@ -27,7 +27,7 @@
 #include "combat/markers.h"
 
 // set when the player's turn should end (stays in the data block for now)
-u32 CombatPlayerTurnFlag;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D60
+u32 CombatPlayerTurnFlag;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D60)
 
 // smaller / larger of two values (macros: an argument may be evaluated twice,
 // as in the ROM)

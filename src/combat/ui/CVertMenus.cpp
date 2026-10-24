@@ -23,7 +23,7 @@
 // PORT: declared before use (defined below); const: it only passes the text on
 BaseWidget * combat_text_No_use(const char *text);
 
-BaseWidget* gCombatCVertMenu;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3DB0
+BaseWidget* gCombatCVertMenu;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3DB0)
 
 // Sets up the skill and item menus' values for a battle.
 void init_combatSkill_itemValues(){

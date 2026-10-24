@@ -44,12 +44,12 @@
 // The GUI's widget menu (the shared popup widget, gPopupWidget in globals.h).
 #define gCombatGuiMenu gPopupWidget
 
-u8 gCombatPortraitCount;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D84
-CombatPortrait* gCombatPortraits;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D88
-CombatRadarBlip* gCombatRadarBlips;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D8C
-GuiAnimationManager* combat_gui_substruct;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D90
-u32 combat_gui_flag;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D94
-u8 combat_gui_incrementer;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D98
+u8 gCombatPortraitCount;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D84)
+CombatPortrait* gCombatPortraits;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D88)
+CombatRadarBlip* gCombatRadarBlips;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D8C)
+GuiAnimationManager* combat_gui_substruct;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D90)
+u32 combat_gui_flag;  // PORT: was extern (N64 data block). initial values from ROM 0xE3D94, filled at start-up (port/data_image.h)
+u8 combat_gui_incrementer;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D98)
 
 // Move the byte *p from its value now to <target> in <speed> frames.
 inline GuiAnimatorCB::GuiAnimatorCB(u8* p, f32 target, f32 speed) {
@@ -524,3 +524,6 @@ void draw_crossbone(CombatPortrait *portrait,u32 borgId){
   // written this way to match the original: the overload that pins the start byte (GuiAnimation.h)
   combat_gui_substruct->AddItem(new GuiAnimatorCB(&portrait->Overlay->col.A,255,60.0,0));
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/combat_ui_Gui.inc"

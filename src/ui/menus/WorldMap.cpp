@@ -33,7 +33,7 @@ struct WorldMapPiece {
     u16 x;
     u16 y;
 };
-WorldMapPiece worldMapPieces[20];   // ends with an all-zero entry  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC80 (size from the N64 layout; confirm in A3)
+WorldMapPiece worldMapPieces[20];   // ends with an all-zero entry  // PORT: was extern (N64 data block). initial values from ROM 0xDFC80, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Which map piece a map part (map numbers a, b) uncovers
 struct MapEventFlag {
@@ -187,3 +187,6 @@ WidgetMenuWorldMap::~WidgetMenuWorldMap() {
 u32 WidgetMenuWorldMap::GetNumber() {
     return WidgetN_Other;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/ui_menus_WorldMap.inc"

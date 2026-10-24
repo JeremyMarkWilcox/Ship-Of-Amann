@@ -29,7 +29,7 @@ struct CombatAttackVisuals_struct {
   u8 iFreeVisual;
 };
 
-CombatAttackVisuals_struct attackVisualVars;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3DF0
+CombatAttackVisuals_struct attackVisualVars;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3DF0)
 
 // Allocates the 8 effect slots and the stack of free slot numbers.
 void CombatAttackVisuals::Init(void){

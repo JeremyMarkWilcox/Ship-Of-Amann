@@ -28,11 +28,11 @@
 #include "game/game.h"
 
 // Globals of this file (their data is still in the ROM's data block):
-u8 gPauseNextMenuState;   // the pause state to go to when the menu closes  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC70
-u8 gPauseNextTrekState;   // the trek state (gameStateB) to go to when the menu closes  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC71
-u32 gPauseLeaveNextFrame;   // a game was loaded: leave the pause menu next frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC74
-u8 some_screenfade_flag;   // a new pause is starting: darken the picture first  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC78
-u8 gPauseLeaveNow;   // leave the pause state this frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC79
+u8 gPauseNextMenuState;   // the pause state to go to when the menu closes  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC70)
+u8 gPauseNextTrekState;   // the trek state (gameStateB) to go to when the menu closes  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC71)
+u32 gPauseLeaveNextFrame;   // a game was loaded: leave the pause menu next frame  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC74)
+u8 some_screenfade_flag;   // a new pause is starting: darken the picture first  // PORT: was extern (N64 data block). initial values from ROM 0xDFC78, filled at start-up (port/data_image.h)
+u8 gPauseLeaveNow;   // leave the pause state this frame  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC79)
 
 void func_clearing_shopkeep();
 void PauseMenu_MapChoice(u16 choice);
@@ -354,3 +354,6 @@ void build_loot_menu(GenericInventory* loot, int gold, ItemID shopkeeper) {
     gGlobals.pause.moneypile = gold;
     if (shopkeeper == (ItemID)Item_NONE) PARTY->Gold += gold;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/game_PauseMenu.inc"

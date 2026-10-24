@@ -26,7 +26,7 @@
 // local); a no-op on PC, like STACK_PAD. (With 8-byte pointers the size went negative.)
 #define SLOT_PAD(var)
 
-RomcopyManageStruct romcopyManage;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5170
+RomcopyManageStruct romcopyManage;   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero in the ROM too (0xE5170)
 
 // Start the copy thread.
 // PORT: on PC there is no thread: Copy reads the ROM image at once (see below). Init still reserves the

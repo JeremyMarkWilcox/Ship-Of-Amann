@@ -36,7 +36,7 @@ struct BootData {
     OSSched sched;
     OSMesgQueue piQueue;
 };
-BootData gBoot;   // in the data block (D_800DA540; Sched and InitThread are its fields)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB140
+BootData gBoot;   // in the data block (D_800DA540; Sched and InitThread are its fields)  // PORT: was extern (N64 data block). zero in the ROM too (0xDB140)
 
 // The Borg file table and the Borg files themselves, in the ROM (not declared in a header yet).
 static u8* const borg_listings = ROM_PTR(u8, borg_listings_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC

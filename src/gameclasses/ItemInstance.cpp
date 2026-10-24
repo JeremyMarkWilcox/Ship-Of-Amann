@@ -26,7 +26,7 @@
 #include "gameclasses/potion.h"
 #include "gameclasses/CharStats.h"
 
-u16 potion_prices[24];   // the price of each potion  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE38F0 (size from the N64 layout; confirm in A3)
+u16 potion_prices[24];   // the price of each potion  // PORT: was extern (N64 data block). initial values from ROM 0xE38F0, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Set the item up as item `id` (any kind).
 void ItemInstance::InitItem(ItemID id) {
@@ -151,3 +151,6 @@ u16 ItemInstance::GetPrice() {
 void ItemInstance::SetMagicCharges(s8 charges) {
     if (charges != -1) spellCharge->Charges = charges;   // (Rev 1 doesn't check spellCharge)
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/gameclasses_ItemInstance.inc"

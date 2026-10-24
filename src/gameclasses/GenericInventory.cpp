@@ -19,7 +19,7 @@
 #include "data/weapondb.h"
 
 // The story's key items (letters, the dragon pieces, keys), in the data block.
-ItemID key_item_ids[21];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3920
+ItemID key_item_ids[21];  // PORT: was extern (N64 data block). initial values from ROM 0xE3920, filled at start-up (port/data_image.h)
 
 // Is item `id` in the list?
 u32 IInventory::HasItem(ItemID id) { return GetItemIndex(id) != -1; }
@@ -141,3 +141,6 @@ u32 GenericInventory::GetItemQuantity(s32 index) {
     if (index == -1) return 0;
     return inv_slots[index].Quantity;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/gameclasses_GenericInventory.inc"

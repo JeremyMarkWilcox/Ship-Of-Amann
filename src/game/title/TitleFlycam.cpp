@@ -25,9 +25,9 @@
 void start_intermediate_game();
 
 // Globals of this file (their data is still in the ROM's data block):
-u8 flycam_flag;   // the current scene is ending: go to the next one  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1610
-Borg6Header* gFlycamBorg6P;   // the flycam animation  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1614
-SceneData* gFlycamSceneP;   // the flycam scene  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1618
+u8 flycam_flag;   // the current scene is ending: go to the next one  // PORT: was extern (N64 data block). zero in the ROM too (0xE1610)
+Borg6Header* gFlycamBorg6P;   // the flycam animation  // PORT: was extern (N64 data block). zero in the ROM too (0xE1614)
+SceneData* gFlycamSceneP;   // the flycam scene  // PORT: was extern (N64 data block). zero in the ROM too (0xE1618)
 // The six flycam scenes and their maps. written this way to match the original: flycam_func reads the
 // map numbers as halfwords of a 10-halfword row (rows[i][7] = entries[i].Deimos, [9] = Phobos,
 // [3] = a, [5] = b), which makes GCC add the table address before the index.
@@ -35,10 +35,10 @@ union FlycamTable {
     Flycam_entry entries[6];
     u16 rows[6][10];
 };
-FlycamTable gFlycamSequences;  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
+FlycamTable gFlycamSequences;  // PORT: was extern (N64 data block). initial values from ROM 0xE161C, filled at start-up (port/data_image.h) (no Rev 1 address known yet)
 u16 flycam_counter;   // the current flycam scene  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
-u8 titleSceen_load_flag;   // open the title menu on the next frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1696
-u8 some_gamestart_flag;   // a game was chosen: leave the title screen  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1697
+u8 titleSceen_load_flag;   // open the title menu on the next frame  // PORT: was extern (N64 data block). initial values from ROM 0xE1696, filled at start-up (port/data_image.h)
+u8 some_gamestart_flag;   // a game was chosen: leave the title screen  // PORT: was extern (N64 data block). zero in the ROM too (0xE1697)
 
 // Number of flycam scenes, and the one that needs the Expansion Pak (the desert).
 #define FLYCAM_COUNT 6
@@ -54,10 +54,12 @@ void flycam_func() {
     }
     vars->mapDatA = 0;
     vars->mapDatC = 0;
-    vars->mapShort1 = gFlycamSequences.rows[flycam_counter][7];        // .Deimos
-    vars->mapShort2 = gFlycamSequences.rows[flycam_counter][9];        // .Phobos
-    vars->flycamDat.shortC = gFlycamSequences.rows[flycam_counter][3]; // .a
-    vars->flycamDat.ShortD = gFlycamSequences.rows[flycam_counter][5]; // .b
+    // PORT: the named fields (rows[i][7] etc. was the same halfword on the big-endian N64; on PC the table is
+    // filled through entries, so the 16-bit row view and the fields no longer alias the same way).
+    vars->mapShort1 = gFlycamSequences.entries[flycam_counter].Deimos;   // was rows[i][7]
+    vars->mapShort2 = gFlycamSequences.entries[flycam_counter].Phobos;   // was rows[i][9]
+    vars->flycamDat.shortC = gFlycamSequences.entries[flycam_counter].a; // was rows[i][3]
+    vars->flycamDat.ShortD = gFlycamSequences.entries[flycam_counter].b; // was rows[i][5]
     vars->mapDatB = -1;
     vars->playerPos2d.x = 0.0;
     vars->playerPos2d.y = 0.0;
@@ -269,3 +271,6 @@ void start_intermediate_game() {
     DCM::Remove(gGlobals.titleSplashVars.introMusicDatA, gGlobals.titleSplashVars.introMusicDatB);
     FREEQB12(gGlobals.titleSplashVars.introMusic);
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/game_title_TitleFlycam.inc"

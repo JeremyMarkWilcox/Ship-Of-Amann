@@ -17,6 +17,11 @@
 #include "port/game_heap.h"
 #include "port/rom.h"
 #include "port/rom_offsets.h"
+#include "port/data_image.h"
+#include "dialogue/cinematics.h"
+#include "gameclasses/entity.h"
+#include "ui/menuImages.h"
+#include "world/borgMaps.h"
 
 #define FILENAME "port/check_data.cpp"
 
@@ -186,6 +191,77 @@ void CheckHeap() {
     });
 }
 
+// ---- D4: the data block ----
+
+// N64 address -> ROM offset, and big-endian reads of the ROM by N64 address.
+u32 RomBe32At(u32 n64) {
+    return Rom::Be32(n64 - kDataBlockStart + kDataBlockRom);
+}
+u16 RomBe16At(u32 n64) {
+    return Rom::Be16(n64 - kDataBlockStart + kDataBlockRom);
+}
+
+void CheckDataBlock() {
+    Section("D4 data block");
+    std::string error;
+    int fillers = Port_FillData(&error);
+    Check(fillers == 28, "%d source files' tables filled at start-up (28 expected)%s%s", fillers,
+          error.empty() ? "" : ": ", error.c_str());
+    if (fillers < 0) return;
+
+    // Numbers: each value equals the ROM's big-endian bytes (proves the byte order and the addresses).
+    bool exp = true, rising = true;
+    for (int i = 0; i < 43; i++) {
+        if (EXP_TNL[i] != RomBe32At(0x800E2C44 + 4 * i)) exp = false;
+        if (i > 0 && EXP_TNL[i] < EXP_TNL[i - 1] && EXP_TNL[i] != 0) rising = false;
+    }
+    Check(exp, "experience table (43 x u32) matches the ROM");
+    Check(rising, "experience table rises level by level (%u, %u, %u, ... %u)", EXP_TNL[0], EXP_TNL[1], EXP_TNL[2],
+          EXP_TNL[30]);
+
+    bool maps = true;
+    for (int i = 0; i < 173; i++) {
+        u32 a = 0x800DB1D0 + 12 * i;
+        const mapDataList& m = mapDataList_Overworld[i];
+        if (m.mapShortA != RomBe16At(a) || m.MapShortB != RomBe16At(a + 2) || m.borg5 != RomBe16At(a + 4) || m.borg5_2 != RomBe16At(a + 6) ||
+            m.borg9 != RomBe16At(a + 8) || m.terrian != RomBe16At(a + 10))
+            maps = false;
+    }
+    Check(maps, "overworld map list (173 x 6 fields) matches the ROM; first cell: map %u-%u, model %u, collision %u",
+          mapDataList_Overworld[0].mapShortA, mapDataList_Overworld[0].MapShortB, mapDataList_Overworld[0].borg5,
+          mapDataList_Overworld[0].borg9);
+
+    bool icons = true;
+    for (u32 i = 0; i < 286; i++)
+        if (ItemIcons[i].key != RomBe16At(0x800DEB40 + 4 * i) || ItemIcons[i].value != RomBe16At(0x800DEB42 + 4 * i))
+            icons = false;
+    Check(icons && ItemIconCount != 0, "item icon table (286 entries) matches the ROM; ItemIconCount = %u", ItemIconCount);
+
+    bool font = memcmp(gCrashFont, Rom::Data() + (0x800D7B70 - kDataBlockStart + kDataBlockRom), 95 * 8) == 0;
+    Check(font, "crash-screen font (95 x 8 bytes) copied as is");
+
+    // Pointers: into slices converted as their real type.
+    const CinematicPointers& c0 = gCinematicPointers[0];
+    u32 pBorg6 = RomBe32At(0x800E07C0), pFlags = RomBe32At(0x800E07C4), pBorg12 = RomBe32At(0x800E07C8),
+        pPlanes = RomBe32At(0x800E07CC);
+    float plane0 = 0;
+    bool cine = c0.borg6 && c0.flags && c0.borg12 && c0.planes && pBorg6 && pFlags && pBorg12 && pPlanes;
+    if (cine) {
+        u32 bits = RomBe32At(pPlanes);
+        memcpy(&plane0, &bits, 4);
+        cine = c0.borg6[0] == RomBe32At(pBorg6) && c0.flags[0] == RomBe16At(pFlags) &&
+               c0.flags[1] == RomBe16At(pFlags + 2) && c0.borg12[0] == RomBe32At(pBorg12) && c0.planes[0][0] == plane0;
+    }
+    Check(cine,
+          "opening cinematic: its file list, flags (u16), music list and planes (float pairs) each read as their own "
+          "type (first animation file %u, flags %u %u)", cine ? c0.borg6[0] : 0, cine ? c0.flags[0] : 0,
+          cine ? c0.flags[1] : 0);
+    u32 pFade = RomBe32At(0x800E09D8);
+    bool fades = sCFadePs[0] && pFade && sCFadePs[0]->index == Rom::Data()[pFade - kDataBlockStart + kDataBlockRom] &&
+                 sCFadePs[0]->runtime == RomBe16At(pFade + 2) && sCFadePs[0]->fadeTime == RomBe16At(pFade + 4);
+    Check(fades, "cinematic fades: the first fade record reads as a CinematicFade");
+}
+
 // ---- D3: CRASH ----
 
 void CheckCrash() {
@@ -222,6 +298,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckRomCopy();
         CheckHeap();
         CheckCrash();
+        CheckDataBlock();
     }
 
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

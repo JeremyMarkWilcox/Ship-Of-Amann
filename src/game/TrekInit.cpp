@@ -24,7 +24,7 @@
 #include "dialogue/dialoug.h"
 
 // Clear the debug window only on the first trek (its data is still in the ROM's data block).
-u32 gametrek_flag1;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCC4
+u32 gametrek_flag1;  // PORT: was extern (N64 data block). initial values from ROM 0xDBCC4, filled at start-up (port/data_image.h)
 
 // Set up the map view: HUD, wanderers, zone engine, player and camera.
 void initGameTrek() {
@@ -111,3 +111,6 @@ void clear_HUD_elements(u16 keepMusic) {
     gPlayer = NULL;
     gInTrek = false;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/game_TrekInit.inc"

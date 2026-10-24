@@ -42,10 +42,10 @@ struct App_manager {
 };
 
 // Defined in the data block (not split yet).
-App_manager appManager;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8F0
+App_manager appManager;  // PORT: was extern (N64 data block). zero in the ROM too (0xDB8F0)
 extern u16 version_flag;               // "version" cheat: show map and position
-Borg8Header *sRegionWarningImage;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8E8
-u8 sRegionWarningFlag;   // the warning image is still to be loaded  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8EC
+Borg8Header *sRegionWarningImage;  // PORT: was extern (N64 data block). zero in the ROM too (0xDB8E8)
+u8 sRegionWarningFlag;   // the warning image is still to be loaded  // PORT: was extern (N64 data block). initial values from ROM 0xDB8EC, filled at start-up (port/data_image.h)
 
 void appProc(void *arg);
 void appProc_init();
@@ -231,3 +231,6 @@ int appState_RegionControllerCheck(Gfx **gg) {
     }
     return next;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/engine_App.inc"

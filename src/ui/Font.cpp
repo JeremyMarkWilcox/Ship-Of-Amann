@@ -25,7 +25,7 @@
 #define FILENAME "./src/fontengine.cpp"
 
 // The colour of each button icon (A, B, 4 C buttons, Start, D-pad, Z, L, R).
-u8 extraFontColors[12][3];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE576C (size from the N64 layout; confirm in A3)
+u8 extraFontColors[12][3];  // PORT: was extern (N64 data block). initial values from ROM 0xE576C, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Font sheet cells marked with this index are not drawn.
 #define FONT_NO_CHAR 0x2b
@@ -494,3 +494,6 @@ u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16
     }
     return true;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/ui_Font.inc"

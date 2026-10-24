@@ -28,9 +28,9 @@
 
 #define FILENAME "./src/globals.cpp"
 
-u16 SkillCheckSteps[22];   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAF88 (size from the N64 layout; confirm in A3)
-char *sGlobalsFmt;   // "%s - %d"  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAFB4
-char *sGlobalsFilename;   // "./src/globals.cpp"  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAFB8
+u16 SkillCheckSteps[22];   // in the data block (not split yet)  // PORT: was extern (N64 data block). initial values from ROM 0xDAF88, filled at start-up (port/data_image.h) (size from the N64 layout)
+char *sGlobalsFmt;   // "%s - %d"  // PORT: was extern (N64 data block). initial values from ROM 0xDAFB4, filled at start-up (port/data_image.h)
+char *sGlobalsFilename;   // "./src/globals.cpp"  // PORT: was extern (N64 data block). initial values from ROM 0xDAFB8, filled at start-up (port/data_image.h)
 // The texts those two point to (they are this file's first constants in the ROM;
 // load_camp_ambush passes the file name's address directly).
 extern const char sGlobalsFmtText[] = "%s - %d";
@@ -414,3 +414,6 @@ void minimap_struct_init_or_free(bool show, s32 id) {
 // Unused (from a table at the end of .data).
 void minimap_struct_init_2() { minimap_struct_init_or_free(true, 0xFFFF); }
 void minimap_struct_free_2() { minimap_struct_init_or_free(false, 0xFFFF); }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/game_Globals.inc"

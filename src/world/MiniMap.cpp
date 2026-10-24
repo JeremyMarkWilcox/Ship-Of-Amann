@@ -30,19 +30,19 @@
 #include "game/eventFlag.h"
 
 // The table of section tables, one per area, ending with NULL.
-MinimapSec_dat* minimap_sec_pointers[9];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE07E4 (size from the N64 layout; confirm in A3)
+MinimapSec_dat* minimap_sec_pointers[9];  // PORT: was extern (N64 data block). initial values from ROM 0xE07E4, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // A section picked by an event flag (doors and gates that open).
 struct minimap_dat_2 {
     u32 flag;
     u32 borg8;
 };
-minimap_dat_2 minimap_dats_2_Ehud[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0808 (size from the N64 layout; confirm in A3)
-minimap_dat_2 minimap_dats_2_Roog[6];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0868 (size from the N64 layout; confirm in A3)
-minimap_dat_2 minimap_dats_2_Barrows[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0898 (size from the N64 layout; confirm in A3)
+minimap_dat_2 minimap_dats_2_Ehud[12];  // PORT: was extern (N64 data block). initial values from ROM 0xE0808, filled at start-up (port/data_image.h) (size from the N64 layout)
+minimap_dat_2 minimap_dats_2_Roog[6];  // PORT: was extern (N64 data block). initial values from ROM 0xE0868, filled at start-up (port/data_image.h) (size from the N64 layout)
+minimap_dat_2 minimap_dats_2_Barrows[12];  // PORT: was extern (N64 data block). initial values from ROM 0xE0898, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Unused, but cleared by Render.
-u16 gMinimapUnkVal;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE08FA
+u16 gMinimapUnkVal;  // PORT: was extern (N64 data block). zero in the ROM too (0xE08FA)
 
 // The player's map cell, as one number: (x << 16) | y.
 #define CELL(x, y) (((x) << 16) | (y))
@@ -824,3 +824,6 @@ bool MiniMap::BarrowsFlags(u16 index) {
         return true;
     return false;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/world_MiniMap.inc"

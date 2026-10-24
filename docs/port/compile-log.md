@@ -628,3 +628,25 @@ A2 is done.
   the exe. 14 checks: ROM size, SHA-1 and name; RomCopy (header, Borg listing count 14,585, cartridge
   addresses, type 0, out-of-range read); heap (4,000 blocks, alignment, no overlaps, merge safety, everything
   freed); CRASH. All pass on Windows (0.6 s).
+
+## D4: the data block
+
+- `tools/port/gen_data_table.py` (with `tools/port/layouts.py`, libclang) lists every global from the N64 data
+  block (0x800CCEB0–0x800E6660, ROM 0xCDAB0–0xE7260). For each one it reads the N64 layout (i386,
+  `-malign-double`) and the PC layout (x86-64), and writes fill code to `include/port/data/<file>.inc`
+  (28 files, each included by the .cpp that owns the globals). The numbers are read from the ROM at start-up,
+  so the repo holds no game data.
+- Result: 115 globals filled; 104 are zero in the ROM too and stay zero.
+- Pointers: null; function pointers become `&Symbol`; text/void pointers point into the data image; known
+  globals become `&global`; anything else becomes a slice buffer converted as its own type (the cinematic tables
+  mix u32, u16 and float pairs). Display lists go through `Port_ConvertGfx`, which checks that no command holds a
+  RAM address.
+- Globals with no address of their own (found from the code): gWhiteLight/gBlackLight 0x800E4778/0x800E4788,
+  D_800ef6e0/e8 0x800E0BB0/B8, gFlycamSequences 0x800E0A1C. TitleFlycam.cpp now reads the flycam table through
+  its named fields.
+- `src/port/data_image.cpp`: `Port_FillData` loads the image and runs the fillers. It is called in normal start-up
+  right after the ROM loads, and by `--check-data`.
+- Check mode, new "D4 data block" section (8 checks): filler count; EXP_TNL, the overworld map list, the item icons
+  and the crash font compared with the ROM; the experience table rising level by level; the opening cinematic's
+  four slices and the first fade record followed through their ROM pointers.
+- Windows (MSVC 14.44, build/dev44): 22 passed, 0 failed; the window opens and closes normally.

@@ -238,7 +238,7 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   *Check:* HALLOC and HFREE round-trip in the report; the memory monitor shows the arena.
 - [x] **D3. The check mode.** `gwernia-reborn --check-data`: no window; runs every check, writes
   `logs/check-data.txt`, prints a summary, exits non-zero on failure. Later tasks add their checks to it.
-- [ ] **D4. The data block.** A script (`tools/port/gen_data_table.py`) lists every `TODO(A3)` global with its
+- [x] **D4. The data block.** A script (`tools/port/gen_data_table.py`) lists every `TODO(A3)` global with its
   N64 address and type; start-up fills them from the data-block image. Per-type converters for the ~70 types
   (most are plain numbers); a pointer map for the pointer fields. Remove each `TODO(A3)` comment as it's filled.
   *Check:* known tables match the ROM (experience table, potion prices, the Controller Pak character set,

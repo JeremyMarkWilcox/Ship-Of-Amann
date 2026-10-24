@@ -212,7 +212,7 @@ u8 CombatEntity::NotNearEnemy() {
 }
 
 // How far a fighter moves for each step of dexterity (15 steps).
-u8 DEX_steps[16];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1860 (size from the N64 layout; confirm in A3)
+u8 DEX_steps[16];  // PORT: was extern (N64 data block). initial values from ROM 0xE1860, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Never less than 0.
 #define ZERO_OR_MORE(x) ((x) < 1 ? 0 : (x))
@@ -1208,7 +1208,7 @@ u32 CombatEntity::CheckVSMagic(SpellInstance* cast) {
 }
 
 // Strength needed for each step of the throwing range (8 steps).
-u8 STR_Steps[8];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1870 (size from the N64 layout; confirm in A3)
+u8 STR_Steps[8];  // PORT: was extern (N64 data block). initial values from ROM 0xE1870, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // How many steps of strength the fighter has (0-8).
 u32 CombatEntity::GetSTRSteps() {
@@ -1595,7 +1595,7 @@ u8 CombatEntity::IsControlMagic(u8 index) {
 }
 
 // The spells that petrify (Wall of Bones, Frozen Doom, Web of Starlight).
-u8 petrify_spells[8];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1878 (size from the N64 layout; confirm in A3)
+u8 petrify_spells[8];  // PORT: was extern (N64 data block). initial values from ROM 0xE1878, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Is spell `index` a petrifying spell?
 u8 CombatEntity::isPetrify(u8 index) {
@@ -2448,7 +2448,7 @@ s32 CombatEntity::GetWeaponModel() {
 }
 
 // The bows (weapon indices), ending with 0xFF.
-u8 missle_ids[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1848 (size from the N64 layout; confirm in A3)
+u8 missle_ids[12];  // PORT: was extern (N64 data block). initial values from ROM 0xE1848, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Is the weapon in hand a bow?
 u8 CombatEntity::BowEquipped() {
@@ -2474,7 +2474,7 @@ void CombatEntity::AttachWeaponShieldModel(s32 node, s32 locator, s32 borg5) {
 }
 
 // The throwing weapons (weapon indices), ending with 0xFF.
-u8 throwing_ids[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1854 (size from the N64 layout; confirm in A3)
+u8 throwing_ids[12];  // PORT: was extern (N64 data block). initial values from ROM 0xE1854, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Set throwingFlag if the fighter throws or shoots (flask, bow, throwing weapon).
 // (The goto: the ROM shares the "throws" store between the bow test and the loop.)
@@ -2759,3 +2759,6 @@ void CombatEntity::PrintSwingAndMiss(CombatEntity* target) {
     CSprintf(XMissesY, charSheetP->name, chara->name);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/combat_CombatEntity.inc"

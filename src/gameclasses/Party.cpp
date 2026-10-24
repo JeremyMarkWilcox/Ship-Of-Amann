@@ -1358,7 +1358,7 @@ u8 Party::GetMostSkilledMember(u8 skill) {
 // The ambush risk of each terrain type (0: no camping there), in the data
 // block (0x800E2F78): 20, 15, 10, 20, 20, 10, 0, 10, 0, 0, 50, 0, 0, 0, 0,
 // 0, 0, 10, 0, 0, 30, 30, 30, 0, 15, 0, 0, 20, 0, 0.
-float camp_float_array[30];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3B78 (size from the N64 layout; confirm in A3)
+float camp_float_array[30];  // PORT: was extern (N64 data block). initial values from ROM 0xE3B78, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // Is the camp safe tonight? (Only after the party has more than Brenna.) The
 // best ranger's skill (up to 10) lowers the chance of trouble, which also
@@ -1742,3 +1742,6 @@ u8 Party::GetEquipError3(u8 slot, ItemInstance* item, CharSheet* chara, u8 max, 
     EquipGearWithCharges(this, chara, id, mod, charges);
     return 0;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/gameclasses_Party.inc"

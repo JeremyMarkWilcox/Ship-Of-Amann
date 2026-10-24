@@ -33,7 +33,7 @@ static u8* const cinematic_titles_end = ROM_PTR(u8, cinematic_titles_end_OFFSET)
 
 // The cinematics that can be replayed, with the event flag that unlocks each
 // (ended by a 0 flag; its data is still in the ROM's data block).
-theatreFlag gTheatreFlags[8];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDF710 (size from the N64 layout; confirm in A3)
+theatreFlag gTheatreFlags[8];  // PORT: was extern (N64 data block). initial values from ROM 0xDF710, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 // The menu's own data.
 #define TheatreSub ((TMSub*)this->substruct)
@@ -147,3 +147,6 @@ void TheatreMenu::LoadOptionStrings() {
 u32 TheatreMenu::GetNumber() {
     return WidgetN_Other;
 }
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/ui_menus_title_TheatreMenu.inc"
