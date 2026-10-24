@@ -93,6 +93,10 @@ OSSched* Port_GameScheduler(void) { return &gBoot.sched; }
 bool Port_GameBooted(void) { return sBooted; }
 void Port_GetGameStatus(Port_GameStatus* status) {
     status->appState = gGlobals.appstate;
+    status->gameState = gGlobals.gameStateA;
+    status->titleMenu = -1;
+    if (gGlobals.title.titleScreen && gGlobals.title.titleScreen->substruct)
+        status->titleMenu = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
     status->ticker = gGlobals.ticker;
     status->heapUsed = get_memUsed();
     status->heapFree = get_MemFree();

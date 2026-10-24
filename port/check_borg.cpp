@@ -418,7 +418,7 @@ bool MusicSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
 
 // Dialogue: the header, every script line and every actor equal the file's (numbers read big-endian), the text is
 // the file's bytes, every line's text and children point inside the script, and the actor table is made.
-u32 gDialogueLines, gDialogueActors;
+u32 gDialogueLines, gDialogueActors, gDialogueActorSlots;   // slots: actors whose player slot isn't 0 in the file
 bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
     const Borg13Header* h = (const Borg13Header*)header;
     const Borg13Data& d = *h->dat;
@@ -477,6 +477,7 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
     if (header->index != -1) {
         gDialogueLines += d.CmdCount;
         gDialogueActors += d.ActorCount;
+        for (u32 a = 0; a < d.ActorCount; a++) gDialogueActorSlots += (d.actors[a][0] | d.actors[a][1]) != 0;
     }
     return true;
 }
@@ -1122,6 +1123,8 @@ void CheckPipeline() {
     Check(gMusicInstruments > 0, "music: %u instruments loaded as samples and attached (shared loads)", gMusicInstruments);
     Check(gDialogueLines > 0, "dialogue: %u script lines (each line's text read through get_borg_13_text) and %u actors checked", gDialogueLines,
           gDialogueActors);
+    Check(gDialogueActorSlots == 0, "dialogue: every actor's player slot is 0 in the files (%u aren't): it starts empty",
+          gDialogueActorSlots);
     Check(gAnimKeys > 0, "animations: %llu key frames and %llu values checked through the loaded pointers (shared loads)",
           (unsigned long long)gAnimKeys, (unsigned long long)gAnimValues);
     Check(gAnimSets > 0, "animated objects: %u animation sets and %u branches checked (once per file)", gAnimSets,

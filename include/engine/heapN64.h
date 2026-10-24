@@ -55,7 +55,8 @@ void malloc_update_mem_mon(HeapBlock *h, u32 blockSize);
 #define HFREE(x,line) N64HeapFree(x,FILENAME,line)
 #else
 #define HALLOC(x,line) N64HeapAlloc(x,"",0)
-#define HFREE(x,line) N64HeapFree(x,"",0)
+// PORT: the PC source position (retail passed nothing), so a bad free names its caller (A4 M5)
+#define HFREE(x,line) N64HeapFree(x,__FILE__,__LINE__)
 #endif
 // PORT: the type of x without a reference (decltype; was GCC's __typeof__, which MSVC lacks)
 #define ALLOCS(x,s,line) x=(std::remove_reference_t<decltype(x)>)(HALLOC(s,line))

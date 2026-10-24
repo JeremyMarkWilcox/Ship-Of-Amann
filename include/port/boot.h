@@ -16,6 +16,10 @@ bool Port_GameBooted(void);         // true once the init thread has finished
 // A few numbers for the progress lines in the port's log.
 struct Port_GameStatus {
     int appState;   // gGlobals.appstate: 5 region check, 3 Controller Pak check, 4 no controller, 0 title, 1 game, 2 pak menus
+    int gameState;  // gGlobals.gameStateA, inside app state 1: 15 the title (fly-through, menu), 1 walking, 2 combat,
+                    // 3 pause, 12 dialogue, 14 cinematic, 17 Controller Pak menus, 19 credits
+    int titleMenu;  // the title menu's state (IntroMenuStates: 0 "press Start", 1 the start menu, 2 name entry,
+                    // 3 load menu, 4 options, 6 new game chosen, 11 load game chosen), -1 without the menu
     u32 ticker;     // gGlobals.ticker (counts frames the app built and finished)
     u32 heapUsed;   // the game heap, in bytes
     u32 heapFree;

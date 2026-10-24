@@ -188,6 +188,8 @@ int main(int argc, char** argv) {
     // empty frame and libultraship's menus only.
     static Gfx emptyFrame[] = { gsSPEndDisplayList() };
     int lastAppState = status.appState;
+    int lastGameState = -1;
+    int lastTitleMenu = -1;
     u32 lastButtons = 0;
     int buttonLines = 0;
     auto started = std::chrono::steady_clock::now();
@@ -203,6 +205,14 @@ int main(int argc, char** argv) {
         if (status.appState != lastAppState) {
             Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastAppState, status.appState);
             lastAppState = status.appState;
+        }
+        if (status.appState == 1 && status.gameState != lastGameState) {
+            Port_Log("retrace %u: game state %d -> %d", sched->retraceCount, lastGameState, status.gameState);
+            lastGameState = status.gameState;
+        }
+        if (status.titleMenu != lastTitleMenu) {
+            Port_Log("retrace %u: title menu %d -> %d", sched->retraceCount, lastTitleMenu, status.titleMenu);
+            lastTitleMenu = status.titleMenu;
         }
         if (status.buttons != lastButtons) {   // input reaching the game (at most 200 lines a run)
             if (buttonLines < 200) Port_Log("retrace %u: buttons 0x%08X", sched->retraceCount, status.buttons);

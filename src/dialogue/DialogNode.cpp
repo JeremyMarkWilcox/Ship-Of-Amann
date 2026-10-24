@@ -501,7 +501,12 @@ void get_dialouge_actors(dialougeInstance* inst, Borg13Data* dat) {
     for (i = 0; i < dat->ActorCount; i++) {
         // each script actor: playerData* (2 shorts), ID, padding
         inst->actors[i].id = dat->actors[i][2];
-        inst->actors[i].pPlayer = *(playerData**)dat->actors[i];
+        // PORT: the slot is 4 bytes in the file (an N64 pointer); reading a PC pointer there took the ID too
+        // (A4 M5: the first conversation crashed). It is 0 in every file (check mode, D11's sweep): the actors
+        // start with no player, which the script's CreateActor makes.
+        u32 slot = ((u32)dat->actors[i][0] << 16) | dat->actors[i][1];
+        if (slot != 0) CRASH("DialogNode.cpp::get_dialouge_actors", "a script actor holds an N64 pointer");
+        inst->actors[i].pPlayer = NULL;
     }
     for (i = dat->ActorCount; i < 16; i++) {
         inst->actors[i].id = 0;

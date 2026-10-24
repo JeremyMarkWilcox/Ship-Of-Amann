@@ -43,12 +43,22 @@ static int Boot(int frames, const std::string& exeDir) {
     Port_GetGameStatus(&s);
     Port_Log("boot: done (app state %d, heap used %u KB)", s.appState, s.heapUsed / 1024);
     int lastState = s.appState;
+    int lastGame = -1;
+    int lastTitleMenu = -1;
     for (int i = 0; i < frames; i++) {
         Port_SchedRetrace(sched);
         Port_GetGameStatus(&s);
         if (s.appState != lastState) {
             Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastState, s.appState);
             lastState = s.appState;
+        }
+        if (s.appState == 1 && s.gameState != lastGame) {
+            Port_Log("retrace %u: game state %d -> %d", sched->retraceCount, lastGame, s.gameState);
+            lastGame = s.gameState;
+        }
+        if (s.titleMenu != lastTitleMenu) {
+            Port_Log("retrace %u: title menu %d -> %d", sched->retraceCount, lastTitleMenu, s.titleMenu);
+            lastTitleMenu = s.titleMenu;
         }
         if (sched->retraceCount % 600 == 0)
             Port_Log("retrace %u: app state %d, ticker %u, tasks %u, heap used %u KB", sched->retraceCount,

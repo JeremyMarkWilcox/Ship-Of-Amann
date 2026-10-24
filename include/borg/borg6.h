@@ -34,6 +34,12 @@ struct Borg6Struct1{
     u32 channelMask; //which values the track animates
     u32 struct2Count;
     Borg6Struct2* struct2;
+    // PORT: the Borg index from the file, kept (A4 M5). ConnectBorg6ToScene overwrites borgInd with a pointer, but
+    // these tracks are shared by every header made for the animation (getBorgItem shares a type 6 file's data and
+    // makes a new header, flag 0, each time), so a second header connects them again. On the N64 it then looked
+    // the pointer up as a file number (an unchecked read of unrelated RAM; for type 0 and 2 tracks it aimed the
+    // animation at that); on PC that read crashed. With the number kept, every header connects the same way.
+    u32 fileIndex;
 };
 struct Borg6Data{
     u32 borg5;

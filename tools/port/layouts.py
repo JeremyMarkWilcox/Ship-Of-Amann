@@ -13,7 +13,8 @@ COMMON = ['-x', 'c++', '-std=c++20', '-w', '-I' + os.path.join(REPO, 'include'),
           '-DF3DEX_GBI_2', '-DGAME_VERSION=VER_01_02_16', '-DNOMINMAX', '-Wno-c++11-narrowing',
           # pip's libclang has no built-in headers (stddef.h...): use GCC 11's, and its C++ library
           '-isystem', '/usr/include/c++/11', '-isystem', '/usr/lib/gcc/x86_64-linux-gnu/11/include']
-FAKE32 = '/tmp/fake32'
+# An empty gnu/stubs-32.h (the 32-bit glibc headers aren't installed); per user, as /tmp may hold another's.
+FAKE32 = os.path.join(os.path.expanduser('~'), '.cache', 'gwernia-fake32')
 ARGS = {
     'pc': COMMON + ['-target', 'x86_64-pc-linux-gnu', '-isystem', '/usr/include/x86_64-linux-gnu/c++/11',
                     '-isystem', '/usr/include/x86_64-linux-gnu'],

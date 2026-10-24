@@ -994,12 +994,14 @@ void ConnectBorg6ToScene(SceneData* scene, Borg6Header* b6) {
         b6->sceneDat = scene;
         for (s32 i = 0; i < count; i++, track++) {
             Borg6Struct1* target = track->struct1;
-            Borg5Header* file = (Borg5Header*)getLoadedBorg((u32)target->borgInd);   // PORT: borgInd is uintptr_t now (it later holds a pointer)
+            // PORT: the file number kept by the converter: borgInd may already hold the pointer a previous header
+            // stored (see Borg6Struct1::fileIndex; A4 M5)
+            Borg5Header* file = (Borg5Header*)getLoadedBorg(target->fileIndex);
             switch ((s32)target->type) {
                 case 0: {
                     // track->target is an offset into another Borg file's data
                     intptr_t data;   // PORT: intptr_t (was int; it ends up a pointer)
-                    switch (get_borg_listing_type((u32)target->borgInd)) {
+                    switch (get_borg_listing_type(target->fileIndex)) {   // PORT: the kept file number, as above
                         case 0:
                             data = (intptr_t)((intptr_t)track->target + sizeof(borgHeader));
                             data += (intptr_t)file;

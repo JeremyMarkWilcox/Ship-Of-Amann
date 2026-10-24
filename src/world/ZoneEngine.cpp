@@ -1013,9 +1013,9 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
                     else later = NULL;
                     // this level's model slot (3 words per level); written this way to match the
                     // original: the byte offset is worked out first and added to the slots' base
-                    int slotOff = level * 12;
-                    Borg7Header **models = &sceneObj->borgArray[0].b7;
-                    Borg7Header **model = (Borg7Header **)((u8 *)models + slotOff);
+                    // PORT: was the slots' base plus level * 12, the N64 size of a SceneVoxelModel (16 on PC: an
+                    // 8-byte pointer); the same slot, indexed (A4 M5: the title's fly-through crashed here)
+                    Borg7Header **model = &sceneObj->borgArray[level].b7;
                     SceneData *scene;
                     if (*model == NULL) { // load it
                         if (sceneObj->sceneflags & SceneObj_B7) {
@@ -1056,9 +1056,8 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
                     else {
                         // (the slots' base again, as its own value: written this way to match the
                         // original, which keeps a copy of the base for this read)
-                        Borg7Header **all = &sceneObj->borgArray[0].b7;
-                        int off = level * 12;
-                        scene = *(SceneData **)((u8 *)all + off);
+                        // PORT: indexed, as above (level * 12 was the N64 element size)
+                        scene = sceneObj->borgArray[level].sceneDat;
                     }
                     // written this way to match the original: these dead stores are dropped later, but
                     // the game's compiler still counted them when it sized its common-subexpression

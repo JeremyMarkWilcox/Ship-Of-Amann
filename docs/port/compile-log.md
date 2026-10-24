@@ -1139,3 +1139,50 @@ Checked with g++ here (check: 202 passed; the Linux boot test, see below). Build
   With `PRESS="120:8000"` (A at read 120): 5 → 3 at retrace 1; the "no Controller Pak" box waits; A continues without
   saving, 3 → 0 (intro and title) at retrace 121; at retrace 898 the intro goes 0 → 1 by itself (probably its
   attract scene), which crashes in `Skyobjects::Init` (from `init_DBs`, `some_init_func`, `appState_1`). That is M5's.
+
+## M5: boot to the title (and further)
+
+Done before M4 (agreed with Jeremy). Found and fixed with the Linux boot test (`./check --boot`, a backtrace on
+each crash, `PRESS` for buttons); check: 210 passed. Build on Windows to confirm.
+
+**The run now (Linux):** boot → region check (5) → no Controller Pak box (3; A continues without saving) → intro and
+title (0, then app state 1 / game state 15, the fly-through and the title menu) → Start, A (New Game), A, Start,
+A (the name entry), → the opening cinematic (game state 14) → Start skips it → the first conversation (12; A
+through it) → **game state 1, walking on the first map, at retrace 4,659**; 36,000 retraces (10 minutes) with no
+CRASH, the heap flat at 3,166 KB on the map (3.7 MB at the most, while loading). The title fly-through alone ran
+10 minutes too (heap between 2.8 and 3.4 MB as scenes come and go).
+
+**Fixes, in the order found:**
+1. **Four sky tables were zero** (`src/world/globals/skyObjects.cpp`): `skyobjectStructs` (crash: `Skyobjects::Init`
+   counted past the end looking for the end marker), `gCloudData` (the A3 notes warned of this one), `gLensFlareData`,
+   `moon_phase`. A3 D4's generator fills only globals marked `TODO(A3)`; these A2 T6 definitions had no marker.
+   Marked and generated like the rest (`include/port/data/world_globals_skyObjects.inc`; 119 filled now, 115 before;
+   no other generated file changed). New tool `tools/port/find_unfilled_globals.py` lists every data-block global
+   with non-zero ROM bytes and no fill: these four were the only ones defined without a value (the other 53 are
+   defined with their values in the source). `tools/port/layouts.py` keeps its fake 32-bit header under
+   `~/.cache/gwernia-fake32` (a `/tmp/fake32` from an earlier session belonged to another user). pip worked this
+   session, so libclang is installable here again.
+2. **Voxel scene slots by N64 size** (`ZoneEngine.cpp`, `RenderVoxelScenes`; crash: `Scene::MatrixASetPos`): each
+   detail level's model slot was found as `level * 12` bytes from `borgArray` (12: the N64 size of a
+   `SceneVoxelModel`, 16 on PC). Indexed now (`&borgArray[level].b7`), in both places.
+3. **Animations connected twice** (`Borg6Struct1::fileIndex`, new; `convert_b6.cpp`, `ConnectBorg6ToScene`; crash:
+   `getLoadedBorg` after 2.3 minutes of the fly-through). `getBorgItem` shares a type 6 file's data and makes a new
+   header (flag 0) for each load, so a second header connects the shared tracks again, when `borgInd` already holds
+   the pointer the first one stored. The N64 then looked that pointer up as a file number: an unchecked read of
+   unrelated RAM (unused for type 1 tracks; for types 0 and 2 it aimed the animation there: an original bug). Now the
+   converter keeps the file number in `fileIndex` and the connect uses it, so every header connects the same way.
+4. **Dialogue actors' player slot** (`DialogNode.cpp`, `get_dialouge_actors`; crash: `DialoguePreCallback` in the
+   first conversation): each script actor is 4 u16 (a 4-byte N64 pointer slot, the ID, padding); reading a PC
+   pointer there took the ID too. The slot is 0 in all 892 dialogue files (new check in D11's sweep), so the actors
+   start with no player (the script's CreateActor makes it); a non-zero slot would CRASH, naming it.
+
+**The HALLOC / `new` question (from A2 T7): decided, they stay separate.** An audit of the 80 `delete`s and every
+HFREE against how each name is allocated found no object freed by the other allocator (the matches were name
+clashes, or the HALLOC'd lists inside widgets, which go to HFREE). The guard was already there: `N64HeapFree`
+CRASHes on a pointer outside the game heap. Its four checks now say what was wrong and who freed it ("not a game-heap
+pointer", "bad start tag", "bad end tag", "already freed", with the caller), and in this (retail) build `HFREE`
+passes the PC source position (`__FILE__`/`__LINE__`; retail passed nothing). Check mode "A4 M5 heap guard": HFREE
+of a `new`'d block and a double free both CRASH naming check_data.cpp.
+
+**Also:** `Port_GameStatus` and the progress lines have the game state (`gameStateA`) and the title menu's state;
+check mode has "A4 M5 sky tables" (5 checks) and the dialogue slot check; D4's filler count is 29.

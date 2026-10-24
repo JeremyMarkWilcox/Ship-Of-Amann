@@ -3,7 +3,8 @@
 //
 // Headers now only declare them (extern). These definitions wait here until
 // the source file they really belong to is written; then move them there.
-// This file is not built yet.
+// (Built since A2 T6. A4 M5: the four tables with values in the ROM were missed by A3 D4, which filled only
+// globals marked TODO(A3); now generated like the rest.)
 // ROM: Rev 1 RAM addresses, read from the ROM's own instructions (for a variable in .data
 // the ROM offset is RAM - 0x7FFFF400; .bss variables have no bytes in the ROM):
 //   gLensFlareData: 0x800DDBB0
@@ -28,8 +29,8 @@
 #include "world/skyObjects.h"
 
 // PORT: size from the N64 layout: 0x800DDBB0 to gLensFlarePos at 0x800DDC30 = 0x80 bytes / 16 per entry.
-// Initial values are in the ROM (A3); zeros until then.
-lensflare_data gLensFlareData[8];
+// Filled from the ROM at start-up (A4 M5).
+lensflare_data gLensFlareData[8];  // initial values from ROM 0xDE7B0, filled at start-up (port/data_image.h)
 
 vec2f gLensFlarePos;
 
@@ -42,10 +43,9 @@ u16 gCloudCount;
 Borg8Header** gCloudBorg8;
 
 // PORT: size from the N64 layout: 0x800DDC48 to 0x800DE270 = 0x628 bytes / 28 per entry = 56
-// (55 clouds and the CloudTypeEND marker, plus alignment). Initial values are in the ROM (A3):
-// with zeros, Clouds::Init's search for CloudTypeEND would run past the end, so A3 must fill it
-// before clouds are used.
-cloudStruct gCloudData[56];
+// (55 clouds and the CloudTypeEND marker, plus alignment). Filled from the ROM at start-up (A4 M5):
+// Clouds::Init searches for the CloudTypeEND marker.
+cloudStruct gCloudData[56];  // initial values from ROM 0xDE848, filled at start-up (port/data_image.h)
 
 Borg8Header* gCloudBorg8Base[3];
 
@@ -53,7 +53,7 @@ u16 gSkyObjectMoonIndex;
 
 u16 gSkyobjectsCount;
 
-u8 moon_phase;
+u8 moon_phase;  // initial values from ROM 0xDEE74, filled at start-up (port/data_image.h)
 
 Borg8Header** skyobjects_borg8;
 
@@ -63,6 +63,9 @@ SkyobjectStruct* gSunObjP;
 
 SkyobjectStruct* gMoonObjP;
 
-SkyobjectStruct skyobjectStructs[94];
+SkyobjectStruct skyobjectStructs[94];  // initial values from ROM 0xDEE88, filled at start-up (port/data_image.h)
 
 Borg8Header* sSkyObjBss[3];
+
+// PORT: fills this file's data-block globals at start-up (generated; see port/data_image.h).
+#include "port/data/world_globals_skyObjects.inc"

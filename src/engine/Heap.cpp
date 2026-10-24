@@ -38,6 +38,14 @@ struct HeapFreeBlock {
 
 // The retail game only prints the source line (the debug build printed details).
 #define HEAP_CRASH(line) { sprintf(gMemMonitor.text, "%d\n", line); CRASH("heap.cpp", gMemMonitor.text); }
+// PORT: N64HeapFree's checks also say what was wrong and who freed it (A4 M5): the game heap and the system's
+// (new/delete) are separate on PC, so a pointer freed with the wrong one shows up here as "not a heap pointer".
+#define HEAP_FREE_CRASH(line, why)                                                                       \
+    {                                                                                                     \
+        snprintf(gMemMonitor.text, sizeof(gMemMonitor.text), "%d: %s (HFREE at %s line %u)", line, why, \
+                 file ? file : "?", (unsigned)line_);                                                     \
+        CRASH("heap.cpp", gMemMonitor.text);                                                              \
+    }
 
 void Heap_SetSizeAndTag(void *block, u32 tag);
 void Heap_AddToFreeList(void *block);
@@ -142,20 +150,21 @@ void *N64HeapAlloc(size_t size, const char *file, u32 line) {
 // Free memory from N64HeapAlloc (file and line are for the debug build's messages).
 void N64HeapFree(void *X, const char *file, u32 line) {
     if (X == NULL) return;
+    u32 line_ = line;   // PORT: for HEAP_FREE_CRASH (its own argument is heap.cpp's line)
 
     HeapBlock *block = (HeapBlock *)X;
     if (((uintptr_t)block & 7) != 0 || (void *)block < gMemMonitor.memRegionStart ||   // PORT: uintptr_t (was u32)
         (u8 *)gMemMonitor.memRegionStart + gMemMonitor.memFreeMax < (u8 *)block)
-        HEAP_CRASH(441)   // not a heap pointer
+        HEAP_FREE_CRASH(441, "not a game-heap pointer")
     block--;   // the start tag is just before the data
     u32 tag = get_heap_size(block);
     u32 size = tag & ~HEAP_USED;
     if ((tag & 6) != 0 || size < HEAP_MIN_BLOCK || gMemMonitor.memFreeMax < size)
-        HEAP_CRASH(468)   // bad start tag
+        HEAP_FREE_CRASH(468, "bad start tag")
     if ((Heap_GetEndTag(block) & ~HEAP_USED) != size)
-        HEAP_CRASH(485)   // bad end tag
+        HEAP_FREE_CRASH(485, "bad end tag")
     if ((get_heap_size(block) & HEAP_USED) == 0)
-        HEAP_CRASH(502)   // already freed
+        HEAP_FREE_CRASH(502, "already freed")
     free_update_mem_mon(block);
     gMemMonitor.flag = true;
 }

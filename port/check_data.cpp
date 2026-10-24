@@ -31,6 +31,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "gameclasses/entity.h"
 #include "ui/menuImages.h"
 #include "world/borgMaps.h"
+#include "world/skyObjects.h"
 #include "borg/borg9/b9voxel.h"
 #include "data/armordb.h"
 #include "data/chestdb.h"
@@ -224,7 +225,7 @@ void CheckDataBlock() {
     Section("D4 data block");
     std::string error;
     int fillers = Port_FillData(&error);
-    Check(fillers == 28, "%d source files' tables filled at start-up (28 expected)%s%s", fillers,
+    Check(fillers == 29, "%d source files' tables filled at start-up (29 expected: 28 from D4, sky tables A4 M5)%s%s", fillers,
           error.empty() ? "" : ": ", error.c_str());
     if (fillers < 0) return;
 
@@ -832,6 +833,48 @@ void CheckControllers() {
     });
 }
 
+// ---- A4 M5: the sky tables A3 D4 missed ----
+
+void CheckSkyTables() {
+    Section("A4 M5 sky tables");
+    int count = 0, suns = 0, moons = 0;
+    while (count < 94 && skyobjectStructs[count].index != SkyObjEND) {
+        suns += skyobjectStructs[count].index == SkyObj_Sun;
+        moons += skyobjectStructs[count].index == SkyObj_Moon;
+        count++;
+    }
+    Check(count < 94 && suns == 1 && moons == 1, "the sky objects end with their marker: %d objects, one sun, one moon",
+          count);
+    Check(skyobjectStructs[0].index == SkyObj_Star && skyobjectStructs[0].scale == 0.2f &&
+              skyobjectStructs[0].col.R == 250,
+          "the first sky object is a star of scale 0.2, colour 250");
+    int clouds = 0;
+    while (clouds < 56 && gCloudData[clouds].index != CloudTypeEND) clouds++;
+    Check(clouds < 56, "the clouds end with their marker (%d clouds)", clouds);
+    Check(gLensFlareData[0].f0 == 1.0f && gLensFlareData[0].col.R == 250, "the lens flare's first ring is filled");
+    Check(moon_phase == 3, "the moon starts full (moon_phase %u)", moon_phase);
+}
+
+// ---- A4 M5: freeing with the wrong heap ----
+
+void CheckHeapGuard() {
+    Section("A4 M5 heap guard");
+    auto crashes = [](void* p, const char* why) {
+        try {
+            HFREE(p, 0);
+        } catch (const GameCrash& c) {
+            return strstr(c.cause, why) != nullptr && strstr(c.cause, "check_data.cpp") != nullptr;
+        }
+        return false;
+    };
+    int* fromNew = new int[4];
+    Check(crashes(fromNew, "not a game-heap pointer"), "HFREE of a new'd block CRASHes, naming the caller");
+    delete[] fromNew;
+    void* p = HALLOC(64, 0);
+    HFREE(p, 0);
+    Check(crashes(p, "already freed"), "freeing a game-heap block twice CRASHes, naming the caller");
+}
+
 // ---- D3: CRASH ----
 
 void CheckCrash() {
@@ -873,6 +916,8 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckControllers();
         CheckCrash();
         CheckDataBlock();
+        CheckSkyTables();
+        CheckHeapGuard();
         u32 heapBeforeDatabases = CheckDatabases();
         CheckTables();
         FreeDatabases(heapBeforeDatabases);

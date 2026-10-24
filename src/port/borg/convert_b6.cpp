@@ -126,6 +126,7 @@ bool Convert(u8* out, size_t outSize, const u8* n64, size_t n64Size, char* why, 
         const u8* t = n64 + p.tracksAt + i * kTrack;
         Borg6Struct1& T = tracks[i];
         T.borgInd = Port_ReadBe32(t);
+        T.fileIndex = (u32)T.borgInd;   // kept: borgInd is overwritten when the track is connected
         T.type = Port_ReadBe32(t + 4);
         T.target = (void*)(uintptr_t)Port_ReadBe32(t + 8);   // a model part or material number (types 1, 2)
         T.channelMask = Port_ReadBe32(t + 0x0C);
