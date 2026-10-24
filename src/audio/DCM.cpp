@@ -31,12 +31,12 @@ void DCM::Init() {
     gDCMManager.ALplayer.handler = VoiceHandler;
     gDCMManager.ALplayer.clientData = NULL;
     ALLOCS(gDCMManager.DCMStructPointer, DCMMax * sizeof(DCM_struct), 166);
-    memset(gDCMManager.DCMStructPointer, 0, DCMMax * sizeof(DCM_struct));
+    N64memset(gDCMManager.DCMStructPointer, 0, DCMMax * sizeof(DCM_struct));
     ALLOCS(gDCMManager.pointer_B, DCMMax, 170);
     for (u8 i = 0; i < DCMMax; i++) {
         DCM_struct *song = gDCMManager.DCMStructPointer + i;
         ALLOCS(song->ptr0, DCMMax * sizeof(DCM_sub), 178);
-        memset(song->ptr0, 0, DCMMax * sizeof(DCM_sub));
+        N64memset(song->ptr0, 0, DCMMax * sizeof(DCM_sub));
         song->active = DCM_FREE;
         gDCMManager.pointer_B[i] = i;
     }

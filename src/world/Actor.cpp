@@ -169,7 +169,7 @@ void InitPlayerHandler(Camera_struct *cam, s16 maxPlayers, s32 shadowTexture) {
     handler->max_player = maxPlayers;
     if (handler->max_player) {
         ALLOCS(handler->combatActors, handler->max_player * sizeof(playerData), 351);
-        memset(handler->combatActors, 0, handler->max_player * sizeof(playerData));
+        N64memset(handler->combatActors, 0, handler->max_player * sizeof(playerData));
     } else
         handler->combatActors = NULL;
     handler->cameraFocus = -1;
@@ -698,7 +698,7 @@ Gfx *renderPlayers(PlayerHandler *handler, Gfx *g, s16 delta, s16 water, s16 tra
     STACK_PAD(camAim);
     vec2f posXZ;
     STACK_PAD(posXZ);
-    MtxF locatorMtx;
+    MtxF_t locatorMtx;
     vec3f locatorPos;
     STACK_PAD(locatorPos);
     vec3f locatorRot;

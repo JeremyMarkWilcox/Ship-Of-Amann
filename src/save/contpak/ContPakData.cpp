@@ -249,7 +249,7 @@ WidgetContPakData::WidgetContPakData(u16 x, u16 y, void (*onDone)(), void (*onCa
     }
     attemptedRepair = true;
     col.A = 0;
-    memset(saveDatsP, 0, sizeof(saveDatsP));
+    N64memset(saveDatsP, 0, sizeof(saveDatsP));
     sliders = NULL;
     scroll = NULL;
     OtherState = 0;
@@ -953,7 +953,7 @@ void WidgetContPakDataSave::NewSaveFile() {
         if (err == 0) {
             fileCount++;
             if (file.comp_code == THQCompCode && file.game_code == AidynGameCode) {
-                strcpy(names + nameCount * 4, file.ext_name);
+                N64strcpy(names + nameCount * 4, file.ext_name);
                 nameCount++;
             }
         }
@@ -970,7 +970,7 @@ void WidgetContPakDataSave::NewSaveFile() {
     for (i = 0; i < SaveFileMax; i++) {
         sprintf(name, "%c", i + 'A');
         for (j = 0; j < nameCount; j++) {
-            if (!strcmp(names + j * 4, name)) break;
+            if (!N64strcmp(names + j * 4, name)) break;
         }
         if (j == nameCount) break;
     }

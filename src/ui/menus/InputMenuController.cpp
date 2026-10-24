@@ -44,7 +44,7 @@ static inline void LowerCaseName(char* name) {
 // The name was a cheat code: put the old name back, with the key cursor's
 // letter after it.
 static inline void RestoreOldName(InputWidgetSubStruct* sub, BaseWidget* key) {
-    strcpy(sub->entry, sub->output);
+    N64strcpy(sub->entry, sub->output);
     sub->entryIndex = strlen(sub->entry);
     if (sub->entryIndex >= IMNameLength) sub->entryIndex = IMNameLength - 1;
     sub->entry[sub->entryIndex] = key->varU16;

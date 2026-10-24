@@ -235,7 +235,7 @@ void encounterDat_func(void) {
     u8 *combat = gGlobals.combatBytes;
     EncounterDat *enc = &gGlobals.encounterDat;
     dialougeInstance *inst = &dialougemode_pointer->inst;
-    memset(enc, 0, 0x18);
+    N64memset(enc, 0, 0x18);
     for (u8 i = 0; i < 12; i++) enc->enemy_entities[i] = inst->encounterEnemies[i];
     enc->battlefield = inst->battlefeild;
     enc->collisionByte = inst->collisionByte;
@@ -477,7 +477,7 @@ bool dialougmode_struct_init(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapSho
     dialougemode_pointer->state = 0;
     dialougemode_pointer->voxIndex = voxIndex;
     ALLOCS(dialougemode_pointer->partySkillLvls, 12, 946);
-    memset(dialougemode_pointer->partySkillLvls, 0xFFFF, 12);
+    N64memset(dialougemode_pointer->partySkillLvls, 0xFFFF, 12);
     ResetDialogAtRefPoint(&dialougemode_pointer->inst, dialougemode_pointer->borg13_dat, dialougemode_pointer->RefPointID);
     dialougemode_pointer->func_index = dialougemode_pointer->borg13_dat->start_func;
     get_dialougemode_funcs();

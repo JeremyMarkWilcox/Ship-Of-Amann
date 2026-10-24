@@ -178,7 +178,7 @@ bool gear_has_spell(s32 *wep,s32 *armor,s32 *shield,u8 *gear){
   *wep = 0;
   *armor = 0;
   *shield = 0;
-  memset(gear,0,0xc);
+  N64memset(gear,0,0xc);
   bool ret = false;
   if (equip_has_spell(&chara->weapons->base)) {
     ret = true;
@@ -229,7 +229,7 @@ bool can_perform_or_heal(s32 *troub,s32 *hands,s32 *herb){
 u8 can_use_spell(u8 *spells){
   CharSheet *chara = gCombatP->current_Ent->charSheetP;
   PartyInventory *inv = PARTY->Inventory;
-  memset(spells,0,SpellInd_TOTAL);
+  N64memset(spells,0,SpellInd_TOTAL);
   SpellBook *book = chara->spellbook;
   u8 ret = false;
   if (book == NULL) return false;

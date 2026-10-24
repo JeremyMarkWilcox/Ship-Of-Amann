@@ -22,7 +22,7 @@ GuiAnimationManager::GuiAnimationManager(u32 size) {
     present = 0;
     max = size;
     ptr = (GuiAnimator **)passto_new(size * sizeof(GuiAnimator *));
-    memset(ptr, 0, max * sizeof(GuiAnimator *));
+    N64memset(ptr, 0, max * sizeof(GuiAnimator *));
 }
 
 // Delete all animators and the list itself.

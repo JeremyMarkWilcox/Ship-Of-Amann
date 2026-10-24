@@ -92,7 +92,7 @@ void InputMenu::SetCurrentName(char* name) {
     InputWidgetSubStruct* sub = (InputWidgetSubStruct*)substruct;
     WAMSub* keys = (WAMSub*)sub->arrayMenu->substruct;
     keys->entryPos = 0;
-    memset(sub->entry, 0, IMNameLength + 1);
+    N64memset(sub->entry, 0, IMNameLength + 1);
     sub->output = name;
     if (name) {
         u16 i;

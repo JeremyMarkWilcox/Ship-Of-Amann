@@ -56,8 +56,8 @@ DollBarterConfirm::DollBarterConfirm(WidgetInvShop* shop, u32 sellPrice) : Widge
     this->scroll->Append(entry);
     entry->varU8 = 0;
     if (this->quant == 1) {
-        if (this->salePrice) strcpy(buff, Cstring(SellYes));
-        else strcpy(buff, Cstring(DropYes));
+        if (this->salePrice) N64strcpy(buff, Cstring(SellYes));
+        else N64strcpy(buff, Cstring(DropYes));
         entry = WClipTXT(buff);
         this->scroll->Append(entry);
         entry->varU8 = 1;
@@ -72,8 +72,8 @@ DollBarterConfirm::DollBarterConfirm(WidgetInvShop* shop, u32 sellPrice) : Widge
             this->scroll->Append(entry);
             entry->varU8 = bundles[i];
         }
-        if (this->salePrice) strcpy(buff, Cstring(SellAll));
-        else strcpy(buff, Cstring(DropAll));
+        if (this->salePrice) N64strcpy(buff, Cstring(SellAll));
+        else N64strcpy(buff, Cstring(DropAll));
         entry = WClipTXT(buff);
         this->scroll->Append(entry);
         entry->varU8 = this->quant;

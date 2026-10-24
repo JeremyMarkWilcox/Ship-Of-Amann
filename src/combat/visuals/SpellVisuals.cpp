@@ -40,15 +40,15 @@
 void InitSpellVisuals(void){
   CLEAR(&SpellVisuals);
   ALLOCS(SpellVisuals.casts,sizeof(SpellVisualTypeA)*SpellVisCountA,217);
-  memset(SpellVisuals.casts,0,sizeof(SpellVisualTypeA)*SpellVisCountA);
+  N64memset(SpellVisuals.casts,0,sizeof(SpellVisualTypeA)*SpellVisCountA);
   ALLOCS(SpellVisuals.freeCasts,sizeof(s16)*SpellVisCountA,220);
   for (u32 i = 0; i < SpellVisCountA; i++) SpellVisuals.freeCasts[i] = i;
   ALLOCS(SpellVisuals.effects,sizeof(SpellVisualTypeB)*SpellVisCountB,230);
-  memset(SpellVisuals.effects,0,sizeof(SpellVisualTypeB)*SpellVisCountB);
+  N64memset(SpellVisuals.effects,0,sizeof(SpellVisualTypeB)*SpellVisCountB);
   ALLOCS(SpellVisuals.freeEffects,sizeof(s16)*SpellVisCountB,233);
   for (u32 i = 0; i < SpellVisCountB; i++) SpellVisuals.freeEffects[i] = i;
   ALLOCS(SpellVisuals.actors,sizeof(SpellVisualTypeC)*SpellVisCountC,243);
-  memset(SpellVisuals.actors,0,sizeof(SpellVisualTypeC)*SpellVisCountC);
+  N64memset(SpellVisuals.actors,0,sizeof(SpellVisualTypeC)*SpellVisCountC);
   ALLOCS(SpellVisuals.freeActors,sizeof(s16)*SpellVisCountC,246);
   for (u32 i = 0; i < SpellVisCountC; i++) SpellVisuals.freeActors[i] = i;
   gSpellVisualsActive = true;

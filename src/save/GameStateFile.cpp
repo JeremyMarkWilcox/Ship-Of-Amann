@@ -61,7 +61,7 @@ void SaveGameState(GameStateFunnel *states, u8 *bits) {
     // shift (srl), and GCC 2.95.2 only does that for this form.
     int roundedUp = states->bitFlags + 31;
     if (roundedUp < 0) roundedUp = states->bitFlags + 62;   // (never: bitFlags is a u16)
-    memset(bits, 0, ((u32)roundedUp >> 5) * sizeof(u32));
+    N64memset(bits, 0, ((u32)roundedUp >> 5) * sizeof(u32));
     for (i = 0; i < states->bitFlags; i++)
         setBit(bits, i, states->States_pointer[i].Flag != 0, setMasks, clearMasks);
 }

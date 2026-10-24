@@ -24,7 +24,7 @@
 // Make the (empty) table of stored characters.
 void SaveEntity::Init(void) {
     ALLOCS(gSaveEntity, sizeof(CharSheet*) * SAVEENTSIZE, 81);
-    memset(gSaveEntity, 0, sizeof(CharSheet*) * SAVEENTSIZE);
+    N64memset(gSaveEntity, 0, sizeof(CharSheet*) * SAVEENTSIZE);
 }
 
 // Free every stored character and the table.
@@ -214,7 +214,7 @@ char* SaveEntity::Copy(CharSheet* from, CharSheet* to) {
     TransferWeapons(from, to);
     for (i = 0; i < 12; i++) TransferGear(from, to, i);
     TransferSpells(from, to);
-    return strcpy(to->name, from->name);
+    return N64strcpy(to->name, from->name);
 }
 
 // Store a copy of `member` in its fixed slot (only the five characters that have one).

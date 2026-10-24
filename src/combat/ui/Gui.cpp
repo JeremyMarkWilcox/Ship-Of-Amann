@@ -97,7 +97,7 @@ void combat_gui_init(void){
   }
   ALLOCS(gCombatPortraits,gCombatPortraitCount * sizeof(CombatPortrait),236);
   combat_gui_init_2(gCombatGuiMenu,enemies,party->PartySize);
-  memset(gCombatPortraits,0,gCombatPortraitCount * sizeof(CombatPortrait));
+  N64memset(gCombatPortraits,0,gCombatPortraitCount * sizeof(CombatPortrait));
   for (i = 0; i < MAXPARTY; i++) {
     ItemID id;
     if ((party->Members[i]) && (id = party->Members[i]->ID, id != 0)) {
@@ -311,7 +311,7 @@ void combat_gui_init_2(BaseWidget *parent,u8 enemies,u8 partySize){
   u8 i;
   u32 size = (u8)(enemies + partySize + SUMMON_PLACES) * sizeof(CombatRadarBlip);
   ALLOCS(gCombatRadarBlips,size,652);
-  memset(gCombatRadarBlips,0,size);
+  N64memset(gCombatRadarBlips,0,size);
   // the party, right side
   for (i = 0; i < partySize; i++) {
     draw_radar_blip(n++,parent,270,y,2,BORG8_RADAR_BLIP_BIG,23,23,0,2,1);

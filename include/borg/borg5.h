@@ -10,7 +10,7 @@
 
 struct Borg5Struct2{
     Mtx mtxs[2];
-    MtxF mfs[2];
+    MtxF_t mfs[2];
     //much of what below this is unread or unused.
     u8 unk100[0x40]; //may be an Mtx(F) unused(?)
     // The animation tracks (ApplyPartTrack) add the 2nd and 3rd value of each

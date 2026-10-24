@@ -125,7 +125,7 @@ void TheatreMenu::LoadOptionStrings() {
     }
     for (u32 pos = 0; pos < end;) {
         u8 length = titles[pos++];
-        memset(text, 0, sizeof(text));
+        N64memset(text, 0, sizeof(text));
         // written this way to match the original: a do/while inside an if (a for loop
         // reads the source byte before it moves i)
         if (length != 0) {

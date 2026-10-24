@@ -243,7 +243,7 @@ void SaveParty::SaveAlaron(SaveFile* sav, CharSheet* alaron) {
 
 // Load Alaron's name and spells.
 void SaveParty::LoadAlaron(SaveFile* sav, CharSheet* alaron) {
-    memset(alaron->name, 0, 20);
+    N64memset(alaron->name, 0, 20);
     for (u8 i = 0; i < 20; i++) alaron->name[i] = LoadBits(sav, SaveBits_Byte);
     LoadSpell(sav, alaron->spellbook, SCHOOL_Elemental);
     LoadSpell(sav, alaron->spellbook, SCHOOL_Naming);
@@ -317,7 +317,7 @@ CharSheet* SaveParty::LoadCharSheetEffects(SaveFile* sav) {
     } else {
         for (i = 0; i < MAGIC_FXMAX; i++) chara->effects[i] = LoadSpellEffect(sav);
         ALLOCS(chara->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, 1855);
-        memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+        N64memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
         for (i = 0; i < POTION_FXMAX; i++) LoadPotionEffect(sav, chara);
         chara->portrait = loadBorg8(gEntityDB->GetPortrait(chara->ID));
     }

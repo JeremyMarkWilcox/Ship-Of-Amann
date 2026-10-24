@@ -43,13 +43,13 @@ void NOOP_80072228(CombatSubstructB* sub) {}
 
 // Unchoose every target.
 void clear_substruct2_arrayB(CombatSubstructB* sub) {
-    memset(sub->chosen, 0, gCombatP->EntCount * sizeof(int));
+    N64memset(sub->chosen, 0, gCombatP->EntCount * sizeof(int));
     sub->chosenCount = 0;
 }
 
 // Forget the possible targets.
 void clear_ArrayA(CombatSubstructB* sub) {
-    memset(sub->canTarget, 0, gCombatP->EntCount * sizeof(int));
+    N64memset(sub->canTarget, 0, gCombatP->EntCount * sizeof(int));
 }
 
 // Clear everything.
@@ -59,9 +59,9 @@ void clear_combat_substruc2(CombatSubstructB* sub) {
     sub->chosenCount = 0;
     sub->maxChosen = 0;
     sub->cursorPos = 0;
-    memset(sub->canTarget, 0, gCombatP->EntCount * sizeof(int));
-    memset(sub->chosen, 0, gCombatP->EntCount * sizeof(int));
-    memset(sub->order, 0, gCombatP->EntCount);
+    N64memset(sub->canTarget, 0, gCombatP->EntCount * sizeof(int));
+    N64memset(sub->chosen, 0, gCombatP->EntCount * sizeof(int));
+    N64memset(sub->order, 0, gCombatP->EntCount);
 }
 
 // Choose entity `index` if it may be targeted, is not chosen yet and there
@@ -232,7 +232,7 @@ void Targets_SortForCursor(CombatSubstructB* sub, CombatEntity* ent) {
     playerData* actor = COMBAT_ACTOR(state, ent->index);
     Vec2Set(&pos, actor->collision.pos.x, actor->collision.pos.z);
     Vec2Set(&ahead, pos.x + actor->facing.x, pos.y + actor->facing.y);
-    memset(count, 0, 4);
+    N64memset(count, 0, 4);
     if (sub->canTarget[ent->index]) {
         // ent itself goes first
         angle[0][0] = side;

@@ -217,10 +217,10 @@ void DollMenuLists::ShowEXPCosts() {
         BaseWidget* entry = this->menus[this->menuIndex]->AFunc();
         if (entry) {
             s32 price = this->menus[this->menuIndex]->GetExpPrice(entry->varU16);
-            if (price == -1) strcpy(Utilities::GetWidgetText(this->expCost), Cstring(ExpCostMax));
+            if (price == -1) N64strcpy(Utilities::GetWidgetText(this->expCost), Cstring(ExpCostMax));
             else sprintf(Utilities::GetWidgetText(this->expCost), Cstring(ExpCost), price);
         } else {
-            strcpy(Utilities::GetWidgetText(this->expCost), " ");
+            N64strcpy(Utilities::GetWidgetText(this->expCost), " ");
         }
         this->partyPicker = gPartyPicker;
         sprintf(Utilities::GetWidgetText(this->expRemain), Cstring(ExpRemain),

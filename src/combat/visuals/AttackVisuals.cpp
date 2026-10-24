@@ -35,7 +35,7 @@ extern CombatAttackVisuals_struct attackVisualVars;
 void CombatAttackVisuals::Init(void){
   CLEAR(&attackVisualVars);
   ALLOCS(attackVisualVars.p,sizeof(AttackVisualStruct3)*ATTACKVISUAL_MAXVISUALS,103);
-  memset(attackVisualVars.p,0,sizeof(AttackVisualStruct3)*ATTACKVISUAL_MAXVISUALS);
+  N64memset(attackVisualVars.p,0,sizeof(AttackVisualStruct3)*ATTACKVISUAL_MAXVISUALS);
   ALLOCS(attackVisualVars.bytearray,ATTACKVISUAL_MAXVISUALS,106);
   for (u32 i=0;i<ATTACKVISUAL_MAXVISUALS;i++) {
     attackVisualVars.bytearray[i] = i;
@@ -124,9 +124,9 @@ void CombatAttackVisuals::Free(){
     AttackVisualStruct3 * p = &attackVisualVars.p[i];
     if ((p->flag&1)) FREEQB7(p->borg7);
   }
-  memset(attackVisualVars.p,0,sizeof(AttackVisualStruct3)*ATTACKVISUAL_MAXVISUALS);
+  N64memset(attackVisualVars.p,0,sizeof(AttackVisualStruct3)*ATTACKVISUAL_MAXVISUALS);
   HFREE(attackVisualVars.p,306);
-  memset(attackVisualVars.bytearray,0,ATTACKVISUAL_MAXVISUALS);
+  N64memset(attackVisualVars.bytearray,0,ATTACKVISUAL_MAXVISUALS);
   HFREE(attackVisualVars.bytearray,309);
   CLEAR(&attackVisualVars);
 }

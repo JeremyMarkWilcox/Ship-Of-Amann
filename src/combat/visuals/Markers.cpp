@@ -162,6 +162,6 @@ void CombatMarkers::Free(void){
     FREEQSCENE(gCombatMarkers[i].borg);
     gCombatMarkers[i].borg=NULL;
   }
-  memset(gCombatMarkers,0,sizeof(CombatMarker)*MARKERMAX);
+  N64memset(gCombatMarkers,0,sizeof(CombatMarker)*MARKERMAX);
   FREE(gCombatMarkers,394);
 }

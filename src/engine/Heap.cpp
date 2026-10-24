@@ -6,8 +6,8 @@
 // 4-byte tag: the block's size, with bit 0 set while the block is in use.
 // Free blocks also keep a "previous" and "next" pointer after the start tag,
 // forming a list of free blocks (the free list).
-//   - HeapAlloc picks the free block that fits best and splits off the rest.
-//   - HeapFree merges a freed block with free neighbours.
+//   - N64HeapAlloc picks the free block that fits best and splits off the rest.
+//   - N64HeapFree merges a freed block with free neighbours.
 // gMemMonitor keeps the totals (bytes used/free, block counts).
 // new and delete use this heap too.
 //
@@ -95,7 +95,7 @@ void HeapInit(void *start, size_t size) {
 }
 
 // Allocate <size> bytes (file and line are for the debug build's messages).
-void *HeapAlloc(size_t size, char *file, u32 line) {
+void *N64HeapAlloc(size_t size, const char *file, u32 line) {
     if (size == 0) return NULL;
 
     // the whole block: start tag + data + end tag, rounded up to 8 bytes
@@ -133,8 +133,8 @@ void *HeapAlloc(size_t size, char *file, u32 line) {
     return best;
 }
 
-// Free memory from HeapAlloc (file and line are for the debug build's messages).
-void HeapFree(void *X, char *file, u32 line) {
+// Free memory from N64HeapAlloc (file and line are for the debug build's messages).
+void N64HeapFree(void *X, const char *file, u32 line) {
     if (X == NULL) return;
 
     HeapBlock *block = (HeapBlock *)X;
@@ -154,7 +154,7 @@ void HeapFree(void *X, char *file, u32 line) {
     gMemMonitor.flag = true;
 }
 
-// Size of an allocation from HeapAlloc (whole block, tags included).
+// Size of an allocation from N64HeapAlloc (whole block, tags included).
 u32 GetAllocSize(void *X) {
     return get_heap_size((HeapBlock *)X - 1) & ~HEAP_USED;
 }

@@ -67,7 +67,7 @@ void CinematicText::Init(char *name) {
     ALLOC(gCinematicTextP, 86);
     if (gCinematicTextP) {
         CLEAR(gCinematicTextP);
-        if (name) strcpy(gCinematicTextP->AlaronName, name);
+        if (name) N64strcpy(gCinematicTextP->AlaronName, name);
         gCinematicTextP->showCaptionTimer = 0;
         gCinematicTextP->runtime = 0xFFFF;
         Box dims;
@@ -142,7 +142,7 @@ void CinematicText::InsertPlayerName(char *out, char *in, char *name, char *find
     while (*in) {
         if (!StringEquals(in, find)) *out++ = *in++;
         else {
-            strcpy(out, name);
+            N64strcpy(out, name);
             out += nameLen;
             in += findLen;
         }
@@ -157,8 +157,8 @@ void CinematicText::NextLine(void) {
     char named[256];
     char name[256];
     if (cinematic_runtime < gCinematicTextP->runtime) return;
-    strcpy(line, gCinematicTextP->nextCaption);
-    strcpy(name, gCinematicTextP->AlaronName);
+    N64strcpy(line, gCinematicTextP->nextCaption);
+    N64strcpy(name, gCinematicTextP->AlaronName);
     InsertPlayerName(named, gCinematicTextP->nextCaption, name, "Alaron");
     uppercase(name);
     InsertPlayerName(line, named, name, "ALARON");

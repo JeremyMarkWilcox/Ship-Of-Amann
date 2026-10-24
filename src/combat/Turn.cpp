@@ -58,10 +58,10 @@ void CombatTurn::Init(CombatTurn_s* turn) {
     combat->partyAlive = 0;
     combat->EntsAlive = 0;
     u32 size = entCount * sizeof(s32);
-    memset(thrice, 0, size);
-    memset(twice, 0, size);
-    memset(once, 0, size);
-    memset(everyOther, 0, size);
+    N64memset(thrice, 0, size);
+    N64memset(twice, 0, size);
+    N64memset(once, 0, size);
+    N64memset(everyOther, 0, size);
     for (; i < entCount; i++) {
         CombatEntity* ent = CombatEnt(i);
         if (ent == NULL || Entity::isDead(ent->charSheetP) || ent->Flag6()) continue;
@@ -104,7 +104,7 @@ void CombatTurn::Init(CombatTurn_s* turn) {
         return;
     }
     ALLOCS(turn->order, total, 251);
-    memset(turn->order, 0, total);
+    N64memset(turn->order, 0, total);
     // pick the fighters at random, one list after the other (i is now the
     // picked fighter, n counts the turns given out)
     n = 0;

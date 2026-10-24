@@ -228,7 +228,7 @@ WidgetItemDetail::WidgetItemDetail(SpellInstance* spell) : WidgetMenu() {
         default:
             ingredient = itemID_array[ItemInd_Gemstone];
         }
-        strcpy(buff, Cstring(Requires));
+        N64strcpy(buff, Cstring(Requires));
         BaseWidget* label = WClipTXT(buff);
         u16 h = label->GetHeight();
         this->bottom = h + DETAIL_FOOTER;
@@ -383,8 +383,8 @@ void WidgetItemDetail::PrintStatMod(StatMod* mod) {
     char buff[256];
     if (mod) {
         u8 stat = mod->stat;
-        if (stat == STAT_STAM) strcpy(buff, Cstring(SpellCharges));
-        else strcpy(buff, Stat_labels[stat]);
+        if (stat == STAT_STAM) N64strcpy(buff, Cstring(SpellCharges));
+        else N64strcpy(buff, Stat_labels[stat]);
         AddLeftText(buff);
         PrintPlus(mod->mod, buff);
         this->bottom += AddRightText(buff)->GetHeight();

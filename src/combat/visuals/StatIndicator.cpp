@@ -37,7 +37,7 @@ void CombatStatIndicator::Init(){
   combatStatIndicatorDat.borg1Digits[8] = (Borg1Header *)getBorgItem(BORG1_StatNum8);
   combatStatIndicatorDat.borg1Digits[9] = (Borg1Header *)getBorgItem(BORG1_StatNum9);
   ALLOCS(combatStatIndicatorDat.Indicators,MAXSTATDIGITS*sizeof(PlaneObj),135);
-  memset(combatStatIndicatorDat.Indicators,0,MAXSTATDIGITS*sizeof(PlaneObj));
+  N64memset(combatStatIndicatorDat.Indicators,0,MAXSTATDIGITS*sizeof(PlaneObj));
   ALLOCS(combatStatIndicatorDat.array,MAXSTATDIGITS,138);
   for (u32 i = 0; i < MAXSTATDIGITS; i++) combatStatIndicatorDat.array[i] = i;
   combatStatIndicatorDat.index = 0;
@@ -85,7 +85,7 @@ u32 CombatStatIndicator::AddItem(playerData *actor,int type,int num){
   head->dat->dList = NULL;
   head->bitmapA = NULL;
   head->bitmapB = NULL;
-  memset(head->dat->bmp,0,0x400);
+  N64memset(head->dat->bmp,0,0x400);
   u8 *row = head->dat->bmp;
   int start = 0x20 - count * 8;
   for (u8 y = 0; y < 16; y++) {
@@ -174,7 +174,7 @@ Gfx * CombatStatIndicator::Tick(Gfx *g,int delta){
       if (x->statTime >= 120) {
         // done: free its bitmap and give the slot back
         Borg1Data *dat = (x->Statborg1Head).dat;
-        memset(dat->bmp,0,(u32)dat->Width * (u32)dat->Height);
+        N64memset(dat->bmp,0,(u32)dat->Width * (u32)dat->Height);
         HFREE(((x->Statborg1Head).dat)->bmp,351);
         CLEAR(x);
         combatStatIndicatorDat.index--;
@@ -223,14 +223,14 @@ void CombatStatIndicator::Free(void){
     x = &combatStatIndicatorDat.Indicators[i];
     if (x->statVisible) {
       dat = (x->Statborg1Head).dat;
-      memset(dat->bmp,0,(u32)dat->Width * (u32)dat->Height);
+      N64memset(dat->bmp,0,(u32)dat->Width * (u32)dat->Height);
       HFREE(((x->Statborg1Head).dat)->bmp,415);
       CLEAR(x);
     }
   }
-  memset(combatStatIndicatorDat.Indicators,0,MAXSTATDIGITS*sizeof(PlaneObj));
+  N64memset(combatStatIndicatorDat.Indicators,0,MAXSTATDIGITS*sizeof(PlaneObj));
   HFREE(combatStatIndicatorDat.Indicators,422);
-  memset(combatStatIndicatorDat.array,0,MAXSTATDIGITS);
+  N64memset(combatStatIndicatorDat.array,0,MAXSTATDIGITS);
   HFREE(combatStatIndicatorDat.array,425);
   for (i = 0; i < 10; i++) {
     FREEQB1(combatStatIndicatorDat.borg1Digits[i]);

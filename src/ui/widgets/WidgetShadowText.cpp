@@ -149,7 +149,7 @@ u8 WidgetShadowText::ChangeText(char* txt, s32 grow) {
         HFREE(sub->txt, 238);
         sub->len = strlen(txt) + 1;
         ALLOCS(sub->txt, sub->len, 241);
-        strcpy(sub->txt, txt);
+        N64strcpy(sub->txt, txt);
         return true;
     }
     return false;

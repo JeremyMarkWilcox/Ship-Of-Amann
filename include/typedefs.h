@@ -13,6 +13,7 @@
 // is in port/sched.h.
 #include "port/sched.h"
 #include "port/libaudio.h"
+#include "port/os_extra.h" // PORT: libultra calls libultraship doesn't declare
 
 
 #include "versions.h"

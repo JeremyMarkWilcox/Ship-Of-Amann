@@ -122,8 +122,8 @@ u16 Cinematic::GetName(void) {
         clear_music_values(1);
         gGlobals.gameVars.Borg12Next = next;
     }
-    memset(name, 0, sizeof(name));
-    if (PARTY && PARTY->Members[0]) strcpy(name, PARTY->Members[0]->name);
+    N64memset(name, 0, sizeof(name));
+    if (PARTY && PARTY->Members[0]) N64strcpy(name, PARTY->Members[0]->name);
     MemoryMaker::Unload();
     CinematicText::Init(name);
     return Controller::GetDelay(0);

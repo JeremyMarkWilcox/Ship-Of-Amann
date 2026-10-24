@@ -305,7 +305,7 @@ void Emergency_skeleton_func(monsterparty_dat *party) {
         gGlobals.encounterDat.enemy_entities[0] = entityList[EntInd_Skeleton] + (DB_ENTITY << 8); // (added, not or-ed)
     }
     TRACE(759);
-    if (count < 12) memset(&gGlobals.encounterDat.enemy_entities[count], 0, (12 - count) * sizeof(ItemID));
+    if (count < 12) N64memset(&gGlobals.encounterDat.enemy_entities[count], 0, (12 - count) * sizeof(ItemID));
 }
 
 // Start a battle with the monster party of voxel object <obj> (<index>).

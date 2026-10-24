@@ -153,7 +153,7 @@ void QuestData::SavePartyPlaytime(SavePartyHeader* header) {
     Party* party = PARTY;
     CharSheet* alaron = party->GetMemberById(gEntityDB->entities[EntInd_Alaron].ID);
     header->time = TerrainPointer->PlayTime;
-    strcpy(header->name, alaron->name);
+    N64strcpy(header->name, alaron->name);
     for (u8 i = 0; i < MAXPARTY; i++) SaveItemID(&header->party[i], &party->Members[i]->ID);
 }
 
@@ -189,7 +189,8 @@ u8 QuestData::InitSaveFile(SaveDatStruct* save) {
 
 // The ROM computes every part's address in the same register, one after the other:
 // the original went through one reused variable (`part`).
-#define SET_PART(field, value) part = (u8*)(value); p->field = (__typeof__(p->field))part
+// PORT: decltype (was GCC's __typeof__, which MSVC lacks)
+#define SET_PART(field, value) part = (u8*)(value); p->field = (std::remove_reference_t<decltype(p->field)>)part
 
 // Point `p` at the parts of save file `save`.
 void QuestData::SetPointers(SaveDatStruct* save, SaveDatPointers* p) {

@@ -144,7 +144,7 @@ s16 FindPath(CombatSubstructA* grid, s8 x, s8 y, u8 goalX, u8 goalY, u8 size, s8
     s8 posX = x;
     s8 posY = y;
     u32 i = 0;   // (set twice, written this way to match the original: i starts as a copy of count)
-    for (i = 0; i < grid->sizeX; i++) memset(grid->visited[i], 0, grid->sizeY);
+    for (i = 0; i < grid->sizeX; i++) N64memset(grid->visited[i], 0, grid->sizeY);
     // the walkers themselves don't block the way
     MarkSquareFree(grid, x, y, size);
     MarkSquareFree(grid, goalX, goalY, size);

@@ -63,7 +63,7 @@ typedef void (*CharINIT)(CharSheet*, EntityRAM*);
 void Entity::EquipFunc0(CharSheet* chara, EntityRAM* data) {
     chara->portrait = loadBorg8(gEntityDB->GetPortrait(chara->ID));
     ALLOCS(chara->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, 193);
-    memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+    N64memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
     chara->EXP->total = EXP_TNL[CharStats::getBase(chara->Stats, STAT_LV)];
     chara->weapons = NULL;
     if (IS_ID(data->weapon[0])) EquipWeapon(chara, data->weapon[0], 0);
@@ -80,7 +80,7 @@ void Entity::EquipFunc0(CharSheet* chara, EntityRAM* data) {
 // Finish making a combat character: potion slots and one weapon.
 void Entity::EquipFunc1(CharSheet* chara, EntityRAM* data) {
     ALLOCS(chara->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, 216);
-    memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+    N64memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
     chara->weapons = NULL;
     if (IS_ID(data->weapon[2])) EquipWeapon(chara, data->weapon[2], 0);
     if (IS_ID(data->weapon[0]) && chara->weapons == NULL) EquipWeapon(chara, data->weapon[0], 0);
@@ -128,7 +128,7 @@ void Entity::Init(CharSheet* chara, ItemID id, u8 kind) {
         }
     }
     ALLOCS(chara->effects, sizeof(Temp_enchant*) * MAGIC_FXMAX, 287);
-    memset(chara->effects, 0, sizeof(Temp_enchant*) * MAGIC_FXMAX);
+    N64memset(chara->effects, 0, sizeof(Temp_enchant*) * MAGIC_FXMAX);
     CharINIT finish[] = {EquipFunc0, EquipFunc1, NULL, EquipFunc2};
     STACK_PAD(finish);
     (*finish[kind])(chara, data);
@@ -535,25 +535,25 @@ u8 Entity::CanUsePotion(CharSheet* chara, u8 pot, char* errTxt) {
     switch (pot) {
         case POTION_HEALING:
         case POTION_CURING:
-            if (errTxt) strcpy(errTxt, CANT_USE_POTION);
+            if (errTxt) N64strcpy(errTxt, CANT_USE_POTION);
             return getHPCurrent(chara) != getHPMax(chara);
         case POTION_STAMINA:
             for (u32 i = 0; i < MAGIC_FXMAX; i++) {
                 if (chara->effects[i] && chara->effects[i]->index == SpellInd_Exhaustion) return true;
             }
-            if (errTxt) strcpy(errTxt, CANT_USE_POTION);
+            if (errTxt) N64strcpy(errTxt, CANT_USE_POTION);
             return CharStats::getBase(chara->Stats, STAT_STAM) > CharStats::getModded(chara->Stats, STAT_STAM);
         case POTION_ANTIDOTE:
             for (u32 i = 0; i < MAGIC_FXMAX; i++) {
                 if (chara->effects[i] && chara->effects[i]->index == SpellInd_Poison) return true;
             }
-            if (errTxt) strcpy(errTxt, CANT_USE_POTION);
+            if (errTxt) N64strcpy(errTxt, CANT_USE_POTION);
             return false;
         case POTION_RESTORE:
             for (u32 i = 0; i < MAGIC_FXMAX; i++) {
                 if (IsDebuffSpell(chara, chara->effects[i])) return true;
             }
-            if (errTxt) strcpy(errTxt, CANT_USE_POTION);
+            if (errTxt) N64strcpy(errTxt, CANT_USE_POTION);
             return false;
         case POTION_STRENGTH:
         case POTION_DEXTERITY:
@@ -561,10 +561,10 @@ u8 Entity::CanUsePotion(CharSheet* chara, u8 pot, char* errTxt) {
         case POTION_CHARISMA:
         case POTION_DEFENCE:
         case POTION_STEALTH:
-            if (errTxt) strcpy(errTxt, CANT_USE_POTION);
+            if (errTxt) N64strcpy(errTxt, CANT_USE_POTION);
             return !HasPotionEffect(chara, pot);
         default:
-            if (errTxt) strcpy(errTxt, "That potion cannot be used in Trek mode.");
+            if (errTxt) N64strcpy(errTxt, "That potion cannot be used in Trek mode.");
             return false;
     }
 }
@@ -631,8 +631,8 @@ void senseAura(CombatEntity* target, u8 level) {
     sprintf(text, "%s\n", chara->name);
     u8 length = strlen(text);
     if (level != 0) {
-        strcpy(line, "Follower");
-        if (target->index == gCombatP->leaderIndex && !gCombatP->leaderDead) strcpy(line, "Leader");
+        N64strcpy(line, "Follower");
+        if (target->index == gCombatP->leaderIndex && !gCombatP->leaderDead) N64strcpy(line, "Leader");
         length = AppendText(text, line, length);
     }
     if (level > 2) {

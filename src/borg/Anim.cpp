@@ -30,9 +30,9 @@
 extern void* gAnimUnusedPointer;     // set by SetAnimUnusedPointer (unused)
 extern Borg1Header* gLastTexture;    // the texture loaded last
 extern vec3f gLookAtLastSide;        // last good side vector of some_matrix_func
-extern MtxF gBoneScratchMtx;         // scratch matrix for ComputePartMatrices
-extern MtxF some_mtx;                // a scene's root matrix (ComputeSceneMatrices)
-extern MtxF unused_matrix;           // root matrix for ComputeSceneMatricesFrom
+extern MtxF_t gBoneScratchMtx;         // scratch matrix for ComputePartMatrices
+extern MtxF_t some_mtx;                // a scene's root matrix (ComputeSceneMatrices)
+extern MtxF_t unused_matrix;           // root matrix for ComputeSceneMatricesFrom
 extern u32 gBorg7TickStarted;        // set on the first Borg7_TickOnce (never read)
 extern u32 gBorg7TickAnimStarted;    // set on the first Borg7_TickAnimation (never read)
 extern Random gBorg7Rand;            // random branches in Borg7_TickOnce
@@ -457,7 +457,7 @@ Gfx* DrawSceneExtraLists(Gfx* g, SceneData* scene, int frame) {
 // Model part transform, type 0: rotate (Y, then X, then Z), scale, move.
 // (The matrix values are worked out column by column, and the angles are read
 // before they are turned into radians: both orders match the ROM.)
-void Borg5Transform_op0(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_op0(Borg5Transform* t, MtxF_t* mf) {
     float ax = t->rot.x;
     float ay = t->rot.y;
     float az = t->rot.z;
@@ -500,7 +500,7 @@ void Borg5Transform_op0(Borg5Transform* t, MtxF* mf) {
 
 // Model part transform, type 1: rotate and scale around a pivot point, then move.
 // (Same order rules as type 0: angles read first, products column by column.)
-void Borg5Transform_op1(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_op1(Borg5Transform* t, MtxF_t* mf) {
     vec3f offset;   // where the pivot point ends up after rotating and scaling
     STACK_PAD(offset);
     vec3f pivot;    // a copy of t->pivot
@@ -554,7 +554,7 @@ void Borg5Transform_op1(Borg5Transform* t, MtxF* mf) {
 // Model part transform, type 2: rotation by minus the angles; the scale is
 // stored in the fourth column (used later by ApplyScaleColumn).
 // (The rotation part is filled column by column: that order matches the ROM.)
-void Borg5Transform_op2(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_op2(Borg5Transform* t, MtxF_t* mf) {
     float sinx = __sinf(-t->rot.x * DtoR_f);
     float cosx = __cosf(-t->rot.x * DtoR_f);
     float siny = __sinf(-t->rot.y * DtoR_f);
@@ -582,7 +582,7 @@ void Borg5Transform_op2(Borg5Transform* t, MtxF* mf) {
 // Build a "look at" matrix: placed at pos, facing away from target, with
 // `up` as the up direction (the last good side vector is kept when up is
 // parallel to the view direction).
-void some_matrix_func(MtxF* mf, float posX, float posY, float posZ, float targetX, float targetY,
+void some_matrix_func(MtxF_t* mf, float posX, float posY, float posZ, float targetX, float targetY,
                       float targetZ, float upX, float upY, float upZ) {
     vec3f dir;
     STACK_PAD(dir);
@@ -630,14 +630,14 @@ void some_matrix_func(MtxF* mf, float posX, float posY, float posZ, float target
 
 // Model part transform, type 3: only a direction (the Z axis turned by the
 // rotation's yaw and pitch) in the third row.
-void Borg5Transform_op3(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_op3(Borg5Transform* t, MtxF_t* mf) {
     vec3f out;
     STACK_PAD(out);
     vec3f angles;
     STACK_PAD(angles);
     vec3f in;
     STACK_PAD(in);
-    MtxF rot;
+    MtxF_t rot;
     // guRotateRPYF takes the first two angles the other way round
     angles.y = t->rot.x;
     angles.x = t->rot.y;
@@ -667,7 +667,7 @@ void Borg5Transform_op3(Borg5Transform* t, MtxF* mf) {
 
 // Model part transform, type 4: a "look at" matrix from the rotation
 // (yaw/pitch give the direction, roll turns the up vector).
-void Borg5Transform_op4(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_op4(Borg5Transform* t, MtxF_t* mf) {
     vec3f pos;
     STACK_PAD(pos);
     vec3f aim;
@@ -680,7 +680,7 @@ void Borg5Transform_op4(Borg5Transform* t, MtxF* mf) {
     STACK_PAD(in);
     vec3f out;
     STACK_PAD(out);
-    MtxF rot;
+    MtxF_t rot;
     pos.x = t->pos.x;
     pos.y = t->pos.y;
     pos.z = t->pos.z;
@@ -708,7 +708,7 @@ void Borg5Transform_op4(Borg5Transform* t, MtxF* mf) {
 }
 
 // Build the matrix of a model part with the transform type it uses.
-void Borg5Transform_ops(Borg5Transform* t, MtxF* mf) {
+void Borg5Transform_ops(Borg5Transform* t, MtxF_t* mf) {
     switch (t->mtxOp) {
         case 0:
             Borg5Transform_op0(t, mf);
@@ -729,7 +729,7 @@ void Borg5Transform_ops(Borg5Transform* t, MtxF* mf) {
 
 // Apply the scale kept in the fourth column (see Borg5Transform_op2) to the
 // rotation part, and make a normal matrix of it.
-void ApplyScaleColumn(MtxF* in, MtxF* out) {
+void ApplyScaleColumn(MtxF_t* in, MtxF_t* out) {
     // each row: read its three values, scale them by the fourth, write them out
     float scale, x, y, z;
     scale = (*in)[0][3];
@@ -772,7 +772,7 @@ void ApplyScaleColumn(MtxF* in, MtxF* out) {
 }
 
 // Copy a matrix (when it is a different one) and set its scale column to 1.
-void CopyMatrixUnscaled(MtxF* in, MtxF* out) {
+void CopyMatrixUnscaled(MtxF_t* in, MtxF_t* out) {
     if (out != in) {
         MTXCPY(*out, *in);
     }
@@ -783,8 +783,8 @@ void CopyMatrixUnscaled(MtxF* in, MtxF* out) {
 
 // Compute the matrices of a model part and (recursively) its linked parts,
 // starting from the parent's matrix.
-void ComputePartMatrices(Borg5Transform* t, MtxF* parent) {
-    MtxF mf;
+void ComputePartMatrices(Borg5Transform* t, MtxF_t* parent) {
+    MtxF_t mf;
     Borg5Transform_ops(t, &gBoneScratchMtx);
     some_matrix_func_1(&mf, parent, &gBoneScratchMtx);
     ApplyScaleColumn(&mf, t->matrices->mfs + 1);
@@ -810,7 +810,7 @@ void ComputeSceneMatrices(SceneData* scene) {
 }
 
 // Compute all matrices of a scene, starting from `mf` (unused).
-void ComputeSceneMatricesFrom(SceneData* scene, MtxF* mf) {
+void ComputeSceneMatricesFrom(SceneData* scene, MtxF_t* mf) {
     if (scene->flags & SCENE_0004) {
         ofunc_sub_800abd94(&unused_matrix, mf, &scene->matrixA);
     } else {
@@ -821,8 +821,8 @@ void ComputeSceneMatricesFrom(SceneData* scene, MtxF* mf) {
 
 // Compute the matrices of every part of a scene's model: the camera (when
 // the model has one), the bones, and the parts linked to them.
-void ComputeModelMatrices(SceneData* scene, MtxF* mf) {
-    MtxF root, mf1, mf2, mf3, mf5, persp;
+void ComputeModelMatrices(SceneData* scene, MtxF_t* mf) {
+    MtxF_t root, mf1, mf2, mf3, mf5, persp;
     Borg5Data* model = &scene->borg5->dat;
     MTXCPY(root, *mf);
     CopyMatrixUnscaled(&root, &root);
@@ -941,7 +941,7 @@ void MoveSceneParts(SceneData* scene, vec3f* offset) {
             i--;
             if (t->flag & 2) {
                 Borg5Struct2* sub = t->matrices;
-                MtxF* m = &sub->mfs[1];
+                MtxF_t* m = &sub->mfs[1];
                 (*m)[3][0] += offset->x;
                 (*m)[3][1] += offset->y;
                 (*m)[3][2] += offset->z;
@@ -961,7 +961,7 @@ void StorePartMovement(SceneData* scene) {
     Borg5Transform* t = b5->dat.transforms;
     for (s32 i = b5->dat.transformCount; i != 0; i--, t++) {
         Borg5Struct2* sub = t->matrices;
-        MtxF* m = &sub->mfs[1];
+        MtxF_t* m = &sub->mfs[1];
         sub->moved.x = (*m)[3][0] - sub->lastPos.x;
         sub->moved.y = (*m)[3][1] - sub->lastPos.y;
         sub->moved.z = (*m)[3][2] - sub->lastPos.z;
@@ -973,7 +973,7 @@ void RememberPartPositions(SceneData* scene) {
     Borg5Transform* t = scene->borg5->dat.transforms;
     for (s32 i = scene->borg5->dat.transformCount; i != 0; i--, t++) {
         Borg5Struct2* sub = t->matrices;
-        MtxF* m = &sub->mfs[1];
+        MtxF_t* m = &sub->mfs[1];
         sub->moved.x = 0.0;
         sub->moved.y = 0.0;
         sub->moved.z = 0.0;
@@ -2010,7 +2010,7 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
             do {
                 vec3f scale;
                 STACK_PAD(scale);
-                MtxF* world = &t->matrices->mfs[1];
+                MtxF_t* world = &t->matrices->mfs[1];
                 scale.x = DSR_MAX(0.0f, DSR_MIN(1.0f, t->scale.x));
                 scale.y = DSR_MAX(0.0f, DSR_MIN(1.0f, t->scale.y));
                 scale.z = DSR_MAX(0.0f, DSR_MIN(1.0f, t->scale.z));
@@ -2084,13 +2084,13 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
                 gRenderState.b5Trans = part;
                 if ((part->flag & 2) == 0) {
                     Borg5Struct2* sub = part->matrices;
-                    MtxF* matrix = &sub->mfs[0];
+                    MtxF_t* matrix = &sub->mfs[0];
                     if (part->flag & 0x200) {
                         // a part that always faces the camera (a billboard)
-                        MtxF* world = &sub->mfs[1];
+                        MtxF_t* world = &sub->mfs[1];
                         vec3f dir;
                         STACK_PAD(dir);
-                        MtxF align;
+                        MtxF_t align;
                         dir.x = (*world)[3][0] - gLightCameraPos.x;
                         dir.y = (*world)[3][1] - gLightCameraPos.y;
                         dir.z = (*world)[3][2] - gLightCameraPos.z;
@@ -2123,7 +2123,7 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
                     (*matrix)[3][0] *= 16.0f;
                     (*matrix)[3][1] *= 16.0f;
                     (*matrix)[3][2] *= 16.0f;
-                    memcpy(&gRenderState.b2->someMtx, matrix, sizeof(MtxF));
+                    memcpy(&gRenderState.b2->someMtx, matrix, sizeof(MtxF_t));
                     guMtxF2L(*matrix, &gRenderState.b5Trans->matrices->mtxs[buffer]);
                     gRenderState.b5Trans->flag |= 2;
                 }

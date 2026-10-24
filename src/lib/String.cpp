@@ -23,7 +23,7 @@
 #include "lib/stringN64.h"
 
 // Copy the text `src` (with its ending 0) to `dst`. Returns `dst`.
-char* strcpy(char* dst, char* src) {
+char* N64strcpy(char* dst, const char* src) {
     char* start = dst;
     char c = *src;
     while (c) {
@@ -38,7 +38,7 @@ char* strcpy(char* dst, char* src) {
 
 // Copy at most `n` characters of `src` to `dst`, and fill the rest of the
 // `n` characters with 0. Returns `dst`.
-char* strncpy(char* dst, char* src, s32 n) {
+char* N64strncpy(char* dst, const char* src, s32 n) {
     char* start = dst;
     s32 i = 0;
     while (*src && i < n) {
@@ -50,7 +50,7 @@ char* strncpy(char* dst, char* src, s32 n) {
 }
 
 // Add the text `src` to the end of `dst`. Returns `dst`.
-char* strcat(char* dst, char* src) {
+char* N64strcat(char* dst, const char* src) {
     char* start = dst;
     while (*dst) dst++;          // find the end of dst
     char c = *src;
@@ -66,7 +66,7 @@ char* strcat(char* dst, char* src) {
 
 // Add at most `n` characters of `src` to the end of `dst`, then fill up to
 // `n` characters with 0. Returns `dst`.
-char* strncat(char* dst, char* src, s32 n) {
+char* N64strncat(char* dst, const char* src, s32 n) {
     char* start = dst;
     while (*dst) dst++;          // find the end of dst
     s32 i = 0;
@@ -79,7 +79,7 @@ char* strncat(char* dst, char* src, s32 n) {
 }
 
 // Compare two texts.
-s32 strcmp(char* a, char* b) {
+s32 N64strcmp(const char* a, const char* b) {
     s32 diff = 0;
     while (*a != 0 && *b != 0 && diff == 0) {
         diff = *a - *b;
@@ -94,7 +94,7 @@ s32 strcmp(char* a, char* b) {
 }
 
 // Compare at most `n` characters of two texts.
-s32 strncmp(char* a, char* b, s32 n) {
+s32 N64strncmp(const char* a, const char* b, s32 n) {
     s32 diff = 0;
     s32 i = 0;
     while (*a != 0 && *b != 0 && i < n && diff == 0) {
@@ -114,7 +114,7 @@ s32 strncmp(char* a, char* b, s32 n) {
 #define TO_LOWER(c) (((u8)((c) - 'A') < 26) ? (u8)((c) + ('a' - 'A')) : (u8)(c))
 
 // Compare two texts, ignoring upper/lower case.
-s32 stricmp(u8* a, u8* b) {
+s32 N64stricmp(const u8* a, const u8* b) {
     s32 diff = 0;
     while (*a != 0 && *b != 0 && diff == 0) {
         u8 ca = TO_LOWER(*a);
@@ -131,7 +131,7 @@ s32 stricmp(u8* a, u8* b) {
 }
 
 // Compare at most `n` characters of two texts, ignoring upper/lower case.
-s32 strnicmp(u8* a, u8* b, s32 n) {
+s32 N64strnicmp(const u8* a, const u8* b, s32 n) {
     s32 diff = 0;
     s32 i = 0;
     while (*a != 0 && *b != 0 && i < n && diff == 0) {
@@ -151,7 +151,7 @@ s32 strnicmp(u8* a, u8* b, s32 n) {
 
 // Fill `n` bytes at `dst` with `value` (only its low byte is used). Returns `dst`.
 // (Eight bytes per loop step, then the rest one by one.)
-void* memset(void* dst, s32 value, s32 n) {
+void* N64memset(void* dst, s32 value, s32 n) {
     u8* d = (u8*)dst;
     s32 n8 = n - (n & 7);        // the part that is a multiple of 8
     s32 i = 0;
@@ -175,7 +175,7 @@ void* memset(void* dst, s32 value, s32 n) {
 
 // Copy `n` bytes from `src` to `dst`; works even if the two overlap.
 // Returns `dst`.
-u8* memmove(u8* dst, u8* src, s32 n) {
+u8* N64memmove(u8* dst, const u8* src, s32 n) {
     u8* d = dst;
     s32 i;
     s32 end;
@@ -207,7 +207,7 @@ u8* memmove(u8* dst, u8* src, s32 n) {
 }
 
 // Compare `n` bytes of two memory blocks.
-s32 memcmp(u8* a, u8* b, s32 n) {
+s32 N64memcmp(const u8* a, const u8* b, s32 n) {
     s32 diff = 0;
     for (s32 i = 0; i < n && diff == 0; i++) diff = *a++ - *b++;
     if (diff > 0) diff = 1;

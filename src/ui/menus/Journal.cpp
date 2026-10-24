@@ -136,7 +136,7 @@ void Journal::Load(s32 newest) {
         u16 len = (*hi << 8) & ~0xFF;   // (a 16-bit length, as in the original)
         len |= *lo;
         char text[0x2000];
-        memset(text, 0, sizeof(text));
+        N64memset(text, 0, sizeof(text));
         for (u16 i = 0; i < len; i++, pos++) text[i] = buffer[pos];
         decrypt_string(text, 0, 0, len);
         if (ShowTriggeredEntry(text) && newest != -1 && index == newest) {

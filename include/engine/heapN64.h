@@ -35,8 +35,8 @@ extern MemMon_struct gMemMonitor;
 
 void HeapInit(void *start,size_t size);
 // PORT: const char*: callers pass string literals (FILENAME or ""), which C++ makes const.
-void * HeapAlloc(size_t size,const char *file,u32 line);
-void HeapFree(void *X,const char *cpp,u32 line);
+void * N64HeapAlloc(size_t size,const char *file,u32 line);
+void N64HeapFree(void *X,const char *cpp,u32 line);
 u32 GetAllocSize(void *X);
 u32 Ofunc_get_MemFreeMax(void);
 u32 get_memUsed(void);
@@ -52,11 +52,11 @@ void operator delete(void* x);
 
 //discern from debug keeping filename and line of script, and retail ommiting both
 #if DEBUGVER
-#define HALLOC(x,line) HeapAlloc(x,FILENAME,line)
-#define HFREE(x,line) HeapFree(x,FILENAME,line)
+#define HALLOC(x,line) N64HeapAlloc(x,FILENAME,line)
+#define HFREE(x,line) N64HeapFree(x,FILENAME,line)
 #else
-#define HALLOC(x,line) HeapAlloc(x,"",0)
-#define HFREE(x,line) HeapFree(x,"",0)
+#define HALLOC(x,line) N64HeapAlloc(x,"",0)
+#define HFREE(x,line) N64HeapFree(x,"",0)
 #endif
 // PORT: the type of x without a reference (decltype; was GCC's __typeof__, which MSVC lacks)
 #define ALLOCS(x,s,line) x=(std::remove_reference_t<decltype(x)>)(HALLOC(s,line))

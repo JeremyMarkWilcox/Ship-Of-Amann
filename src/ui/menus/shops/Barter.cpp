@@ -228,7 +228,7 @@ BaseWidget* WidgetBarter::BFunc() {
         char backColorPad[64 - 8];
         Color32_Set(&textColor, COLOR_WHITE);
         Color32_Set(&backColor, COLOR_TAN);
-        strcpy(gGlobals.text, Cstring(LeaveItemsConfirm));
+        N64strcpy(gGlobals.text, Cstring(LeaveItemsConfirm));
         WidgetChoiceDia* dia = new WidgetChoiceDia(2, gGlobals.text, 150, &textColor, &backColor, 0, 0, 0);
         WidgetClipText* yes = WClipTXT(Cstring(LeaveItemsYes));
         yes->AButtonFunc = WidgetBarter_ACallback;

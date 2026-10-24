@@ -45,7 +45,7 @@ s32 CombatAIScore::SortFuncB(combat_aiscore* A, combat_aiscore* B) {
 void CombatAIScore::Reset(u16 max) {
     FREEPTR(gAIScoreList.scores, 85);
     gAIScoreList.scores = (combat_aiscore*)HALLOC(max * sizeof(combat_aiscore), 89);
-    memset(gAIScoreList.scores, 0, max * sizeof(combat_aiscore));
+    N64memset(gAIScoreList.scores, 0, max * sizeof(combat_aiscore));
     gAIScoreList.max = max;
     gAIScoreList.count = 0;
 }

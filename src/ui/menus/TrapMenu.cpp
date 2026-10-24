@@ -144,7 +144,7 @@ BaseWidget* TrapMenu::TakeDamage(s16 level, char* firstLine) {
     Party* party = PARTY;
 
     if (firstLine) {
-        strcpy(text, firstLine);
+        N64strcpy(text, firstLine);
         started = true;
         height = Font::GetHeight(gGlobals.scene.font, text, 0, SCREEN_WIDTH);
         width = Font::GetWidthScaled(gGlobals.scene.font, text, 1.0f);
@@ -165,12 +165,12 @@ BaseWidget* TrapMenu::TakeDamage(s16 level, char* firstLine) {
         u32 lineWidth = Font::GetWidthScaled(gGlobals.scene.font, line, 1.0f);
         if (width < lineWidth) width = lineWidth;
         if (!started) {
-            strcpy(text, line);
+            N64strcpy(text, line);
             started = true;
             height = Font::GetHeight(gGlobals.scene.font, text, 0, SCREEN_WIDTH);
         } else {
             sprintf(combined, "%s\n%s", text, line);
-            strcpy(text, combined);
+            N64strcpy(text, combined);
         }
         lines++;
     }

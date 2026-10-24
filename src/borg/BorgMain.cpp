@@ -58,11 +58,11 @@ void SetBorgListing(void* listing, void* files) {
     ROMCOPYS(header, listing, 8, 252);
     borgTotal = header[0];
     ALLOCS(gBorgpointers, header[0] * sizeof(borgHeader*), 266);
-    memset(gBorgpointers, 0, header[0] * sizeof(borgHeader*));
+    N64memset(gBorgpointers, 0, header[0] * sizeof(borgHeader*));
     ALLOCS(gBorgBytes, header[0], 269);
-    memset(gBorgBytes, 0, header[0]);
-    memset(borg_mem, 0, sizeof(borg_mem));
-    memset(borg_count, 0, sizeof(borg_count));
+    N64memset(gBorgBytes, 0, header[0]);
+    N64memset(borg_mem, 0, sizeof(borg_mem));
+    N64memset(borg_count, 0, sizeof(borg_count));
 }
 
 // Copy a Borg file from the ROM to `borgfile` and unpack it.
@@ -503,7 +503,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
     if (header->dat.aniTextureCount) {
         ALLOCS(header->aniTextures, header->dat.aniTextureCount * 8, 1471);
         if (header->aniTextures) {
-            memset(header->aniTextures, 0, header->dat.aniTextureCount * 8);
+            N64memset(header->aniTextures, 0, header->dat.aniTextureCount * 8);
         } else {
             CRASH("n64borg.cpp, InitBorgScene()", "Alloc for animated texture states failed!");
         }
@@ -838,7 +838,7 @@ u8 borg7_func_b(Borg7Header* header, Borg7Data* data) {
         anim[i].sub = &actor->sub[i];
         anim[i].b6 = NULL;
     }
-    memset(&header->aniChache, 0, sizeof(header->aniChache));
+    N64memset(&header->aniChache, 0, sizeof(header->aniChache));
     clearBorgFlag();
     Borg6Header* first = (Borg6Header*)getBorgItem(actor->sub[0].borg6);
     u32 firstIndex = actor->sub[0].borg6;

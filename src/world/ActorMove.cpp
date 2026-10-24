@@ -248,7 +248,7 @@ void SetPlayerMoveToQueue(playerData *p, float x, float y, float rad, u16 walk) 
 // Empty the actor's walk queue.
 void Actor::ResetMoveQueue(playerData *p) {
     UnsetFlag(p, ACTOR_CANMOVE);
-    memset(p->moveQueue, 0, sizeof(p->moveQueue));
+    N64memset(p->moveQueue, 0, sizeof(p->moveQueue));
     p->moveQueueIndex = 0;
     p->moveQueueIndex2 = 0;
 }

@@ -56,16 +56,16 @@ bool EntityCannotFight(ItemID id) {
 
 // Clear the combat struct for a new battle and load the combat texts.
 void memset_combat_struct(CombatStruct* combat) {
-    memset(combat, 0, sizeof(CombatStruct));
+    N64memset(combat, 0, sizeof(CombatStruct));
     combat->waitTimer = 0;
     combat->SenseAuraWidget = NULL;
     combat->loot_pool = NULL;
     gCameraCombatStartFlag = true;
     combat->TroubadorLV = 0;
     combat->textArray = RomString::Load(combatstrings_ROM_START, combatstrings_ROM_END - combatstrings_ROM_START);
-    memset(combat->textboxes[0], 0, sizeof(combat->textboxes[0]));
-    memset(combat->textboxes[1], 0, sizeof(combat->textboxes[1]));
-    memset(combat->textboxes[2], 0, sizeof(combat->textboxes[2]));
+    N64memset(combat->textboxes[0], 0, sizeof(combat->textboxes[0]));
+    N64memset(combat->textboxes[1], 0, sizeof(combat->textboxes[1]));
+    N64memset(combat->textboxes[2], 0, sizeof(combat->textboxes[2]));
     combat->TextboxFlag = 0;
     combat->reinforcmentsWillFlee = 0;
     combat->TurnCount = 0;
@@ -413,7 +413,7 @@ bool some_combat_proximity_check(CombatStruct* combat, ItemID id, float x, float
     vec2f there;
     STACK_PAD(there);
     float radius = gEntityDB->GetCollideRadius(id) * gEntityDB->GetScale(id);
-    memset(&here, 0, sizeof(here));
+    N64memset(&here, 0, sizeof(here));
     here.x = x;
     here.y = y;
     CombatBlock* block = COMBAT_BLOCK;
@@ -680,20 +680,20 @@ void Combat_SetupTargetLists(CombatStruct* combat) {
 
 // Show `text` in the combat text box (and keep a copy).
 void copy_string_to_combat_textbox(CombatStruct* combat, char* text, u32 flag) {
-    strcpy(combat->textboxes[0], text);
+    N64strcpy(combat->textboxes[0], text);
     combat->TextboxFlag |= flag;
     CombatTextboxWidget_SetText(text);
 }
 
 // Keep `text` as the second text box line.
 void print_combat_textbox(CombatStruct* combat, char* text, u32 flag) {
-    strcpy(combat->textboxes[1], text);
+    N64strcpy(combat->textboxes[1], text);
     combat->TextboxFlag |= flag;
 }
 
 // Keep `text` as the third text box line.
 char* copy_to_combat_textbox_2(CombatStruct* combat, char* text, u32 flag) {
-    char* ret = strcpy(combat->textboxes[2], text);
+    char* ret = N64strcpy(combat->textboxes[2], text);
     combat->TextboxFlag |= flag;
     return ret;
 }
@@ -706,7 +706,7 @@ void passto_combat_widget_print_func(CombatStruct* combat) {
 // Show the second line (replaced by the third if flag 4 is set).
 void copy_to_textbox_1(CombatStruct* combat) {
     if (combat->TextboxFlag & 4) {
-        strcpy(combat->textboxes[1], combat->textboxes[2]);
+        N64strcpy(combat->textboxes[1], combat->textboxes[2]);
         combat->TextboxFlag &= ~4;
     }
     copy_string_to_combat_textbox(combat, combat->textboxes[1], 0);

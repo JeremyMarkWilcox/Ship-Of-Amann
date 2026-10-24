@@ -129,7 +129,7 @@ u8 WidgetClipText::SetText(char* str, s32 grow) {
         HFREE(sub->str, 195);
         sub->maxLen = strlen(str) + 1;
         ALLOCS(sub->str, sub->maxLen, 198);
-        strcpy(sub->str, str);
+        N64strcpy(sub->str, str);
         return true;
     }
     CRASH("WidgetClipText::SetText()", "Unable to set text.  String is too long.");

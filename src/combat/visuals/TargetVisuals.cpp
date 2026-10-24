@@ -37,7 +37,7 @@ void CombatTargetVisuals::Init(void) {
   CLEAR(&gCombatTargetVisuals);
   gCombatTargetVisuals.entCount = gCombatP->EntCount;
   ALLOCS(gCombatTargetVisuals.pointer,gCombatTargetVisuals.entCount*sizeof(CombatTargetVisual),128);
-  memset(gCombatTargetVisuals.pointer,0,gCombatTargetVisuals.entCount*sizeof(CombatTargetVisual));
+  N64memset(gCombatTargetVisuals.pointer,0,gCombatTargetVisuals.entCount*sizeof(CombatTargetVisual));
   for (u32 i=0;i<gCombatTargetVisuals.entCount;i++){
     CombatTargetVisual *entry = &gCombatTargetVisuals.pointer[i];
     entry->byte0x5 = 0;
@@ -88,7 +88,7 @@ void CombatTargetVisuals::Render(u8 spellTargets,s32 delta) {
 
 // Frees the entries.
 void CombatTargetVisuals::Free(void) {
-  memset(gCombatTargetVisuals.pointer,0,gCombatTargetVisuals.entCount*sizeof(CombatTargetVisual));
+  N64memset(gCombatTargetVisuals.pointer,0,gCombatTargetVisuals.entCount*sizeof(CombatTargetVisual));
   HFREE(gCombatTargetVisuals.pointer,230);
   CLEAR(&gCombatTargetVisuals);
 }

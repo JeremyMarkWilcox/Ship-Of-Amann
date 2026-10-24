@@ -53,7 +53,7 @@ void MiniMap_Save(u8* dat) {
     u16 bit = 0;
     u16 j = 0;   // section
     u16 i = 0;   // area
-    memset(dat, 0, 24);
+    N64memset(dat, 0, 24);
     for (; minimap_sec_pointers[i] != NULL; i++) {
         for (; minimap_sec_pointers[i][j].flagIndex != 0; bit++, j++)
             dat[bit >> 3] |= minimap_sec_pointers[i][j].checked << (bit & 7);

@@ -107,7 +107,7 @@ u8 Cheats::Check(char* word) {
     cheats = built;
 
     for (u16 i = 0; cheats.entry[i].code != NULL; i++) {
-        if (strcmp(cheats.entry[i].code, word) == 0) {
+        if (N64strcmp(cheats.entry[i].code, word) == 0) {
             found = true;
             if (gGlobals.pause.BigAssMenu) {   // only play a sound where there is a menu
                 if (cheats.entry[i].cheat()) PLAYSFX(BORG12_CheatCorrect, 0, 1.0f, 180, 0);

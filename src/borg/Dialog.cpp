@@ -24,7 +24,7 @@ u8 borg13_func_b(Borg13Header* header, Borg13Data* dialog) {
     header->dat = dialog;
     if (dialog->ActorCount) {
         ALLOCS(header->actorTable, dialog->ActorCount * sizeof(u32), 91);
-        memset(header->actorTable, 0, header->dat->ActorCount * sizeof(u32));
+        N64memset(header->actorTable, 0, header->dat->ActorCount * sizeof(u32));
     } else {
         header->actorTable = NULL;
     }

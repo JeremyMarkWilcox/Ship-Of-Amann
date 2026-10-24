@@ -234,13 +234,13 @@ bool DialougeClass::Setup() {
         if (sameSpeakerNext == 0) {
             portrait = gEntityDB->GetPortrait(inst->diags[0].ent_ID);
             widgetTextSubstruct* line = (widgetTextSubstruct*)sub->text->substruct;
-            strcpy(line->str, inst->diags[0].txt);
+            N64strcpy(line->str, inst->diags[0].txt);
             look_for_dialouge_v_Num(line->str);   // (no DebugStatDisplay test in the retail game)
             sub->text->varU16 = inst->diags[0].next;
         }
         else {
             portrait = gEntityDB->GetPortrait(IDEntInd(Alaron));
-            strcpy(Utilities::GetWidgetText(sub->text), " ");
+            N64strcpy(Utilities::GetWidgetText(sub->text), " ");
         }
         Utilities::SetBorg8Dims(sub->Portrait, SuperMenuClasses::Add(portrait), false);
         u16 top = sub->PortraitBorder->GetHeight() + 180;
@@ -453,8 +453,8 @@ void DialougeClass::FillBigBox() {
         }
     }
     // the line of text, below which the answers go
-    if (sub->text) strcpy(Utilities::GetWidgetText(sub->text), inst->diags[0].txt);
-    else strcpy(Utilities::GetWidgetText(sub->shadText), inst->diags[0].txt);
+    if (sub->text) N64strcpy(Utilities::GetWidgetText(sub->text), inst->diags[0].txt);
+    else N64strcpy(Utilities::GetWidgetText(sub->shadText), inst->diags[0].txt);
     if (sub->text) look_for_dialouge_v_Num(Utilities::GetWidgetText(sub->text));
     else look_for_dialouge_v_Num(Utilities::GetWidgetText(sub->shadText));
     if (sub->text) {

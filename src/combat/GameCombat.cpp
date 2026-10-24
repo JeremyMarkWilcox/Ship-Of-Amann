@@ -97,7 +97,7 @@ void Print_damage_healing(playerData* actor, u16 damage, u16 healing, u8 isDead,
 // Draw the thrown weapon flying along its arc.
 Gfx* DrawThrownWeapon(Gfx* g) {
     if (gWeaponScene == NULL) return g;
-    MtxF align;
+    MtxF_t align;
     Scene::MatrixARotate(gWeaponScene, 0.0, gWeaponSpin, 0.0);
     guAlignF(align, 0.0, gWeaponDir.x, gWeaponDir.y, gWeaponDir.z);
     guMtxCatF(gWeaponScene->matrixA, align, gWeaponScene->matrixA);

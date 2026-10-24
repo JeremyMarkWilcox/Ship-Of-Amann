@@ -105,7 +105,7 @@ BaseWidget * combat_healWithHerbs(BaseWidget *w0,BaseWidget *w1){
 
 // Quicksort compare: spells by name.
 int CombatSortItemsByName(CombatMenuSpell *a,CombatMenuSpell *b){
-  return strcmp((a->spellP->base).name,(b->spellP->base).name);
+  return N64strcmp((a->spellP->base).name,(b->spellP->base).name);
 }
 
 // Lists the usable spells of the spell book in out. Returns how many.

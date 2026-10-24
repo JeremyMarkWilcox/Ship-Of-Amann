@@ -24,7 +24,7 @@ WidgetCinematicText::WidgetCinematicText(u16 (*box)[4], u16 padX, u16 padY, Colo
     textW = NULL;
     background = NULL;
     gradient = NULL;
-    __builtin_memcpy(dimensions, *box, sizeof(dimensions));
+    memcpy(dimensions, *box, sizeof(dimensions));   // PORT: was GCC's __builtin_memcpy
     this->padX = padX;
     this->padY = padY;
     u16 x = (*box)[0];
@@ -57,7 +57,7 @@ WidgetCinematicText::~WidgetCinematicText() {
 
 // Show a new caption (and grow the box if it needs more room).
 void WidgetCinematicText::SetText(char *txt) {
-    strcpy(Utilities::GetWidgetText(textW), txt);
+    N64strcpy(Utilities::GetWidgetText(textW), txt);
     if (resize) {
         u16 height = dimensions[3] - dimensions[1];
         u16 textHeight = textW->GetHeight();

@@ -1205,7 +1205,7 @@ u32 Party::CraftPotion(u8 slot, u8 potion) {
 bool Party::Lockpicking(u8 lock, char* text) {
     u8 slot = GetMostSkilledMember(SKILL_Theif);
     if (slot == 0xFF) {
-        strcpy(text, Cstring(LockpickFailParty));
+        N64strcpy(text, Cstring(LockpickFailParty));
         return false;
     }
     CharSheet* chara = Members[slot];

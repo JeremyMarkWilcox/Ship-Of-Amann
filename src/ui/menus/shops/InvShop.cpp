@@ -43,7 +43,7 @@ s32 CompareItems(ItemInstance* a, ItemInstance* b) {
     u16 typeA = ITEMIDTYPE(a->id);
     u16 typeB = ITEMIDTYPE(b->id);
     u16 posA = 0xFFFF;
-    if (typeA == typeB) return strcmp(a->name, b->name);
+    if (typeA == typeB) return N64strcmp(a->name, b->name);
     u16 posB = 0xFFFF;
     // (stop at the end of the list or when both are found)
     for (u16 i = 0; gInvTypeOrder[i] != 0 && (posA == 0xFFFF || posB == 0xFFFF); i++) {

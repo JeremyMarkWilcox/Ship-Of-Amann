@@ -188,7 +188,7 @@ void SpellBook::Reset(u8 entries) {
     spells = NULL;
     if (entries) {
         spells = (SpellInstance **)HALLOC(entries * sizeof(SpellInstance *), 346);
-        memset(spells, 0, entries * sizeof(SpellInstance *));
+        N64memset(spells, 0, entries * sizeof(SpellInstance *));
     }
 }
 

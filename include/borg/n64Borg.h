@@ -88,18 +88,18 @@ void SwapMovingTexture(Borg1Header *b1);
 Gfx * borganim_LoadTextureImage(Gfx *gfx, Borg1Header *b1);
 Gfx * loadTextureImage(Gfx *gfx, Borg1Header *b1, Borg2Struct *material);
 Gfx * DrawSceneExtraLists(Gfx *g, SceneData *scene, int frame);
-void Borg5Transform_op0(Borg5Transform *t, MtxF *mf);
-void Borg5Transform_op1(Borg5Transform *t, MtxF *mf);
-void Borg5Transform_op2(Borg5Transform *t, MtxF *mf);
-void Borg5Transform_op3(Borg5Transform *t, MtxF *mf);
-void Borg5Transform_op4(Borg5Transform *t, MtxF *mf);
-void Borg5Transform_ops(Borg5Transform *t, MtxF *mf);
-void ApplyScaleColumn(MtxF *in,MtxF *out);
-void CopyMatrixUnscaled(MtxF *in,MtxF *out);
-void ComputePartMatrices(Borg5Transform *t, MtxF *parent);
+void Borg5Transform_op0(Borg5Transform *t, MtxF_t *mf);
+void Borg5Transform_op1(Borg5Transform *t, MtxF_t *mf);
+void Borg5Transform_op2(Borg5Transform *t, MtxF_t *mf);
+void Borg5Transform_op3(Borg5Transform *t, MtxF_t *mf);
+void Borg5Transform_op4(Borg5Transform *t, MtxF_t *mf);
+void Borg5Transform_ops(Borg5Transform *t, MtxF_t *mf);
+void ApplyScaleColumn(MtxF_t *in,MtxF_t *out);
+void CopyMatrixUnscaled(MtxF_t *in,MtxF_t *out);
+void ComputePartMatrices(Borg5Transform *t, MtxF_t *parent);
 void ComputeSceneMatrices(SceneData *scene);
-void ComputeSceneMatricesFrom(SceneData *scene, MtxF *mf);
-void ComputeModelMatrices(SceneData *scene, MtxF *mf);
+void ComputeSceneMatricesFrom(SceneData *scene, MtxF_t *mf);
+void ComputeModelMatrices(SceneData *scene, MtxF_t *mf);
 void ConvertSceneMatrices(SceneData *scene);
 void MoveSceneParts(SceneData *scene, vec3f *offset);
 void StorePartMovement(SceneData *scene);
@@ -173,7 +173,8 @@ extern u32 borgTotal;
 
 
 //macro used to adjust offsets in header
-#define SetPointer(x,f) x->f= (__typeof__(x->f))((uintptr_t)&x+(uintptr_t)x->f)
+// PORT: decltype (was GCC's __typeof__, which MSVC lacks)
+#define SetPointer(x,f) x->f= (std::remove_reference_t<decltype(x->f)>)((uintptr_t)&x+(uintptr_t)x->f)
 //same as SetPointer(), but makes sure there is an offset
 #define CheckSetPointer(x,f) if(x->f) SetPointer(x,f)
 

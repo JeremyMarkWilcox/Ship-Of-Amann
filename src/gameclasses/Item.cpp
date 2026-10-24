@@ -118,7 +118,7 @@ void CharGear::Init(u8 slots) {
     usedItems = 0;
     maxItems = slots;
     ALLOCS(pItem, slots * sizeof(GearInstance*), 243);
-    memset(pItem, 0, slots * sizeof(GearInstance*));
+    N64memset(pItem, 0, slots * sizeof(GearInstance*));
 }
 
 // Free the list and its items.

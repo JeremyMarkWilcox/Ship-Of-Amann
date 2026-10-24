@@ -12,11 +12,11 @@ struct SceneData {
     u8 unk8[0x50];
     void* segmentData; //extra display lists + their segment 0xA data (only DrawSceneExtraLists, unused, reads it)
     u8 unk5c[0x2c];
-    MtxF matrixA;
-    MtxF matrixB;
-    MtxF matrixC;
-    MtxF matrixD;
-    MtxF matrixE;
+    MtxF_t matrixA;
+    MtxF_t matrixB;
+    MtxF_t matrixC;
+    MtxF_t matrixD;
+    MtxF_t matrixE;
     vec3f scalar;
     int locators[MAX_LOCATORS+1];
     u32 flags;
@@ -74,7 +74,7 @@ static void MatrixBTranslate(SceneData* scene, float x, float y, float z);
 static void MoveMatrixB(SceneData* scene, float x, float y, float z);
 static void MatrixBRotate(SceneData* scene, float pitch, float roll, float yaw);
 static void TurnMatrixB(SceneData* scene, float pitch, float roll, float yaw);
-static void MatrixBCopyTo(SceneData* scene, MtxF *mf);
+static void MatrixBCopyTo(SceneData* scene, MtxF_t *mf);
 static void SetFlag40_800a7af8(SceneData* scene);
 static void UnsetFlag40_800a7b08(SceneData* scene);
 static void SetFlag80_800a7b1c(SceneData* scene);
@@ -125,11 +125,11 @@ static int LengthSquared(u8 a, u8 b, u8 c);
 static u16 addLight(SceneData *scene,u8 unused,float X,float Y,float Z,u8 red,u8 green,u8 blue,u8 unused2,u16 start); // ROM: one more (unused) argument before start; returns the slot or 0xFFFF
 static void SetLightColors(SceneData *scene, u8 r, u8 g, u8 b, u8 unused); // callers pass a 5th byte (gSkyColor.A)
 static bool HasLocator(SceneData *scene, s32 i);
-static bool SceneGetLocatorMtx(SceneData *scene, MtxF *mf, s32 i);
+static bool SceneGetLocatorMtx(SceneData *scene, MtxF_t *mf, s32 i);
 static bool SceneGetLocatorPos(SceneData *scene, vec3f *pos, s32 i);
 static bool SceneGetLocatorNorm(SceneData *scene, vec3f *out, s32 i);
 static bool SceneGetLocatorAlign(SceneData *scene, vec3f *out, u32 i);
-static void CopyMatrixA(SceneData *scene, MtxF* mf);
+static void CopyMatrixA(SceneData *scene, MtxF_t* mf);
 static void SetParticleHead(SceneData *scene, ParticleHeadStruct *particles);
 static void SetLocatorScene1(SceneData *scene, SceneData *other);
 static void SetLocatorScene2(SceneData *scene, SceneData *other);

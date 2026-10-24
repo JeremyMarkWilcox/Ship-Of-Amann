@@ -401,9 +401,9 @@ WidgetScrollMenu* IntroMenu::StartGameMenu() {
 void IntroMenu::ProcessIntroMenu(BaseWidget* entry) {
     widgetTextSubstruct* text = (widgetTextSubstruct*)entry->substruct;
     IntroMenuSub* sub = IntroSub;
-    if (strcmp(text->str, gGlobals.CommonStrings[0x9F]) == 0) NamePlayer();
-    else if (strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
-    else if (strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;
+    if (N64strcmp(text->str, gGlobals.CommonStrings[0x9F]) == 0) NamePlayer();
+    else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
+    else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;
     else CRASH("IntroMenu::ProcessIntroMenu()", "Unknown scroll menu item");
 }
 

@@ -63,7 +63,7 @@ void WanderHead(WanderManager *wander, s16 size) {
     wander->initalized = true;
     wander->wanderersmax = size;
     ALLOCS(wander->wanderSubstructs, wander->wanderersmax * sizeof(Wanderer), 170);
-    memset(wander->wanderSubstructs, 0, wander->wanderersmax * sizeof(Wanderer));
+    N64memset(wander->wanderSubstructs, 0, wander->wanderersmax * sizeof(Wanderer));
     for (s16 i = 0; i < wander->wanderersmax; i++) {
         wander->wandererIndicies[i] = i;
         wander->wanderSubstructs[i].index = i;
@@ -173,7 +173,7 @@ void WanderGetNextNode(WanderManager *wander, Wanderer *w, s16 node) {
     Borg9Data *map = GetCollisionZone(w->playerDat->zoneDatByte);
     // the wanderer's fields start_position..noderelB are laid out like the
     // first 28 bytes of a wander node (position, radius, ..., siblings)
-    __builtin_memcpy(&w->start_position, &map->voxelObjs[node].wander, 28);
+    memcpy(&w->start_position, &map->voxelObjs[node].wander, 28);   // PORT: was GCC's __builtin_memcpy
     // the node's own position is where to go
     voxelObject *objects = map->voxelObjs;
     w->start_position.x = objects[node].header.pos.x;

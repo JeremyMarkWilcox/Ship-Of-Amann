@@ -35,8 +35,8 @@ void init_combat_substruct(CombatSubstructA* grid, u8 battlefield) {
     grid->area = grid->sizeX * grid->sizeY;
     grid->diagonal = (u8)_sqrtf(grid->sizeX * grid->sizeX + grid->sizeY * grid->sizeY);
     for (u32 i = 0; i < CStructALen; i++) {
-        memset(grid->cells[i], 0, CStructALen);
-        memset(grid->visited[i], 0, CStructALen);
+        N64memset(grid->cells[i], 0, CStructALen);
+        N64memset(grid->visited[i], 0, CStructALen);
     }
     Grid_FillHeights(battlefield, grid, grid->sizeX, grid->sizeY);
 }

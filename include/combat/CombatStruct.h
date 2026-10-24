@@ -84,7 +84,9 @@ extern u16 gZoneEngineFreed; // 1 after combat freed the zone engine (map), 0 on
 #define ComString(x) gCombatP->textArray[COMBATSTRING_##x]
 
 //use gGlobals.text as sprintf buffer for combat string
-#define CSprintf(x, args...) Gsprintf(ComString(x), ##args)  // GNU-style variadic macro (old SN preprocessor)
+// PORT: standard variadic macro (was GNU-style "args..." with ", ##args"; __VA_OPT__ drops the comma
+// when there are no arguments, as ", ##" did)
+#define CSprintf(x, ...) Gsprintf(ComString(x) __VA_OPT__(,) __VA_ARGS__)
 
 // a very odd macro, repeated a few times
 // might be part of a casting macro. float is calculated THRICE.

@@ -23,7 +23,7 @@ void SuperMenuClasses::Init(s32 size) {
     if (supermenuclasses_pointer == NULL) {
         supermenuclasses_count = size;
         ALLOCS(supermenuclasses_pointer, size * sizeof(SuperMenuClass), 139);
-        memset(supermenuclasses_pointer, 0, size * sizeof(SuperMenuClass));
+        N64memset(supermenuclasses_pointer, 0, size * sizeof(SuperMenuClass));
     }
 }
 

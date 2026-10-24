@@ -54,7 +54,7 @@ enum DB_TYPE{
 #define ITEMIDTYPE(x) (x >> 8) //get upper byte of the Item ID
 #define IDInd(x) (x&0xFF) //get the lower byte of the Item ID
 
-#define IDEntInd(n) IDEnt(entityList[EntInd_##n##]) //common macro for getting entity ID
+#define IDEntInd(n) IDEnt(entityList[EntInd_##n]) //common macro for getting entity ID (PORT: dropped a stray "##" before "]")
 
 enum ItemIDS{
     //misc items

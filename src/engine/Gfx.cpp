@@ -98,7 +98,7 @@ void Graphics::initGfx(OSSched *sched) {
             }
         }
     }
-    memset(gGfxManager.whiteBlock, 0xFF, 8 * 8); // a white block
+    N64memset(gGfxManager.whiteBlock, 0xFF, 8 * 8); // a white block
     SetGfxMode(res_colormode[0].Hres, res_colormode[0].Vres, res_colormode[0].colorDepth);
     gGlobals.scene.ResolutionSelect = 0;
     video_settings();
@@ -143,7 +143,7 @@ void Graphics::SetGfxMode(u16 hres, u16 vres, u8 depth) {
 
 // Switch the TV to the chosen video mode, and set the viewport for it.
 void Graphics::video_settings() {
-    memset(gGfxManager.FrameBuffers[0], 0, gGfxManager.FramebufferSize[0] * 2);
+    N64memset(gGfxManager.FrameBuffers[0], 0, gGfxManager.FramebufferSize[0] * 2);
     osViSwapBuffer(gGfxManager.FrameBuffers[0]);
     if (gGfxManager.Hres[0] == SCREEN_WIDTH) {
         if (gGfxManager.colordepth[0] == 16) {

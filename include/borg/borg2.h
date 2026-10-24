@@ -53,7 +53,7 @@ struct Borg2Data {
 struct Borg2Header {
     borgHeader head;
     LookAt *lookat[2];
-    MtxF someMtx;
+    MtxF_t someMtx;
     Gfx **dlist;
     u8* dlistSet;
     Borg2Data *dat;

@@ -121,7 +121,7 @@ u8 WidgetText::Modify(char* newStr, s32 grow) {
         HFREE(sub->str, 173);
         sub->len = strlen(newStr) + 1;
         ALLOCS(sub->str, sub->len, 176);
-        strcpy(sub->str, newStr);
+        N64strcpy(sub->str, newStr);
         return true;
     }
     return false;

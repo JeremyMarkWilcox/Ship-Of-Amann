@@ -42,7 +42,7 @@ void Scene::MoveMatrixA(SceneData* scene, float x, float y, float z) {
 
 // Set matrix A's rotation (in degrees).
 void Scene::MatrixARotate(SceneData* scene, float pitch, float roll, float yaw) {
-    MtxF rot;
+    MtxF_t rot;
     guRotateRPYF(rot, roll, pitch, yaw);
     scene->matrixA[0][0] = rot[0][0];
     scene->matrixA[1][0] = rot[1][0];
@@ -57,9 +57,9 @@ void Scene::MatrixARotate(SceneData* scene, float pitch, float roll, float yaw) 
 
 // Turn matrix A further by a rotation (unused).
 void Scene::TurnMatrixA(SceneData* scene, float pitch, float roll, float yaw) {
-    MtxF rot;
+    MtxF_t rot;
     guRotateRPYF(rot, roll, pitch, yaw);
-    MtxF old;
+    MtxF_t old;
     MTXCPY(old, scene->matrixA);
     some_other_matrix_math(&scene->matrixA, &rot, &old);
 }
@@ -71,7 +71,7 @@ void Scene::SetMatrixAAxisRotation(SceneData* scene, vec3f* axis, float angle) {
 
 // Turn matrix A further around an axis (unused).
 void Scene::TurnMatrixAAxis(SceneData* scene, vec3f* axis, float angle) {
-    MtxF rot, old;
+    MtxF_t rot, old;
     ofunc_sub_800acc40(&rot, axis, angle);
     MTXCPY(old, scene->matrixA);
     MtxMulRotation(&scene->matrixA, &rot, &old);
@@ -98,9 +98,9 @@ void Scene::ScaleBodyPart(SceneData* scene, float x, float y, float z) {
 
 // Turn matrix A to face along (x, y, z), rolled by `angle`.
 void Scene::MatrixAAlign(SceneData* scene, float x, float y, float z, float angle) {
-    MtxF align;
+    MtxF_t align;
     guAlignF(align, angle, x, y, z);
-    MtxF* m = &scene->matrixA;
+    MtxF_t* m = &scene->matrixA;
     (*m)[0][0] = align[0][0];
     (*m)[1][0] = align[1][0];
     (*m)[2][0] = align[2][0];
@@ -135,7 +135,7 @@ void Scene::MoveMatrixB(SceneData* scene, float x, float y, float z) {
 
 // Set matrix B's rotation (in degrees).
 void Scene::MatrixBRotate(SceneData* scene, float pitch, float roll, float yaw) {
-    MtxF rot;
+    MtxF_t rot;
     guRotateRPYF(rot, roll, pitch, yaw);
     scene->matrixB[0][0] = rot[0][0];
     scene->matrixB[1][0] = rot[1][0];
@@ -150,15 +150,15 @@ void Scene::MatrixBRotate(SceneData* scene, float pitch, float roll, float yaw) 
 
 // Turn matrix B further by a rotation (unused).
 void Scene::TurnMatrixB(SceneData* scene, float pitch, float roll, float yaw) {
-    MtxF rot;
+    MtxF_t rot;
     guRotateRPYF(rot, roll, pitch, yaw);
-    MtxF old;
+    MtxF_t old;
     MTXCPY(old, scene->matrixB);
     some_other_matrix_math(&scene->matrixB, &rot, &old);
 }
 
 // Set matrix B to a copy of `mf`.
-void Scene::MatrixBCopyTo(SceneData* scene, MtxF* mf) {
+void Scene::MatrixBCopyTo(SceneData* scene, MtxF_t* mf) {
     MTXCPY(scene->matrixB, mf);
 }
 
@@ -588,8 +588,8 @@ bool Scene::HasLocator(SceneData* scene, s32 i) {
 }
 
 // The world matrix of locator `i` (crashes if the model doesn't have it).
-bool Scene::SceneGetLocatorMtx(SceneData* scene, MtxF* mf, s32 i) {
-    MtxF rot, move, local;
+bool Scene::SceneGetLocatorMtx(SceneData* scene, MtxF_t* mf, s32 i) {
+    MtxF_t rot, move, local;
     if (i <= MAX_LOCATORS) {
         if (scene->locators[i] != -1) {
             Borg2Header* material = scene->borg5->dat.borg2p[scene->locators[i]];
@@ -649,7 +649,7 @@ bool Scene::SceneGetLocatorPos(SceneData* scene, vec3f* pos, s32 i) {
 
 // The world "up" direction of locator `i` (never exactly 0 in any axis).
 bool Scene::SceneGetLocatorNorm(SceneData* scene, vec3f* out, s32 i) {
-    MtxF rot, mf;
+    MtxF_t rot, mf;
     vec3f dir;
     STACK_PAD(dir);
     if (i <= MAX_LOCATORS) {
@@ -692,7 +692,7 @@ bool Scene::SceneGetLocatorNorm(SceneData* scene, vec3f* out, s32 i) {
 // The world "forward" direction of locator `i` (never exactly 0 in any axis).
 // (The original reuses SceneGetLocatorNorm's name in the MAX_LOCATORS message.)
 bool Scene::SceneGetLocatorAlign(SceneData* scene, vec3f* out, u32 i) {
-    MtxF rot, mf;
+    MtxF_t rot, mf;
     vec3f dir;
     STACK_PAD(dir);
     if ((int)i <= MAX_LOCATORS) {
@@ -733,7 +733,7 @@ bool Scene::SceneGetLocatorAlign(SceneData* scene, vec3f* out, u32 i) {
 }
 
 // Set matrix A to a copy of `mf`.
-void Scene::CopyMatrixA(SceneData* scene, MtxF* mf) {
+void Scene::CopyMatrixA(SceneData* scene, MtxF_t* mf) {
     COPY(&scene->matrixA, mf);
 }
 
@@ -754,7 +754,7 @@ void Scene::SetLocatorScene2(SceneData* scene, SceneData* other) {
 // The model's camera: its position, a point it looks at, and its up vector.
 // False if the model has no parts.
 bool Scene::GetRotate(SceneData* scene, vec3f* posOut, vec3f* aimOut, vec3f* upOut) {
-    MtxF mf;
+    MtxF_t mf;
     vec3f angles;
     STACK_PAD(angles);
     vec3f in;

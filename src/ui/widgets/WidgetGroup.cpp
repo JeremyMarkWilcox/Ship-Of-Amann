@@ -33,7 +33,7 @@ WidgetGroup::WidgetGroup(u16 max) : BaseWidget() {
     ticked = false;
     if (max == 0) groupMax = 1;
     ALLOCS(group, groupMax * sizeof(WidgetGroupItem), 46);
-    memset(group, 0, groupMax * sizeof(WidgetGroupItem));
+    N64memset(group, 0, groupMax * sizeof(WidgetGroupItem));
 }
 
 // Delete the items (their pictures go to the free queue) and the item list.
@@ -128,7 +128,7 @@ void WidgetGroup::Remove(BaseWidget* w) {
         WidgetGroupItem* item = &group[i];
         memcpy(item, item + 1, sizeof(WidgetGroupItem));
     }
-    memset(&group[groupCount], 0, sizeof(WidgetGroupItem));
+    N64memset(&group[groupCount], 0, sizeof(WidgetGroupItem));
 }
 
 // Move item number `index` by (dx, dy).

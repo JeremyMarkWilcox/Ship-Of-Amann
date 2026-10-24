@@ -239,3 +239,38 @@ libultraship and `gwernia-reborn` keep the default). No code changed.
   (batch 2 replaces it) and a stray trailing `##` in `IDEntInd(n)` (`gameclasses/itemIDList.h`:
   `EntInd_##n##]`). The tokens stay apart, as with GCC, so `entityList[EntInd_X]` is unchanged; batch 2
   drops the stray `##`.
+
+### Batch 2: shared headers
+
+748 errors -> 298 (failing files 115 -> 64).
+- **`MtxF` -> `MtxF_t`** (as in T4): 70 renames in 8 files (`borg/borg2.h`, `borg5.h`, `n64Borg.h`,
+  `SceneData.h`, `Anim.cpp`, `Scene.cpp`, `GameCombat.cpp`, `Actor.cpp`). Same type (`float[4][4]`), so no
+  struct's layout changed.
+- **`HeapAlloc`/`HeapFree` -> `N64HeapAlloc`/`N64HeapFree`** (Win32 has functions of those names):
+  `src/engine/Heap.cpp` (definitions, now `const char* file`) and `engine/heapN64.h` (declarations,
+  `HALLOC`/`HFREE`).
+- **The game's own string functions -> `N64*`:** `src/lib/String.cpp` defines its own `strcpy`, `strncpy`,
+  `strcat`, `strncat`, `strcmp`, `strncmp`, `stricmp`, `strnicmp`, `memset`, `memmove`, `memcmp`. With the
+  C library's visible, C++ chose between the two per call by argument type (string literals went to the
+  C library's), and 7 `memset` calls were ambiguous. They don't all behave like the C library's:
+  `strcmp`/`strncmp`/`stricmp` can return the opposite sign (they test "a is shorter" after stepping past
+  the first difference: `strcmp("b", "ac")` is -1) and compare signed `char`; `strncat` pads to `n` with
+  zeros. Two `strcmp` calls are sort comparators (spells, `CombatSkills.cpp`; shop items, `InvShop.cpp`).
+  So all 11 are renamed `N64strcpy`, `N64strcmp`, `N64memset`, ... with every call (127 calls, plus the
+  `CLEAR` and `STRCPYSafe` macros; 149 renames in 57 files), and take `const` where they only read.
+  `uppercase`/`lowercase` keep their names (no clash).
+- **C library declarations:** `lib/stringN64.h` no longer declares `sprintf(char*, char*, ...)`,
+  `strlen(char*)` and `memcpy` itself; it includes `<stdio.h>` and `<string.h>`. libultra's `bzero` is an
+  inline `memset(p, 0, n)` there. `__builtin_memcpy` -> `memcpy` (2: `WidgetCinematicText.cpp`, `Wander.cpp`).
+- **GNU macros:** `CSprintf(x, ...)` with `__VA_OPT__(,) __VA_ARGS__` (`combat/CombatStruct.h`);
+  `__typeof__` -> `std::remove_reference_t<decltype(...)>` in `SetPointer` (`borg/n64Borg.h`) and
+  `SET_PART` (`QuestData.cpp`); the stray `##` in `IDEntInd` (`gameclasses/itemIDList.h`).
+- **`include/port/os_extra.h`** (included from `typedefs.h`): 26 libultra calls/variables libultraship
+  doesn't declare, from how the game uses them: `osTvType`, `osViModeTable`, `osGetMemSize`,
+  `osInitialize`, `osUnmapTLBAll`, `osCreateThread`, `osStartThread`, `osSetThreadPri`, `osSpTaskYield`,
+  `osVirtualToPhysical` (libultraship defines it, `os_vm.cpp`, but no header declares it), `osContSetCh`,
+  `osContStartQuery`, `osContGetQuery`, and 9 `osPfs*` (Controller Pak files). `extern "C"`.
+
+For T7: everything in `port/os_extra.h` except `osVirtualToPhysical` needs a definition.
+For A3: `SetPointer` (`borg/n64Borg.h`, unused) adds `(uintptr_t)&x`, the address of the pointer variable,
+not `x`; check against the ROM when A3 relocates Borg offsets.
