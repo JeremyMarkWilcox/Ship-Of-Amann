@@ -4,7 +4,10 @@
 //                                      game's display lists are dropped, as in A4)
 // See build.sh.
 
+#include <csignal>
 #include <cstdio>
+#include <execinfo.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <string>
 #include "check_data.h"
@@ -12,6 +15,15 @@
 #include "port/data_image.h"
 #include "port/port_log.h"
 #include "port/rom.h"
+
+// A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
+static void OnCrash(int sig) {
+    void* frames[64];
+    int n = backtrace(frames, 64);
+    fprintf(stderr, "\n[gwernia] signal %d, backtrace:\n", sig);
+    backtrace_symbols_fd(frames, n, 2);
+    _exit(128 + sig);
+}
 
 static int Boot(int frames, const std::string& exeDir) {
     Port_OpenLog((exeDir + "/logs/gwernia-port.txt").c_str());
@@ -47,6 +59,8 @@ static int Boot(int frames, const std::string& exeDir) {
 }
 
 int main(int argc, char** argv) {
+    signal(SIGSEGV, OnCrash);
+    signal(SIGABRT, OnCrash);
     if (argc > 3 && std::string(argv[1]) == "--boot") return Boot(atoi(argv[2]), argv[3]);
     std::string exeDir = argc > 1 ? argv[1] : ".";
     std::string rom = argc > 2 ? argv[2] : "";

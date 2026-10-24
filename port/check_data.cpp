@@ -16,6 +16,11 @@
 #include "engine/crash.h"
 #include "engine/heapN64.h"
 #include "engine/memcheck.h"
+#include "engine/Controller.h"
+#include "port/os_extra.h"
+
+extern "C" uint8_t __osMaxControllers;   // libultraship's (os.cpp)
+extern ContManageStruct gContManager;    // Controller.cpp
 #include "engine/romcopy.h"
 #include "port/crash_handler.h"
 #include "port/game_heap.h"
@@ -789,6 +794,44 @@ void CheckMemoryLayout() {
     });
 }
 
+// ---- A4 M3: controllers ----
+
+void CheckControllers() {
+    Section("A4 M3 controllers");
+    Guarded("controller queries", [] {
+        OSContStatus status[MAXCONTROLLERS];
+        osContSetCh(1);
+        Check(__osMaxControllers == 1, "osContSetCh sets how many ports are read (%u)", __osMaxControllers);
+        osContGetQuery(status);
+        bool othersEmpty = true;
+        for (int p = 1; p < MAXCONTROLLERS; p++) othersEmpty &= (status[p].err_no & CONT_NO_RESPONSE_ERROR) != 0;
+        Check(status[0].err_no == 0 && (status[0].type & CONT_TYPE_MASK) == CONT_TYPE_NORMAL && othersEmpty,
+              "osContGetQuery: a standard controller in port 1, nothing in the others");
+        Check(!(status[0].status & CONT_CARD_ON), "nothing in the controller's slot yet (the Controller Pak is M6)");
+
+        // The game's own queries, with the queues Controller::InitBuffer would make (it needs the window).
+        ContManageStruct saved = gContManager;
+        static controllerBuffer buffers[1];
+        memset(buffers, 0, sizeof(buffers));
+        static OSMesg siMesg, lockMesg;
+        osCreateMesgQueue(&gContManager.SIMesgQ, &siMesg, 1);
+        osCreateMesgQueue(&gContManager.contMesgQ, &lockMesg, 1);
+        gContManager.BufferPointer = buffers;
+        gContManager.ports = 1;
+        u8 slot = 0xFF;
+        Check(Controller::CheckStatus(0) && !Controller::CheckStatus(1),
+              "Controller::CheckStatus: port 1 works, port 2 doesn't (the app leaves \"no controller\")");
+        Check(Controller::GetQuerey(0) && !Controller::GetQuerey(1), "Controller::GetQuerey: the same");
+        bool works = Controller::GetStatus(0, &slot);
+        Check(works && slot == 0, "Controller::GetStatus: works, slot byte %u", slot);
+        u8 pfs = Controller::GetPFSERR(0);
+        Check(pfs == PFS_ERR_NOPACK, "Controller::GetPFSERR: no Controller Pak (%u) until M6", pfs);
+        Check(gContManager.contMesgQ.validCount == 0, "the controller lock is free after each query");
+        gContManager = saved;
+        osContSetCh(MAXCONTROLLERS);
+    });
+}
+
 // ---- D3: CRASH ----
 
 void CheckCrash() {
@@ -827,6 +870,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckRomCopy();
         CheckHeap();
         CheckMemoryLayout();
+        CheckControllers();
         CheckCrash();
         CheckDataBlock();
         u32 heapBeforeDatabases = CheckDatabases();

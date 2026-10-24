@@ -3,7 +3,9 @@
 #   tools/port/linux_check/build.sh [files.txt]   compile what is out of date (all of src/, or the listed files)
 #   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
 #   then: cd $HOME/lt && ./check --boot <frames> .  boot the game and run <frames> retraces (log: stderr and
-#                                                    $HOME/lt/logs/gwernia-port.txt)
+#                                                    $HOME/lt/logs/gwernia-port.txt; a crash prints a backtrace:
+#                                                    pipe it through c++filt). PRESS="120:8000,300:1000" presses
+#                                                    port 1's buttons (hex N64 bits: A 8000, Start 1000) for 5 reads.
 # Objects go to $HOME/objs (the session home; it is recreated each session). Compiling stops starting new files
 # after ~150 s so one call fits in a shell call's time limit: run it again until it says "left 0".
 # After editing a shared header, run it with FORCE=1 to recompile everything.
@@ -16,7 +18,7 @@ obj() { echo "$OBJS/$(echo "$1" | tr / _).o"; }
 if [ "${1:-}" = "--link" ]; then
   for f in port/check_data.cpp port/check_borg.cpp port/check_sched.cpp; do g++ $FLAGS -c "$f" -o "$OBJS/$(basename "$f" .cpp).o" || exit 1; done
   g++ $FLAGS tools/port/linux_check/main.cpp tools/port/linux_check/lus_stubs.cpp "$OBJS/check_data.o" "$OBJS/check_borg.o" "$OBJS/check_sched.o" \
-      $(find src -name "*.cpp" | while read f; do obj "$f"; done) -no-pie -Wl,--unresolved-symbols=ignore-all \
+      $(find src -name "*.cpp" | while read f; do obj "$f"; done) -no-pie -rdynamic -Wl,--unresolved-symbols=ignore-all \
       -o "$LT/check" || exit 1
   [ -f "$LT/baserom.us.z64" ] || cp baserom.us.z64 "$LT/"
   cd "$LT" && ./check .

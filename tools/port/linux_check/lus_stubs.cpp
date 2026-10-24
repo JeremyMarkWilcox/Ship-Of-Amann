@@ -38,12 +38,14 @@ uint64_t osGetTime() {
 
 // For the boot test (main.cpp --boot): libultraship's libultra calls the boot and the first frames reach, with
 // the same results as libultraship's own where those don't need its window (one controller, no buttons pressed).
+#include <cstdlib>
 #include <cstring>
 #include "libultraship/libultra/controller.h"
 #include "libultraship/libultra/pfs.h"
 #include "libultraship/libultra/pi.h"
 #include "libultraship/libultra/vi.h"
 extern "C" {
+uint8_t __osMaxControllers = MAXCONTROLLERS;
 void osSetEventMesg(OSEvent event, OSMesgQueue* mq, OSMesg msg) {}
 void osCreatePiManager(OSPri pri, OSMesgQueue* cmdQ, OSMesg* cmdBuf, int32_t cmdMsgCnt) {}
 void osCreateViManager(OSPri pri) {}
@@ -60,7 +62,21 @@ int32_t osContInit(OSMesgQueue* mq, uint8_t* controllerBits, OSContStatus* statu
     return 0;
 }
 int32_t osContStartReadData(OSMesgQueue* mq) { return 0; }
-void osContGetReadData(OSContPad* pad) { memset(pad, 0, sizeof(OSContPad) * MAXCONTROLLERS); }
+// Buttons can be pressed for the boot test: PRESS="120:8000,300:1000" holds port 1's buttons 0x8000 (A) for 5 reads
+// from read 120, then 0x1000 (Start) from read 300 (hex, the N64's button bits).
+void osContGetReadData(OSContPad* pad) {
+    static unsigned reads = 0;
+    memset(pad, 0, sizeof(OSContPad) * MAXCONTROLLERS);
+    const char* press = getenv("PRESS");
+    for (const char* p = press; p && *p;) {
+        unsigned at = strtoul(p, (char**)&p, 10);
+        if (*p != ':') break;
+        unsigned buttons = strtoul(p + 1, (char**)&p, 16);
+        if (reads >= at && reads < at + 5) pad[0].button |= buttons;
+        if (*p == ',') p++;
+    }
+    reads++;
+}
 int32_t osMotorInit(OSMesgQueue* q, OSPfs* pfs, int32_t channel) {
     pfs->channel = channel;
     return 0;

@@ -1106,3 +1106,36 @@ Linux, see below). `port/main.cpp` can only be compiled on Windows (libultraship
   there. Fixed: `StartLibultraship` adds an `UltraBridge` and calls `UpdateCaches` after the components start (the
   Context clears the caches when it closes). Also logged, harmless: no `gamecontrollerdb.txt` next to the exe (SDL's
   extra pad mappings; SDL has its own built in). Looked at in M3.
+
+## M3: controllers
+
+Checked with g++ here (check: 202 passed; the Linux boot test, see below). Build on Windows to confirm.
+
+- **The controller calls** (`src/port/ultra_stubs.cpp`, not stubs any more). libultraship reads the pads
+  (`osContInit`, `osContGetReadData`: its ControlDeck). Its model: port 1 always has a controller, with the keyboard,
+  the mouse and any gamepad mapped to it (`ControlDeck::Init` sets only bit 0); the game reads one port. So
+  `osContGetQuery` answers port 1 as a working standard controller with nothing in its slot (the Controller Pak file
+  is M6) and ports 2-4 as not responding; `osContSetCh` sets libultraship's `__osMaxControllers` as libultra does;
+  `osContStartQuery` sends no message (libultraship's reads don't either; the game's wait returns at once). It
+  doesn't use libultraship's C++ classes, so it also runs on Linux.
+- **Rumble:** nothing to do. The game never starts or stops rumble; it only calls `osMotorInit` (libultraship's) to
+  tell a Rumble Pak from a missing Controller Pak. **Transfer Pak:** `osGbpakInit` says none (plain function now).
+- **`gamecontrollerdb.txt`:** libultraship logs that it's missing. It is only SDL's extra pad mappings (SDL has its
+  own built in for common pads). Left for now; Ship of Harkinian ships one.
+- **Progress log:** `Port_GameStatus` has port 1's buttons (`button_mirror[0]`); main.cpp logs each change (at most
+  200 lines a run), so a run shows input reaching the game.
+- **Check mode: "A4 M3 controllers"** (8 checks): `osContSetCh`, `osContGetQuery`, and the game's own
+  `Controller::CheckStatus`, `GetQuerey`, `GetStatus` and `GetPFSERR` with the queues `InitBuffer` makes
+  (`GetPFSERR` says no Controller Pak until M6); the controller lock is free after each.
+- **Crash found by the boot test, fixed (`Font.cpp`):** with a controller found, the app goes 5 → 3, and the first
+  message box ("no Controller Pak", which has a newline) crashed in `Font::GetCharWidthScaled`. The font's cell
+  table (108 cells, ' ' to 0x8B; the last 13 are the button icons) was looked up unchecked with `c - ' '`: for a
+  character below ' ' that wraps, and on the N64 the 32-bit address wrapped with it (it read one of the struct's bytes
+  just before the table; a newline's result is ignored everywhere), but on PC it is 4 GB past the table. All the
+  lookups (`FONT_INDEX`, and the three that read the table directly) now go through one bounds-checked `FontIndex`:
+  outside the table, no cell. The characters the game draws are all inside it.
+- **Linux boot test:** a crash now prints a backtrace (`backtrace_symbols_fd`, linked with `-rdynamic`; read it with
+  `c++filt`), and `PRESS="frame:buttons,..."` presses port 1's buttons in the stand-in `osContGetReadData`.
+  With `PRESS="120:8000"` (A at read 120): 5 → 3 at retrace 1; the "no Controller Pak" box waits; A continues without
+  saving, 3 → 0 (intro and title) at retrace 121; at retrace 898 the intro goes 0 → 1 by itself (probably its
+  attract scene), which crashes in `Skyobjects::Init` (from `init_DBs`, `some_init_func`, `appState_1`). That is M5's.

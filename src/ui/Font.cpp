@@ -32,7 +32,15 @@ u8 extraFontColors[12][3];  // PORT: was extern (N64 data block). initial values
 
 // The cell of the character c in the font sheet is FONT_INDEX(c - ' ').
 // (The ROM computes c - ' ' on its own, so the code keeps it in a u32 first.)
-#define FONT_INDEX(i) (struct_unk_.textIndexies[i])
+// PORT: bounds-checked. The table has 108 cells, ' ' to 0x8B (the last 13 are the button icons); the ROM looked
+// any character up unchecked. For a character below ' ' (a newline, in most texts) c - ' ' wrapped, and on the
+// N64 the 32-bit address wrapped with it, so it read one of the struct's bytes just before the table (a newline's
+// result is ignored everywhere). On PC the same index is 4 GB past the table: the game crashed measuring the
+// first message box with a newline ("no Controller Pak", A4 M3). Outside the table: no cell.
+static inline u8 FontIndex(u32 i) {
+    return i < sizeof(struct_unk_.textIndexies) ? struct_unk_.textIndexies[i] : FONT_NO_CHAR;
+}
+#define FONT_INDEX(i) FontIndex((u32)(i))
 
 // The colour of button icon x (the character minus 0x7F).
 void Font::GetButtonColor(u8 x, u8* r, u8* g, u8* b) {
@@ -286,8 +294,7 @@ void Font::PrintCharaWapper(FontStruct* font, Gfx** gg, u32 chara, u32 x, int y,
 // after it (x itself if nothing could be drawn).
 int Font::PrintChara(FontStruct* font, Gfx** gg, u8 chara, s32 x, int y, s16 clipX0, s16 clipY0,
                      s16 clipX1, s16 clipY1, float scaleX, float scaleY) {
-    u8* indices = struct_unk_.textIndexies;
-    int index = indices[chara - ' '];
+    int index = FONT_INDEX(chara - ' ');   // PORT: bounds-checked (see FONT_INDEX)
     int charW = font->charW;
     int charH = font->charH;
     int cutTop, cutBottom, cutLeft, cutRight;
@@ -346,18 +353,16 @@ int Font::GetWidthScaled(FontStruct* font, const char* txt, float scale) {
 // Width of one character (unscaled).
 u16 Font::GetCharWidth(FontStruct* font, u8 chara) {
     if (font->currFont == NULL) return 0;
-    u8* indices = struct_unk_.textIndexies;
     u32 i = chara - ' ';
-    if (indices[i] != FONT_NO_CHAR && chara != '\n') return font->kerning[indices[i]];
+    if (FONT_INDEX(i) != FONT_NO_CHAR && chara != '\n') return font->kerning[FONT_INDEX(i)];   // PORT: bounds-checked
     return 0;
 }
 
 // Width of one character at `scale`.
 int Font::GetCharWidthScaled(FontStruct* font, char chara, float scale) {
     if (font->currFont == NULL) return 0;
-    u8* indices = struct_unk_.textIndexies;
     u32 i = (u8)chara - ' ';
-    if (indices[i] != FONT_NO_CHAR && chara != '\n') return font->kerning[indices[i]] * scale;
+    if (FONT_INDEX(i) != FONT_NO_CHAR && chara != '\n') return font->kerning[FONT_INDEX(i)] * scale;   // PORT: bounds-checked
     return 0;
 }
 

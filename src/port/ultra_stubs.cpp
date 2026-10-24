@@ -51,23 +51,30 @@ u8 rspbootTextStart[1], rspbootTextEnd[1];
 u8 gspF3DEX2_fifoTextStart[1], gspF3DEX2_fifoDataStart[1];
 u8 aspMainTextStart[1], aspMainDataStart[1];
 
-// ---- controllers (A4: libultraship's input) ----
+// ---- controllers: real (A4 M3) ----
+// libultraship reads the pads (osContInit, osContGetReadData: its ControlDeck). Its model: port 1 always has a
+// controller, with the keyboard, the mouse and any gamepad mapped to it (ControlDeck::Init sets only bit 0 of the
+// controller bits); the other ports are empty unless a pad is assigned to them in its menu. The game reads one
+// port (Controller::Init(..., 1, ...)). These answer the same way.
+extern "C" uint8_t __osMaxControllers;   // libultraship's: how many pads osContGetReadData clears
 s32 osContSetCh(u8 count) {
-    PORT_STUB();
+    // as in libultra: how many ports to read from now on
+    __osMaxControllers = count > MAXCONTROLLERS ? MAXCONTROLLERS : count;
     return 0;
 }
-s32 osContStartQuery(OSMesgQueue* mq) {
-    PORT_STUB();
-    return 0;
-}
+// The N64 sends a message to mq when the answer is ready; libultraship's reads don't (osContStartReadData) and
+// the game's wait for it returns at once, so nothing is sent here either.
+s32 osContStartQuery(OSMesgQueue* mq) { return 0; }
 void osContGetQuery(OSContStatus* status) {
-    PORT_STUB();
-    memset(status, 0, sizeof(*status) * MAXCONTROLLERS);
+    for (int port = 0; port < MAXCONTROLLERS; port++) {
+        status[port].type = CONT_TYPE_NORMAL;
+        status[port].status = 0;   // nothing in the controller's slot (the Controller Pak file comes with M6)
+        status[port].err_no = port == 0 ? 0 : CONT_NO_RESPONSE_ERROR;
+    }
 }
-s32 osGbpakInit(OSMesgQueue* siMessegeQ, OSPfs* pfs, int channel) {
-    PORT_STUB();
-    return PFS_ERR_DEVICE;   // no Transfer Pak
-}
+// No Transfer Pak (the game only asks, to tell a Rumble or Transfer Pak from a missing Controller Pak). The Rumble
+// Pak: libultraship's osMotorInit (always there); the game never starts or stops rumble.
+s32 osGbpakInit(OSMesgQueue* siMessegeQ, OSPfs* pfs, int channel) { return PFS_ERR_DEVICE; }
 
 // ---- the Controller Pak (A4: saves to a .mpk file). Until then: "no pak plugged in". ----
 s32 osPfsInitPak(OSMesgQueue* mq, OSPfs* pfs, int channel) {

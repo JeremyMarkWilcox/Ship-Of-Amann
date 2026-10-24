@@ -19,5 +19,6 @@ struct Port_GameStatus {
     u32 ticker;     // gGlobals.ticker (counts frames the app built and finished)
     u32 heapUsed;   // the game heap, in bytes
     u32 heapFree;
+    u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
 };
 void Port_GetGameStatus(Port_GameStatus* status);

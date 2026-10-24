@@ -321,7 +321,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: in progress.** Planned 2026-10-24 with Jeremy. M1, M2 done.
+**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M3 done.
 
 ### What the code does now (found while planning)
 
@@ -380,7 +380,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
 - [x] **M2. Boot on PC.** `InitProc` on the main thread, returning instead of idling; real depth and frame buffers in
   place of `MemoryCheck`'s N64 addresses; `osInitialize` and friends as plain no-ops. `main.cpp`: ROM, data, libultraship,
   boot, then each frame: events → retrace → draw. *Check:* the log shows `appProc_init` finished.
-- [ ] **M3. Controllers.** `osContSetCh` / `osContStartQuery` / `osContGetQuery` from the ControlDeck; rumble.
+- [x] **M3. Controllers.** `osContSetCh` / `osContStartQuery` / `osContGetQuery` from the ControlDeck; rumble.
   *Check:* `Controller::CheckStatus(0)` is true; presses show in the debug window.
 - [ ] **M4. The debug window** (see Decisions).
 - [ ] **M5. Boot to the title.** Run, fix what breaks, log each fix in the compile log. Includes the HALLOC / `new`

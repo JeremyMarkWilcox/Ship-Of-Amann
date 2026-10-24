@@ -96,4 +96,6 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->ticker = gGlobals.ticker;
     status->heapUsed = get_memUsed();
     status->heapFree = get_MemFree();
+    extern u32 button_mirror[MAXCONTROLLERS];   // Controller.cpp: last read's buttons per port
+    status->buttons = button_mirror[0];
 }
