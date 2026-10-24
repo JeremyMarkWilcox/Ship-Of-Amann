@@ -254,9 +254,11 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 - [x] **D7. Pictures** (type 8, 560 files): `src/port/borg/convert_b8.cpp`.
 - [x] **D8. Textures** (type 1, 2,183 files): `src/port/borg/convert_b1.cpp`; pixels de-interleaved from TMEM order
   (confirm on screen in A5).
-- [ ] **D9–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+- [x] **D9. Samples** (type 11, 149 files): `src/port/borg/convert_b11.cpp`. Wave data kept in N64 order: **A6's
+  synthesizer must read 16-bit samples big-endian** (8-bit samples are signed).
+- [ ] **D10–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
   registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D9 samples (11, 149) · D10 music (12, 476) ·
+  D10 music (12, 476) ·
   D11 dialogue (13, 892) · D12 cameras (3, 5) · D13 animated objects (7, 203) · D14 animations (6, 1,988) ·
   D15 models (5, 1,402) · D16 geometry and display lists (2, 5,636) · D17 maps (9, 584).
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.

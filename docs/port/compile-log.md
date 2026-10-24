@@ -793,3 +793,21 @@ Check mode, in "D6 asset pipeline" (7 new checks):
 - moving textures: all 103 scrolled one pixel by the game's `moveBitmap16/32` (every row, odd ones too, is the
   source row rotated), then swapped by `SwapMovingTexture`; freed again.
 - Linux (g++ 11): 119 passed, 0 failed.
+
+## D9: sound samples (Borg type 11)
+
+- **Converter** (`src/port/borg/convert_b11.cpp`): the 16-byte N64 header (u32 flag, len, samples; the wave offset)
+  becomes the 24-byte PC `Borg11Data`; the offset moves by 8. It rejects a flag without 0x10 or with neither or
+  both of 8-bit and 16-bit, a length that isn't samples x bytes per sample, and wave data that doesn't fit.
+- **The wave data keeps its N64 byte order.** The game never reads it: it gives the pointer to libaudio's
+  synthesizer as an `AL_RAW16_WAVE` or `AL_RAW8_WAVE` (src/audio/Audio.cpp), which on the N64 the RSP read
+  big-endian. libultraship has no synthesizer (only `abi.h`), so stage A6 writes one: **it must read 16-bit samples
+  as big-endian; 8-bit samples are signed.** Kept as is rather than swapped now, so the format isn't fixed before
+  the code that reads it exists (and `BORG11_16BE` stays true).
+- The ROM's samples: 76 16-bit (flag 0x18), 73 8-bit (flag 0x14); the wave data always at 16, padded to 8 bytes.
+  Measured: every 16-bit sample is smooth read big-endian (none little-endian); every 8-bit one is centred on 0.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- samples: all 149 load, share, private copies, no leaks; each with the file's header and wave data at the right
+  place; the byte order of the 16-bit ones measured (76 big-endian, 0 little-endian).
+- Linux (g++ 11): 124 passed, 0 failed.

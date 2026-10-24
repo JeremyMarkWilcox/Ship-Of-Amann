@@ -9,6 +9,7 @@
 extern const PortBorgConverter kBorg4Converter;   // lights
 extern const PortBorgConverter kBorg8Converter;   // pictures
 extern const PortBorgConverter kBorg1Converter;   // textures
+extern const PortBorgConverter kBorg11Converter;  // samples
 
 // Textures: un-swap the odd rows of every mipmap level (the file's TMEM order to plain row order). It is its own
 // inverse. `pixels` is the first level; type, w, h and lods as in Borg1Data (convert_b1.cpp).

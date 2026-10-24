@@ -18,6 +18,7 @@
 #include "borg/borg7.h"
 #include "borg/borg8.h"
 #include "borg/borg9.h"
+#include "borg/borg11.h"
 #include "engine/crash.h"
 #include "engine/heapN64.h"
 #include "lib/decompress.h"
@@ -329,9 +330,44 @@ bool TextureSane(borgHeader* header, const std::vector<u8>& n64, char* why, size
     return true;
 }
 
+// Samples: the header equals the file's, the wave pointer is where the file had it, the wave data is the file's
+// bytes. For 16-bit samples, also measures the byte order: read big-endian, neighbouring samples should differ far
+// less than read little-endian (sound is smooth; a wrong byte order is noise).
+u32 gSampleBe, gSampleLe, gSampleUnclear, gSample8;
+bool SampleSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg11Data& d = *((Borg11Header*)header)->dat;
+    const u8* base = (const u8*)&d;
+    u32 wav = Port_ReadBe32(&n64[12]);
+    if (d.flag != Port_ReadBe32(&n64[0]) || d.len != Port_ReadBe32(&n64[4]) || d.samples != Port_ReadBe32(&n64[8])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    if (d.wav != base + wav + (sizeof(Borg11Data) - 16) || memcmp(d.wav, &n64[wav], d.len) != 0) {
+        snprintf(why, whyLen, "its wave data is not the file's");
+        return false;
+    }
+    if (header->index != -1) {   // once per file
+        if (d.flag & BORG11_16BE) {
+            u64 be = 0, le = 0;
+            for (u32 i = 1; i < d.samples; i++) {
+                const u8* p = d.wav + 2 * i;
+                be += (u64)abs((s16)(p[0] << 8 | p[1]) - (s16)(p[-2] << 8 | p[-1]));
+                le += (u64)abs((s16)(p[1] << 8 | p[0]) - (s16)(p[-1] << 8 | p[-2]));
+            }
+            if (be * 2 < le) gSampleBe++;
+            else if (le * 2 < be) gSampleLe++;
+            else gSampleUnclear++;
+        } else {
+            gSample8++;
+        }
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
+    { 11, (FreeFn)borg11_free, SampleSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -522,6 +558,9 @@ void CheckPipeline() {
           "textures in plain row order: odd rows match their neighbours better in %u, worse in %u, about the same in %u "
           "(flat or noisy)", gTexSmoother, gTexRougher, gTexFlat);
     CheckMovingTextures();
+    Check(gSampleBe > 0 && gSampleLe == 0,
+          "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
+          "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
     CheckRejection();
 }
