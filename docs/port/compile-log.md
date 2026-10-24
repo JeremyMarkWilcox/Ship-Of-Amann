@@ -834,3 +834,22 @@ Check mode, in "D6 asset pipeline" (5 new checks):
   their instruments, no leaks; each with the file's header, entries and channel data, and each instrument the
   loaded sample the file names, its entry pointing at that sample's data (1,051 instruments).
 - Linux (g++ 11): 129 passed, 0 failed.
+
+## D11: dialogue (Borg type 13)
+
+- **Converter** (`src/port/borg/convert_b13.cpp`): the 24-byte N64 header becomes the 40-byte PC `Borg13Data`;
+  everything after it moves by 16. The script lines (`borg13command`, 0x38 bytes) and actors (4 x u16) are the same
+  size on both, so their numbers are swapped in place: each command's `val` (u16) and `unk4` (u32); `text_marker`
+  (s16), `minValue`, `maxValue` (u16), `unk34` (u32); every actor's four u16. The text is plain ASCII, copied as is.
+  It rejects script lines, actors or text that don't fit, and a line whose text is outside the text.
+- The ROM's dialogues: the same layout in all 892 (script lines at 24, the actors and the text right after them,
+  padded to 8); the unused words (`unk4`, `unk34`) are always 0; every `text_marker` is inside the text.
+- The dialogue code (src/dialogue/) reads the lines by field and a line's text as `text + text_marker`
+  (`get_borg_13_text`), with no decryption.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- dialogue: all 892 load, share, private copies, no leaks; each with the file's header, every script line and actor
+  (read big-endian from the file), the file's text, children inside the script, the actor table made; every line's
+  text, read through the game's `get_borg_13_text`, is readable and ends inside the text (26,837 lines, 1,118
+  actors).
+- Linux (g++ 11): 134 passed, 0 failed.

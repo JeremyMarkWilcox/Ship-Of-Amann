@@ -31,7 +31,7 @@ const PortBorgConverter* const kConverters[kBorgTypes] = {
     nullptr,             // 10 unused (no files)
     &kBorg11Converter,   // 11 samples (D9)
     &kBorg12Converter,   // 12 music (D10)
-    nullptr,             // 13 dialogue (D11)
+    &kBorg13Converter,   // 13 dialogue (D11)
     nullptr,             // 14 unused (no files)
 };
 

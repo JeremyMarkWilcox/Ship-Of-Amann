@@ -20,6 +20,8 @@
 #include "borg/borg9.h"
 #include "borg/borg11.h"
 #include "borg/borg12.h"
+#include "borg/borg13.h"
+#include "dialogue/dialoug.h"
 #include "audio/SFX.h"
 #include "engine/crash.h"
 #include "engine/heapN64.h"
@@ -401,11 +403,77 @@ bool MusicSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
     return true;
 }
 
+// Dialogue: the header, every script line and every actor equal the file's (numbers read big-endian), the text is
+// the file's bytes, every line's text and children point inside the script, and the actor table is made.
+u32 gDialogueLines, gDialogueActors;
+bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg13Header* h = (const Borg13Header*)header;
+    const Borg13Data& d = *h->dat;
+    u32 commands = Port_ReadBe32(&n64[0]), actors = Port_ReadBe32(&n64[4]), text = Port_ReadBe32(&n64[8]);
+    if (d.ID != Port_ReadBe16(&n64[0x0C]) || d.flag != Port_ReadBe16(&n64[0x0E]) || d.baseTextSize != Port_ReadBe16(&n64[0x10]) ||
+        d.CmdCount != n64[0x12] || d.ActorCount != n64[0x13] || d.start_func != n64[0x14] || d.libraryType != n64[0x15]) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    if (memcmp(d.text, &n64[text], d.baseTextSize) != 0) {
+        snprintf(why, whyLen, "its text is not the file's");
+        return false;
+    }
+    for (u32 i = 0; i < d.CmdCount; i++) {
+        const borg13command& c = d.commands_pointer[i];
+        const u8* r = &n64[commands + 0x38 * i];
+        bool same = c.text_marker == (s16)Port_ReadBe16(r + 0x20) && c.minValue == Port_ReadBe16(r + 0x24) &&
+                    c.maxValue == Port_ReadBe16(r + 0x26) && c.unk34 == Port_ReadBe32(r + 0x34) && c.unk0x22 == r[0x22] &&
+                    c.unk0x23 == r[0x23] && !memcmp(c.children, r + 0x28, 8) && c.unk30 == r[0x30] &&
+                    (c.bitmask & 0x7F) == (r[0x31] & 0x7F) && c.unk0x32 == r[0x32] && c.unk0x33 == r[0x33];
+        for (int o = 0; o < 4; o++) {
+            const u8* e = r + 8 * o;
+            same = same && c.ops[o].val == Port_ReadBe16(e) && c.ops[o].com == e[2] && c.ops[o].unk2 == e[3] &&
+                   c.ops[o].unk4 == Port_ReadBe32(e + 4);
+        }
+        if (!same) {
+            snprintf(why, whyLen, "script line %u differs from the file's", i);
+            return false;
+        }
+        // the line's text through the game's own get_borg_13_text: readable, and ending inside the text
+        const char* t = get_borg_13_text((Borg13Data*)&d, (u8)i);
+        size_t room = (size_t)(d.text + d.baseTextSize - t), len = strnlen(t, room);
+        bool readable = len < room;
+        for (size_t k = 0; k < len && readable; k++)
+            if ((u8)t[k] < 0x20 && t[k] != '\n') readable = false;
+        if (!readable) {
+            snprintf(why, whyLen, "script line %u's text isn't readable text ending inside the file's text", i);
+            return false;
+        }
+        for (u8 child : c.children)
+            if (child != 0xFF && child >= d.CmdCount) {
+                snprintf(why, whyLen, "script line %u leads to line %u of %u", i, child, d.CmdCount);
+                return false;
+            }
+    }
+    for (u32 a = 0; a < d.ActorCount; a++)
+        for (int k = 0; k < 4; k++)
+            if (d.actors[a][k] != Port_ReadBe16(&n64[actors + 8 * a + 2 * k])) {
+                snprintf(why, whyLen, "actor %u differs from the file's", a);
+                return false;
+            }
+    if ((d.ActorCount != 0) != (h->actorTable != nullptr)) {
+        snprintf(why, whyLen, "its actor table wasn't made for %u actors", d.ActorCount);
+        return false;
+    }
+    if (header->index != -1) {
+        gDialogueLines += d.CmdCount;
+        gDialogueActors += d.ActorCount;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
     { 11, (FreeFn)borg11_free, SampleSane },
     { 12, (FreeFn)n64BorgDCMModule_free, MusicSane },
+    { 13, (FreeFn)borg13_free, DialogueSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -596,6 +664,8 @@ void CheckPipeline() {
           "textures in plain row order: odd rows match their neighbours better in %u, worse in %u, about the same in %u "
           "(flat or noisy)", gTexSmoother, gTexRougher, gTexFlat);
     Check(gMusicInstruments > 0, "music: %u instruments loaded as samples and attached (shared loads)", gMusicInstruments);
+    Check(gDialogueLines > 0, "dialogue: %u script lines (each line's text read through get_borg_13_text) and %u actors checked", gDialogueLines,
+          gDialogueActors);
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
