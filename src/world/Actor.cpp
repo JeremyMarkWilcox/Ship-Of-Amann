@@ -377,7 +377,7 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
         if (handler->cameraFocus != -1) {
             // written this way to match the original: the actor's offset is added to the pool's
             // address (offset first), not the other way round as &combatActors[i] would
-            playerData *target = (playerData *)(handler->cameraFocus * sizeof(playerData) + (u32)handler->combatActors);
+            playerData *target = (playerData *)(handler->cameraFocus * sizeof(playerData) + (uintptr_t)handler->combatActors);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
             facing.x = target->facing.x;
             facing.y = 0.0f;
             facing.z = target->facing.y;
@@ -594,7 +594,7 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
         for (s16 j = 0; j < handler->max_player; j++) {
             u16 k = j;
             // (offset first, as for target above)
-            playerData *other = (playerData *)(k * sizeof(playerData) + (u32)handler->combatActors);
+            playerData *other = (playerData *)(k * sizeof(playerData) + (uintptr_t)handler->combatActors);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
             if (other->state == 0) continue;
             if (other->ID == p->ID) continue;
             if (other->flags & ACTOR_400) continue;

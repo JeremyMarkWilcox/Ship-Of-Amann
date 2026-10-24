@@ -55,7 +55,7 @@ void Grid_FillHeights(u8 battlefield, CombatSubstructA* grid, u8 sizeX, u8 sizeY
             Vec3Set(&bottom, xMid, -100.0f, zMid);
             Vec3Set(&up, 0.0f, 1.0f, 0.0f);
             // as an address sum, index first: the ROM adds the spilled `grid` second
-            u8* cell = (u8*)(x * CStructALen + (u32)grid + y);
+            u8* cell = (u8*)(x * CStructALen + (uintptr_t)grid + y);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
             *cell = 0x80;
             if (CheckCollision(&MAPCENTER.mapPointer->dat, &top, &bottom, 0.5f, &hit, &up, 0))
                 *cell = (u8)(hit.y * 2);

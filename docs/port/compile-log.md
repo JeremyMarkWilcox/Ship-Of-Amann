@@ -396,3 +396,45 @@ if display lists or vertices come from archives by path.
 
 For T7: `WidgetMenuWorldMap::WidgetMenuWorldMap()` is defined twice (an inline copy in `Calendar.cpp`, as the
 original compiled it, and the real one in `WorldMap.cpp`; same body). The librarian keeps one (LNK4006).
+
+### Batch 7: pointers in 32-bit integers
+
+Still 0 errors. Found by MSVC's C4311/C4312 warnings (pointer to/from a narrower integer, level 1, so every
+explicit cast shows up: 66 sites at the start), a search for writes through `*(u32*)&`/`*(int*)&` into
+pointer fields, and a one-off build with C4244/C4267 raised to level 1 for 64-bit differences stored in 32
+bits. (`aidyn` builds at MSVC's default `/W1`: CMake no longer adds `/W3`.)
+- **Runtime pointer arithmetic through `u32`** -> `uintptr_t` (22 sites): `Audio.cpp` (voice address, 8-byte
+  alignment), `Sfx.cpp`, `GridMap.cpp`, `App.cpp` (display-list size, now the difference of the full
+  pointers), `Controller.cpp` (thread stack top), `Heap.cpp` (alignment checks, tag address), `RomCopy.cpp`
+  (alignment), `crashInfo.cpp` (frame-buffer alignment), `Actor.cpp` x2, `ZoneEngine.cpp` (a `%08x` debug
+  print, now the pointer's low 32 bits), `CODESIZE` (`globals.h`), `Globals.cpp` (`campAmbushTable`).
+- **Runtime fields widened to `uintptr_t`:** `romcopy_struct::devAddr` (set from a pointer; libultraship's
+  `osPiStartDma` takes a `uintptr_t`), `CrashSub::var0` (the crash thread's argument).
+- **Borg loaders, width only:** `Anim.cpp`'s relocation of Borg 6 track targets (`int data` -> `intptr_t`;
+  indices kept in pointer slots read as `(int)(intptr_t)`); `BorgMain.cpp`: indices in pointer slots
+  `(s32)(intptr_t)` (4 sites), and three relocations that wrote a pointer field 4 bytes at a time
+  (`*(int*)&channel->struct3`, `*(int*)&key->values` x2) or copied one as a 32-bit number
+  (`*(u32*)&state->target`), now whole-pointer assignments; `map->unk0x3c` likewise.
+- **Display-list helpers that filled `Gfx` words by hand** (none of them carries a pointer, but the encodings
+  are now libultraship's): `Image.cpp` no longer redefines `gSPSetOtherMode` (libultraship's F3DEX2 one is the
+  same layout); `gSPClearAllGeometryMode` -> `gSPLoadGeometryMode(pkt, 0)`, `gSPTextureOff` ->
+  `gSPTexture(pkt, 0, 0, 0, 0, G_OFF)`, `gDPSetCombineWords` -> `gDPSetCombine` (the same words: checked
+  against libultraship's F3DEX2 definitions, `BOWTIE_VAL` 0, `G_SETCOMBINE` 0xFC); `PlaneObj.cpp` no longer
+  redefines `gSP1Triangle`, `Gfx.cpp` no longer defines its own `gDPScisFillRectangle` (both identical to
+  libultraship's). No hand-written `words.w0`/`w1` is left in the game.
+- **Left as they are:** 22 64-bit differences stored in `u32` that are lengths (display-list and audio-list
+  sizes, LZO output lengths, ROM `end - start` sizes), and size_t lengths (`strlen`, `sizeof`) stored in
+  small integers.
+
+For A3 (`// PORT TODO (A3)` in the code; these still warn on purpose): the Borg loaders relocate offsets in
+place in the file data, and some of the slots are 32-bit in the file, so a pointer can't fit:
+`BorgMain.cpp` `Borg2` geometry (`map->unk0x3c[1]`, `sub[2]`, `entry[1]`: `int` slots; `vertcount`: a `u32`
+that becomes the vertices' address) and `GameStates.cpp` (Borg 14: `s32` words 2 and 3, and the `HFREE` of
+`header[2]`). The other relocated fields are declared as pointers, so the structs that hold them are already
+larger than the file's records on 64-bit. Struct changed: `Borg6Struct1::borgInd` (`borg/borg6.h`)
+`u32` -> `uintptr_t` (the file's Borg index, later overwritten with a pointer). `campAmbushTable` and the
+other ROM tables are used as ROM addresses (`Globals.cpp`).
+For A5: the display-list helpers above are libultraship's macros now (`Image.cpp`, `PlaneObj.cpp`, `Gfx.cpp`).
+`MemCheck.cpp` computes the frame buffers' N64 RAM addresses (`// PORT TODO (A5)`).
+For T7: `CODESIZE` (`globals.h`) subtracts the N64 linker symbols `clear_end` and `romMain`, which need
+definitions (or a replacement) on PC.

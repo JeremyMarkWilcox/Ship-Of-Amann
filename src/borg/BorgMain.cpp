@@ -258,10 +258,10 @@ u8 borg0_func_b(void** header, void* data) {
 // Free a type 0 file.
 void Ofunc_borg0_free(void** header) {
     s32 memBefore = get_memUsed();
-    if ((s32)header[0] == -1) {
+    if ((s32)(intptr_t)header[0] == -1) {   // PORT: the index kept in the pointer slot
         HFREE(header[2], 834);
     } else {
-        dec_borg_count((s32)header[0]);
+        dec_borg_count((s32)(intptr_t)header[0]);
     }
     HFREE(header, 841);
     borg_mem[0] -= memBefore - get_memUsed();
@@ -351,13 +351,13 @@ void borg2_func_a(Borg2Data* geo) {
     }
     int* sub = geo->unk0x3c;
     if (sub) {
-        *(int*)&map->unk0x3c = (int)sub + (int)map;
-        map->unk0x3c[1] += (int)map;
+        map->unk0x3c = (int*)((intptr_t)sub + (intptr_t)map);   // PORT: the whole pointer (was written as an int)
+        map->unk0x3c[1] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
         // (the original goes on through the stored offset, not the new pointer)
-        sub[2] += (int)map;
-        int* entry = (int*)sub[2];
+        sub[2] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
+        int* entry = (int*)sub[2];   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
         for (i = sub[0]; i != 0; i--) {
-            if (entry[0] > 1) entry[1] += (int)map;
+            if (entry[0] > 1) entry[1] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
             entry += 2;
         }
     }
@@ -516,7 +516,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
         // each link is the number of another transform
         Borg5Transform** link = transform->links;
         for (j = transform->tier; j != 0; j--) {
-            *link = &header->dat.transforms[(s32)*link];
+            *link = &header->dat.transforms[(s32)(intptr_t)*link];   // PORT: the index kept in the pointer slot
             link++;
         }
         size += sizeof(Borg5Struct2);
@@ -534,7 +534,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
         for (i = header->dat.borg4Count; i != 0; i--) {
             size += sizeof(Light) * 2;
             setBorgFlag();
-            *light = (Borg4Header*)getBorgItem((s32)*light);
+            *light = (Borg4Header*)getBorgItem((s32)(intptr_t)*light);   // PORT: the index kept in the pointer slot
             light++;
         }
     }
@@ -543,7 +543,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
         geo = header->dat.borg2p;
         for (i = header->dat.borg2Count; i != 0; i--) {
             clearBorgFlag();
-            Borg2Header* b2 = (Borg2Header*)getBorgItem((s32)*geo);
+            Borg2Header* b2 = (Borg2Header*)getBorgItem((s32)(intptr_t)*geo);   // PORT: the index kept in the pointer slot
             *geo = b2;
             Borg2Data* geoDat = b2->dat;
             if (geoDat->unk0x3c) {
@@ -572,7 +572,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
     if (header->dat.borg1p) {
         Borg1Header** texture = header->dat.borg1p;
         for (u32 n = header->dat.borg1Count; n != 0; n--) {
-            *texture = (Borg1Header*)getBorgItem((s32)*texture);
+            *texture = (Borg1Header*)getBorgItem((s32)(intptr_t)*texture);   // PORT: the index kept in the pointer slot
             texture++;
         }
     }
@@ -627,7 +627,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
                 // pointer; 20 statement orders failed)
                 COMPILER_BARRIER();
                 Vtx* to = (Vtx*)p;
-                geoDat->vertcount = (u32)p;
+                geoDat->vertcount = (u32)p;   // PORT TODO (A3): the vertices' address into the u32 vertcount field
                 Vtx* from = geoDat->vertlist2;
                 for (j = count; j != 0; j--) {
                     *to++ = *from++;
@@ -702,13 +702,13 @@ void borg6_func_a(Borg6Data* anim) {
         track->struct2 = (Borg6Struct2*)((uintptr_t)track->struct2 + (uintptr_t)anim);
         Borg6Struct2* channel = track->struct2;
         for (s32 j = 0; j < count2; j++, channel++) {
-            *(int*)&channel->struct3 = (int)channel->struct3 + (int)anim;
+            channel->struct3 = (Borg6Struct3*)((uintptr_t)channel->struct3 + (uintptr_t)anim);   // PORT: the whole pointer (was written as an int)
             // the keys up to the one with the channel's last frame
             Borg6Struct3* key = channel->struct3;
-            *(int*)&key->values += (int)anim;
+            key->values = (float*)((uintptr_t)key->values + (uintptr_t)anim);   // PORT: the whole pointer (was written as an int)
             while ((s16)key->frame != channel->lastFrame) { // (read signed, as in the ROM)
                 key++;
-                *(int*)&key->values += (int)anim;
+                key->values = (float*)((uintptr_t)key->values + (uintptr_t)anim);   // PORT: the whole pointer
             }
         }
     }
@@ -747,7 +747,7 @@ u8 borg6_func_b(Borg6Header* header, Borg6Data* anim) {
         channel = track->struct2;
         // written this way to match the original: the target is stored as a 32-bit number
         // (the file's value), so the count below is read after it
-        *(u32*)&state->target = (u32)track->target;
+        state->target = track->target;   // PORT: the whole pointer (was copied as a 32-bit number)
         n = track->struct2Count;
         for (j = 0; j < n; j++, channel++, chState++) {
             size += sizeof(float) * 4;

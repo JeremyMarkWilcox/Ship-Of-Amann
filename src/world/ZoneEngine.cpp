@@ -954,7 +954,7 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
         voxelObject *obj = &map->voxelObjs[objIndex];
         Gsprintf("RenderVoxelScenes\nIndex: %d\ntype: %d\nScenes: (%d, %d, %d)\nAddress: %08x", objIndex,
                  obj->header.type, obj->scene.borgArray[0].borgIndex, obj->scene.borgArray[1].borgIndex,
-                 obj->scene.borgArray[2].borgIndex, obj);
+                 obj->scene.borgArray[2].borgIndex, (u32)(uintptr_t)obj);   // PORT: %08x shows the pointer's low 32 bits
         if (obj->header.type != VOXEL_Scene) continue;
         if (!(obj->header.Bitfeild & VOXEL_Active)) continue;
         Scene_obj_dat *sceneObj = &obj->scene;

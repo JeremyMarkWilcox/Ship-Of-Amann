@@ -29,14 +29,8 @@
 
 extern gfxManager gGfxManager;   // in the data block (not split yet)
 
-// From later libultra versions: a fill rectangle clamped to the screen's top-left.
-#define gDPScisFillRectangle(pkt, ulx, uly, lrx, lry)                                   \
-    {                                                                                    \
-        Gfx *_g = (Gfx *)(pkt);                                                          \
-        _g->words.w0 = (_SHIFTL(G_FILLRECT, 24, 8) | _SHIFTL(MAX((lrx), 0), 14, 10) |    \
-                        _SHIFTL(MAX((lry), 0), 2, 10));                                  \
-        _g->words.w1 = (_SHIFTL(MAX((ulx), 0), 14, 10) | _SHIFTL(MAX((uly), 0), 2, 10)); \
-    }
+// PORT: gDPScisFillRectangle (a fill rectangle clamped to the screen's top-left) is libultraship's
+// (the game's own copy, the same encoding, is gone)
 
 // A 32-bit fill colour from r, g, b, a.
 #define gDPSetFillColorRGBA32(pkt, r, g, b, a) \

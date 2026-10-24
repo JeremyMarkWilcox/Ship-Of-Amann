@@ -53,7 +53,7 @@ void free_update_mem_mon(HeapBlock *block);
 void HeapInit(void *start, size_t size) {
     {
         size_t n IN_REG("$2") = size;   // register pin: the ROM keeps the size in $v0 here
-        u32 misalign IN_REG("$4") = (u32)start & 7;   // register pin: the ROM keeps it in $a0
+        u32 misalign IN_REG("$4") = (u32)((uintptr_t)start & 7);   // register pin: the ROM keeps it in $a0   (PORT: the low bits through uintptr_t)
         if (misalign != 0) {   // move the start up to a multiple of 8
             start = (u8 *)start - misalign + 8;
             n -= 8;
@@ -138,7 +138,7 @@ void N64HeapFree(void *X, const char *file, u32 line) {
     if (X == NULL) return;
 
     HeapBlock *block = (HeapBlock *)X;
-    if (((u32)block & 7) != 0 || (void *)block < gMemMonitor.memRegionStart ||
+    if (((uintptr_t)block & 7) != 0 || (void *)block < gMemMonitor.memRegionStart ||   // PORT: uintptr_t (was u32)
         (u8 *)gMemMonitor.memRegionStart + gMemMonitor.memFreeMax < (u8 *)block)
         HEAP_CRASH(441)   // not a heap pointer
     block--;   // the start tag is just before the data
@@ -275,7 +275,7 @@ void Heap_SetSize(void *block, u32 tag) { ((HeapFreeBlock *)block)->size = tag; 
 
 // Write the end tag (the last 4 bytes of the block).
 void Heap_SetEndTag(void *block, u32 tag) {
-    *(u32 *)((tag & ~HEAP_USED) + (u32)block - 4) = tag;
+    *(u32 *)((tag & ~HEAP_USED) + (uintptr_t)block - 4) = tag;   // PORT: uintptr_t (was a 32-bit cast of a pointer)
 }
 
 // Read the start tag.

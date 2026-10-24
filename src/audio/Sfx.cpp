@@ -208,7 +208,7 @@ void EndCarriedOverMusic(SFX_Struct *sfx) {
 void audio_ref_objs(SFX_Struct *sfx, Borg9Data *map, u32 mapTally, u8 zone) {
     for (s16 i = 0; i < map->voxelObjCount; i++) {
         // (offset + base, in that order, is how the ROM adds them)
-        voxelObject *vox = (voxelObject *)(i * sizeof(voxelObject) + (u32)map->voxelObjs);
+        voxelObject *vox = (voxelObject *)(i * sizeof(voxelObject) + (uintptr_t)map->voxelObjs);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
         if (vox->header.type != VOXEL_Audio) continue;
         if (gGlobals.gameVars.gamemodeType == GameMode_Title) {
             // no music (and no sounds without the Expansion Pak) during the title flyover

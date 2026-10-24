@@ -370,7 +370,7 @@ void load_camp_ambush() {
     monsterpartyEntry fromRom[2];
     STACK_PAD(fromRom);
     index = (u16)(index * sizeof(fromRom));
-    u32 romAddr = (u32)campAmbushTable + index;
+    uintptr_t romAddr = (uintptr_t)campAmbushTable + index;   // PORT: uintptr_t (was u32; campAmbushTable is a ROM table's symbol: A3)
     RomCopy::Copy(fromRom, (void *)(terrainOffset + romAddr), sizeof(fromRom), 1, (char *)sGlobalsFilenameText, 840);
     monsterparty_dat party;
     STACK_PAD(party);

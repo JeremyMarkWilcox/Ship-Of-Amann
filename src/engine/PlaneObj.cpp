@@ -15,16 +15,7 @@
 #include "engine/PlaneObj.h"
 #include "engine/particle.h"
 
-// F3DEX2 form of gSP1Triangle: libreultra's 2.0I gbi.h only has the F3DEX one (vertex
-// indices in the second word); the game's microcode is F3DEX2 (indices in the first word).
-// TODO(builder): move this into scripts/patch_gbi.py with the other F3DEX2 macros.
-#undef gSP1Triangle
-#define gSP1Triangle(pkt, v0, v1, v2, flag)                                        \
-    {                                                                              \
-        Gfx *_g = (Gfx *)(pkt);                                                    \
-        _g->words.w0 = _SHIFTL(G_TRI1, 24, 8) | __gsSP1Triangle_w1f(v0, v1, v2, flag); \
-        _g->words.w1 = 0;                                                          \
-    }
+// PORT: libultraship's F3DEX2 gSP1Triangle (the game's own copy of that layout is gone)
 
 #define CosPIOver4 0.707107  // cos(45 degrees): the square's corners
 

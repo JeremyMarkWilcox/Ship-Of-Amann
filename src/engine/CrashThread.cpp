@@ -21,7 +21,7 @@ extern CrashManager gCrashManager;   // in the data block (not split yet)
 void Crash::InitProc(void (*handle)(CrashSub *), void *arg, u8 Pri, u16 ID) {
     CLEAR(&gCrashManager);
     gCrashManager.Func = handle;
-    gCrashManager.sub.var0 = (u32)arg;
+    gCrashManager.sub.var0 = (uintptr_t)arg;   // PORT: uintptr_t (was a 32-bit cast of a pointer)
     // the stack grows down from the thread struct, which follows it
     osCreateThread(&gCrashManager.Thread, ID, CrashProc, NULL, &gCrashManager.Thread, Pri);
     osStartThread(&gCrashManager.Thread);

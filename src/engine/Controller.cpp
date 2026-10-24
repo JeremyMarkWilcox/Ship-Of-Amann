@@ -73,7 +73,7 @@ void Controller::Init(OSSched *sched, u8 ports, u8 pri, u8 id) {
     gContManager.ports = ports;
     ALLOCS(gContManager.thread_stack, ContThreadStack, 200);
     osCreateThread(&gContManager.Thread, id, proc, NULL,
-                   (void *)((u32)gContManager.thread_stack + ContThreadStack), pri);
+                   (void *)((uintptr_t)gContManager.thread_stack + ContThreadStack), pri);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
     osStartThread(&gContManager.Thread);
 }
 

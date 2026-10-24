@@ -42,7 +42,7 @@ extern void*romMain; //start of code
 extern void*clear_end;//end of .bss
 
 //used in measuring size of initial(only) segment code
-#define CODESIZE (((u32)&clear_end - (u32)&romMain) + 0x400)  // in bytes
+#define CODESIZE ((u32)((uintptr_t)&clear_end - (uintptr_t)&romMain) + 0x400)  // in bytes (PORT: the difference through uintptr_t)
 
 enum GameModeType{
     GameMode_Trek, //roaming the world

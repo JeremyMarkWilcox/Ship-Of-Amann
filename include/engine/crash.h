@@ -6,7 +6,7 @@
 #include "typedefs.h"
 
 struct CrashSub{
-    u32 var0;
+    uintptr_t var0; // PORT: uintptr_t (was u32; it holds the thread argument, a pointer)
     char position[128];
     char Cause[128];
     u8 IsManualCrash;

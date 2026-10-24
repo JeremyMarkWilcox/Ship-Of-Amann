@@ -28,7 +28,7 @@ struct Borg6Struct5 { // a channel while playing
 };
 
 struct Borg6Struct1{
-    u32 borgInd;
+    uintptr_t borgInd; // PORT: uintptr_t (was u32): the Borg index from the file, then a pointer (A3)
     u32 type;//1= Borg5, 2=?,3=?
     void* target; //what the track animates, as stored in the file (copied to Borg6Struct4::target)
     u32 channelMask; //which values the track animates

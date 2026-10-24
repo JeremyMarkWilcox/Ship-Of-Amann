@@ -75,7 +75,7 @@ void RomCopy::InitQueue() {
 // at once (wait later with Cancel). cpp/line are for the debug build's errors.
 u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, const char* cpp, u32 line) {
     osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-    if (((u32)dest & 7) || ((u32)source & 1) || (len & 1)) {
+    if (((uintptr_t)dest & 7) || ((uintptr_t)source & 1) || (len & 1)) {   // PORT: uintptr_t (was a 32-bit cast of a pointer)
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "not aligned");
     }
     else if (type > 1) {
@@ -86,7 +86,7 @@ u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, const char* cpp, u
     romcopyManage.flag++;
     romcopy_struct *entry = &romcopyManage.dmaStructs[slot];
     entry->VAddr = dest;
-    entry->devAddr = (u32)source;
+    entry->devAddr = (uintptr_t)source;   // PORT: uintptr_t, like osPiStartDma's devAddr (was u32)
     entry->bytes = len;
     if (osSendMesg(&romcopyManage.mesgQ0x1c0, MesgInt(slot), OS_MESG_NOBLOCK))   // PORT: OSMesg through .ptr (was (OSMesg)(u32)slot)
         CRASH("u32 RomCopy( u32 pDest_,u32 pSrc_, u32 len_, u32 type_)", "Request Queue is full!");

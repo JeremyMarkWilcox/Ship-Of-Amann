@@ -45,7 +45,7 @@ void MemoryCheck(uintptr_t ramstart, uintptr_t size) {
     // Two frame buffers at the top of RAM. 0x80000000 is where RAM starts in the
     // CPU's address space; subtracting it is the same as adding it (the number wraps).
     u32 bothFrameBuffers = gMemCheckStruct.frameBufferSize1 * 2 + 0x80000000;
-    gMemCheckStruct.frameBuffers[0] = (void*)(gMemCheckStruct.RamSize - bothFrameBuffers);
+    gMemCheckStruct.frameBuffers[0] = (void*)(uintptr_t)(gMemCheckStruct.RamSize - bothFrameBuffers);   // PORT TODO (A5): an N64 RAM address, not a PC one (the frame buffers come from the renderer)
     gMemCheckStruct.frameBuffers[1] =
         (void*)((uintptr_t)gMemCheckStruct.frameBuffers[0] + gMemCheckStruct.frameBufferSize1);
     // The heap starts after the depth buffer (frameBufferSize0 bytes: the depth

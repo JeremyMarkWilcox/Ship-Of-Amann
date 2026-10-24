@@ -20,29 +20,16 @@
 
 #include "globals.h"
 
-// The game's microcode is F3DEX2, but this project's gbi.h builds the
-// "set other mode" commands in the old F3D layout. The F3DEX2 layout
-// (used by gDPSetCycleType, gDPSetRenderMode, gDPSetTextureLUT...):
-#undef gSPSetOtherMode
-#define gSPSetOtherMode(pkt, cmd, sft, len, data)                                       \
-    {                                                                                    \
-        Gfx* _g = (Gfx*)(pkt);                                                           \
-        _g->words.w0 =                                                                   \
-            _SHIFTL(cmd, 24, 8) | _SHIFTL(32 - (sft) - (len), 8, 8) | _SHIFTL((len) - 1, 0, 8); \
-        _g->words.w1 = (unsigned int)(data);                                             \
-    }
-
-// Two F3DEX2 commands that this project's gbi.h doesn't have:
-// G_GEOMETRYMODE clearing every mode, and G_TEXTURE turning texturing off.
-#define gSPClearAllGeometryMode(pkt) gDPNoParam(pkt, 0xD9)
-#define gSPTextureOff(pkt) gDPNoParam(pkt, 0xD7)
-// a G_SETCOMBINE command given as its two words
-#define gDPSetCombineWords(pkt, word0, word1) \
-    {                                         \
-        Gfx* _g = (Gfx*)(pkt);                \
-        _g->words.w0 = (word0);               \
-        _g->words.w1 = (word1);               \
-    }
+// PORT: libultraship's gbi.h has the F3DEX2 commands, so the game's own encodings are gone: its
+// F3DEX2 gSPSetOtherMode (which this file used to redefine) is the same layout, and the three
+// commands below are libultraship's, giving the same words as the game's hand-built ones.
+// G_GEOMETRYMODE clearing every mode (was gDPNoParam(pkt, 0xD9)).
+#define gSPClearAllGeometryMode(pkt) gSPLoadGeometryMode(pkt, 0)
+// G_TEXTURE turning texturing off (was gDPNoParam(pkt, 0xD7)).
+#define gSPTextureOff(pkt) gSPTexture(pkt, 0, 0, 0, 0, G_OFF)
+// a G_SETCOMBINE command given as its two words (the first includes the command byte, 0xFC,
+// which gDPSetCombine adds itself; was written word by word)
+#define gDPSetCombineWords(pkt, word0, word1) gDPSetCombine(pkt, (word0) & 0xFFFFFF, word1)
 
 // screen size / 320x240 (set by borg8DlistInit)
 extern float sImageHScale;

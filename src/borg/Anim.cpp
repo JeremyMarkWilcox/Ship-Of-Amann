@@ -993,69 +993,69 @@ void ConnectBorg6ToScene(SceneData* scene, Borg6Header* b6) {
         b6->sceneDat = scene;
         for (s32 i = 0; i < count; i++, track++) {
             Borg6Struct1* target = track->struct1;
-            Borg5Header* file = (Borg5Header*)getLoadedBorg(target->borgInd);
+            Borg5Header* file = (Borg5Header*)getLoadedBorg((u32)target->borgInd);   // PORT: borgInd is uintptr_t now (it later holds a pointer)
             switch ((s32)target->type) {
                 case 0: {
                     // track->target is an offset into another Borg file's data
-                    int data;
-                    switch (get_borg_listing_type(target->borgInd)) {
+                    intptr_t data;   // PORT: intptr_t (was int; it ends up a pointer)
+                    switch (get_borg_listing_type((u32)target->borgInd)) {
                         case 0:
-                            data = (int)((int)track->target + sizeof(borgHeader));
-                            data += (int)file;
+                            data = (intptr_t)((intptr_t)track->target + sizeof(borgHeader));
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 1:
-                            data = (int)(&((Borg1Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg1Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 2:
-                            data = (int)(&((Borg2Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg2Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 3:
-                            data = (int)(&((Borg3Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg3Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 4:
-                            data = (int)(&((Borg4Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg4Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 5:
-                            data = (int)(&((Borg5Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg5Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         case 6:
-                            data = (int)(&((Borg6Header*)track->target)->dat);
-                            data += (int)file;
+                            data = (intptr_t)(&((Borg6Header*)track->target)->dat);
+                            data += (intptr_t)file;
                             track->target = (void*)data;
                             break;
                         default:
                             break;
                     }
-                    target->borgInd = (u32)file;
+                    target->borgInd = (uintptr_t)file;
                     break;
                 }
                 case 1: {
                     // track->target is the number of a part of the scene's model
-                    Borg5Transform* t = scene->borg5->dat.transforms + (int)track->target;
+                    Borg5Transform* t = scene->borg5->dat.transforms + (int)(intptr_t)track->target;   // PORT: the index kept in the pointer slot
                     track->target = t;
-                    target->borgInd = (u32)t;
+                    target->borgInd = (uintptr_t)t;
                     break;
                 }
                 case 2: {
                     // track->target is the number of a material of a Borg 2 file: animate its tint
                     Borg2Header* b2 = (Borg2Header*)file;
-                    target->borgInd = (u32)file;
-                    track->target = &b2->dat->materials[(int)track->target].tint;
+                    target->borgInd = (uintptr_t)file;
+                    track->target = &b2->dat->materials[(int)(intptr_t)track->target].tint;   // PORT: the index kept in the pointer slot
                     break;
                 }
                 case 3:
-                    target->borgInd = (u32)file;
+                    target->borgInd = (uintptr_t)file;
                     break;
             }
         }

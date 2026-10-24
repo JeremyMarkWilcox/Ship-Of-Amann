@@ -11,7 +11,7 @@ struct romcopy_struct{
     OSMesg msg;
     OSMesgQueue msgQ;
     void* VAddr;
-    u32 devAddr;
+    uintptr_t devAddr; // PORT: uintptr_t, like osPiStartDma's (was u32; it is set from a pointer)
     u32 bytes;
 };
 

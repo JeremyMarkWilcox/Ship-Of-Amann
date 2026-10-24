@@ -123,7 +123,7 @@ void crash_handler(CrashSub* crash) {
     osContSetCh(1);
     osContInit(&queue, &controllers, status);
     // The crash screen sits just after the game's memory, on a 64-byte boundary.
-    CrashBuff* screen = (CrashBuff*)(((u32)crash_framebuffer & ~0x3F) + 0x40);
+    CrashBuff* screen = (CrashBuff*)(((uintptr_t)crash_framebuffer & ~0x3F) + 0x40);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
     crash_text(crash, screen);
     osWritebackDCacheAll();
     osViSwapBuffer(screen);

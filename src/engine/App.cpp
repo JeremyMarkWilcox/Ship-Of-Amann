@@ -106,7 +106,7 @@ void appProc(void *arg) {
 
                 // the display list must fit in its buffer (bigger with the Expansion Pak)
                 u32 maxCommands = 0x3200;
-                u32 size = (u32)g - (u32)start;   // in bytes, then in commands
+                u32 size = (u32)((uintptr_t)g - (uintptr_t)start);   // in bytes, then in commands (PORT: the difference of the full pointers)
                 if (gExpPakFlag) maxCommands = 0x6400;
                 if (maxCommands * sizeof(Gfx) < size) {
                     size /= sizeof(Gfx);

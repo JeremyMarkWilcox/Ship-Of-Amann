@@ -102,7 +102,7 @@ u32 DCM::AddVoice(u8 *oIndex, u32 *oID, Borg11Data *sample, u32 samplePos, u32 l
         // and the stolen arm's value through an int, so the compiler keeps a real if/else)
         {
             u32 off = index * sizeof(Voice_Aidyn);
-            Voice_Aidyn* v = (Voice_Aidyn*)(off + (u32)gAudioManager.voicesAidyn);
+            Voice_Aidyn* v = (Voice_Aidyn*)(off + (uintptr_t)gAudioManager.voicesAidyn);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
             if (!stolen) v->flag = VOICE_FLAG4;
             else {
                 s32 flag = VOICE_FLAG4 | VOICE_STOP;
@@ -304,7 +304,7 @@ u8 *dmaProc(u8 *src, s32 len, s32 type) {
             *out++ = *in++ << 8;
         }
         // the next free 8-byte aligned address (written as its own local: that gives the ROM's registers)
-        u8 *next = (u8 *)(((u32)out & ~7) + 8);
+        u8 *next = (u8 *)(((uintptr_t)out & ~7) + 8);   // PORT: uintptr_t (was a 32-bit cast of a pointer)
         gAudioManager.scaleBufferB = next;
         return start;
     }
