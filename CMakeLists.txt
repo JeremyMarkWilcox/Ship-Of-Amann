@@ -63,6 +63,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
 endif()
 
 # ---- libultraship ----
+# Our fixes to libultraship bugs (cmake/patch-libultraship.cmake), applied to the submodule before it is added.
+# CMake configures again if a patched file changes (e.g. the submodule was reset), so the fixes are put back.
+include(cmake/patch-libultraship.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    ${GWERNIA_LUS_DIR}/include/fast/interpreter.h ${GWERNIA_LUS_DIR}/src/fast/interpreter.cpp)
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
 # ---- the game's code (src/), as a static library ----

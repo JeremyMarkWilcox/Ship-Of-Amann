@@ -1,0 +1,81 @@
+# Fixes to libultraship, applied to the untouched submodule each time CMake configures, before libultraship is
+# added (CMakeLists.txt includes this file). Our own fixes to libultraship bugs live here, not in a fork: each is a
+# set of exact one-line replacements, and each is offered upstream to Kenix3/libultraship. When upstream has a fix,
+# its entry here goes. Line endings: file(READ) drops CRs, and file(WRITE) writes the host's own line endings (CRLF on
+# Windows, as a Windows checkout has; LF elsewhere), so the text is handled without CRs and written as it is.
+#
+# Each replacement says how many times its text must be found. Already applied: skipped. Not found (a libultraship
+# update changed the code): configuring stops, naming the fix, so it can be redone or dropped. A patched file is
+# only rewritten when something changed, so builds stay incremental. `ignore = dirty` in .gitmodules keeps the
+# patched submodule out of `git status`.
+
+set(GWERNIA_LUS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libultraship")
+
+# Count the occurrences of `needle` in `haystack` into `out`.
+function(gwernia_count out haystack needle)
+    string(LENGTH "${haystack}" before)
+    string(REPLACE "${needle}" "" stripped "${haystack}")
+    string(LENGTH "${stripped}" after)
+    string(LENGTH "${needle}" len)
+    math(EXPR n "(${before} - ${after}) / ${len}")
+    set(${out} ${n} PARENT_SCOPE)
+endfunction()
+
+# Replace `old` with `new` (expected `count` times) in libultraship's `file`. `fix` names the fix for messages.
+function(gwernia_lus_replace fix file old new count)
+    set(path "${GWERNIA_LUS_DIR}/${file}")
+    file(READ "${path}" content)
+    string(REPLACE "\r" "" content "${content}")
+    gwernia_count(done "${content}" "${new}")
+    if(NOT done EQUAL count)
+        gwernia_count(found "${content}" "${old}")
+        if(NOT found EQUAL count OR NOT done EQUAL 0)
+            message(FATAL_ERROR "libultraship fix \"${fix}\": ${file} doesn't have the code it changes (found ${found} "
+                                "of ${count}, ${done} already changed). libultraship has changed: redo or drop the fix "
+                                "in cmake/patch-libultraship.cmake.")
+        endif()
+        string(REPLACE "${old}" "${new}" content "${content}")
+        message(STATUS "libultraship fix \"${fix}\": ${file} (${count} place(s))")
+    endif()
+    # written only if the bytes on disk would change (keeps builds incremental; also repairs a file whose line endings
+    # an earlier version of this script broke): what file(WRITE) puts on disk has CRLF on Windows
+    set(onDisk "${content}")
+    if(CMAKE_HOST_WIN32)
+        string(REPLACE "\n" "\r\n" onDisk "${content}")
+    endif()
+    file(SHA256 "${path}" before)
+    string(SHA256 after "${onDisk}")
+    if(NOT before STREQUAL after)
+        file(WRITE "${path}" "${content}")
+        file(SHA256 "${path}" written)
+        if(NOT written STREQUAL after)
+            message(FATAL_ERROR "libultraship fix \"${fix}\": ${file} wasn't written as expected (its line endings?). "
+                                "Restore it with `git -C libultraship checkout -- ${file}` and tell Claude.")
+        endif()
+    endif()
+endfunction()
+
+# ---- Fix 1: tile loads read as block loads (found in A5 G3: the menu font's i, l, t, I) ----
+# Fast3D's texture imports took "full image row size == loaded size" to mean a block load (GfxDpLoadBlock sets the
+# row size to the whole size) and then stepped rows by the tile's own width. A tile load whose size happens to equal
+# its image's row size (a 4x9 IA8 glyph from a 36-pixel-wide font sheet: 36 bytes) was read with the wrong stride:
+# its first row right, the rest from further along the first row. Fast3D now records which kind of load it was.
+set(fix "tile loads read as block loads")
+gwernia_lus_replace("${fix}" "include/fast/interpreter.h"
+    [=[        bool blended;]=]
+    [=[        bool blended; bool from_block; /* gwernia-reborn fix: loaded by GfxDpLoadBlock */]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[tmem_index].full_image_line_size_bytes = actual_line_bytes;]=]
+    [=[tmem_index].full_image_line_size_bytes = actual_line_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = true; /* gwernia-reborn fix */]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[tmem_index].full_image_line_size_bytes = full_image_line_size_bytes;]=]
+    [=[tmem_index].full_image_line_size_bytes = full_image_line_size_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = false; /* gwernia-reborn fix */]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    loadtex.size_bytes = loadtex.orig_size_bytes = loadtex.line_size_bytes * h;]=]
+    [=[    loadtex.size_bytes = loadtex.orig_size_bytes = loadtex.line_size_bytes * h; loadtex.from_block = false; /* gwernia-reborn fix */]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    if (fullImageLineSizeBytes == sizeBytes) {]=]
+    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && fullImageLineSizeBytes == sizeBytes) { /* gwernia-reborn fix */]=] 6)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    if (full_image_line_size_bytes == size_bytes) {]=]
+    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && full_image_line_size_bytes == size_bytes) { /* gwernia-reborn fix */]=] 2)

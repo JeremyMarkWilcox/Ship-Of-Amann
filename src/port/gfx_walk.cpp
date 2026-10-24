@@ -30,6 +30,7 @@ struct Example {
 
 Port_GfxWalkStats gStats;
 Example gExamples[kGfxFindingKinds][kExamples];
+Example gTileExamples[kExamples];   // tile loads an unpatched Fast3D would read as block loads
 bool gLogFindings = true;
 
 const char* OpName(u8 op) {
@@ -61,6 +62,8 @@ struct Walker {
     int depth = 0;
     u32 commands = 0;
     uintptr_t half1 = 0;  // the last G_RDPHALF_1's word (G_BRANCH_Z's list address)
+    u32 imageWidth = 0;   // the last G_SETTIMG's width (pixels) and size (G_IM_SIZ_*)
+    u32 imageSiz = 0;
     uintptr_t heapStart = (uintptr_t)Port_GameHeapStart();
     uintptr_t heapEnd = heapStart + Port_GameHeapSize();
 
@@ -97,6 +100,22 @@ struct Walker {
             return nullptr;
         }
         return (const void*)a;
+    }
+
+    // A tile load whose size equals its image's row size: Fast3D (before our fix) takes it for a block load and
+    // reads its rows with the tile's own width as the stride (cmake/patch-libultraship.cmake, fix 1). The sizes as
+    // GfxDpLoadTile computes them: 4- and 8-bit loads in bytes as they are, 16-bit times 2, 32-bit times 4.
+    void TileLoad(const Gfx* g, uintptr_t w0, uintptr_t w1) {
+        u32 uls = (u32)(w0 >> 12) & 0xFFF, ult = (u32)w0 & 0xFFF, lrs = (u32)(w1 >> 12) & 0xFFF, lrt = (u32)w1 & 0xFFF;
+        if (lrs < uls || lrt < ult) return;
+        u32 width = ((lrs - uls) >> 2) + 1, height = ((lrt - ult) >> 2) + 1;
+        u32 shift = imageSiz == G_IM_SIZ_16b ? 1 : imageSiz == G_IM_SIZ_32b ? 2 : 0;
+        if (height < 2 || (width << shift) * height != (imageWidth << shift)) return;
+        u32 n = gStats.tilesAsBlocks++;
+        if (n < kExamples)
+            snprintf(gTileExamples[n].text, sizeof(gTileExamples[n].text),
+                     "a %ux%u tile of a %u-pixel-wide image (w0 %08lX w1 %lX); %s", width, height, imageWidth,
+                     (unsigned long)(u32)w0, (unsigned long)w1, context ? context : "");
     }
 
     void Run(const Gfx* g) {
@@ -146,11 +165,16 @@ struct Walker {
                 }
                 break;
             case G_RDPHALF_1: half1 = w1; break;
+            case G_LOADTILE: TileLoad(g, w0, w1); break;
             case G_BRANCH_Z: Address(g, half1, OpName(op)); break;
+            case G_SETTIMG:
+                imageWidth = (u32)(w0 & 0xFFF) + 1;
+                imageSiz = (u32)(w0 >> 19) & 3;
+                if (w1) Address(g, w1, OpName(op));
+                break;
             case G_VTX:
             case G_MTX:
             case G_MOVEMEM:
-            case G_SETTIMG:
             case G_SETZIMG:
                 if (w1) Address(g, w1, OpName(op));
                 break;
@@ -203,6 +227,7 @@ void Port_GfxWalkTask(OSScTask* task) {
 void Port_GfxWalkReset(bool logFindings) {
     memset(&gStats, 0, sizeof(gStats));
     memset(gExamples, 0, sizeof(gExamples));
+    memset(gTileExamples, 0, sizeof(gTileExamples));
     gLogFindings = logFindings;
 }
 
@@ -220,6 +245,11 @@ void Port_GfxWalkReport() {
              "%u other colour images, %u texture invalidations",
              s.frames, (unsigned long long)s.commands, (unsigned long long)(s.frames ? s.commands / s.frames : 0),
              s.maxCommands, s.maxListBytes, s.depthClears, s.otherColorImages, s.invalidations);
+    if (s.tilesAsBlocks) {
+        Port_Log("gfx walk: %u tile loads an unpatched Fast3D reads as block loads (fixed: cmake/patch-libultraship.cmake), "
+                 "e.g.:", s.tilesAsBlocks);
+        for (int i = 0; i < kExamples && i < (int)s.tilesAsBlocks; i++) Port_Log("gfx walk:   %s", gTileExamples[i].text);
+    }
     u32 total = Port_GfxWalkFindingCount();
     if (total == 0) {
         Port_Log("gfx walk: no findings");

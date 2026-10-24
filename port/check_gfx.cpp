@@ -1,6 +1,7 @@
 // The check mode's graphics section (stage A5).
 //   G1: the display-list walker (port/gfx_walk.h) on small constructed lists, one per kind of finding.
 //   G3: the frame the port gives Fast3D (port/gfx_frame.h) around a game list.
+//   G3a: the walker counts tile loads an unpatched Fast3D reads as block loads (cmake/patch-libultraship.cmake).
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -126,6 +127,25 @@ void CheckWalker() {
     Port_GfxWalkReset();
 }
 
+// Tile loads from a 36-pixel-wide IA8 sheet, as the menu font's: a 4x9 glyph is 36 bytes, one row of the sheet.
+u32 TilesAsBlocks(u32 width) {
+    static u8 sheet[36 * 18];
+    static Gfx list[16];
+    Gfx* g = list;
+    gDPLoadTextureTile(g++, sheet, G_IM_FMT_IA, G_IM_SIZ_8b, 36, 0, 12, 9, 12 + width - 1, 17, 0, G_TX_CLAMP,
+                       G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPEndDisplayList(g++);
+    Walk(list);
+    return Port_GfxWalkFindingCount() == 0 ? Port_GfxWalkGetStats().tilesAsBlocks : 999;
+}
+
+void CheckTilesAsBlocks() {
+    u32 narrow = TilesAsBlocks(4), wide = TilesAsBlocks(8);
+    Check(narrow == 1, "a 4x9 tile of a 36-wide 8-bit image: counted as read as a block, no finding (%u)", narrow);
+    Check(wide == 0, "an 8x9 tile of the same image: not counted (%u)", wide);
+    Port_GfxWalkReset();
+}
+
 void CheckFrame() {
     static Gfx game[3];
     Gfx* g = game;
@@ -150,4 +170,6 @@ void CheckGfx() {
     Guarded("the walker", CheckWalker);
     Section("A5 G3 the frame");
     Guarded("the frame", CheckFrame);
+    Section("A5 G3a tile loads read as blocks");
+    Guarded("tile loads", CheckTilesAsBlocks);
 }

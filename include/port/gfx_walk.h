@@ -15,7 +15,9 @@
 //   too deep    lists nested deeper than F3DEX2's 18 levels
 //   runaway     more than 2,000,000 commands in one frame (a list that never ends)
 // It also counts, for the log: commands per frame, depth clears (colour image = the depth buffer), colour images
-// that are neither a frame buffer nor the depth buffer, and texture cache invalidations.
+// that are neither a frame buffer nor the depth buffer, texture cache invalidations, and tile loads that an
+// unpatched Fast3D reads as block loads (their size equals their image's row size: the font's 4x9 glyphs on a
+// 36-wide sheet). Those draw right with our libultraship fix (cmake/patch-libultraship.cmake), so they're no failure.
 
 #pragma once
 
@@ -41,6 +43,7 @@ struct Port_GfxWalkStats {
     u32 depthClears;       // colour image set to the depth buffer
     u32 otherColorImages;  // colour image neither a frame buffer nor the depth buffer
     u32 invalidations;     // G_INVALTEXCACHE commands
+    u32 tilesAsBlocks;     // tile loads an unpatched Fast3D would read as block loads (fixed by our patch)
     u32 findings[kGfxFindingKinds];
 };
 

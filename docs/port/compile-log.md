@@ -1398,3 +1398,44 @@ Checked with g++ here (check: 259 passed; `--syntax` ok for main.cpp, debug_wind
   width;`, `ImportTextureIA8` and the others), so every row after the first reads further along row 0. A
   libultraship bug: any tile load whose size equals its image's row size. Counted over `new-game.txt`: only the
   font's 4x9 glyphs (9,402 loads; 982,505 other tile loads fine). The font data and the game's widths are right.
+
+## G3a: tile loads read as blocks (a libultraship fix)
+
+Decided with Jeremy (who owns the project now): libultraship bugs are fixed in our repo, applied to the untouched
+submodule by CMake, and offered upstream; not a fork. Checked here: the fix script with CMake 3.30 (downloaded into
+the session), the patched Fast3D syntax-checked with g++, check 261 passed, `new-game.txt` passes on Linux.
+
+- **`cmake/patch-libultraship.cmake`** (new; `CMakeLists.txt` includes it just before `add_subdirectory(libultraship)`):
+  each fix is a list of exact one-line replacements with the number of places each must be found. Already applied:
+  skipped (a second run changes nothing). Not found: configuring stops, naming the fix and the file ("libultraship has
+  changed: redo or drop the fix"), as tested on a copy with one place changed. A file is rewritten only when it
+  changes. `file(READ)` drops the CRs of CRLF line endings, and the submodule's files are CRLF on Windows, so the
+  script puts them back when the file had them (tested: all 5,368 lines of `interpreter.cpp` keep CRLF; 12 lines
+  change). `CMAKE_CONFIGURE_DEPENDS` on the patched files: if they change (a submodule reset), CMake configures again
+  and re-applies the fix. `.gitmodules`: `ignore = dirty`, so the patched submodule stays out of `git status`.
+- **Fix 1, tile loads read as block loads** (the font's i, l, t, I; see G3): `loaded_texture` gains `from_block`
+  (`include/fast/interpreter.h`), set true by `GfxDpLoadBlock` and false by `GfxDpLoadTile` and the image-rectangle
+  set-up; the eight `ImportTexture*` checks `fullImageLineSizeBytes == sizeBytes` (RGBA16, RGBA32, IA4, IA8, IA16,
+  I4, I8, CI4) now also need `from_block`. A tile load of more than one row whose size equals its image's row size
+  was always read wrong (the stride must be the image's row); block loads are unchanged.
+- **The walker counts them** (`tilesAsBlocks`, logged with 3 examples; not a finding: with the fix they draw
+  right): `new-game.txt` has 9,402, all the font's 4x9 glyphs from its 36-wide sheet. Check mode, "A5 G3a tile loads
+  read as blocks": a 4x9 tile of a 36-wide 8-bit image counted, an 8x9 one not.
+- To offer upstream (Kenix3/libultraship): the same change as a pull request or an issue with the font case.
+- **The first two Windows builds failed** (`interpreter.cpp`: "Mac file format detected", then syntax errors):
+  CMake's `file(READ)` drops CRs and, on Windows, `file(WRITE)` writes CRLF itself, so the CRs the script put back
+  were doubled (`\r\r\n`; the first fix for it, tested on Linux only, still added one). The script now handles the
+  text without CRs and writes it as it is, so the file gets the host's line endings (CRLF on Windows, as the
+  checkout has); it writes only when the bytes on disk would change (SHA-256 of the file against the text with
+  CRLF on Windows), which also repairs the broken files, and checks the file after writing (configuring stops if it
+  isn't what was expected). Tested on Linux on copies (a fresh file, Jeremy's broken files: repaired, fixed once,
+  identical to the fresh one; a second run writes nothing); the Windows half by Jeremy's build.
+- **The black box** (Jeremy's screenshot, a widescreen window, from the exe before G3a): the N64's overscan borders
+  (`Graphics::EndList`: 18 and 12 pixels in 320x240 units) inside the 4:3 picture, with Fast3D drawing the 3D scene
+  past 4:3 to fill the window. Vanilla is a 4:3 picture: libultraship's "advanced resolution" with a 4:3 aspect
+  (CVars `gAdvancedResolution.Enabled` 1, `.AspectRatioX` 4, `.AspectRatioY` 3) renders 4:3 and pillarboxes it.
+  Set in Jeremy's `gwernia-reborn.cfg.json` to try: Jeremy confirmed, no box. The port's own default for it comes
+  next (G3b).
+- **Result on Windows:** the third build worked: the libultraship files have their CRLF line endings back with the
+  fix in all 12 places, the submodule stays out of `git status`. Jeremy: **the name entry's i, l, t, I are whole**.
+  Check 261 passed; `new-game.txt` passes (walk clean, the 9,402 font loads counted; 4,179 frames drawn, 5 dropped).
