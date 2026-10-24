@@ -1,7 +1,8 @@
-// PORT: stand-ins for the libultra functions and data the game calls that libultraship doesn't provide.
-// Added in A2 task T7 so the game links; A4 replaces its groups task by task (threads and the scheduler: M1). Each
-// stub prints its name the first time it's called, so the first run of A4 shows which ones are reached.
-// Grouped by the stage that replaces them. The audio heap is already real (simple enough to write properly).
+// PORT: the libultra functions and data the game calls that libultraship doesn't provide (added in A2 task T7).
+// After A4 the console, controller and Transfer Pak calls here are real, and threads, the scheduler and the
+// Controller Pak have their own files (src/port/threads.cpp, sched.cpp, contpak.cpp). What is still a stub (each
+// logs its name once, and the debug window lists it): the RSP (osSpTaskYield; A5), the reset path (osAfterPreNMI;
+// no reset is sent on PC) and the audio library (al*, osAiSetFrequency; A6). The audio heap is real.
 
 #include <stdio.h>
 #include <stdlib.h>

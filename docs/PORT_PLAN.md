@@ -321,8 +321,11 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M8 done (M5 before M4, agreed 2026-10-24). On Linux the game already plays from boot through the
-title and the opening to the first map (M8's goal), with scripted presses.
+**Status: done** (2026-10-24). On Windows and Linux the game boots, runs its own main loop at 60 retraces a second
+with controller input, and saves to a Controller Pak file: `--script tools/port/scripts/new-game.txt` goes from the boot
+through the title and the opening to the first map (game state 1 at retrace 3585, the same on both) and passes a save
+round trip; `--check-data` runs 247 checks. Nothing is drawn or heard yet (A5, A6). What later stages inherit is under
+"A4 result" below. (Done in the order M1, M2, M3, M5, M6, M7, M8, M4, M9: M5 before M4, agreed.)
 
 ### What the code does now (found while planning)
 
@@ -395,7 +398,45 @@ title and the opening to the first map (M8's goal), with scripted presses.
 - [x] **M8. Scripted run.** `--script <file>`: timed button presses injected at `Controller::ReadInput`, every app and
   game state change logged, exit at the end. The script: title → new game → the first map; if the menus allow it, save
   to the pak and load it back.
-- [ ] **M9. Wrap-up.** Only A5 / A6 stubs left; docs updated, "A4 result: what later stages inherit" written for A5.
+- [x] **M9. Wrap-up.** Only A5 / A6 stubs left; docs updated, "A4 result: what later stages inherit" written for A5.
 
 Tested on Linux by Claude: M1, M6, M7 (and the logic of the rest). Needs Jeremy's Windows runs: M2–M5, M8 (the window
 and the ControlDeck).
+
+### A4 result: what later stages inherit
+
+- **The game runs on one thread, one retrace per frame.** main.cpp: events, `Port_SchedRetrace(Port_GameScheduler())`
+  (the game's threads as step functions, `include/port/threads.h`; the scheduler, `include/port/sched.h`), then
+  `window->DrawAndRunGraphicsCommands`. 60 a second (`SetTargetFps(60)`); game speed comes from controller reads,
+  one per retrace. Scripts (`include/port/script.h`) and the Linux boot test drive it the same way every time.
+- **For A5 (graphics):**
+  - The hook: `Port_SchedSetHandlers(sched, gfx, audio)`. Each frame the app thread sends an `M_GFXTASK` whose
+    `list.t.data_ptr` is the display list it built (`Graphics::CreateTask`; two lists, `gGfxManager.GfxLists[0/1]`,
+    up to 0x6400 commands, Expansion Pak size). Until A5 nothing is set, so the list is dropped and the window draws
+    `emptyFrame`. The handler runs before the task's done message goes back (`RunTask`, `src/port/sched.cpp`): drawing
+    there is synchronous.
+  - Segment addresses: the game's run-time lists use `gSPSegment` / `gSPDisplayList` / `gSPVertex` with segments
+    0x0A-0x0E (`src/borg/Anim.cpp`, `osVirtualToPhysical` returns the pointer as it is); Fast3D treats an address as
+    segmented only with bit 0 set (A3 note).
+  - The frame and depth buffers the game sees are its own block (`MemoryCheck`; 320x240x32-bit each): it clears them
+    (`video_settings`), the lens flare reads the depth buffer for the sun's pixel (value 0xFFFC = nothing in front,
+    `appProc`'s DONE branch), and `getGfxLastFrame` copies the last frame for the save's screenshot (`PORT TODO (A5)`:
+    native pixels now; the texture and the file want N64 order). None of these see what Fast3D draws yet.
+  - Resolution: `Graphics::SetGfxMode` / `video_settings` (320x240 16/32-bit, 512x240 16-bit with the Expansion Pak);
+    the VI calls are libultraship's (no-ops). `osSpTaskYield` is a stub (the reset path only).
+- **For A6 (audio):** the audio thread runs (`audioProc_Step`) and calls `CreateAudioList` each retrace: the stubs
+  `alInit`, `alSynAddPlayer`, `alSynAllocVoice` (no voice), `alAudioFrame` (no commands, so no `M_AUDTASK` is sent yet)
+  and libultraship's empty `osAiSetNextBuffer` / `osAiGetLength`. The audio task's handler (the same hook) and the
+  output buffers are A6's. Sample wave data keeps N64 byte order (A3).
+- **Saves:** `saves/controller-pak-1.mpk` next to the exe (`include/port/contpak.h`); a save is N64 bytes on the pak
+  (`include/port/save_order.h`). The load menu's screenshot needs A5 (above).
+- **Testing:** `--check-data` (247 checks), `--script` (exit code 0/1), the port log (`logs/gwernia-port.txt`), the
+  debug window (F2). On Linux: `tools/port/linux_check/build.sh` (`--link`, `--syntax`), `./check --boot`, `--script`.
+- **Port fixes in A4** (64-bit and layout traps; look for more of the same in A5/A6): an unchecked font table lookup
+  below ' ' (M3); four sky tables never filled (M5; `tools/port/find_unfilled_globals.py`); N64 struct sizes in offset
+  arithmetic (M5, `level * 12`); an N64 pointer slot in file data read as a PC pointer (M5, dialogue actors); shared
+  file data overwritten in place (M5, Borg 6 tracks: also an original bug, fixed); a word-wise CRC over byte data
+  (M7). **Original bugs fixed:** the Borg 6 re-connect (M5).
+- **Not done in A4 (on purpose):** reset (no pre-NMI is sent; closing the window ends the game), the Transfer Pak
+  (none), more than one controller port, a `gamecontrollerdb.txt` (SDL's built-in mappings).
+

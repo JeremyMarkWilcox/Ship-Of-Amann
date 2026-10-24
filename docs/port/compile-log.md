@@ -1291,3 +1291,19 @@ the script passes; `port/main.cpp` and `port/debug_window.cpp` syntax-checked he
 - **`tools/port/linux_check/build.sh --syntax`** syntax-checks the Windows-only program files on Linux, with the
   header-only libraries the Windows build already has (`build/vcpkg/installed/x64-windows-static/include`: nlohmann,
   spdlog, SDL3; `build/dev44/_deps`: imgui, the thread pool). Both pass.
+
+## M9: wrap-up (A4 done)
+
+- `docs/PORT_PLAN.md`: A4 marked done, with "A4 result: what later stages inherit" (the A5 graphics hook and what the
+  game reads back from its own buffers; the A6 audio path; saves; testing; the port fixes and what A4 left out on
+  purpose).
+- `src/port/ultra_stubs.cpp`'s header says what is still a stub: `osSpTaskYield` (A5), `osAfterPreNMI` (reset, not
+  sent on PC), the audio library and `osAiSetFrequency` (A6). In a run the stubs reached are `osAiSetFrequency`,
+  `alInit`, `alSynAddPlayer`, `alSynAllocVoice` and `alAudioFrame`: all A6.
+- Checked for the A4 result: libultraship's `osVirtualToPhysical` returns the pointer unchanged; a run sends one task
+  per retrace (graphics only: with `alAudioFrame` a stub, the audio thread makes no task).
+
+**Stage A4 in numbers:** 9 tasks; `--check-data` from 168 to 247 checks (scheduler, memory layout, controllers, sky
+tables, heap guard, Controller Pak, save byte order); 5 crashes found by the Linux boot test and fixed (font lookup,
+sky tables, voxel slots, Borg 6 re-connect, dialogue actors); the done test, `--script tools/port/scripts/new-game.txt`,
+reaches the first map at retrace 3585 and passes a save round trip, the same on Windows and Linux.
