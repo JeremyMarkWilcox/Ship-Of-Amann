@@ -505,6 +505,10 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 - **Vanilla first.** Not in A5 (quality-of-life toggles later): interpolation, widescreen, texture filter choice,
   removing the overscan borders (kept as on the N64 for now; a toggle later), sharper pause and save pictures.
 - **Coverage:** one fight in A5; spells and effects get their own test pass later.
+- **Fixing libultraship:** a bug in libultraship itself is fixed with a patch file in our repo
+  (`patches/libultraship-*.patch`), applied by CMake to the untouched submodule before it builds, and offered upstream
+  to Kenix3/libultraship. Not a fork: a patch is easy to drop once upstream takes the fix (a fork only if patches pile
+  up). Game-specific needs stay in the game's code. (Decided with Jeremy, who owns the project, 2026-10-24.)
 - **Linux stays draw-less:** stubs for `GfxGetPixelDepth` (0xFFFC, nothing in front) and the frame read (black,
   logged). The checks there work on the lists themselves.
 
@@ -528,6 +532,9 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 - [x] **G3. Draw the frame.** The handler (`port/gfx_draw.cpp`), the wrapper list (`src/port/gfx_frame.cpp`),
   main.cpp's GUI-only frame, native dimensions from the mode. With it, the MSVC header and library pin in CMake. *Check (Windows):* the title and the first map appear; F2 on top; 60 a second; the
   script still passes.
+- [ ] **G3a. Fast3D's tile loads read as blocks** (found in G3: the menu font's i, l, t, I). The libultraship patch
+  (Fast3D remembers a block load instead of guessing from sizes), CMake applying it, and a walker finding for a tile
+  load the unpatched Fast3D would misread. *Check:* the walker clean; on Windows the name entry's letters whole.
 - [ ] **G4. Script screenshots.** The `screenshot` command; `new-game.txt` takes them at the title, the name entry,
   the cinematic, the dialogue and the map. *Check:* Claude reads them; fixes go in the compile log.
 - [ ] **G5. Texture cache rules.** `Port_TexChanged(ptr)` queues an invalidation for the next frame: moving textures;
@@ -542,4 +549,4 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks.
 - [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
 
-Order: G1, G2, G3, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.
+Order: G1, G2, G3, G3a, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.

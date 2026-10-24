@@ -1390,10 +1390,11 @@ Checked with g++ here (check: 259 passed; `--syntax` ok for main.cpp, debug_wind
   menu font's i, l and t, which look incomplete (below). 60.0 retraces a second; 4,178 of 4,184 frames drawn,
   6 dropped by libultraship (frame not ready; all in the first 20 seconds, the loading at the title), no GUI-only
   retrace, none with two frames; the walk clean.
-- **The font's i, l, t** (open): the menu font (Borg8 28/29, IA8, 36x414, 12x9 cells, looked up through
-  `struct_unk_.textIndexies`) is drawn by `N64BorgImageDraw` one glyph at a time with bilinear filtering. Its data
-  is right: every glyph's width (`Font::SetupBorg8`, from its top row) covers all its ink, and Fast3D loads the
-  narrow 4-pixel tiles exactly (`GfxDpLoadTile`, `ImportTextureIA8`). i, l and t are the letters made of one-pixel
-  strokes: at 320x240 the N64 samples each texel whole, Fast3D at the window's resolution blends a one-pixel stroke
-  with the transparent column beside it. Being tested with libultraship's `gTextureFilter` (0 three-point, the
-  default; 1 linear; 2 none).
+- **The font's i, l, t** (open; found after the G3 commit): with filtering off (`gTextureFilter` 2) Jeremy's
+  screenshots showed only the top row of the 4-pixel glyphs (i, l, t, I) drawn right, the rest rubbish: not
+  filtering. A 4x9 IA8 glyph is 36 bytes, the width of the font sheet (36 pixels). Fast3D's texture imports take
+  "total size = the image's row size" to mean a block load (`GfxDpLoadBlock` sets the row size to the total size)
+  and then step rows by the tile's own width (`if (fullImageLineSizeBytes == sizeBytes) fullImageLineSizeBytes =
+  width;`, `ImportTextureIA8` and the others), so every row after the first reads further along row 0. A
+  libultraship bug: any tile load whose size equals its image's row size. Counted over `new-game.txt`: only the
+  font's 4x9 glyphs (9,402 loads; 982,505 other tile loads fine). The font data and the game's widths are right.
