@@ -438,3 +438,54 @@ For A5: the display-list helpers above are libultraship's macros now (`Image.cpp
 `MemCheck.cpp` computes the frame buffers' N64 RAM addresses (`// PORT TODO (A5)`).
 For T7: `CODESIZE` (`globals.h`) subtracts the N64 linker symbols `clear_end` and `romMain`, which need
 definitions (or a replacement) on PC.
+
+### Batch 8: final build and warnings
+
+Clean rebuild of `aidyn` (object files deleted first): **232 of 232 files compile, 0 errors**;
+`gwernia-reborn` links. No code changed in this batch.
+
+Warnings left in the game's code (unique source lines; MSVC repeats a header's warning for every file that
+includes it, which is why the raw counts were in the hundreds):
+
+| Sites | Warning | What it is |
+|---:|---|---|
+| 8 | C4311/C4312 pointer truncation | the `// PORT TODO (A3)` lines of batch 7, on purpose |
+| 8 | C4805 `u8 == true` | compares with 1, as GCC did (`Audio.cpp` x6, `TargetVisuals.cpp`, `MiniMap.cpp`) |
+| 5 | C4005 macro redefined | `MIN`/`MAX` (`GameCombat.cpp`, `Ai.cpp`) and `SEGMENT_ADDR` (`Anim.cpp`) over libultraship's identical ones |
+| 4 | C4005 macro redefined | `borg/Borgindecies.h` defines four names twice with different values (see below) |
+| 3 | C4838 narrowing in braces | `-1` as a `0xFFFF`/`0xFF` list terminator (`Ids.cpp` x2, `SpellDB.cpp`) |
+| 3 | C4091 typedef without a name | `typedef struct X {...};` (`WidgetClipText.h`, `WorldMap.h`, `compass.h`) |
+
+`aidyn` compiles at MSVC's default `/W1` (CMake no longer adds `/W3`); a one-off build with the 64-bit
+narrowing warnings raised (batch 7) found only lengths stored in 32 bits.
+
+### T5 summary
+
+| Batch | Kind | Errors fixed |
+|---|---|---:|
+| 1 | conforming preprocessor (`/Zc:preprocessor`, `aidyn` only) | 11 |
+| 2 | shared headers: `MtxF_t`, `N64HeapAlloc`, the game's string functions as `N64*`, C library headers, GNU macros, `port/os_extra.h` | 450 |
+| 3 | matching tricks T2 left (asm hints, the five asm statements, stack-slot padding) | 32 |
+| 4 | GNU extensions (statement expressions, case ranges, multi-line strings, bound member-function pointer) | 74 |
+| 5 | libultraship API (`port/gbi_extra.h`, `.err_no`, `OSMesg` through `.ptr`) | 93 |
+| 6 | old C++ (`const` strings, declarations, returns, pointer conversions) | 99 |
+| 7 | pointers in 32-bit integers (found by search; no compiler errors) | - |
+
+Notes collected from the batches:
+- **For A3:** the Borg loaders relocate offsets in place in the file data; five kinds of 32-bit file slots
+  get pointers (`// PORT TODO (A3)`, `BorgMain.cpp`, `GameStates.cpp`); the structs with pointer fields are
+  larger than the file's records on 64-bit; `Borg6Struct1::borgInd` widened to `uintptr_t`; `SetPointer`
+  (`borg/n64Borg.h`, unused) adds `&x`, not `x`; ROM tables used as ROM addresses (`campAmbushTable`).
+  `borg/Borgindecies.h` defines `BORG8_MiniMapGwerniaI07A`/`I07B`/`O09` and `BORG11_PrecussionHitF` twice with
+  different values (the later wins, as with GCC; none is used yet): two assets share each name.
+- **For A4:** the scheduler, controller and crash code must send and read messages through `.ptr`
+  (`MesgPtr`/`MesgInt`); libultraship's `OSContPad` is larger than the N64's (only used as a local).
+- **For A5:** `gSPSegment`/`gSPDisplayList`/`gSPVertex` are aliases (`port/gbi_extra.h`); the hand-built
+  display-list helpers are libultraship's macros now; `MemCheck.cpp` computes N64 frame-buffer addresses.
+- **For T6:** `res_mode_string` (`src/engine/globals/graphics.cpp`); two arrays with no size in
+  `src/world/globals/skyObjects.cpp`; `itemtype_funcs[]` and every other table of function pointers must be
+  defined with the real functions (flag each and ask before writing its values).
+- **For T7:** everything in `port/os_extra.h` except `osVirtualToPhysical`, the `port/ucode.h` symbols,
+  `__osGetCurrFaultedThread`, `osCreateScheduler`/`osScAddClient`/`osScGetCmdQ`, the `al*` calls; `CODESIZE`'s
+  linker symbols `clear_end`/`romMain`; `WidgetMenuWorldMap`'s constructor is defined twice (identical).
+- **For later:** `%ld`/`%lu` with 32-bit arguments are wrong where `long` is 64-bit (Linux).
