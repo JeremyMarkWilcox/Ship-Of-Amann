@@ -58,6 +58,19 @@ namespace {
 const std::string kAppName = "Gwernia Reborn";
 const std::string kConfigFile = "gwernia-reborn.cfg.json";
 
+// The picture is 4:3, as on a TV (vanilla): libultraship's "advanced resolution" with a 4:3 aspect renders the game at
+// 4:3 and pillarboxes it in a wider window. Without it Fast3D draws the 3D scene past 4:3 to fill the window, around
+// the N64's overscan borders (Graphics::EndList), which then show as a black box in the middle. Set only when the
+// config has no setting of its own, so a choice saved there wins (widescreen: a toggle later). The CVar names are
+// libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION, libultraship/cmake/cvars.cmake: defined for its own code only).
+void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
+    if (cvars.Get("gAdvancedResolution.Enabled") != nullptr) return;
+    cvars.SetInteger("gAdvancedResolution.Enabled", 1);
+    cvars.SetFloat("gAdvancedResolution.AspectRatioX", 4.0f);
+    cvars.SetFloat("gAdvancedResolution.AspectRatioY", 3.0f);
+    cvars.SetInteger("gAdvancedResolution.VerticalResolutionToggle", 0);
+}
+
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto context = Ship::Context::CreateInstance(kAppName, kAppName);
     // Neither CreateInstance nor CreateDefaultInstance marks the Context initialized, but the GUI
@@ -74,6 +87,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     children.Add(config);
     auto cvars = std::make_shared<Ship::ConsoleVariable>(config);
     children.Add(cvars);
+    SetPictureDefaults(*cvars);
 
     // Same thread count as CreateDefaultInstance (one thread kept back for the game).
     size_t threadCount = std::max(1, (int32_t)std::thread::hardware_concurrency() - 2);

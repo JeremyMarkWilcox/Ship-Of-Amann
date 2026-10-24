@@ -1439,3 +1439,18 @@ the session), the patched Fast3D syntax-checked with g++, check 261 passed, `new
 - **Result on Windows:** the third build worked: the libultraship files have their CRLF line endings back with the
   fix in all 12 places, the submodule stays out of `git status`. Jeremy: **the name entry's i, l, t, I are whole**.
   Check 261 passed; `new-game.txt` passes (walk clean, the 9,402 font loads counted; 4,179 frames drawn, 5 dropped).
+
+## G3b: a 4:3 picture by default
+
+Checked here: `--syntax` ok. Windows: Jeremy.
+
+- **`port/main.cpp` `SetPictureDefaults`** (called right after the CVars load the config): when the config has no
+  `gAdvancedResolution.Enabled`, sets libultraship's advanced resolution on with a 4:3 aspect
+  (`gAdvancedResolution.Enabled` 1, `.AspectRatioX` 4, `.AspectRatioY` 3, `.VerticalResolutionToggle` 0): the
+  game renders 4:3 and is pillarboxed in a wider window, with the N64's overscan borders framing it as on a TV
+  (G3a's "black box"). A setting saved in the config wins (widescreen: a toggle later). The names are written out:
+  `CVAR_PREFIX_ADVANCED_RESOLUTION` is defined for libultraship's own code only.
+- Jeremy's `gwernia-reborn.cfg.json`: the G3a test setting taken out again, so the port's default is what shows.
+- **Result on Windows:** no box in a wide window: the 4:3 picture pillarboxed, with the overscan borders framing it
+  (Jeremy's screenshot; the picture inside the borders measures 1266x964, 284:216 = 320x240 less the borders).
+

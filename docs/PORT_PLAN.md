@@ -535,6 +535,8 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 - [x] **G3a. Fast3D's tile loads read as blocks** (found in G3: the menu font's i, l, t, I). The libultraship patch
   (Fast3D remembers a block load instead of guessing from sizes), CMake applying it, and a walker count of the tile
   loads an unpatched Fast3D would misread. *Check:* the script passes; on Windows the name entry's letters whole.
+- [x] **G3b. A 4:3 picture by default.** libultraship's advanced resolution at 4:3 (pillarboxed) unless the config
+  says otherwise: vanilla, and the overscan borders frame the picture as on the N64. *Check:* no box in a wide window.
 - [ ] **G4. Script screenshots.** The `screenshot` command; `new-game.txt` takes them at the title, the name entry,
   the cinematic, the dialogue and the map. *Check:* Claude reads them; fixes go in the compile log.
 - [ ] **G5. Texture cache rules.** `Port_TexChanged(ptr)` queues an invalidation for the next frame: moving textures;
@@ -549,4 +551,4 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks.
 - [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
 
-Order: G1, G2, G3, G3a, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.
+Order: G1, G2, G3, G3a, G3b, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.
