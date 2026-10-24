@@ -25,7 +25,7 @@
 // local); a no-op on PC, like STACK_PAD. (With 8-byte pointers the size went negative.)
 #define SLOT_PAD(var)
 
-extern RomcopyManageStruct romcopyManage;   // in the data block (not split yet)
+RomcopyManageStruct romcopyManage;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5170
 
 // Start the copy thread.
 void RomCopy::Init(u8 pri, u8 id) {

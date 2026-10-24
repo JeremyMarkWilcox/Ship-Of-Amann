@@ -528,3 +528,38 @@ their declarations). The `globals/` files (batch 1) define part of the data.
 **Functions** (67, T7):
 - libultra (`os*`, `gu*`, `al*`, the scheduler) (52): `guMtxIdentF`, `guAlign`, `osSpTaskYield`, `osContSetCh`, `osAfterPreNMI`, `__osGetCurrFaultedThread`, `osCreateThread`, `osStartThread`, `guScale`, `guTranslate`, `osGetMemSize`, `osScAddClient`, `osContStartQuery`, `osContGetQuery`, `osPfsInitPak`, `osPfsIsPlug`, `osPfsRepairId`, `osPfsFreeBlocks`, `osPfsFileState`, `osPfsFindFile`, `osPfsAllocateFile`, `osPfsDeleteFile`, `osPfsReadWriteFile`, `osGbpakInit`, `osCreateScheduler`, `osInitialize`, `osUnmapTLBAll`, `osSetThreadPri`, `osScGetCmdQ`, `guNormalize`, `guAlignF`, `guMtxCatF`, `guRotateRPYF`, `guMtxXFMF`, `guMtxIdent`, `guPerspectiveF`, `guLookAtReflect`, `guMtxF2L`, `osAiSetFrequency`, `alInit`, `alClose`, `alHeapInit`, `alHeapAlloc`, `alSynAddPlayer`, `alSynRemovePlayer`, `alSynAllocVoice`, `alSynStopVoice`, `alSynStartVoiceParams`, `alSynSetPitch`, `alSynSetVol`, `alSynSetPan`, `alAudioFrame`
 - other (15): `__cosf`, `__sinf`, `some_monsterparty_checker`, `some_ref_obj_lookup_func`, `_sqrtf`, `WidgetTrainShop::InitMenu`, `WidgetTrainShop::unk`, `WidgetTrainShop::Confirm`, `WidgetTrainShop::Purchase`, `WidgetTrainShop::GetGoldPrice`, `WidgetTrainShop::GetExpPrice`, `NOOP_800a2448`, `GuiAnimatorBlip::vMethB`, `GuiAnimatorCB::vMethB`, `decompress_LZB`. `__sinf`/`__cosf`/`_sqrtf` are libultra's math; the rest are game functions with no definition (`WidgetTrainShop`'s virtuals, two `vMethB`s, `NOOP_800a2448`, two `some_*` lookups) and a 5-argument `decompress_LZB` that differs from the 4-argument one `LZB.cpp` defines.
+
+### Batches 1 and 2: the globals/ folders and placeholders (written by Claude, checked with g++ here; build in CLion to confirm)
+
+**globals/ folders.** All 68 `src/**/globals/*.cpp` files are now built (the `/globals/` filter is gone from
+CMakeLists.txt). No symbol is defined twice (checked by compiling every file and comparing symbol tables).
+Four files needed fixes:
+- `borg/globals/n64Borg.cpp`: `gBorgBytes` defined as `u8*`, declared `s8*` in `n64Borg.h` → `s8*`.
+- `combat/globals/combat_CombatStruct.cpp`: three stray lines (the tail of a macro body) removed.
+- `game/globals/eventFlag.cpp`: missing includes for `STAT_*` and `SKILL_*`.
+- `world/globals/skyObjects.cpp`: `gLensFlareData[8]` and `gCloudData[56]`, sized from the N64 layout.
+  `gCloudData` must get its real values (A3) before clouds run: `Clouds::Init` searches for `CloudTypeEND`.
+
+**Placeholders (250 data symbols).**
+- Declared in a `.cpp`: defined in that file where the `extern` was (it owns the data).
+- Declared in a header: defined in `src/port/data_placeholders.cpp`, grouped by header.
+- Every definition says why it's there: "zero-filled (bss) on the N64 too" (18), "TODO(A3): initial values
+  from ROM 0x..." (220), or no known Rev 1 address (12: 6 judged zero, 6 TODO).
+- Unsized arrays got a size from the N64 layout: gap to the next symbol in symbol_addrs.rev1.txt divided by
+  the element's 32-bit size (measured with `g++ -m32 -malign-double`). These are upper bounds; A3 confirms.
+- Values written now because they're known: `sEndDL = gsSPEndDisplayList()`; `Portraits::screen_bottom`
+  (static member); the six single function-pointer variables start NULL (each is set before it's read).
+- `romMain`, `clear_end`: N64 linker symbols, defined as dummies; only CODESIZE and Boot's MemoryCheck used them.
+
+**ROM positions (46 symbols).** `*_ROM_START/_END`, `*DBROM`, `borg_files`, `borg_listings`, `chestdb`,
+`dialouge_entity`, `campAmbushTable`, `cinematic_titles(_end)`, `gamestatefunnel_rom(_end)`, `shopDBROM`:
+each `extern T name[];` became `static T* const name = ROM_PTR(T, name_OFFSET);` in the file that uses it.
+The pointer's value is the plain ROM offset (`include/port/rom_offsets.h`); A4's `osPiStartDma` must read
+the player's ROM file at that offset. END − START sizes work as before.
+
+**Still undefined (data):**
+- Class D, waiting for the ROM: `gCombatStateFuncs` (32 entries, 0x80 bytes; the code has
+  `CombatStateFunc_0`..`_31` with 9, 10, 11, 15 and 25 missing, so some slots share a function) and
+  `itemtype_funcs[]` (item type → Party equip member function, ends with type 0xFF). Their values must come
+  from the ROM's function addresses, not guesses.
+- Microcode symbols (`aspMain*`, `gspF3DEX2_fifo*`, `rspboot*`): T7 stubs.

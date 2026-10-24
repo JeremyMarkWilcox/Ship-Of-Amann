@@ -32,10 +32,10 @@
 #define gDPSetCombineWords(pkt, word0, word1) gDPSetCombine(pkt, (word0) & 0xFFFFFF, word1)
 
 // screen size / 320x240 (set by borg8DlistInit)
-extern float sImageHScale;
-extern float sImageVScale;
+float sImageHScale;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE55E0
+float sImageVScale;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE55E4
 // an 8x8 white I4 texture for plain rectangles
-extern u8 fade_texture[];
+u8 fade_texture[88];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE55E8 (size from the N64 layout; confirm in A3)
 
 // Attach loaded image data to its header (nothing to do: the data is in the header).
 u8 borg8_func_b(void* header, void* data) {

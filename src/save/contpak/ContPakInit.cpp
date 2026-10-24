@@ -24,10 +24,11 @@
 #include "game/romstring.h"
 #include "ui/widgets/WidgetChoiceDia.h"
 #include "world/sky.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // Start and end of the controller string table in the cartridge ROM (set by the linker).
-extern u8 controller_ROM_START[];
-extern u8 controller_ROM_END[];
+static u8* const controller_ROM_START = ROM_PTR(u8, controller_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const controller_ROM_END = ROM_PTR(u8, controller_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // One frame of the Controller Pak check: run the current check step, or the
 // open message boxes. Returns init_controller_data (0 when everything is done).

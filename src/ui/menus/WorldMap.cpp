@@ -33,7 +33,7 @@ struct WorldMapPiece {
     u16 x;
     u16 y;
 };
-extern WorldMapPiece worldMapPieces[];   // ends with an all-zero entry
+WorldMapPiece worldMapPieces[20];   // ends with an all-zero entry  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDFC80 (size from the N64 layout; confirm in A3)
 
 // Which map piece a map part (map numbers a, b) uncovers
 struct MapEventFlag {

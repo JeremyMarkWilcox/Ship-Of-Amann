@@ -30,9 +30,10 @@
 #include "borg/borg12.h"
 #include "ui/widgets/credits.h"
 #include "ui/widgets/WidgetClipText.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 credits_ROM_START[];   // the credit strings
-extern u8 credits_ROM_END[];
+static u8* const credits_ROM_START = ROM_PTR(u8, credits_ROM_START_OFFSET);   // the credit strings  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const credits_ROM_END = ROM_PTR(u8, credits_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 extern u32 creditsTheEndShown;   // "THE END" was linked (its definition waits in src/pending_globals/credits.cpp)
 
 #define CREDIT_LINES 132    // lines in the credits; string 132 is "THE END"

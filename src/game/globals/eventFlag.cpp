@@ -11,6 +11,8 @@
 // =============================================================================
 
 #include "game/eventFlag.h"
+#include "gameclasses/CharStats.h"   // PORT: STAT_* (this file was never built before)
+#include "gameclasses/CharSkills.h"  // PORT: SKILL_*
 
 GameStateFunnel* gameStates=NULL;
 

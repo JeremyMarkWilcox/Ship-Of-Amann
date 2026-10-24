@@ -18,8 +18,9 @@
 #include "data/shopdb.h"
 #include "engine/heapN64.h"
 #include "engine/romcopy.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 shopDBROM[];   // the shop table in the cartridge ROM
+static u8* const shopDBROM = ROM_PTR(u8, shopDBROM_OFFSET);   // the shop table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define STOCK_SIZE 23
 #define PRICED_ITEMS 20   // the first 20 stock items have price bytes

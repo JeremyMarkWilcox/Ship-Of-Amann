@@ -24,12 +24,13 @@
 #include "ui/widgets/WidgetCombatTextbox.h"
 #include "data/weapondb.h"
 #include "data/armordb.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define FILENAME "../combatengine/combat.cpp"
 
 // The combat text table in the ROM.
-extern u8 combatstrings_ROM_START[];
-extern u8 combatstrings_ROM_END[];
+static u8* const combatstrings_ROM_START = ROM_PTR(u8, combatstrings_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const combatstrings_ROM_END = ROM_PTR(u8, combatstrings_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Diameter of entity `id`'s collision circle. (A macro: the original reads
 // the radius and scale again each time.)

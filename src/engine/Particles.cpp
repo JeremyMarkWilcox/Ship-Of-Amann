@@ -26,11 +26,11 @@
 #define FILENAME "../src/Particles.cpp"
 
 // The collision settings every emitter's collision sphere shares.
-extern EnvProp gParticleEnvProps;
-extern SpeedProperty gPartEmmiSpeedProp;
-extern collisionTypeA gPartEmmiCollideA;
+EnvProp gParticleEnvProps;  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+SpeedProperty gPartEmmiSpeedProp;  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+collisionTypeA gPartEmmiCollideA;  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 // The four corners of the square every particle is drawn with.
-extern Vtx gParticleVerts[4];
+Vtx gParticleVerts[4];  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 
 // Clear one particle and give it its index.
 void Particle::InitParticle(Particle_s* part, s16 id) {

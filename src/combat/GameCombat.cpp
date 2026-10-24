@@ -49,23 +49,23 @@
 #include "dialogue/cinematics.h"
 
 // Globals of this file (their data is still in the ROM's data block):
-extern u32 gCombatNeedsInit;      // set up the combat data on the next frame
-extern u32 gCombatNeedsFree;      // the fight is over: free the combat data
-extern u16 gCombatStateTimer;     // frames spent in a waiting state (pause, game over)
-extern float gWeaponFlightTime;   // thrown weapon: length of the flight
-extern float gWeaponFlightStep;   // thrown weapon: speed
-extern float gWeaponArcHeight;    // thrown weapon: height of the arc
-extern float gWeaponSpinStep;     // thrown weapon: spin per frame
-extern float gWeaponFlightPos;    // thrown weapon: distance flown so far
-extern float gWeaponSpin;         // thrown weapon: current spin
-extern SceneData* gWeaponScene;   // thrown weapon: its model (NULL: none in the air)
-extern u32 gCombatHideMarkers;    // hide the fighters' markers
-extern u16 gCombatEndWaitTimer;   // frames to wait before the turn ends
+u32 gCombatNeedsInit;   // set up the combat data on the next frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCE4
+u32 gCombatNeedsFree;   // the fight is over: free the combat data  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCE8
+u16 gCombatStateTimer;   // frames spent in a waiting state (pause, game over)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCEC
+float gWeaponFlightTime;   // thrown weapon: length of the flight  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCF0
+float gWeaponFlightStep;   // thrown weapon: speed  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCF4
+float gWeaponArcHeight;   // thrown weapon: height of the arc  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCF8
+float gWeaponSpinStep;   // thrown weapon: spin per frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBCFC
+float gWeaponFlightPos;   // thrown weapon: distance flown so far  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD00
+float gWeaponSpin;   // thrown weapon: current spin  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD04
+SceneData* gWeaponScene;   // thrown weapon: its model (NULL: none in the air)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD08
+u32 gCombatHideMarkers;   // hide the fighters' markers  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD0C
+u16 gCombatEndWaitTimer;   // frames to wait before the turn ends  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD10
 extern u8 (*gCombatStateFuncs[])(Gfx**, u16); // one per combat state
-extern vec3f gCombatPosOld;       // the walking fighter's position last frame
-extern vec3f gCombatPosNow;       // ... and this frame
-extern vec3f gWeaponDir;          // thrown weapon: step per frame
-extern vec3f gWeaponPos;          // thrown weapon: start position
+vec3f gCombatPosOld;   // the walking fighter's position last frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+vec3f gCombatPosNow;   // ... and this frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+vec3f gWeaponDir;   // thrown weapon: step per frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+vec3f gWeaponPos;   // thrown weapon: start position  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 
 // Smaller and larger of two values (the original code clamps with these).
 #define MIN(a, b) ((a) > (b) ? (b) : (a))

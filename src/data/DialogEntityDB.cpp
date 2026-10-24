@@ -17,8 +17,9 @@
 #include "engine/heapN64.h"
 #include "data/dialougEnt.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 dialouge_entity[];   // the table in the cartridge ROM
+static u8* const dialouge_entity = ROM_PTR(u8, dialouge_entity_OFFSET);   // the table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Read only the table's size and make room for it (unused by the game).
 void DialogEntityDB::Orphaned() {

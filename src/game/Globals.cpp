@@ -24,12 +24,13 @@
 #include "gameclasses/party.h"
 #include "engine/romcopy.h"
 #include "world/MiniMap.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define FILENAME "./src/globals.cpp"
 
-extern u16 SkillCheckSteps[];   // in the data block (not split yet)
-extern char *sGlobalsFmt;       // "%s - %d"
-extern char *sGlobalsFilename;  // "./src/globals.cpp"
+u16 SkillCheckSteps[22];   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAF88 (size from the N64 layout; confirm in A3)
+char *sGlobalsFmt;   // "%s - %d"  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAFB4
+char *sGlobalsFilename;   // "./src/globals.cpp"  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDAFB8
 // The texts those two point to (they are this file's first constants in the ROM;
 // load_camp_ambush passes the file name's address directly).
 extern const char sGlobalsFmtText[] = "%s - %d";
@@ -345,7 +346,7 @@ void battle_setup_func(voxelObject *obj, u16 encounterID, u16 index) {
 
 // The camp ambush table, read from the cartridge (at 0xB1FFE0C0, ROM offset
 // 0x1FFE0C0): per terrain 80 bytes, per level tier 2 monster party entries.
-extern monsterpartyEntry campAmbushTable[];
+static monsterpartyEntry* const campAmbushTable = ROM_PTR(monsterpartyEntry, campAmbushTable_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Start an ambush at camp: 2 kinds of enemies for the terrain and the party's level.
 void load_camp_ambush() {

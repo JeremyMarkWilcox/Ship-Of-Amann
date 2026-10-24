@@ -70,9 +70,9 @@
 #define __lzo_assert(x) ((x) ? 1 : 0)
 
 // The self test's variables, kept in the data block (see the header).
-extern int __lzo_init_done;
-extern u32 lzo_config_xn;       // "static unsigned xn = 3" in _lzo_config_check
-extern int lzo_config_x[3];     // "static int x[3]" in _lzo_config_check
+int __lzo_init_done;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5654
+u32 lzo_config_xn;   // "static unsigned xn = 3" in _lzo_config_check  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5650
+int lzo_config_x[3];   // "static int x[3]" in _lzo_config_check  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 
 // A pointer as a number.
 // PORT: uintptr_t (was u32: a pointer doesn't fit in 32 bits on 64-bit)

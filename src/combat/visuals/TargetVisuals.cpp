@@ -20,7 +20,7 @@
 
 #define FILENAME "./src/combattargetvisuals.cpp"
 
-extern CombatTargetVisualsHandler gCombatTargetVisuals;
+CombatTargetVisualsHandler gCombatTargetVisuals;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3DE0
 
 // 3 degrees in radians: how far the pulse moves per frame
 #define ThreeDegToRad 0.0523599f

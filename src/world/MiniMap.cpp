@@ -30,19 +30,19 @@
 #include "game/eventFlag.h"
 
 // The table of section tables, one per area, ending with NULL.
-extern MinimapSec_dat* minimap_sec_pointers[];
+MinimapSec_dat* minimap_sec_pointers[9];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE07E4 (size from the N64 layout; confirm in A3)
 
 // A section picked by an event flag (doors and gates that open).
 struct minimap_dat_2 {
     u32 flag;
     u32 borg8;
 };
-extern minimap_dat_2 minimap_dats_2_Ehud[];
-extern minimap_dat_2 minimap_dats_2_Roog[];
-extern minimap_dat_2 minimap_dats_2_Barrows[];
+minimap_dat_2 minimap_dats_2_Ehud[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0808 (size from the N64 layout; confirm in A3)
+minimap_dat_2 minimap_dats_2_Roog[6];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0868 (size from the N64 layout; confirm in A3)
+minimap_dat_2 minimap_dats_2_Barrows[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0898 (size from the N64 layout; confirm in A3)
 
 // Unused, but cleared by Render.
-extern u16 gMinimapUnkVal;
+u16 gMinimapUnkVal;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE08FA
 
 // The player's map cell, as one number: (x << 16) | y.
 #define CELL(x, y) (((x) << 16) | (y))

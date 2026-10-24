@@ -25,8 +25,9 @@
 #include "engine/heapN64.h"
 #include "data/armordb.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 itemDBRom[];   // the item table in the cartridge ROM
+static u8* const itemDBRom = ROM_PTR(u8, itemDBRom_OFFSET);   // the item table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define GEAR_GROUPS 11
 

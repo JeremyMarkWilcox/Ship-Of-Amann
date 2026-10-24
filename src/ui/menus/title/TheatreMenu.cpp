@@ -24,15 +24,16 @@
 #include "lib/stringDecrypt.h"
 #include "game/eventFlag.h"
 #include "world/ZoneEngine.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // The encrypted cinematic titles in the ROM: entries of a length byte and that
 // many bytes ("<flag name> <title>"), ended by "*****".
-extern u8 cinematic_titles[];
-extern u8 cinematic_titles_end[];
+static u8* const cinematic_titles = ROM_PTR(u8, cinematic_titles_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const cinematic_titles_end = ROM_PTR(u8, cinematic_titles_end_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // The cinematics that can be replayed, with the event flag that unlocks each
 // (ended by a 0 flag; its data is still in the ROM's data block).
-extern theatreFlag gTheatreFlags[];
+theatreFlag gTheatreFlags[8];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDF710 (size from the N64 layout; confirm in A3)
 
 // The menu's own data.
 #define TheatreSub ((TMSub*)this->substruct)

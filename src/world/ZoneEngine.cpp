@@ -38,7 +38,7 @@ struct TransparentModel {
     };
     u16 flags;
 };
-extern TransparentModel gTransparentModels[0x20]; // in the data block (not split yet)
+TransparentModel gTransparentModels[0x20];   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 
 // Without the Expansion Pak: when memory runs low, free all actors (at most
 // every 180 frames). Returns true when it did.

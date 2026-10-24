@@ -22,15 +22,15 @@
 
 // For each AI spell slot: the spell "page" and slot to select (data, in
 // another file).
-extern u8 D_800ef6e0[];
-extern u8 D_800ef6e8[];
+u8 D_800ef6e0[8];  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
+u8 D_800ef6e8[8];  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
 
 // One AI command: the function that scores the choices for a fighting style.
 struct CombatAi_command {
     u32 unk; // always 0xFFFF
     void (*cmd)(CombatAIInfo*);
 };
-extern CombatAi_command combatAI_commands[];
+CombatAi_command combatAI_commands[12];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE17C0 (size from the N64 layout; confirm in A3)
 
 // The smaller / larger of two values.
 #define MIN(a, b) ((a) > (b) ? (b) : (a))

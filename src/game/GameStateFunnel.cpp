@@ -22,10 +22,11 @@
 #include "globals.h"
 #include "game/eventFlag.h"
 #include "world/world.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // The event flag table in the ROM (copied to the heap at start).
-extern u8 gamestatefunnel_rom[];
-extern u8 gamestatefunnel_rom_end[];
+static u8* const gamestatefunnel_rom = ROM_PTR(u8, gamestatefunnel_rom_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const gamestatefunnel_rom_end = ROM_PTR(u8, gamestatefunnel_rom_end_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Party members checked for the best stat or skill (from the last one down).
 #define PARTY_SLOTS 4

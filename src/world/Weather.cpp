@@ -30,7 +30,7 @@
 
 // Set when ProcessWeather changed the sky for rain or snow, so it can change it back.
 // (Defined with the other data globals; see src/pending_globals/.)
-extern s16 ProcessWeatherFlag;
+s16 ProcessWeatherFlag;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBB20
 
 // Clear the weather state.
 void Weather::Init(WeatherStruct* W) {

@@ -39,27 +39,27 @@
 #define SLOT_PAD(var)
 
 // This file's data (still in the data block, not split yet).
-extern u8 pfs_charset[];                 // Controller Pak character set (code -> ASCII)
-extern u32 button_mirror[MAXCONTROLLERS]; // last frame's buttons, per port
-extern u16 D_up_hold[MAXCONTROLLERS];     // how many reads each button has been held
-extern u16 D_down_hold[MAXCONTROLLERS];
-extern u16 D_left_hold[MAXCONTROLLERS];
-extern u16 D_right_hold[MAXCONTROLLERS];
-extern u16 Up_hold[MAXCONTROLLERS];
-extern u16 down_hold[MAXCONTROLLERS];
-extern u16 left_hold[MAXCONTROLLERS];
-extern u16 right_hold[MAXCONTROLLERS];
-extern u16 c_up_hold[MAXCONTROLLERS];
-extern u16 C_down_hold[MAXCONTROLLERS];
-extern u16 c_left_hold[MAXCONTROLLERS];
-extern u16 c_right_hold[MAXCONTROLLERS];
-extern u16 Start_hold[MAXCONTROLLERS];
-extern u16 button_A_hold[MAXCONTROLLERS];
-extern u16 button_B_hold[MAXCONTROLLERS];
-extern u16 Z_hold[MAXCONTROLLERS];
-extern u16 L_hold[MAXCONTROLLERS];
-extern u16 R_hold[MAXCONTROLLERS];
-extern ContManageStruct gContManager;
+u8 pfs_charset[68];   // Controller Pak character set (code -> ASCII)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4E60 (size from the N64 layout; confirm in A3)
+u32 button_mirror[MAXCONTROLLERS];   // last frame's buttons, per port  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EA4
+u16 D_up_hold[MAXCONTROLLERS];   // how many reads each button has been held  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EB4
+u16 D_down_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EBC
+u16 D_left_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EC4
+u16 D_right_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4ECC
+u16 Up_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4ED4
+u16 down_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EDC
+u16 left_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EE4
+u16 right_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EEC
+u16 c_up_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EF4
+u16 C_down_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4EFC
+u16 c_left_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F04
+u16 c_right_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F0C
+u16 Start_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F14
+u16 button_A_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F1C
+u16 button_B_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F24
+u16 Z_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F2C
+u16 L_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F34
+u16 R_hold[MAXCONTROLLERS];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F3C
+ContManageStruct gContManager;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE4F48
 
 // Count how long a button is held: +1 per read while held, 0 when let go.
 #define HOLD_TIME(bit, counter, field)                    \

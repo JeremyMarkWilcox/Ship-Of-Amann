@@ -27,7 +27,7 @@
 
 #define FILENAME "./src/gfx.cpp"
 
-extern gfxManager gGfxManager;   // in the data block (not split yet)
+gfxManager gGfxManager;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xD8AC8
 
 // PORT: gDPScisFillRectangle (a fill rectangle clamped to the screen's top-left) is libultraship's
 // (the game's own copy, the same encoding, is gone)

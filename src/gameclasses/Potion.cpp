@@ -17,10 +17,11 @@
 #include "gameclasses/potion.h"
 #include "game/romstring.h"
 #include "combat/Visuals.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // Start and end of the potion name table in the cartridge ROM (set by the linker).
-extern u8 potionnames_ROM_START[];
-extern u8 potionnames_ROM_END[];
+static u8* const potionnames_ROM_START = ROM_PTR(u8, potionnames_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const potionnames_ROM_END = ROM_PTR(u8, potionnames_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define NO_SPELL_VISUAL 0xFFFF
 

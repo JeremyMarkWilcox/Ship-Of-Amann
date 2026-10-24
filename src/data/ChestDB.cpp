@@ -21,8 +21,9 @@
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
 #include "borg/borg9/b9voxel.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 chestdb[];   // the loot table in the cartridge ROM
+static u8* const chestdb = ROM_PTR(u8, chestdb_OFFSET);   // the loot table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define ITEM_DROPS 6
 #define DROPS_WITH_AMOUNT 2   // the first two item drops have an amount range

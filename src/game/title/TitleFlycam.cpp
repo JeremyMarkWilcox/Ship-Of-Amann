@@ -25,9 +25,9 @@
 void start_intermediate_game();
 
 // Globals of this file (their data is still in the ROM's data block):
-extern u8 flycam_flag;                    // the current scene is ending: go to the next one
-extern Borg6Header* gFlycamBorg6P;        // the flycam animation
-extern SceneData* gFlycamSceneP;          // the flycam scene
+u8 flycam_flag;   // the current scene is ending: go to the next one  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1610
+Borg6Header* gFlycamBorg6P;   // the flycam animation  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1614
+SceneData* gFlycamSceneP;   // the flycam scene  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1618
 // The six flycam scenes and their maps. written this way to match the original: flycam_func reads the
 // map numbers as halfwords of a 10-halfword row (rows[i][7] = entries[i].Deimos, [9] = Phobos,
 // [3] = a, [5] = b), which makes GCC add the table address before the index.
@@ -35,10 +35,10 @@ union FlycamTable {
     Flycam_entry entries[6];
     u16 rows[6][10];
 };
-extern FlycamTable gFlycamSequences;
-extern u16 flycam_counter;               // the current flycam scene
-extern u8 titleSceen_load_flag;           // open the title menu on the next frame
-extern u8 some_gamestart_flag;            // a game was chosen: leave the title screen
+FlycamTable gFlycamSequences;  // PORT: was extern (N64 data block). TODO(A3): initial values (no Rev 1 address known yet)
+u16 flycam_counter;   // the current flycam scene  // PORT: was extern (N64 data block). no Rev 1 address known; zero assumed (bss), check in A3
+u8 titleSceen_load_flag;   // open the title menu on the next frame  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1696
+u8 some_gamestart_flag;   // a game was chosen: leave the title screen  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE1697
 
 // Number of flycam scenes, and the one that needs the Expansion Pak (the desert).
 #define FLYCAM_COUNT 6

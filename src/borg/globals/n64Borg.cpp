@@ -52,7 +52,7 @@ u32 borg_count[15]={0};
 
 borgHeader** gBorgpointers=NULL;
 
-u8* gBorgBytes=0;
+s8* gBorgBytes=0; // PORT: signed, as declared in n64Borg.h (the ROM reads it with lb)
 
 void* BorgListingPointer=0;
 

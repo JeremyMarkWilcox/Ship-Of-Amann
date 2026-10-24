@@ -29,8 +29,9 @@
 #include "borg/Borgindecies.h"
 #include "lib/stringN64.h"
 #include "engine/crash.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 entityDBROM[];   // the entity table in the cartridge ROM
+static u8* const entityDBROM = ROM_PTR(u8, entityDBROM_OFFSET);   // the entity table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define ENTITY_GROUPS 7
 

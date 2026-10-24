@@ -23,6 +23,5 @@ char** walking_labels=NULL;
 
 char** element_labels=NULL;
 
-else A = -(0.5 - ((gEntityDB->GetCollideRadius(id) * gEntityDB->GetScale(id))*2));\
-        B = (u8)A;\
-        if (!A) B = 1;
+// PORT: removed three stray lines here (the tail of a macro body copied in by mistake: "else A = ...;
+// B = (u8)A; if (!A) B = 1;"). They weren't a definition and never compiled.

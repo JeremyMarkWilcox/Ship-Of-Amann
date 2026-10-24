@@ -44,12 +44,12 @@
 // The GUI's widget menu (the shared popup widget, gPopupWidget in globals.h).
 #define gCombatGuiMenu gPopupWidget
 
-extern u8 gCombatPortraitCount;
-extern CombatPortrait* gCombatPortraits;
-extern CombatRadarBlip* gCombatRadarBlips;
-extern GuiAnimationManager* combat_gui_substruct;
-extern u32 combat_gui_flag;
-extern u8 combat_gui_incrementer;
+u8 gCombatPortraitCount;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D84
+CombatPortrait* gCombatPortraits;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D88
+CombatRadarBlip* gCombatRadarBlips;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D8C
+GuiAnimationManager* combat_gui_substruct;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D90
+u32 combat_gui_flag;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D94
+u8 combat_gui_incrementer;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D98
 
 // Move the byte *p from its value now to <target> in <speed> frames.
 inline GuiAnimatorCB::GuiAnimatorCB(u8* p, f32 target, f32 speed) {

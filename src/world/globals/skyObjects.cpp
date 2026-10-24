@@ -27,7 +27,9 @@
 
 #include "world/skyObjects.h"
 
-lensflare_data gLensFlareData[];
+// PORT: size from the N64 layout: 0x800DDBB0 to gLensFlarePos at 0x800DDC30 = 0x80 bytes / 16 per entry.
+// Initial values are in the ROM (A3); zeros until then.
+lensflare_data gLensFlareData[8];
 
 vec2f gLensFlarePos;
 
@@ -39,7 +41,11 @@ u16 gCloudCount;
 
 Borg8Header** gCloudBorg8;
 
-cloudStruct gCloudData[];
+// PORT: size from the N64 layout: 0x800DDC48 to 0x800DE270 = 0x628 bytes / 28 per entry = 56
+// (55 clouds and the CloudTypeEND marker, plus alignment). Initial values are in the ROM (A3):
+// with zeros, Clouds::Init's search for CloudTypeEND would run past the end, so A3 must fill it
+// before clouds are used.
+cloudStruct gCloudData[56];
 
 Borg8Header* gCloudBorg8Base[3];
 

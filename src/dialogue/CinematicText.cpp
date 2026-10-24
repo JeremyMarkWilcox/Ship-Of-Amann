@@ -24,13 +24,14 @@
 #include "engine/heapN64.h"
 #include "engine/romcopy.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define FILENAME "./src/cinematictext.cpp"
 
 // The caption table and the caption lines in the cartridge ROM (set by the linker).
-extern u8 cinematicTextTable_ROM_START[];
-extern u8 cinematicTextTable_ROM_END[];
-extern u8 cinematicText_ROM_START[];
+static u8* const cinematicTextTable_ROM_START = ROM_PTR(u8, cinematicTextTable_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const cinematicTextTable_ROM_END = ROM_PTR(u8, cinematicTextTable_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const cinematicText_ROM_START = ROM_PTR(u8, cinematicText_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Make a text widget with its place, bounds and colour. (Not used.)
 WidgetText *MakeCaptionTextWidget(char *txt, u16 len, u16 x, u16 y, u16 x1, u16 y1, u8 r, u8 g, u8 b, u8 a) {

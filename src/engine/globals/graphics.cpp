@@ -12,7 +12,8 @@
 
 #include "engine/graphics.h"
 
-char* res_mode_string[3]={"Normal Resolution","High Resolution","32 Bit Color"};
+// PORT: (char*) casts: the header declares char*, and C++ won't convert a string literal to it; never written.
+char* res_mode_string[3]={(char*)"Normal Resolution",(char*)"High Resolution",(char*)"32 Bit Color"};
 
 ResolutionSettings res_colormode[3]={
   {SCREEN_WIDTH,SCREEN_HEIGHT,0,16},

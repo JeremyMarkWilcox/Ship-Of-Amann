@@ -24,8 +24,9 @@
 #include "engine/heapN64.h"
 #include "engine/romcopy.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 spellDBROM[];   // the spell table in the cartridge ROM
+static u8* const spellDBROM = ROM_PTR(u8, spellDBROM_OFFSET);   // the spell table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define SPELL_SCHOOLS 6
 

@@ -23,6 +23,7 @@
 #include "engine/romcopy.h"
 #include "audio/SFX.h"
 #include "borg/borgHead.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // The boot thread's data. One block: the original addresses the scheduler and
 // the PI queue relative to the first field (written this way to match the
@@ -35,11 +36,11 @@ struct BootData {
     OSSched sched;
     OSMesgQueue piQueue;
 };
-extern BootData gBoot;   // in the data block (D_800DA540; Sched and InitThread are its fields)
+BootData gBoot;   // in the data block (D_800DA540; Sched and InitThread are its fields)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB140
 
 // The Borg file table and the Borg files themselves, in the ROM (not declared in a header yet).
-extern u8 borg_listings[];
-extern u8 borg_files[];
+static u8* const borg_listings = ROM_PTR(u8, borg_listings_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const borg_files = ROM_PTR(u8, borg_files_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 void InitProc(void *arg);
 

@@ -20,12 +20,13 @@
 #include "engine/heapN64.h"
 #include "engine/romcopy.h"
 #include "combat/CombatStruct.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define FILENAME "./src/audiokey.cpp"
 
 // Start and end of the audio key table in the cartridge ROM (set by the linker).
-extern u8 audiokey_ROM_START[];
-extern u8 audiokey_ROM_END[];
+static u8* const audiokey_ROM_START = ROM_PTR(u8, audiokey_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const audiokey_ROM_END = ROM_PTR(u8, audiokey_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Load the audio key table and turn its three offsets into pointers.
 audiokey_struct *load_audiokey(void) {

@@ -42,10 +42,10 @@ struct App_manager {
 };
 
 // Defined in the data block (not split yet).
-extern App_manager appManager;
+App_manager appManager;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8F0
 extern u16 version_flag;               // "version" cheat: show map and position
-extern Borg8Header *sRegionWarningImage;
-extern u8 sRegionWarningFlag;          // the warning image is still to be loaded
+Borg8Header *sRegionWarningImage;  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8E8
+u8 sRegionWarningFlag;   // the warning image is still to be loaded  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDB8EC
 
 void appProc(void *arg);
 void appProc_init();

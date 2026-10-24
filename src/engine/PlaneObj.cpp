@@ -20,7 +20,7 @@
 #define CosPIOver4 0.707107  // cos(45 degrees): the square's corners
 
 // The render settings shared by all plane objects (in the data block).
-extern Gfx gPlaneObjDlist[];
+Gfx gPlaneObjDlist[18];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE0900 (size from the N64 layout; confirm in A3)
 
 // Start drawing plane objects. flags 1: test the depth buffer; 4: another
 // render mode.

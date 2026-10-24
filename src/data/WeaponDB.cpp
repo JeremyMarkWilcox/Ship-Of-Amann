@@ -22,8 +22,9 @@
 #include "engine/heapN64.h"
 #include "data/armordb.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 weaponDBROM[];   // the weapon table in the cartridge ROM
+static u8* const weaponDBROM = ROM_PTR(u8, weaponDBROM_OFFSET);   // the weapon table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 #define WEAPON_CLASSES 11
 

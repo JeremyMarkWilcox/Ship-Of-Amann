@@ -15,6 +15,8 @@
 #include "ui/portraits.h"
 #include "gameclasses/party.h"
 
+u16 Portraits::screen_bottom;   // PORT: the static member needs a definition on PC (set to SCREEN_HEIGHT when constructed)
+
 #define ROW_UP 186   // screen_bottom when the row is shown (SCREEN_HEIGHT: hidden)
 #define WHITE_GLOW {255, 255, 255, 128}
 

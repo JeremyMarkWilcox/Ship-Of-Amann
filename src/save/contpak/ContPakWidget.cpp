@@ -71,12 +71,12 @@ WidgetChoiceDia* OpenChoiceBox(void (*onFree)(BaseWidget*), WidgetHandler* handl
 // ---- the Controller Pak manager (ContPakWidget) ----
 
 // Globals of this file (their data is still in the ROM's data block):
-extern char* sContPakBlank;                          // " " (the free page count before it is known)
-extern u32 gContPakReturnState;                      // game state to go back to when the manager closes
-extern u32 gContPakGameState;                        // game state while the manager runs
-extern void (*gContPakPrevFreeFunc)(BaseWidget*);    // freeWidgetFunc before the manager opened
-extern ContPakWidget* contpak_widget;                // the open manager (NULL when there is none)
-extern u32 gContPakNoSave;                           // 1 when the player chose "continue without saving"
+char* sContPakBlank;   // " " (the free page count before it is known)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D30
+u32 gContPakReturnState;   // game state to go back to when the manager closes  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D34
+u32 gContPakGameState;   // game state while the manager runs  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D38
+void (*gContPakPrevFreeFunc)(BaseWidget*);   // freeWidgetFunc before the manager opened  // PORT: was extern (N64 data block). set at run time before use; NULL at start
+ContPakWidget* contpak_widget;   // the open manager (NULL when there is none)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D40
+u32 gContPakNoSave;   // 1 when the player chose "continue without saving"  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3D44
 
 // Open the manager as its own game state; `returnState` is used when it closes.
 void open_mempak_menu(u32 returnState, u32 state, s32 x, s32 y, u32 shadow) {

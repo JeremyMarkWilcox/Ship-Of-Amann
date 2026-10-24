@@ -52,10 +52,9 @@ endif()
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
 # ---- the game's code (src/), as a static library ----
-# Every .cpp in src/ except the src/**/globals/ folders (global data whose real file isn't known
-# yet; added in T6).
+# Every .cpp in src/, including the src/**/globals/ folders (global data whose real file isn't known yet)
+# and src/port/ (definitions the N64 data block used to supply).
 file(GLOB_RECURSE AIDYN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
-list(FILTER AIDYN_SOURCES EXCLUDE REGEX "/globals/")
 add_library(aidyn STATIC ${AIDYN_SOURCES})
 target_include_directories(aidyn PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 # The US Rev 1 game (NA 1.1, "02.16a-LOT-CHECK"; versions.h), as the N64 build passed it.

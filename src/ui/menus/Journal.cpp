@@ -27,12 +27,13 @@
 #include "engine/heapN64.h"
 #include "engine/romcopy.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define FILENAME "./menus/journal.cpp"
 
 // Start and end of the journal text block in the cartridge ROM (set by the linker).
-extern u8 journal_ROM_START[];
-extern u8 journal_ROM_END[];
+static u8* const journal_ROM_START = ROM_PTR(u8, journal_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const journal_ROM_END = ROM_PTR(u8, journal_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // base to the power of exp.
 int some_char_to_int_parsing(int base, u32 exp) {

@@ -19,7 +19,7 @@
 #include "ui/widgets/CombatScrollMenu.h"
 #include "combat/CombatStruct.h"
 
-extern s8 gCombatItemSelections[];
+s8 gCombatItemSelections[16];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3DD0 (size from the N64 layout; confirm in A3)
 
 // Opens the items menu (note: the menu takes armor before shield).
 WidgetCombatItems * LoadCombatItems(s32 showWeapon,s32 showShield,s32 ShowArmor,u8 *gear,s32 *potions){

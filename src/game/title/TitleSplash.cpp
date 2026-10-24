@@ -19,13 +19,14 @@
 #include "globals.h"
 #include "game/title/titlesplash.h"
 #include "game/romstring.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // how fast a screen fades in and out (alpha change per controller tick)
 #define FADE_STEP 15
 
 // Start and end of the copyright string table in the cartridge ROM (set by the linker).
-extern u8 copyright_ROM_START[];
-extern u8 copyright_ROM_END[];
+static u8* const copyright_ROM_START = ROM_PTR(u8, copyright_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const copyright_ROM_END = ROM_PTR(u8, copyright_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Fade one splash screen in, hold it for `showTime` ticks, then fade it out.
 // When it is gone, `*nextState` becomes `next`. `alpha2` (optional) fades in

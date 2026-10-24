@@ -32,6 +32,7 @@
 #include "engine/Controller.h"
 #include "ui/font.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 #define DETAIL_RIGHT 149           // the right edge of the panel's text
 #define DETAIL_TOP 70              // where the first line goes
@@ -40,16 +41,16 @@
 #define SFX_DETAIL_CLOSE 0x74E
 
 // The ROM's text blocks with the descriptions.
-extern u8 itemdetails_ROM_START[];      // items and scrolls
-extern u8 itemdetails_ROM_END[];
-extern u8 potiondetails_ROM_START[];
-extern u8 potiondetails_ROM_END[];
-extern u8 spelldetails_ROM_START[];
-extern u8 spelldetails_ROM_END[];
-extern u8 statdetails_ROM_START[];
-extern u8 statdetails_ROM_END[];
-extern u8 skilldetails_ROM_START[];
-extern u8 skilldetails_ROM_END[];
+static u8* const itemdetails_ROM_START = ROM_PTR(u8, itemdetails_ROM_START_OFFSET);   // items and scrolls  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const itemdetails_ROM_END = ROM_PTR(u8, itemdetails_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const potiondetails_ROM_START = ROM_PTR(u8, potiondetails_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const potiondetails_ROM_END = ROM_PTR(u8, potiondetails_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const spelldetails_ROM_START = ROM_PTR(u8, spelldetails_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const spelldetails_ROM_END = ROM_PTR(u8, spelldetails_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const statdetails_ROM_START = ROM_PTR(u8, statdetails_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const statdetails_ROM_END = ROM_PTR(u8, statdetails_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const skilldetails_ROM_START = ROM_PTR(u8, skilldetails_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+static u8* const skilldetails_ROM_END = ROM_PTR(u8, skilldetails_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Fade in: 60 more alpha per frame.
 u8 widget_left_side_fade_in(BaseWidget* w) {

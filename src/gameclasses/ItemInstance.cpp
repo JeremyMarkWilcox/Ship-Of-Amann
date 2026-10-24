@@ -26,7 +26,7 @@
 #include "gameclasses/potion.h"
 #include "gameclasses/CharStats.h"
 
-extern u16 potion_prices[];   // the price of each potion
+u16 potion_prices[24];   // the price of each potion  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE38F0 (size from the N64 layout; confirm in A3)
 
 // Set the item up as item `id` (any kind).
 void ItemInstance::InitItem(ItemID id) {

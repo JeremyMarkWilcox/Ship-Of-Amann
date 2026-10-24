@@ -29,7 +29,7 @@
 // (defined with the other data globals; see src/pending_globals/).
 extern u8 weapons_with_borg5[];
 // Items that have a 3D model, by item index, ended by 0xFFFF.
-extern u16 items_with_borg5[];
+u16 items_with_borg5[14];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE35A4 (size from the N64 layout; confirm in A3)
 
 // Is `id` one of the map items?
 u8 ItemIsMap(ItemID id) {

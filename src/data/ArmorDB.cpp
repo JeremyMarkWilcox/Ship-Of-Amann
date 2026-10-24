@@ -22,8 +22,9 @@
 #include "gameclasses/spells.h"
 #include "borg/Borgindecies.h"
 #include "lib/stringN64.h"
+#include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
-extern u8 armorDBROM[];   // the armor table in the cartridge ROM
+static u8* const armorDBROM = ROM_PTR(u8, armorDBROM_OFFSET);   // the armor table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 // Read only the table's sizes and make room for it (unused by the game).
 void ArmorDB::Orphaned() {

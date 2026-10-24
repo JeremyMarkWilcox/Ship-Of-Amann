@@ -19,7 +19,7 @@
 #include "data/weapondb.h"
 
 // The story's key items (letters, the dragon pieces, keys), in the data block.
-extern ItemID key_item_ids[21];
+ItemID key_item_ids[21];  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE3920
 
 // Is item `id` in the list?
 u32 IInventory::HasItem(ItemID id) { return GetItemIndex(id) != -1; }
