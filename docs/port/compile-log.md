@@ -1186,3 +1186,35 @@ of a `new`'d block and a double free both CRASH naming check_data.cpp.
 
 **Also:** `Port_GameStatus` and the progress lines have the game state (`gameStateA`) and the title menu's state;
 check mode has "A4 M5 sky tables" (5 checks) and the dialogue slot check; D4's filler count is 29.
+
+## M6: the Controller Pak file
+
+Checked with g++ here (check: 239 passed; the Linux boot test). Build on Windows to confirm.
+
+- **`src/port/contpak.cpp`** (`include/port/contpak.h`) replaces the `osPfs*` stubs. Port 1's Controller Pak is
+  `saves/controller-pak-1.mpk` next to the exe (main.cpp opens it before the boot). The file is the pak byte for byte,
+  the `.mpk` layout emulators use, and the rules are libultra's, written from the documented format (pages of 256
+  bytes, blocks of 32; page 0 the label and four checksummed ID copies; pages 1-2 the page table and its backup, with
+  its checksum in entry 0; pages 3-4 16 notes; pages 5-127 data):
+  - `osPfsInitPak`: restores a damaged ID from a good copy, or `PFS_ERR_ID_FATAL` (status `PFS_ID_BROKEN`) when all
+    four are damaged; restores a damaged page table from the backup, or `PFS_ERR_INCONSISTENT`; a 1 MB pak (four banks)
+    is refused. `osPfsRepairId` writes a new ID. `osPfsIsPlug`, `osPfsFreeBlocks`, `osPfsFileState` (an empty note:
+    `PFS_ERR_INVALID`, which the game's check reads as a free slot), `osPfsFindFile`, `osPfsAllocateFile`
+    (`PFS_ERR_EXIST`, `PFS_DATA_FULL`, `PFS_DIR_FULL`; the first free pages, chained), `osPfsDeleteFile`,
+    `osPfsReadWriteFile` (whole 32-byte blocks inside the note, else `PFS_ERR_INVALID`).
+  - **The file:** missing → a new, empty, formatted pak, made on disk at the first write (the boot checks only read).
+    Every change is written through `<file>.tmp`, which then replaces the pak (a failed write: `PFS_ERR_CONTRFAIL`,
+    logged, the old file kept). A 128 KB file (four paks) uses its first pak; writes keep the other three. A file of
+    any other size is never written: the game sees no pak, and the log says why. An all-zero file (never formatted)
+    is a new pak.
+  - `osContGetQuery` reports `CONT_CARD_ON` in port 1's slot when the pak is there.
+- **The boot now:** 5 → 3 → 0 at retrace 6 with no box and no button (a pak with room for a save, no Aidyn save yet).
+  The title's Load Game opens the game's pak menu on the empty pak (title menu 1 → 3) and runs.
+- Names on the pak are in the game's character set; its code 0 is the font's blank (0x8A), so a padded name decodes
+  with blanks (the game's own behaviour).
+- **Check mode: "A4 M6 Controller Pak"** (29 checks, in `port/check_contpak.cpp`, on pak files in a scratch folder
+  under logs/): a new pak (no file until a write; plugged in; 123 free pages); a 7168-byte save through the game's
+  `NewPakSave` / `WritePakSave` / `ReadPakSave` / `GetPakSaveState` / `GetPakSave` and the error cases; the file on
+  disk (ID copies, table checksum and backup, the note's chain and data); reopened; data full, directory full,
+  `ErasePakSave`; a damaged ID (restored from a copy; all four: `ID_FATAL`, then `RepairPak` keeps the save), a
+  damaged table (restored; both: `INCONSISTENT`); the 128 KB, odd-size and all-zero files.

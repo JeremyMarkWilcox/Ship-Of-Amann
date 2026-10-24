@@ -15,6 +15,7 @@
 #include "port/data_image.h"
 #include "port/port_log.h"
 #include "port/rom.h"
+#include "port/contpak.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
 static void OnCrash(int sig) {
@@ -32,6 +33,8 @@ static int Boot(int frames, const std::string& exeDir) {
         Port_Log("%s", error.c_str());
         return 1;
     }
+    std::string why;
+    if (!Port_ContPakOpen(exeDir + "/saves/controller-pak-1.mpk", &why)) Port_Log("Controller Pak: %s", why.c_str());
     Port_Log("boot: starting");
     bootproc();
     if (!Port_GameBooted()) {

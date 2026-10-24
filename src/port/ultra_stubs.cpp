@@ -11,6 +11,7 @@
 #include "port/os_internal.h"
 #include "port/ucode.h"
 #include "port/port_log.h"
+#include "port/contpak.h"
 
 #define PORT_STUB()                                  \
     do {                                             \
@@ -68,7 +69,7 @@ s32 osContStartQuery(OSMesgQueue* mq) { return 0; }
 void osContGetQuery(OSContStatus* status) {
     for (int port = 0; port < MAXCONTROLLERS; port++) {
         status[port].type = CONT_TYPE_NORMAL;
-        status[port].status = 0;   // nothing in the controller's slot (the Controller Pak file comes with M6)
+        status[port].status = port == 0 && Port_ContPakPresent() ? CONT_CARD_ON : 0;   // the pak file (M6)
         status[port].err_no = port == 0 ? 0 : CONT_NO_RESPONSE_ERROR;
     }
 }
@@ -76,46 +77,7 @@ void osContGetQuery(OSContStatus* status) {
 // Pak: libultraship's osMotorInit (always there); the game never starts or stops rumble.
 s32 osGbpakInit(OSMesgQueue* siMessegeQ, OSPfs* pfs, int channel) { return PFS_ERR_DEVICE; }
 
-// ---- the Controller Pak (A4: saves to a .mpk file). Until then: "no pak plugged in". ----
-s32 osPfsInitPak(OSMesgQueue* mq, OSPfs* pfs, int channel) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsIsPlug(OSMesgQueue* mq, u8* pattern) {
-    PORT_STUB();
-    *pattern = 0;
-    return 0;
-}
-s32 osPfsRepairId(OSPfs* pfs) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsFreeBlocks(OSPfs* pfs, s32* bytesNotUsed) {
-    PORT_STUB();
-    *bytesNotUsed = 0;
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsFileState(OSPfs* pfs, s32 fileNo, OSPfsState* state) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsFindFile(OSPfs* pfs, u16 companyCode, u32 gameCode, u8* gameName, u8* extName, s32* fileNo) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsAllocateFile(OSPfs* pfs, u16 companyCode, u32 gameCode, u8* gameName, u8* extName, int length,
-                      s32* fileNo) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsDeleteFile(OSPfs* pfs, u16 companyCode, u32 gameCode, u8* gameName, u8* extName) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
-s32 osPfsReadWriteFile(OSPfs* pfs, s32 fileNo, u8 flag, int offset, int size, u8* data) {
-    PORT_STUB();
-    return PFS_ERR_NOPACK;
-}
+// ---- the Controller Pak: real (A4 M6), src/port/contpak.cpp ----
 
 // ---- audio (A6: a native 32-voice mixer replaces the synthesizer) ----
 s32 osAiSetFrequency(u32 freq) {

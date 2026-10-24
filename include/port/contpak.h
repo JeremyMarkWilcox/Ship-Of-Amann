@@ -1,0 +1,27 @@
+// PORT: the Controller Pak on PC (stage A4 M6): a file holding a pak's 32 KB. Code: src/port/contpak.cpp.
+//
+// The file is a byte-for-byte Controller Pak (the .mpk format emulators use): page 0 the ID area (the label and
+// four copies of the ID block), pages 1 and 2 the page table and its backup, pages 3 and 4 the directory (16
+// notes), pages 5-127 the data (123 pages of 256 bytes). A 128 KB file (four paks, as some emulators keep them)
+// is read as port 1's pak first; a write keeps the other three as they are. osPfs* (libultra's Controller Pak
+// calls, defined there) work on it with libultra's rules and error codes.
+//
+// A missing file is a new, empty pak: the file is made the first time the game writes to the pak. A file that
+// can't be read as a pak is never written: the game is told no pak is plugged in.
+
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include "typedefs.h"
+
+constexpr size_t kContPakBytes = 32 * 1024;
+
+// Use the pak in this file for port 1 (main.cpp: saves/controller-pak-1.mpk next to the exe). It's read now if it
+// exists. False (and *why) when the file exists but isn't a pak: then there is no pak.
+bool Port_ContPakOpen(const std::string& path, std::string* why);
+void Port_ContPakClose();
+bool Port_ContPakPresent();           // a pak is plugged into port 1
+const u8* Port_ContPakImage();        // its 32 KB (check mode)
+u8* Port_ContPakImageForCheck();      // the same, writable (check mode: to damage it on purpose)
+int Port_ContPakWrites();             // how many times the file has been written (check mode)

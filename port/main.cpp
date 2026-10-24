@@ -38,6 +38,7 @@
 #include "port/data_image.h"
 #include "port/boot.h"
 #include "port/port_log.h"
+#include "port/contpak.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -169,6 +170,12 @@ int main(int argc, char** argv) {
     // One game retrace per frame drawn, and libultraship's frame limiter holds the frames to 60 a second: the
     // N64's (NTSC) retrace rate, which sets the game's speed (each controller read is one tick of game time).
     window->SetTargetFps(60);
+
+    // The Controller Pak (port 1): saves/controller-pak-1.mpk next to the exe, made on the first save.
+    std::string pakPath = (std::filesystem::path(exeDir) / "saves" / "controller-pak-1.mpk").string();
+    std::string pakWhy;
+    if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
+    else Port_Log("Controller Pak: %s", pakWhy.c_str());
 
     // Boot: the init thread sets everything up and starts the game's threads, which run their set-up now.
     Port_Log("boot: starting");

@@ -321,7 +321,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M3 and M5 done (M5 before M4, agreed 2026-10-24). On Linux the game already plays from boot through the
+**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M3, M5 and M6 done (M5 before M4, agreed 2026-10-24). On Linux the game already plays from boot through the
 title and the opening to the first map (M8's goal), with scripted presses.
 
 ### What the code does now (found while planning)
@@ -386,7 +386,7 @@ title and the opening to the first map (M8's goal), with scripted presses.
 - [ ] **M4. The debug window** (see Decisions).
 - [x] **M5. Boot to the title.** Run, fix what breaks, log each fix in the compile log. Includes the HALLOC / `new`
   check and guard.
-- [ ] **M6. The Controller Pak file.** `osPfs*` over the `.mpk` image: ID area, inode table, directory, repair, free
+- [x] **M6. The Controller Pak file.** `osPfs*` over the `.mpk` image: ID area, inode table, directory, repair, free
   blocks, find / allocate / delete / read / write. Each write goes to a temp file that then replaces the pak. Reads the
   32 KB and the 128 KB layouts. *Check:* create, write, read and delete through the game's `Controller::` functions;
   the pak's structure and checksums are valid.
