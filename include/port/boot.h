@@ -20,6 +20,7 @@ struct Port_GameStatus {
                     // 3 pause, 12 dialogue, 14 cinematic, 17 Controller Pak menus, 19 credits
     int titleMenu;  // the title menu's state (IntroMenuStates: 0 "press Start", 1 the start menu, 2 name entry,
                     // 3 load menu, 4 options, 6 new game chosen, 11 load game chosen), -1 without the menu
+    float delta;    // gGlobals.delta: game ticks this frame (one per controller read)
     u32 ticker;     // gGlobals.ticker (counts frames the app built and finished)
     u32 heapUsed;   // the game heap, in bytes
     u32 heapFree;

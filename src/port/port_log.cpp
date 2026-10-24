@@ -7,7 +7,17 @@
 
 namespace {
 FILE* gFile = nullptr;
+constexpr int kMaxStubs = 64;
+const char* gStubs[kMaxStubs];
+int gStubCount = 0;
 } // namespace
+
+void Port_NoteStub(const char* name) {
+    if (gStubCount < kMaxStubs) gStubs[gStubCount++] = name;
+    Port_Log("stub called: %s", name);
+}
+int Port_StubCount(void) { return gStubCount; }
+const char* Port_StubName(int i) { return i >= 0 && i < gStubCount ? gStubs[i] : ""; }
 
 void Port_OpenLog(const char* path) {
     if (gFile) fclose(gFile);

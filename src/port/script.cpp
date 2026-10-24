@@ -179,6 +179,7 @@ bool Port_ScriptLoad(const std::string& path, std::string* why) {
 
 bool Port_ScriptActive() { return gRun.active; }
 int Port_ScriptFailures() { return gRun.failures; }
+int Port_ScriptLine() { return gRun.active && gRun.next < gRun.commands.size() ? gRun.commands[gRun.next].line : 0; }
 
 bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     if (!gRun.active) return false;

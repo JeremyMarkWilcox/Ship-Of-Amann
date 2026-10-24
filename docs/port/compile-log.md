@@ -1274,3 +1274,20 @@ Checked with g++ here (check: 247 passed; the script passes on Linux). `port/mai
   (checksum good, "Alaron", read back the same, loaded and saved again the same bytes); ended at retrace 4185 (70
   seconds at 60 a second). A second run (the pak file now there) went the same way to the retrace. Two failing
   scripts (a wait that times out, a wrong expect; a line that isn't a command) fail as they should, with exit code 1.
+
+## M4: the debug window
+
+Done after M8 (agreed: a small read-only panel). Checked with g++ here: the game files compile, check 247 passed,
+the script passes; `port/main.cpp` and `port/debug_window.cpp` syntax-checked here for the first time (see below).
+
+- **`port/debug_window.cpp`** (`debug_window.h`; in `add_executable`): a libultraship `Ship::GuiWindow` ("Gwernia
+  Reborn"), added to the GUI after the window starts. **F2** shows and hides it (`UpdateElement` runs every frame
+  even while it's hidden); its visibility is saved in the CVar `gWindows.GwerniaDebug` (shown the first time). It
+  shows: the retrace and the rate; the app state, game state and title menu, with names; ticker, delta, tasks; heap
+  used and free; port 1's buttons by name; the Controller Pak (in or not, writes); the script (its line, failures);
+  the stubs reached (a fold-out list). main.cpp hands it each frame's numbers (`Port_DebugSetFrame`).
+- For it: `Port_GameStatus` has `delta`; `Port_ScriptLine`; `PORT_STUB` notes each stub once (`Port_NoteStub`,
+  `Port_StubCount`/`Port_StubName` in `port/port_log.h`) and logs it as before.
+- **`tools/port/linux_check/build.sh --syntax`** syntax-checks the Windows-only program files on Linux, with the
+  header-only libraries the Windows build already has (`build/vcpkg/installed/x64-windows-static/include`: nlohmann,
+  spdlog, SDL3; `build/dev44/_deps`: imgui, the thread pool). Both pass.

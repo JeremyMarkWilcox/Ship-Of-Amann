@@ -97,6 +97,7 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->titleMenu = -1;
     if (gGlobals.title.titleScreen && gGlobals.title.titleScreen->substruct)
         status->titleMenu = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
+    status->delta = gGlobals.delta;
     status->ticker = gGlobals.ticker;
     status->heapUsed = get_memUsed();
     status->heapFree = get_MemFree();

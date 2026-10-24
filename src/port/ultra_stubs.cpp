@@ -18,7 +18,7 @@
         static bool reported = false;                \
         if (!reported) {                             \
             reported = true;                         \
-            Port_Log("stub called: %s", __func__);   \
+            Port_NoteStub(__func__);                 \
         }                                            \
     } while (0)
 

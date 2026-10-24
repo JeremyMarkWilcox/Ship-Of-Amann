@@ -11,3 +11,7 @@ void Port_OpenLog(const char* path);
 void Port_CloseLog(void);
 // One line ("[gwernia] " is added in front, a newline at the end), printf style.
 void Port_Log(const char* fmt, ...);
+// The stubs the game has reached (ultra_stubs.cpp's PORT_STUB notes each one once; the debug window lists them).
+void Port_NoteStub(const char* name);
+int Port_StubCount(void);
+const char* Port_StubName(int i);

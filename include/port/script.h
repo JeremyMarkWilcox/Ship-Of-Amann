@@ -29,5 +29,7 @@ bool Port_ScriptActive();
 bool Port_ScriptStep(const Port_GameStatus& status, u32 retrace);
 // How the run went: 0 if every wait, expect and save-test passed.
 int Port_ScriptFailures();
+// The line of the command running now (0 when none), for the debug window.
+int Port_ScriptLine();
 // Controller::ReadInput: replace port 1's pad with the script's (only while a script runs).
 void Port_ScriptPads(OSContPad* pads);

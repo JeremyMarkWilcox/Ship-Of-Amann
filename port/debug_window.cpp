@@ -1,0 +1,119 @@
+// The port's debug window (stage A4 M4). See debug_window.h.
+
+#include "debug_window.h"
+
+#include <imgui.h>
+#include "ship/window/gui/GuiWindow.h"
+#include "port/contpak.h"
+#include "port/port_log.h"
+#include "port/script.h"
+
+namespace {
+
+PortDebugFrame gFrame = {};
+
+const char* AppStateName(int s) {
+    switch (s) {
+    case 0: return "intro";
+    case 1: return "game";
+    case 2: return "Controller Pak menu";
+    case 3: return "Controller Pak check";
+    case 4: return "no controller";
+    case 5: return "region check";
+    }
+    return "?";
+}
+const char* GameStateName(int s) {
+    switch (s) {
+    case 0: return "(none)";
+    case 1: return "walking";
+    case 2: return "combat";
+    case 3: return "pause";
+    case 5: case 6: case 7: case 8: return "menu (trainer/shop)";
+    case 9: return "walking (9)";
+    case 10: return "game state mod";
+    case 12: return "dialogue";
+    case 14: return "cinematic";
+    case 15: return "title";
+    case 17: return "Controller Pak";
+    case 19: return "credits";
+    }
+    return "?";
+}
+const char* TitleMenuName(int s) {
+    switch (s) {
+    case -1: return "(no menu)";
+    case 0: return "press Start";
+    case 1: return "start menu";
+    case 2: return "name entry";
+    case 3: return "load menu";
+    case 4: return "options";
+    case 6: return "new game";
+    case 11: return "load game";
+    }
+    return "?";
+}
+
+// The N64 buttons held, by name.
+void ButtonsText(u32 b, char* out, size_t len) {
+    static const struct { u32 bit; const char* name; } kNames[] = {
+        {0x8000, "A"},  {0x4000, "B"},     {0x2000, "Z"},     {0x1000, "Start"}, {0x0800, "DUp"},
+        {0x0400, "DDown"}, {0x0200, "DLeft"}, {0x0100, "DRight"}, {0x0020, "L"},  {0x0010, "R"},
+        {0x0008, "CUp"}, {0x0004, "CDown"}, {0x0002, "CLeft"}, {0x0001, "CRight"},
+    };
+    out[0] = 0;
+    for (auto& n : kNames)
+        if (b & n.bit) {
+            if (out[0]) strncat(out, " ", len - strlen(out) - 1);
+            strncat(out, n.name, len - strlen(out) - 1);
+        }
+    if (b & 0x000F0000) {   // the game's stick "buttons" (ANA_*)
+        if (out[0]) strncat(out, " ", len - strlen(out) - 1);
+        strncat(out, "stick", len - strlen(out) - 1);
+    }
+    if (!out[0]) snprintf(out, len, "-");
+}
+
+class DebugWindow : public Ship::GuiWindow {
+  public:
+    using GuiWindow::GuiWindow;
+
+  protected:
+    void UpdateElement() override {
+        // runs every frame, shown or not: F2 shows or hides the panel
+        if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) ToggleVisibility();
+    }
+    void DrawElement() override {
+        const Port_GameStatus& s = gFrame.status;
+        ImGui::Text("Retrace %u  (%.1f a second)", gFrame.retraces, gFrame.rate);
+        ImGui::Separator();
+        ImGui::Text("App state:   %d  %s", s.appState, AppStateName(s.appState));
+        if (s.appState == 1) ImGui::Text("Game state:  %d  %s", s.gameState, GameStateName(s.gameState));
+        if (s.titleMenu >= 0) ImGui::Text("Title menu:  %d  %s", s.titleMenu, TitleMenuName(s.titleMenu));
+        ImGui::Text("Ticker %u, delta %.0f, tasks %u", s.ticker, s.delta, gFrame.tasks);
+        ImGui::Text("Heap: %u KB used, %u KB free", s.heapUsed / 1024, s.heapFree / 1024);
+        char buttons[128];
+        ButtonsText(s.buttons, buttons, sizeof(buttons));
+        ImGui::Text("Port 1: %s", buttons);
+        ImGui::Separator();
+        if (Port_ContPakPresent()) ImGui::Text("Controller Pak: in (%d writes)", Port_ContPakWrites());
+        else ImGui::Text("Controller Pak: none");
+        if (Port_ScriptActive()) ImGui::Text("Script: line %d, %d failure(s)", Port_ScriptLine(), Port_ScriptFailures());
+        int stubs = Port_StubCount();
+        if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {
+            for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
+            ImGui::TreePop();
+        }
+        ImGui::TextDisabled("F2: hide");
+    }
+};
+
+} // namespace
+
+void Port_DebugSetFrame(const PortDebugFrame& frame) { gFrame = frame; }
+
+std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::ConsoleVariable> cvars,
+                                                      std::shared_ptr<Ship::Window> window) {
+    return std::make_shared<DebugWindow>(cvars, window, "gWindows.GwerniaDebug", true, "Gwernia Reborn",
+                                         ImVec2(340, 300), 0);
+}

@@ -35,6 +35,8 @@
 #include "ship/window/FileDrop.h"
 
 #include "check_data.h"
+#include "debug_window.h"
+#include "ship/window/gui/Gui.h"
 #include "port/rom.h"
 #include "port/data_image.h"
 #include "port/boot.h"
@@ -104,6 +106,7 @@ std::shared_ptr<Ship::Context> StartLibultraship() {
 
     console->Init();
     window->Init();
+    window->GetGui()->AddGuiWindow(Port_MakeDebugWindow(cvars, window));   // F2 (port/debug_window.h)
     fileDrop->Init();
     audio->Init();
     bridge->UpdateCaches(context);   // as CreateDefaultInstance does last (the Context clears them when it closes)
@@ -225,6 +228,7 @@ int main(int argc, char** argv) {
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         Port_GetGameStatus(&status);
         double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        Port_DebugSetFrame({status, sched->retraceCount, sched->taskCount, secs > 0 ? sched->retraceCount / secs : 0});
         if (status.appState != lastAppState) {
             Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastAppState, status.appState);
             lastAppState = status.appState;
