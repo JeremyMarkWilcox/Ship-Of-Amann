@@ -488,8 +488,7 @@ void zonedat_clear_all() {
 // Free the zone engine's memory (models of the cells, all actors) to make room.
 void FreeZoneEngineMemory() {
     ZoneDat (*cells)[3] = gGlobals.gameVars.ZoneDatMtx;
-    N64PRINT("FreeZoneEngineMemory
-");
+    N64PRINT("FreeZoneEngineMemory\n");   // PORT: \n escapes (were raw newlines inside the string)
     gFreeZoneEngineTimer = 120;
     no_TP_vec3 = 1;
     if (FreeZoneEngineTimestamp == handeZoneEngineTimestamp)
@@ -592,8 +591,7 @@ void loadGameBorgScenes(s16 cellX, s16 cellY) {
                 if (gGlobals.sky.Type == SkyTypeOutdoor && skyType == SkyTypeOutdoor) {
                     if (*(u32 *)&gGlobals.gameVars.weather.rainShortA == 0) // no rain, none coming
                         Sky::SetBackgroundType(SkyTypeOutdoor, gGlobals.gameVars.weather.skyBgdat, 600.0f);
-                    else N64PRINT("Different Precip types, Don't set sky
-");
+                    else N64PRINT("Different Precip types, Don't set sky\n");   // PORT: \n escapes (were raw newlines inside the string)
                 }
                 else {
                     u16 background = gGlobals.gameVars.weather.skyBgdat;
@@ -819,8 +817,7 @@ void ConfirmPlayerWithinZone(playerData *player, Borg9Data *map) {
             player->collision.pos.y = 50.0f;
             Vec3Set(&player->collision.vel, 0.0f, 0.0f, 0.0f);
             if (!Actor::CheckCollision(player, 0.0f, 0, 0)) player->collision.vel.y = -0.054f;
-            N64PRINT("Where's the player??
-");
+            N64PRINT("Where's the player??\n");   // PORT: \n escapes (were raw newlines inside the string)
             return;
         }
     }

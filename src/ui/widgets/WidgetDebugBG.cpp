@@ -68,12 +68,9 @@ Gfx* WidgetDebugBG::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         // (last resort, no code: keeps the zero live through the red multiply)
         float limit = 2147483648.0f;
         // (last resort, no code: masks `bottom` only after red and the 2^31 limit are ready)
-        // PORT: removed the empty asm from the statement expression below; it still yields bottom
-        g = DrawRectangle(gfx, left, top, right,
-                          ({
-                              int b = bottom;
-                              b;
-                          }),
+        // PORT: (int)bottom (was a GCC statement expression copying bottom to an int, which T2 had
+        // already emptied of its asm)
+        g = DrawRectangle(gfx, left, top, right, (int)bottom,
                           red, col.G * fadeFloatMirror, col.B * fadeFloatMirror, col.A * fadeFloatMirror);
     }
     return RenderChildren(g, x0, y0, x1, y1);

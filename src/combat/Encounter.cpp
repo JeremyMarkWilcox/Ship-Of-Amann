@@ -45,12 +45,11 @@ extern u8 combatstrings_ROM_END[];
 bool EntityCannotFight(ItemID id) {
     s32 index = GETINDEX(id);
     if (ITEMIDTYPE(id) != DB_ENTITY) return true;
-    switch (index) {
-        case 0 ... EntInd_NightBoss3 - 1:
-        case EntInd_Cadme ... EntInd_Pandara - 1:
-        case EntInd_Trahern ... EntInd_Farris - 1:
-            return true;
-    }
+    // PORT: ifs (were GCC case ranges, "case a ... b:")
+    if ((index >= 0 && index <= EntInd_NightBoss3 - 1) ||
+        (index >= EntInd_Cadme && index <= EntInd_Pandara - 1) ||
+        (index >= EntInd_Trahern && index <= EntInd_Farris - 1))
+        return true;
     return false;
 }
 

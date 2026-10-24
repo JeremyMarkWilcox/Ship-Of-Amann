@@ -317,9 +317,13 @@ int dialoug_func_b_check(dialougeInstance* inst, Borg13Data* dat, u8 line) {
         case 0:
             done = true;
             break;
-        case B13Com_CheckMemberInParty ... B13Com_CheckPartyGoldU16:
-            value = d_func_B_pointer(inst, dat, dat->commands_pointer[line].ops[i].com, dat->commands_pointer[line].ops[i].val);
-            done = true;
+        default:
+            // PORT: an if (was a GCC case range, "case B13Com_CheckMemberInParty ... B13Com_CheckPartyGoldU16:")
+            if (dat->commands_pointer[line].ops[i].com >= B13Com_CheckMemberInParty &&
+                dat->commands_pointer[line].ops[i].com <= B13Com_CheckPartyGoldU16) {
+                value = d_func_B_pointer(inst, dat, dat->commands_pointer[line].ops[i].com, dat->commands_pointer[line].ops[i].val);
+                done = true;
+            }
             break;
         }
         if (done) break;

@@ -197,11 +197,13 @@ void loot_func(voxelObject *v, u16 A, u16 B) {
         SetVoxelActive(v, false);
         return;
     }
-    switch (cont->LootType) {
-    case Treasure_Herb ... Treasure_Misc - 1:
+    // PORT: an if before the switch (was a GCC case range, "case Treasure_Herb ... Treasure_Misc - 1:")
+    if (cont->LootType >= Treasure_Herb && cont->LootType <= Treasure_Misc - 1) {
         // clover patches, pepper plants, gem veins
         get_loot_reagent(v, cont);
         return;
+    }
+    switch (cont->LootType) {
     case Treasure_Misc:
         // represented by a misc. model
         SetVoxelActive(v, false);

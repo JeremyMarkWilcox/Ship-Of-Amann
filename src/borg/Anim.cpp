@@ -1997,8 +1997,9 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
         // (no code) makes GCC copy the count into another variable before testing it
         int tested;
         u32 masked = flags & SCENE_0080;
-        // PORT: removed the empty asm from the statement expression; it still sets tested, then tests it
-        if (masked || ({ tested = count; tested == 0; })) {
+        // PORT: plain C++ (was a GCC statement expression, which T2 had already emptied of its asm);
+        // the || still sets tested only when masked is 0
+        if (masked || (tested = count) == 0) {
             gSPLight(g++, &gBlackLight, 1);
             gSPLight(g++, &gWhiteLight, 2);
             gSPNumLights(g++, 1);

@@ -389,8 +389,7 @@ void load_camp_ambush() {
 u8 AppendText(char *str1, char *str2, u8 len) {
     u8 end = strlen(str1);
     u8 lineLen = strlen(str2);
-    sprintf(str1 + end, "%s
-", str2);
+    sprintf(str1 + end, "%s\n", str2);   // PORT: \n escapes (were raw newlines inside the string)
     if (len < lineLen) return lineLen;
     return len;
 }

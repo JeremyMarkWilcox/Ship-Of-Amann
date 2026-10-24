@@ -306,3 +306,29 @@ For T6: `Gfx.cpp` no longer writes the resolution strings; the real `res_mode_st
 `src/engine/globals/graphics.cpp`.
 For later: `%ld`/`%lu` with 32-bit arguments are wrong where `long` is 64-bit (Linux), e.g. Barter's
 `sprintf(..., "%ld", PARTY->Gold)`.
+
+### Batch 4: GNU extensions
+
+266 errors -> 194 (failing files 56 -> 47). Each change has a `// PORT:` comment.
+- **Statement expressions `({ ... })`** (3; no others in the code):
+  - `Anim.cpp`: `masked || ({ tested = count; tested == 0; })` -> `masked || (tested = count) == 0`
+    (the `||` still sets `tested` only when `masked` is 0, and `tested` is read only on that path).
+  - `WidgetDebugBG.cpp`: `({ int b = bottom; b; })` -> `(int)bottom`.
+  - `CombatTextbox.cpp`: the base-class constructor got `&dims` and `&col`, the addresses of locals
+    declared inside two statement expressions, which no longer exist when the constructor runs (it worked on
+    the N64 because the stack wasn't reused yet). Now file-scope `static` copies with the same values
+    (`sCombatTextboxDims`, `sCombatTextboxColor`); `WidgetCinematicText`'s constructor only reads them.
+- **Case ranges `case a ... b:`** (5, in 3 switches) -> `if`s with the same bounds, on the same (promoted)
+  value: `Encounter.cpp` (3 ranges: the switch was only those, now one `if`), `DialogNode.cpp` (a
+  `default:` with an `if`), `ObjectJumpTables.cpp` (an `if` before the switch: that case returned, and case
+  labels can't overlap).
+- **Multi-line string literals** (7 raw newlines in 6 strings: `Globals.cpp`, `BorgMaps.cpp`,
+  `Light.cpp`, `ZoneEngine.cpp` x3): each raw newline is now `\n`; the next line started at column 0, so the
+  string's content is the same.
+- **Zero-length arrays `[0]`:** none in `src/` or `include/` (the plan's estimate predates the decomp's
+  cleanup).
+- **Bound member-function pointer cast** (`Party.cpp:363`, `((EquipFn)(this->*equip))(this, ...)`):
+  proposed, waiting for approval.
+
+For T6: `src/world/globals/skyObjects.cpp` declares two arrays with no size (`gLensFlareData[]`,
+`gCloudData[]`), which C++ rejects as definitions.

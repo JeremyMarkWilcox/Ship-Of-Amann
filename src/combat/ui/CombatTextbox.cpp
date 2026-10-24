@@ -63,9 +63,12 @@ void CombatTextboxWidget_Lock(ItemID id){
 // and an empty portrait. (The ROM builds the area and the colour as stack
 // temporaries before calling the base constructor; the GCC statement
 // expressions ({ ... }) give the same code, 64-byte stack slots included.)
+// PORT: the area and colour are file-scope copies with the same values (were GCC statement
+// expressions whose locals were gone before the base constructor read them; it only reads them).
+static u16 sCombatTextboxDims[4] = {0, 180, 246, 240};
+static Color32 sCombatTextboxColor = {0xE1, 0xE1, 0xE1, 0xC8};
 WidgetCombatTextbox::WidgetCombatTextbox():
-  WidgetCinematicText(({ u16 dims[4]; STACK_PAD(dims); u16 *d = dims; d[0] = 0; d[1] = 180; d[2] = 246; d[3] = 240; &dims; }),76,10,
-                      ({ Color32 col; STACK_PAD(col); col.R = 0xE1; col.G = 0xE1; col.B = 0xE1; col.A = 0xC8; &col; }),0){
+  WidgetCinematicText(&sCombatTextboxDims,76,10,&sCombatTextboxColor,0){
   this->locked = false;
   this->portraitBG = Utilities::AddBorg8Widget(this,loadBorg8(BORG8_PortraitHighlight),0x14,0xae);
   this->speakerPortrait = WigetB8Blank;

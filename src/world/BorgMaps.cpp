@@ -105,9 +105,7 @@ u16 BorgMaps::GetMapData(mapDataList *list, u16 x, u16 y, u16 offset, u16 map) {
         mapDataList *entry = list + count;
         if (entry->mapShortA == 0 && entry->MapShortB == 0) {
             char buff[256];
-            sprintf(buff, "GetMapData()
-Data not Found
-C = %d, map = %d, x = %d, y = %d", count, map, x, y);
+            sprintf(buff, "GetMapData()\nData not Found\nC = %d, map = %d, x = %d, y = %d", count, map, x, y);   // PORT: \n escapes (were raw newlines inside the string)
             CRASH(buff, "./src/borgmaps.cpp");
         }
         if (entry->mapShortA == x && entry->MapShortB == y) return ((u16 *)entry)[offset];

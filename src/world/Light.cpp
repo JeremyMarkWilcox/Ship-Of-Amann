@@ -152,8 +152,7 @@ void InitLight(SceneData *scene, Borg9Data *borg9, vec3f *pos, voxelObject *ligh
                 break;
             }
             default:
-                Gsprintf("Unknown Light Type: %d
-", light->light.lightType);
+                Gsprintf("Unknown Light Type: %d\n", light->light.lightType);   // PORT: \n escapes (were raw newlines inside the string)
                 CRASH("InitLight", gGlobals.text);
             }
             tint_color_with_screenfade(&light->light.cols[0], strength);
