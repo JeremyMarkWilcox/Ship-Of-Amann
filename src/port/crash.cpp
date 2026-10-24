@@ -4,12 +4,12 @@
 #include <cstdlib>
 #include "engine/crash.h"
 #include "port/crash_handler.h"
+#include "port/port_log.h"
 
 namespace {
 
 void DefaultHandler(const char* pos, const char* cause) {
-    fprintf(stderr, "\n[gwernia] the game stopped: %s\n  %s\n", pos ? pos : "?", cause ? cause : "?");
-    fflush(stderr);
+    Port_Log("the game stopped: %s: %s", pos ? pos : "?", cause ? cause : "?");
     abort();
 }
 

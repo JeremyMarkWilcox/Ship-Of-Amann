@@ -1,12 +1,13 @@
-// Gwernia Reborn: start libultraship, open the window, run empty frames until it is closed.
+// Gwernia Reborn: load the ROM, start libultraship, boot the game, then run it one retrace per frame until
+// the window is closed. (Stage A4: the game runs, but nothing is drawn yet: A5. --check-data: port/check_data.cpp.)
 //
 // libultraship 2.0.0.0 ("epoch 2") builds the engine as a tree of components under a Context.
 // This adds the same components, in the same order, as Context::CreateDefaultInstance, but passes
 // each one the components it depends on (the window needs Config and ConsoleVariable at Init, the
 // control deck needs the window), which CreateDefaultInstance cannot do for a caller-made window.
-// No game code yet: that comes in T4.
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <memory>
@@ -17,6 +18,7 @@
 #include <nlohmann/json.hpp>
 
 #include "fast/Fast3dWindow.h"
+#include "libultraship/bridge/UltraBridge.h"
 #include "libultraship/controller/controldeck/ControlDeck.h"
 #include "libultraship/libultra/gbi.h"
 #include "ship/audio/Audio.h"
@@ -34,6 +36,8 @@
 #include "check_data.h"
 #include "port/rom.h"
 #include "port/data_image.h"
+#include "port/boot.h"
+#include "port/port_log.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -83,6 +87,11 @@ std::shared_ptr<Ship::Context> StartLibultraship() {
     children.Add(std::make_shared<Ship::Events>());
     auto fileDrop = std::make_shared<Ship::FileDrop>(window);
     children.Add(fileDrop);
+    // The bridge tells libultraship's libultra-style functions (osContInit and the other os* calls, and the C
+    // bridges for CVars, the window and audio) where these components are. Programs add it themselves:
+    // CreateDefaultInstance fills its caches only if one is there. Without it osContInit finds no ControlDeck.
+    auto bridge = std::make_shared<LUS::UltraBridge>();
+    children.Add(bridge);
 
     // No asset archive yet (A3). The default main archive path is the app folder; with no
     // .o2r/.otr in it, libultraship opens the folder itself as an archive.
@@ -94,6 +103,7 @@ std::shared_ptr<Ship::Context> StartLibultraship() {
     window->Init();
     fileDrop->Init();
     audio->Init();
+    bridge->UpdateCaches(context);   // as CreateDefaultInstance does last (the Context clears them when it closes)
     return context;
 }
 
@@ -130,12 +140,21 @@ int main(int argc, char** argv) {
         return RunCheckData(romPath, exeDir);
     }
 
-    // The game itself doesn't run yet (A4); load the ROM now so a missing or wrong one is reported early.
+    // The port's own log (stub calls, CRASH, progress): logs/gwernia-port.txt next to the exe.
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(exeDir) / "logs", ec);
+    Port_OpenLog((std::filesystem::path(exeDir) / "logs" / "gwernia-port.txt").string().c_str());
+
+    // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;
     if (!Rom::Load(romPath, exeDir, &romError)) {
+        Port_Log("%s", romError.c_str());
         std::cerr << "Gwernia Reborn: " << romError << std::endl;
-    } else {
-        Port_FillData(&romError);   // the game's global tables, from the ROM
+        return 1;
+    }
+    if (Port_FillData(&romError) < 0) {   // the game's global tables, from the ROM
+        Port_Log("%s", romError.c_str());
+        return 1;
     }
 
     std::shared_ptr<Ship::Context> context;
@@ -147,13 +166,50 @@ int main(int argc, char** argv) {
     }
     auto window = std::dynamic_pointer_cast<Fast::Fast3dWindow>(context->GetChildren().GetFirst<Ship::Window>());
 
-    // An empty display list: each frame clears the screen and draws libultraship's menus only.
+    // One game retrace per frame drawn, and libultraship's frame limiter holds the frames to 60 a second: the
+    // N64's (NTSC) retrace rate, which sets the game's speed (each controller read is one tick of game time).
+    window->SetTargetFps(60);
+
+    // Boot: the init thread sets everything up and starts the game's threads, which run their set-up now.
+    Port_Log("boot: starting");
+    bootproc();
+    if (!Port_GameBooted()) {
+        Port_Log("boot: the init thread didn't finish");
+        return 1;
+    }
+    OSSched* sched = Port_GameScheduler();
+    Port_GameStatus status;
+    Port_GetGameStatus(&status);
+    Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,
+             status.heapFree / 1024);
+
+    // Each frame: the window's events, one retrace of the game (its threads build a frame), then draw. Until A5
+    // the game's display list is dropped (the scheduler's graphics handler is empty), so the window shows an
+    // empty frame and libultraship's menus only.
     static Gfx emptyFrame[] = { gsSPEndDisplayList() };
+    int lastAppState = status.appState;
+    auto started = std::chrono::steady_clock::now();
     while (window->IsRunning()) {
         window->HandleEvents();
         context->Tick();
+        Port_SchedRetrace(sched);
         window->DrawAndRunGraphicsCommands(emptyFrame, {});
+
+        // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
+        Port_GetGameStatus(&status);
+        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+        if (status.appState != lastAppState) {
+            Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastAppState, status.appState);
+            lastAppState = status.appState;
+        }
+        if (sched->retraceCount % 600 == 0) {
+            Port_Log("retrace %u (%.1f s, %.1f a second): app state %d, ticker %u, tasks %u, heap used %u KB",
+                     sched->retraceCount, secs, sched->retraceCount / secs, status.appState, status.ticker,
+                     sched->taskCount, status.heapUsed / 1024);
+        }
     }
+    Port_Log("window closed after %u retraces", sched->retraceCount);
+    Port_CloseLog();
 
     // Destroying the Context saves the window and config and shuts every component down.
     window.reset();

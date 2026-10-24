@@ -10,26 +10,26 @@
 #include "engine/Controller.h"
 #include "port/os_internal.h"
 #include "port/ucode.h"
+#include "port/port_log.h"
 
-#define PORT_STUB()                                                   \
-    do {                                                              \
-        static bool reported = false;                                 \
-        if (!reported) {                                              \
-            reported = true;                                          \
-            fprintf(stderr, "[gwernia] stub called: %s\n", __func__); \
-        }                                                             \
+#define PORT_STUB()                                  \
+    do {                                             \
+        static bool reported = false;                \
+        if (!reported) {                             \
+            reported = true;                         \
+            Port_Log("stub called: %s", __func__);   \
+        }                                            \
     } while (0)
 
 // ---- the console (A4) ----
 s32 osTvType = OS_TV_NTSC;              // the US game; the PC port always takes the NTSC paths
 OSViMode osViModeTable[OS_VI_FPAL_HPF2 + 1];   // video modes: unused on PC (the window replaces them; A5)
 
-u32 osGetMemSize(void) {
-    PORT_STUB();
-    return 0x800000;   // 8 MB, as with the Expansion Pak (A4 decides how the memory layout maps to PC)
-}
-void osInitialize(void) { PORT_STUB(); }
-void osUnmapTLBAll(void) { PORT_STUB(); }
+// Real on PC (A4 M2): the game is told it has 8 MB, as with the Expansion Pak (the buffers and the heap are
+// PC memory: MemoryCheck); there is nothing to start or unmap.
+u32 osGetMemSize(void) { return 0x800000; }
+void osInitialize(void) {}
+void osUnmapTLBAll(void) {}
 s32 osAfterPreNMI(void) {
     PORT_STUB();
     return 0;

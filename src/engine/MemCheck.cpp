@@ -17,6 +17,9 @@
 // BUILD: memCheck 5fe0   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "engine/memcheck.h"
+#include "engine/crash.h"
+#include "lib/stringN64.h"
+#include "port/game_heap.h"   // PORT: the buffers and the heap are real memory on PC
 
 #define SCREEN_PIXELS (320 * 240)
 
@@ -38,21 +41,22 @@ void MemoryCheck(uintptr_t ramstart, uintptr_t size) {
         gExpPakFlag = false;
     }
 
-    gMemCheckStruct.ramstartVal = ramstart;
-    // Depth buffer: right after the game, on a 64-byte boundary.
-    gMemCheckStruct.DepthBuffer =
-        (u16*)(((ramstart + gMemCheckStruct.ramVal0) & ~0x3F) + 0x40);
-    // Two frame buffers at the top of RAM. 0x80000000 is where RAM starts in the
-    // CPU's address space; subtracting it is the same as adding it (the number wraps).
-    u32 bothFrameBuffers = gMemCheckStruct.frameBufferSize1 * 2 + 0x80000000;
-    gMemCheckStruct.frameBuffers[0] = (void*)(uintptr_t)(gMemCheckStruct.RamSize - bothFrameBuffers);   // PORT TODO (A5): an N64 RAM address, not a PC one (the frame buffers come from the renderer)
+    gMemCheckStruct.ramstartVal = (u32)ramstart;   // PORT: kept as a number only (unused)
+    // PORT: on the N64 the depth buffer came right after the game (64-byte aligned), the heap after it, and
+    // the two frame buffers (one after the other) at the top of RAM: addresses worked out from the RAM size.
+    // On PC they are real memory: one block holding the depth buffer and then the two frame buffers, in the
+    // same sizes (the game clears both frame buffers with one memset), and the heap is the game arena
+    // (port/game_heap.h). Fast3D draws into its own buffers (A5); these are what the game itself reads and
+    // writes (the lens-flare depth test, the load menu's screenshot, clearing the screen).
+    u32 blockSize = gMemCheckStruct.frameBufferSize0 + gMemCheckStruct.frameBufferSize1 * 2;
+    static u8* sBlock = NULL;
+    if (!sBlock) sBlock = (u8*)Port_AllocAligned(blockSize, 64);
+    if (!sBlock || !Port_AllocGameArena()) CRASH("MemCheck.cpp", "not enough memory for the game");
+    N64memset(sBlock, 0, blockSize);
+    gMemCheckStruct.DepthBuffer = (u16*)sBlock;
+    gMemCheckStruct.frameBuffers[0] = sBlock + gMemCheckStruct.frameBufferSize0;
     gMemCheckStruct.frameBuffers[1] =
         (void*)((uintptr_t)gMemCheckStruct.frameBuffers[0] + gMemCheckStruct.frameBufferSize1);
-    // The heap starts after the depth buffer (frameBufferSize0 bytes: the depth
-    // buffer is as big as one frame buffer).
-    gMemCheckStruct.heapStart =
-        (void*)((uintptr_t)gMemCheckStruct.DepthBuffer + gMemCheckStruct.frameBufferSize0);
-    // Free memory for the heap: from heapStart up to the frame buffers.
-    gMemCheckStruct.mem_free_allocated =
-        (uintptr_t)gMemCheckStruct.frameBuffers[0] - (uintptr_t)gMemCheckStruct.heapStart;
+    gMemCheckStruct.heapStart = Port_GameHeapStart();
+    gMemCheckStruct.mem_free_allocated = (u32)Port_GameHeapSize();
 }

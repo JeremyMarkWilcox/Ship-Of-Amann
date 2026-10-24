@@ -321,7 +321,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: in progress.** Planned 2026-10-24 with Jeremy. M1 done.
+**Status: in progress.** Planned 2026-10-24 with Jeremy. M1, M2 done.
 
 ### What the code does now (found while planning)
 
@@ -377,7 +377,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
 - [x] **M1. The PC scheduler and step functions.** `osCreateScheduler` / `osScAddClient` / the command queue for real;
   `appProc`, `Controller::proc` and `audioProc` split into set-up and step. The graphics task is answered with DONE at
   once (A5 draws it), the audio task too (A6). *Check:* check mode with fake clients (message order, DONE replies).
-- [ ] **M2. Boot on PC.** `InitProc` on the main thread, returning instead of idling; real depth and frame buffers in
+- [x] **M2. Boot on PC.** `InitProc` on the main thread, returning instead of idling; real depth and frame buffers in
   place of `MemoryCheck`'s N64 addresses; `osInitialize` and friends as plain no-ops. `main.cpp`: ROM, data, libultraship,
   boot, then each frame: events → retrace → draw. *Check:* the log shows `appProc_init` finished.
 - [ ] **M3. Controllers.** `osContSetCh` / `osContStartQuery` / `osContGetQuery` from the ControlDeck; rumble.

@@ -1,11 +1,53 @@
-// Linux test program for the data check (Claude's g++ check on the Linux side; not part of the Windows build).
-// Runs the same RunCheckData as `gwernia-reborn --check-data`, without libultraship. See build.sh.
+// Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
+//   check <exeDir> [rom]               the same RunCheckData as `gwernia-reborn --check-data`
+//   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: the
+//                                      game's display lists are dropped, as in A4)
+// See build.sh.
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include "check_data.h"
+#include "port/boot.h"
+#include "port/data_image.h"
+#include "port/port_log.h"
+#include "port/rom.h"
+
+static int Boot(int frames, const std::string& exeDir) {
+    Port_OpenLog((exeDir + "/logs/gwernia-port.txt").c_str());
+    std::string error;
+    if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
+        Port_Log("%s", error.c_str());
+        return 1;
+    }
+    Port_Log("boot: starting");
+    bootproc();
+    if (!Port_GameBooted()) {
+        Port_Log("boot: the init thread didn't finish");
+        return 1;
+    }
+    OSSched* sched = Port_GameScheduler();
+    Port_GameStatus s;
+    Port_GetGameStatus(&s);
+    Port_Log("boot: done (app state %d, heap used %u KB)", s.appState, s.heapUsed / 1024);
+    int lastState = s.appState;
+    for (int i = 0; i < frames; i++) {
+        Port_SchedRetrace(sched);
+        Port_GetGameStatus(&s);
+        if (s.appState != lastState) {
+            Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastState, s.appState);
+            lastState = s.appState;
+        }
+        if (sched->retraceCount % 600 == 0)
+            Port_Log("retrace %u: app state %d, ticker %u, tasks %u, heap used %u KB", sched->retraceCount,
+                     s.appState, s.ticker, sched->taskCount, s.heapUsed / 1024);
+    }
+    Port_Log("ran %u retraces", sched->retraceCount);
+    return 0;
+}
 
 int main(int argc, char** argv) {
+    if (argc > 3 && std::string(argv[1]) == "--boot") return Boot(atoi(argv[2]), argv[3]);
     std::string exeDir = argc > 1 ? argv[1] : ".";
     std::string rom = argc > 2 ? argv[2] : "";
     return RunCheckData(rom, exeDir);

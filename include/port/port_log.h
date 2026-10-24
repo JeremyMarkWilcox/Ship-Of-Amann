@@ -1,0 +1,13 @@
+// PORT: the port's own log (stage A4 M2). Code: src/port/port_log.cpp.
+//
+// Lines from the port itself (stub calls, CRASH, boot progress) go to stderr and, once a file is opened, to
+// logs/gwernia-port.txt next to the exe, so they can be read after a run. libultraship keeps its own log
+// (logs/Gwernia Reborn.log).
+
+#pragma once
+
+// Open the log file (truncated each run). Without it, lines go to stderr only.
+void Port_OpenLog(const char* path);
+void Port_CloseLog(void);
+// One line ("[gwernia] " is added in front, a newline at the end), printf style.
+void Port_Log(const char* fmt, ...);

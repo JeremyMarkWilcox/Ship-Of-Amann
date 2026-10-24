@@ -15,6 +15,7 @@
 #include "typedefs.h"
 #include "engine/crash.h"
 #include "engine/heapN64.h"
+#include "engine/memcheck.h"
 #include "engine/romcopy.h"
 #include "port/crash_handler.h"
 #include "port/game_heap.h"
@@ -760,6 +761,34 @@ void FreeDatabases(u32 usedBefore) {
     });
 }
 
+// ---- A4 M2: the memory layout at boot ----
+
+void CheckMemoryLayout() {
+    Section("A4 M2 memory layout");
+    Guarded("MemoryCheck", [] {
+        u32 usedBefore = get_memUsed();
+        MemoryCheck(0, 0);   // the arguments only placed the N64's depth buffer; unused on PC
+        const MemCheck_struct& m = gMemCheckStruct;
+        Check(m.RamSize == 0x800000 && gExpPakFlag, "the game sees 8 MB, an Expansion Pak (RamSize 0x%X)", m.RamSize);
+        Check(m.frameBufferSize0 == 320 * 240 * 4 && m.frameBufferSize1 == 320 * 240 * 4,
+              "depth and frame buffers sized for 320x240 at 32 bits (%u, %u bytes)", m.frameBufferSize0,
+              m.frameBufferSize1);
+        Check(((uintptr_t)m.DepthBuffer & 0x3F) == 0, "the depth buffer is 64-byte aligned");
+        Check((u8*)m.frameBuffers[0] == (u8*)m.DepthBuffer + m.frameBufferSize0 &&
+                  (u8*)m.frameBuffers[1] == (u8*)m.frameBuffers[0] + m.frameBufferSize1,
+              "the two frame buffers follow the depth buffer, one after the other");
+        // video_settings clears both frame buffers with one memset; the lens flare reads the depth buffer
+        memset(m.frameBuffers[0], 0xAB, m.frameBufferSize1 * 2);
+        m.DepthBuffer[512 * 240 - 1] = 0xFFFC;   // the last pixel the lens-flare test can read (512x240)
+        Check(((u8*)m.frameBuffers[1])[m.frameBufferSize1 - 1] == 0xAB, "the buffers are real, writable memory");
+        Check(m.heapStart == Port_GameHeapStart() && m.mem_free_allocated == Port_GameHeapSize(),
+              "the heap is the game arena (%u MB)", m.mem_free_allocated >> 20);
+        Check(get_memUsed() == usedBefore, "MemoryCheck allocates nothing from the game heap");
+        MemoryCheck(0, 0);
+        Check((u8*)gMemCheckStruct.DepthBuffer == (u8*)m.DepthBuffer, "a second MemoryCheck reuses the same block");
+    });
+}
+
 // ---- D3: CRASH ----
 
 void CheckCrash() {
@@ -797,6 +826,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckRom();
         CheckRomCopy();
         CheckHeap();
+        CheckMemoryLayout();
         CheckCrash();
         CheckDataBlock();
         u32 heapBeforeDatabases = CheckDatabases();

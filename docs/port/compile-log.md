@@ -1064,3 +1064,45 @@ Checked with g++ here (every file compiles; the check passes on Linux: 186 passe
   CMakeLists.txt's `add_executable` list `port/check_sched.cpp`.
 - **The real game threads first run in M2** (the boot): the check uses fake threads because the real ones need the
   window, the ControlDeck and the fonts.
+
+## M2: boot on PC
+
+Checked with g++ here (every game file compiles; the check passes: 194 passed; and the game boots and runs on
+Linux, see below). `port/main.cpp` can only be compiled on Windows (libultraship's headers).
+
+- **The init thread ends** (`Boot.cpp`): `InitProc` sets everything up as before, then returns instead of
+  `while (1) {}` (on the N64 it idled forever as the lowest-priority thread). `include/port/boot.h` gives main.cpp
+  `bootproc`, `Port_GameScheduler()` (`&gBoot.sched`), `Port_GameBooted()` and `Port_GetGameStatus()` (app state,
+  ticker, heap use) for the progress lines.
+- **Memory layout** (`MemCheck.cpp`, the `PORT TODO (A5)` gone): the sizes and `gExpPakFlag` are worked out as
+  before (8 MB: 32-bit buffers); the depth buffer and the two frame buffers, which were N64 addresses, are one real
+  64-byte-aligned block (depth buffer, then the frame buffers one after the other, as `video_settings` clears both
+  with one memset); the heap is the game arena (`Port_AllocGameArena`, split out of `Port_InitGameHeap`, which the
+  check mode still uses). `InitProc` then runs `HeapInit` on it as on the N64.
+- `osGetMemSize` (8 MB), `osInitialize`, `osUnmapTLBAll`: plain functions now, no stub message.
+- **The port's log** (`include/port/port_log.h`): stub calls, CRASH and progress lines go to stderr and to
+  `logs/gwernia-port.txt` next to the exe (flushed per line, so a crash keeps them). Stub calls and the default
+  crash handler used plain stderr before.
+- **main.cpp:** the ROM is required now (missing or wrong: logged, exit 1). Then the data block, libultraship,
+  `SetTargetFps(60)`, `bootproc()`, and per frame: events, `Tick`, `Port_SchedRetrace`, draw an empty frame. The
+  game's display lists are dropped until A5 (no graphics handler), so the window stays empty. Logged: each app
+  state change, and every 600 retraces the rate, app state, ticker, tasks and heap.
+- **Check mode: "A4 M2 memory layout"** (8 checks): 8 MB and the Expansion Pak flag, the buffer sizes, alignment,
+  the order of the buffers, that they are writable (including the last pixel the lens-flare test can read at
+  512x240), the heap is the arena, `MemoryCheck` takes nothing from the heap, and a second call reuses the block.
+- **Linux boot test:** `tools/port/linux_check/main.cpp --boot <frames>` boots the game as main.cpp does (no window)
+  and runs that many retraces; `lus_stubs.cpp` has stand-ins for the libultra calls it reaches (VI, PI, cache,
+  `osVirtualToPhysical`, `osContInit` with one controller, `osContGetReadData` with no buttons, `osMotorInit`,
+  `osAi*`), with libultraship's results. First run: boot done with 1,121 KB of the heap used; 3,600 retraces in
+  0.2 s, one graphics task per retrace, heap steady at 1,131 KB. The app goes 5 (region check) → 4 ("no
+  controller"), because `osContGetQuery` is still the stub that reports no controller: M3. Stubs reached:
+  `osAiSetFrequency`, `alInit`, `alSynAddPlayer`, `alSynAllocVoice`, `alAudioFrame` (A6), `osContSetCh`,
+  `osContStartQuery`, `osContGetQuery` (M3).
+- **First Windows run:** boot done, 60 retraces a second, then app state 4 as expected; `--check-data` 194 passed.
+  But libultraship logged "osContInit: ControlDeck not found in context" and then "ControlDeck not initialized" on
+  every frame. libultraship 2.0's C bridges (controller, CVars, window, audio, crash handler, events...) find the
+  components through a `Ship::Bridge` that the program adds to the Context (`LUS::UltraBridge`,
+  `libultraship/src/libultraship/bridge/UltraBridge.h`); `CreateDefaultInstance` only fills its caches when one is
+  there. Fixed: `StartLibultraship` adds an `UltraBridge` and calls `UpdateCaches` after the components start (the
+  Context clears the caches when it closes). Also logged, harmless: no `gamecontrollerdb.txt` next to the exe (SDL's
+  extra pad mappings; SDL has its own built in). Looked at in M3.

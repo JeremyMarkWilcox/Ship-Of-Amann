@@ -35,3 +35,36 @@ uint64_t osGetTime() {
     return (uint64_t)(duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count() * 3 / 64);
 }
 }
+
+// For the boot test (main.cpp --boot): libultraship's libultra calls the boot and the first frames reach, with
+// the same results as libultraship's own where those don't need its window (one controller, no buttons pressed).
+#include <cstring>
+#include "libultraship/libultra/controller.h"
+#include "libultraship/libultra/pfs.h"
+#include "libultraship/libultra/pi.h"
+#include "libultraship/libultra/vi.h"
+extern "C" {
+void osSetEventMesg(OSEvent event, OSMesgQueue* mq, OSMesg msg) {}
+void osCreatePiManager(OSPri pri, OSMesgQueue* cmdQ, OSMesg* cmdBuf, int32_t cmdMsgCnt) {}
+void osCreateViManager(OSPri pri) {}
+void osViSetMode(OSViMode* mode) {}
+void osViSwapBuffer(void* frameBuffer) {}
+void osViSetSpecialFeatures(uint32_t func) {}
+void osViBlack(uint8_t active) {}
+void osWritebackDCacheAll(void) {}
+void osInvalDCache(void* p, int32_t len) {}
+uintptr_t osVirtualToPhysical(void* addr) { return (uintptr_t)addr; }
+int32_t osContInit(OSMesgQueue* mq, uint8_t* controllerBits, OSContStatus* status) {
+    *controllerBits = 1;   // one controller in port 1
+    status->status |= 1;
+    return 0;
+}
+int32_t osContStartReadData(OSMesgQueue* mq) { return 0; }
+void osContGetReadData(OSContPad* pad) { memset(pad, 0, sizeof(OSContPad) * MAXCONTROLLERS); }
+int32_t osMotorInit(OSMesgQueue* q, OSPfs* pfs, int32_t channel) {
+    pfs->channel = channel;
+    return 0;
+}
+uint32_t osAiGetLength(void) { return 0; }
+int32_t osAiSetNextBuffer(void* buff, size_t len) { return 0; }
+}

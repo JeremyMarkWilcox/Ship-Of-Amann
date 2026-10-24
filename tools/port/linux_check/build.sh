@@ -2,6 +2,8 @@
 # Linux g++ check of the whole game, then the data check (Claude's test setup on Jeremy's PC; see HANDOFF.md).
 #   tools/port/linux_check/build.sh [files.txt]   compile what is out of date (all of src/, or the listed files)
 #   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
+#   then: cd $HOME/lt && ./check --boot <frames> .  boot the game and run <frames> retraces (log: stderr and
+#                                                    $HOME/lt/logs/gwernia-port.txt)
 # Objects go to $HOME/objs (the session home; it is recreated each session). Compiling stops starting new files
 # after ~150 s so one call fits in a shell call's time limit: run it again until it says "left 0".
 # After editing a shared header, run it with FORCE=1 to recompile everything.

@@ -24,6 +24,7 @@
 #include "audio/SFX.h"
 #include "borg/borgHead.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/boot.h"          // PORT: started from main.cpp (A4 M2)
 
 // The boot thread's data. One block: the original addresses the scheduler and
 // the PI queue relative to the first field (written this way to match the
@@ -43,6 +44,7 @@ static u8* const borg_listings = ROM_PTR(u8, borg_listings_OFFSET);  // PORT: N6
 static u8* const borg_files = ROM_PTR(u8, borg_files_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
 void InitProc(void *arg);
+static bool sBooted = false;   // PORT: the init thread has finished (port/boot.h)
 
 // The entry thread: start the OS and the init thread.
 void bootproc(void) {
@@ -81,5 +83,17 @@ void InitProc(void *arg) {
     RAND.SetSeed(TIME_USEC);   // the app re-seeds it later with a fixed value
     appInit(&gBoot.sched, 8, 2);
     osSetThreadPri(&gBoot.initThread, OS_PRIORITY_IDLE);
-    while (1) {}
+    // PORT: the N64 idled here forever (the lowest-priority thread, run when nothing else could). On PC the
+    // init thread just ends: main.cpp's loop drives the game from here on (port/boot.h).
+    sBooted = true;
+}
+
+// PORT: for main.cpp (port/boot.h).
+OSSched* Port_GameScheduler(void) { return &gBoot.sched; }
+bool Port_GameBooted(void) { return sBooted; }
+void Port_GetGameStatus(Port_GameStatus* status) {
+    status->appState = gGlobals.appstate;
+    status->ticker = gGlobals.ticker;
+    status->heapUsed = get_memUsed();
+    status->heapFree = get_MemFree();
 }
