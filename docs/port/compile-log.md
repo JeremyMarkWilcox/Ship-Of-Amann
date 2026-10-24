@@ -191,3 +191,38 @@ and still opens and closes its window. (Nothing calls into it yet, so no `aidyn`
   `strlen(char*)`, which nothing defines: calls that pick those will fail to link.
 - Warnings in shared headers: duplicate `#define`s in `borg/Borgindecies.h` (4, e.g. `BORG11_PrecussionHitF`)
   and `typedef struct X {...};` without a name in `ui/widgets/WidgetClipText.h` and `WorldMap.h` (C4091).
+
+## T5: compile all of `src/`
+
+### Batch 0: all files added, first error count
+
+`aidyn` now builds every `.cpp` under `src/` except `src/**/globals/` (`file(GLOB_RECURSE ... CONFIGURE_DEPENDS)`
+with `/globals/` filtered out): **232 files** (68 under `globals/` left for T6). No code changed.
+
+First build with `ninja -k 0`: **117 files compile, 115 fail, 759 errors** (in 96 files; the rest of the
+failing files fail on errors reported in shared headers). These are first-pass numbers: MSVC stops a file
+after 100 errors (`Anim.cpp`, `Scene.cpp` hit that) and a file's first error often hides later ones, so
+new errors will appear as each kind is fixed.
+
+| Errors | Files | Kind |
+|---:|---:|---|
+| 190 | 5 | `MtxF` used as `float[4][4]` (the T4 rename, not yet done in these files) |
+| 176 | 60 | string literal passed as `char*` (`sprintf`'s own declaration in `lib/stringN64.h`, `RomCopy::Copy`, widget constructors, ...) |
+| 79 | 10 | libultra functions/variables libultraship doesn't declare (`osTvType`, `osViModeTable`, `osCreateThread`, `osStartThread`, `osVirtualToPhysical`, `osContStartQuery`, `osPfs*`, ...) |
+| 36 | 1 | `OSContStatus` fields differ from libultraship's (`Controller.cpp`: `ok`, `err`, `port`, ...) |
+| 34 | 1 | GNU named variadic macro `args...` (`CSprintf`, `combat/CombatStruct.h`) |
+| 31 | 5 | integers and pointers passed as `OSMesg` (`osSendMesg(q, 1, ...)`; C++ won't convert them to `void*`) |
+| 30 | 1 | `__typeof__` (`QuestData.cpp`'s `SET_PART`) |
+| 26 | 10 | C library: `bzero`, `__builtin_memcpy` missing; `memset` ambiguous between the game's and the C library's; `memcpy` cascades |
+| 18 | 7 | inline asm left after T2: `asm volatile (...)` hints spelled without underscores, plus the 5 non-hint asm statements T2 reported |
+| 16 | 2 | statement expressions `({ ... })` (`CombatTextbox.cpp`, `WidgetDebugBG.cpp`) |
+| 14 | 4 | matching stack-slot padding whose size goes negative with 8-byte pointers (`SLOT_PAD(x)`, `char slotPadding[64 - sizeof(...)]`) |
+| 14 | 4 | multi-line string literals (a raw newline inside `"..."`, which GCC 2.95 accepted) |
+| 14 | 1 | MSVC's traditional preprocessor: a macro argument that expands to several (`SET_COLOR(c, COLOR_X)`, `Party.cpp`) |
+| 12 | 6 | game functions called before they are declared |
+| 10 | 4 | GBI macros not found (`gSPSegment`, `gSPDisplayList`, `gSPVertex`) |
+| 6 | 3 | case ranges `case a ... b:` |
+| 4 | 2 | missing return value (`GuiAnimator*::vMethB`) |
+| 3 | 1 | `gu` function signatures differ from libultraship's (`guNormalize`) |
+| 2 | 1 | GCC bound member-function-pointer cast `((EquipFn)(this->*equip))(...)` (`Party.cpp`) |
+| 44 | 11 | other: mostly follow-on syntax errors of the kinds above; also `int16_t[]`/`uint16_t*` sign mismatches (4), an implicit `void*` to `uint8_t*` (1), a `u16*` stored in an `OSMesg` (1) |

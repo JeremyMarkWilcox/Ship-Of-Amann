@@ -52,18 +52,11 @@ endif()
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
 # ---- the game's code (src/), as a static library ----
-# The files are added a few at a time while the decomp is made to compile (stage A2).
-add_library(aidyn STATIC
-    src/lib/CRC.cpp
-    src/lib/CRCTable.cpp
-    src/lib/Quicksort.cpp
-    src/lib/String.cpp
-    src/lib/StringDecrypt.cpp
-    src/lib/LZ01.cpp
-    src/lib/LZB.cpp
-    src/engine/Random.cpp
-    src/engine/Math.cpp
-)
+# Every .cpp in src/ except the src/**/globals/ folders (global data whose real file isn't known
+# yet; added in T6).
+file(GLOB_RECURSE AIDYN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+list(FILTER AIDYN_SOURCES EXCLUDE REGEX "/globals/")
+add_library(aidyn STATIC ${AIDYN_SOURCES})
 target_include_directories(aidyn PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 # The US Rev 1 game (NA 1.1, "02.16a-LOT-CHECK"; versions.h), as the N64 build passed it.
 # F3DEX_GBI_2: the game's display lists are F3DEX2 (libultraship's default GBI_UCODE).
