@@ -853,3 +853,18 @@ Check mode, in "D6 asset pipeline" (5 new checks):
   text, read through the game's `get_borg_13_text`, is readable and ends inside the text (26,837 lines, 1,118
   actors).
 - Linux (g++ 11): 134 passed, 0 failed.
+
+## D12: cameras (Borg type 3)
+
+- **Converter** (`src/port/borg/convert_b3.cpp`): the 32-byte N64 `Borg3Data` (six floats, the viewport offset, an
+  empty matrix slot) becomes the 40-byte PC one; the viewport (a `Vp`, eight s16) follows it, swapped, because the
+  game writes it on the CPU (`Anim.cpp`, `Scene.cpp`) and libultraship reads a `Vp`'s fields natively. The offset
+  moves by 8. It rejects a viewport that doesn't fit or isn't 8-byte aligned.
+- The ROM's cameras: all 5 are 48 bytes: field of view 45, aspect 4:3, near/far 0.01-0.25 / 25-1000, and the
+  standard full-screen viewport (scale 640 x 480, centre 640, 480: a 320x240 screen in 2-bit fixed point).
+- `borg3_free` had no declaration in a header; now declared in `include/borg/borg3.h`.
+
+Check mode, in "D6 asset pipeline" (4 new checks):
+- cameras: all 5 load (the data after the header), share, private copies, no leaks; each with the file's floats and
+  viewport, the viewport pointer at the viewport, the matrix pointer NULL. The report lists each camera.
+- Linux (g++ 11): 138 passed, 0 failed.

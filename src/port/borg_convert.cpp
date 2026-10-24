@@ -21,7 +21,7 @@ const PortBorgConverter* const kConverters[kBorgTypes] = {
     nullptr,             // 0  unused (no files)
     &kBorg1Converter,    // 1  textures (D8)
     nullptr,             // 2  geometry and display lists (D16)
-    nullptr,             // 3  cameras (D12)
+    &kBorg3Converter,    // 3  cameras (D12)
     &kBorg4Converter,    // 4  lights (D6: the reference converter)
     nullptr,             // 5  models (D15)
     nullptr,             // 6  animations (D14)

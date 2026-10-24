@@ -25,3 +25,5 @@ struct Borg3Header {
     int *unkc;
     Borg3Data dat;
 };
+
+void borg3_free(Borg3Header* header);   // free a camera (src/borg/BorgMain.cpp)

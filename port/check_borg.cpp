@@ -468,12 +468,41 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
     return true;
 }
 
+// Cameras: the floats and the viewport equal the file's (read big-endian), the viewport pointer points at the
+// viewport after the data, and the matrix pointer is NULL.
+bool CameraSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg3Data& d = ((Borg3Header*)header)->dat;
+    const float f[6] = { d.unk0, d.fovy, d.nearplane, d.farplane, d.unk10, d.aspect };
+    for (int i = 0; i < 6; i++)
+        if (f[i] != BeF32(&n64[4 * i])) {
+            snprintf(why, whyLen, "its float %d differs from the file's", i);
+            return false;
+        }
+    u32 vp = Port_ReadBe32(&n64[24]);
+    if ((const u8*)d.viewportP != (const u8*)&d + vp + (sizeof(Borg3Data) - 32) || d.mtx_ != nullptr) {
+        snprintf(why, whyLen, "its viewport or matrix pointer is wrong");
+        return false;
+    }
+    for (int i = 0; i < 4; i++)
+        if (d.viewportP->vp.vscale[i] != (s16)Port_ReadBe16(&n64[vp + 2 * i]) ||
+            d.viewportP->vp.vtrans[i] != (s16)Port_ReadBe16(&n64[vp + 8 + 2 * i])) {
+            snprintf(why, whyLen, "its viewport differs from the file's");
+            return false;
+        }
+    if (header->index != -1)
+        Line("    camera %d: fov %g, near %g, far %g, aspect %g, viewport scale %d x %d, centre %d, %d", header->index,
+             d.fovy, d.nearplane, d.farplane, d.aspect, d.viewportP->vp.vscale[0], d.viewportP->vp.vscale[1],
+             d.viewportP->vp.vtrans[0], d.viewportP->vp.vtrans[1]);
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
     { 11, (FreeFn)borg11_free, SampleSane },
     { 12, (FreeFn)n64BorgDCMModule_free, MusicSane },
     { 13, (FreeFn)borg13_free, DialogueSane },
+    { 3, (FreeFn)borg3_free, CameraSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 

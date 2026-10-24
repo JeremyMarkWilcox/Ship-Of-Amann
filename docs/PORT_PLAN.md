@@ -258,9 +258,10 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   synthesizer must read 16-bit samples big-endian** (8-bit samples are signed).
 - [x] **D10. Music** (type 12, 476 files): `src/port/borg/convert_b12.cpp`; the instrument list widened to 8-byte slots.
 - [x] **D11. Dialogue** (type 13, 892 files): `src/port/borg/convert_b13.cpp`.
-- [ ] **D12–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+- [x] **D12. Cameras** (type 3, 5 files): `src/port/borg/convert_b3.cpp`.
+- [ ] **D13–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
   registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D12 cameras (3, 5) · D13 animated objects (7, 203) · D14 animations (6, 1,988) ·
+  D13 animated objects (7, 203) · D14 animations (6, 1,988) ·
   D15 models (5, 1,402) · D16 geometry and display lists (2, 5,636) · D17 maps (9, 584).
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
 
