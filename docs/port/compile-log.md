@@ -327,8 +327,14 @@ For later: `%ld`/`%lu` with 32-bit arguments are wrong where `long` is 64-bit (L
   string's content is the same.
 - **Zero-length arrays `[0]`:** none in `src/` or `include/` (the plan's estimate predates the decomp's
   cleanup).
-- **Bound member-function pointer cast** (`Party.cpp:363`, `((EquipFn)(this->*equip))(this, ...)`):
-  proposed, waiting for approval.
+- **Bound member-function pointer cast** (`Party.cpp`, `GetEquipError`): GCC's extension turned
+  `(this->*equip)` into a plain function pointer called with `this` first,
+  `((EquipFn)(this->*equip))(this, slot, ...)`; now the standard `(this->*equip)(slot, ...)`, the same
+  call. The `EquipFn` typedef and its comment are gone. (2 errors; 194 -> 192.)
 
 For T6: `src/world/globals/skyObjects.cpp` declares two arrays with no size (`gLensFlareData[]`,
 `gCloudData[]`), which C++ rejects as definitions.
+For T6: `itemtype_funcs[]` (`Party.cpp`, "in the data block") is a table of `Party` member-function
+pointers, ended by type `0xFF`. It, and every other table of function pointers, must be defined with
+the real functions, not zero placeholders: a zeroed table would make every equip fail silently.
+Flag each such table found in T6 and ask before writing its values.

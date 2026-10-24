@@ -342,10 +342,6 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 // The item type -> equip function table (in the data block).
 extern itemtype_func itemtype_funcs[];
 
-// An equip function called directly: GCC's extension turns a bound member
-// function pointer `(this->*f)` into a plain function pointer (taking `this`).
-typedef u8 (*EquipFn)(Party*, u8, ItemInstance*, CharSheet*, ItemID*);
-
 // Equip the item in inventory slot `invSlot` on member `slot` (the replaced
 // item's ID goes to *oId). Returns 0, or an error number (1: not possible,
 // 2: the item needs the other aspect).
@@ -360,7 +356,9 @@ u8 Party::GetEquipError(u8 slot, char invSlot, ItemID* oId) {
                 if (itemtype_funcs[i].type == type) {
                     u8 (Party::*equip)(u8, ItemInstance*, CharSheet*, ItemID*) = itemtype_funcs[i].func;
                     STACK_PAD(equip);
-                    return ((EquipFn)(this->*equip))(this, slot, item, chara, oId);
+                    // PORT: a standard member-function-pointer call (was GCC's extension turning the bound
+                    // pointer into a plain function pointer called with `this` first); same call
+                    return (this->*equip)(slot, item, chara, oId);
                 }
             }
         }
