@@ -12,8 +12,8 @@ FLAGS="-std=c++20 -w -fpermissive -funsigned-char -Iinclude -Ilibultraship/inclu
 cd "$REPO"; mkdir -p "$OBJS" "$LT"
 obj() { echo "$OBJS/$(echo "$1" | tr / _).o"; }
 if [ "${1:-}" = "--link" ]; then
-  g++ $FLAGS -c port/check_data.cpp -o "$OBJS/check_data.o" || exit 1
-  g++ $FLAGS tools/port/linux_check/main.cpp tools/port/linux_check/lus_stubs.cpp "$OBJS/check_data.o" \
+  for f in port/check_data.cpp port/check_borg.cpp; do g++ $FLAGS -c "$f" -o "$OBJS/$(basename "$f" .cpp).o" || exit 1; done
+  g++ $FLAGS tools/port/linux_check/main.cpp tools/port/linux_check/lus_stubs.cpp "$OBJS/check_data.o" "$OBJS/check_borg.o" \
       $(find src -name "*.cpp" | while read f; do obj "$f"; done) -no-pie -Wl,--unresolved-symbols=ignore-all \
       -o "$LT/check" || exit 1
   [ -f "$LT/baserom.us.z64" ] || cp baserom.us.z64 "$LT/"

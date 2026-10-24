@@ -695,3 +695,42 @@ Check mode, two new sections (65 checks):
   camp ambushes (270 entries, all known monsters); the journal (71 entries) and theatre titles (4); unsigned
   char; the databases freed back to where the heap started.
 - Linux (g++ 11, -funsigned-char): 87 passed, 0 failed.
+
+## D6: the asset pipeline
+
+- **The listing is big-endian.** Its file count and every entry (type, compression, sizes, offset) are swapped in
+  the four places that read them: `SetBorgListing`, `get_borg_listing_type`, `GetBorgItemInfo` and `getBorgItem`
+  (`Port_SwapBorgListing`). Without this the game would have seen 0xE9380000 files.
+- **The hook** (`include/port/borg_convert.h`, `src/port/borg_convert.cpp`): `Port_LoadBorgFile` replaces the three
+  "allocate, then decompressBorg" blocks in `getBorgItem` (data apart from the header, shared and private; data
+  after the header, shared and private). It unpacks the file through the game's `decompressBorg` into a scratch
+  block, asks the type's converter for the PC size, allocates the header plus that size (zeroed), converts into
+  place and frees the scratch block. The converter keeps offsets as offsets at their PC positions, so each type's
+  func_a, func_b and free function work unchanged. A file a converter rejects stops with CRASH, naming the file
+  and the reason, with nothing left allocated. Types without a converter yet load as before (N64 layout).
+- **Converters** are registered per type in `src/port/borg_convert.cpp`, one file each in `src/port/borg/`. The
+  first is **lights** (type 4, `convert_b4.cpp`): four big-endian floats, the Light pointer slot (always 0 in the
+  ROM; InitBorgScene sets it), 4 left-over bytes; 24 bytes on the N64, a 32-byte Borg4Data on PC.
+- **gBorgHeaderSizes[8] was wrong.** It used `BorgHSize` (header minus a pointer) but `Borg8Header` holds its data,
+  so on PC every picture would have been unpacked 16 bytes past where the game reads it. Now `BorgHSize2`, as the
+  ROM's own table (0x800E490C: 8,16,88,16,8,16,32,80,8,8,8,8,8,16,8) says. The check compares the table with the
+  ROM's and with each header's `dat` position.
+- **LZB packed sizes are rounded up to 8 bytes** with zeros (all 14,047 LZB files; 0-7 bytes). The unpacker reports
+  "input not consumed" for most files; the game never looks at its result, so this is harmless.
+- Borg files are only ever plain or LZB (no LZO); types 0, 10 and 14 have no files.
+- Check-file helpers (`Line`, `Section`, `Check`, `Guarded`) are now in `port/check_report.h`, so the Borg checks
+  live in their own file, `port/check_borg.cpp` (added to the program in CMakeLists.txt).
+
+Check mode, three new sections (16 checks):
+- "D6 Borg listing": 14,585 files; every entry read through the game's functions equals the ROM; every entry a
+  used type, plain or LZB, inside the file area; out-of-range indices; the files and bytes per type; the header
+  sizes (data where `dat` is; none smaller than the ROM's table).
+- "D6 Borg files unpacked": all 14,585 files through `decompressBorg` with guard bytes (none overruns); every LZB
+  file to exactly its listed size, using all its input but the zero padding; 68 MB in all.
+- "D6 asset pipeline": the converted types; per converted type a sweep through `getBorgItem` (shared twice, freed
+  twice; then a private copy), each file's data sanity-checked, no leaks (heap, the type's memory and count);
+  a rejected file (a light cut to 20 bytes) stops with CRASH naming it and leaks nothing.
+- Lights: all 507 files sane, shared, private, no leaks.
+- Linux (g++ 11): 103 passed, 0 failed (1.4 s).
+- The plan's converters are renumbered: lights moved into D6, so D7-D17 are the other eleven types and D18 the
+  full sweep.

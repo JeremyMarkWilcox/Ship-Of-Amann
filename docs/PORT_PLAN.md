@@ -247,15 +247,16 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   WeaponDB, ArmorDB, SpellDB, ShopDB, ChestDB, DialogEntityDB, the string tables, cinematic text, game-state
   funnel, audio keys, camp ambushes, journal, theatre). *Check:* every database loads; names and stats of a
   few known items, spells and monsters are right.
-- [ ] **D6. The asset pipeline.** A conversion hook in `getBorgItem`/`decompressBorg` with one converter per
+- [x] **D6. The asset pipeline.** A conversion hook in `getBorgItem`/`decompressBorg` with one converter per
   type, and a sweep check: load and free every file of a type through the game's own `getBorgItem`, with
   sanity checks (counts, offsets inside the file, pointers inside the block) and a leak check (heap back to
-  where it started).
-- [ ] **D7–D18. One converter per type**, simplest first, each with its sweep:
-  8 pictures (560) · 1 textures (2,183) · 11 samples (149) · 12 music (476) · 13 dialogue (892) ·
-  4 lights (507) · 3 cameras (5) · 7 animated objects (203) · 6 animations (1,988) · 5 models (1,402) ·
-  2 geometry and display lists (5,636) · 9 maps (584).
-- [ ] **D19. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
+  where it started). *Done with the lights converter (type 4) as the first, so the sweep runs for real.*
+- [ ] **D7–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+  registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
+  D7 pictures (8, 560) · D8 textures (1, 2,183) · D9 samples (11, 149) · D10 music (12, 476) ·
+  D11 dialogue (13, 892) · D12 cameras (3, 5) · D13 animated objects (7, 203) · D14 animations (6, 1,988) ·
+  D15 models (5, 1,402) · D16 geometry and display lists (2, 5,636) · D17 maps (9, 584).
+- [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
 
 ### Already known for A3 (from the compile log)
 

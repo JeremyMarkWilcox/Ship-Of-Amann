@@ -22,6 +22,11 @@ inline u16 Port_Swap16(u16 v) {
     return (u16)((v >> 8) | (v << 8));
 }
 
+// A big-endian u32 as read into memory, in the PC's byte order.
+inline u32 Port_Swap32(u32 v) {
+    return (v >> 24) | ((v >> 8) & 0xFF00) | ((v << 8) & 0xFF0000) | (v << 24);
+}
+
 // Swap `count` u16 values in place.
 void Port_Swap16Array(u16* values, size_t count);
 

@@ -28,6 +28,8 @@
 #include "include_rom.h"
 #include "engine/romcopy.h"
 #include "lib/decompress.h"
+#include "port/borg_convert.h"   // PORT: the asset pipeline (A3 D6)
+#include "port/rom_records.h"   // PORT: the listing is big-endian
 
 #define FILENAME "./src/n64borg.cpp"
 
@@ -56,6 +58,7 @@ void SetBorgListing(void* listing, void* files) {
     BorgListingPointer = listing;
     borgFilesPointer = files;
     ROMCOPYS(header, listing, 8, 252);
+    header[0] = Port_Swap32(header[0]);   // PORT: big-endian in the ROM
     borgTotal = header[0];
     ALLOCS(gBorgpointers, header[0] * sizeof(borgHeader*), 266);
     N64memset(gBorgpointers, 0, header[0] * sizeof(borgHeader*));
@@ -99,8 +102,10 @@ s16 get_borg_listing_type(s32 index) {
     STACK_PAD(header);
 
     ROMCOPYS(header, BorgListingPointer, 8, 446);
+    header[0] = (s32)Port_Swap32((u32)header[0]);   // PORT: big-endian in the ROM
     if (index < 0 || index >= header[0]) return -1;
     ROMCOPYS(&listing, (u8*)BorgListingPointer + index * sizeof(BorgListing) + 8, sizeof(BorgListing), 454);
+    Port_SwapBorgListing(&listing);   // PORT
     return listing.Type;
 }
 
@@ -114,9 +119,11 @@ s16 GetBorgItemInfo(BorgListing* itemInfo, s32 index) {
         CRASH("n64Borg.cpp, GetBorgItemInfo()", "itemInfo is not 8 bytes aligned!");
     }
     ROMCOPYS(header, BorgListingPointer, 8, 476);
+    header[0] = (s32)Port_Swap32((u32)header[0]);   // PORT: big-endian in the ROM
     if (index < 0 || index >= header[0]) return -1;
     ROMCOPYS(itemInfo, (u8*)BorgListingPointer + index * sizeof(BorgListing) + 8, sizeof(BorgListing),
              488);
+    Port_SwapBorgListing(itemInfo);   // PORT
     return itemInfo->Type;
 }
 
@@ -130,8 +137,7 @@ borgHeader* getBorgItem(s32 index) {
     BorgListing listing;
     STACK_PAD(listing);
     borgHeader* borg;
-    u8* data;
-    u32 size;
+    u8* data;   // (the N64's u32 size is gone: Port_LoadBorgFile sizes the block)
 
     s32 memBefore = get_memUsed();
     if (index >= (s32)borgTotal || index < 0) {
@@ -140,6 +146,7 @@ borgHeader* getBorgItem(s32 index) {
     // (the listing table starts with an 8-byte count)
     BorgListing* entries = (BorgListing*)((u8*)BorgListingPointer + 8);
     ROMCOPYS(&listing, &entries[index], sizeof(BorgListing), 541);
+    Port_SwapBorgListing(&listing);   // PORT: big-endian in the ROM
     if ((u16)listing.Type < 3 || listing.Type == 6 || listing.Type == 11 || listing.Type == 12 ||
         listing.Type == 13 || listing.Type == 14) {
         // these types keep their data apart from the header
@@ -147,9 +154,7 @@ borgHeader* getBorgItem(s32 index) {
             // shared: load the data only once
             ALLOCS(borg, gBorgHeaderSizes[listing.Type] + sizeof(void*), 561);
             if (gBorgBytes[index] == 0) {
-                ALLOCS(data, listing.uncompressed, 566);
-                decompressBorg((u8*)borgFilesPointer + listing.Offset, listing.compressed, data,
-                               listing.uncompressed, listing.Compression);
+                data = Port_LoadBorgFile(index, &listing, 0, 566);   // PORT: unpack and convert (was ALLOCS + decompressBorg)
                 borg_funcs_a[listing.Type](data);
                 gBorgpointers[index] = (borgHeader*)data;
                 gBorgBytes[index] = 1;
@@ -166,9 +171,7 @@ borgHeader* getBorgItem(s32 index) {
         } else {
             // a private copy
             ALLOCS(borg, gBorgHeaderSizes[listing.Type] + sizeof(void*), 600);
-            ALLOCS(data, listing.uncompressed, 602);
-            decompressBorg((u8*)borgFilesPointer + listing.Offset, listing.compressed, data,
-                           listing.uncompressed, listing.Compression);
+            data = Port_LoadBorgFile(index, &listing, 0, 602);   // PORT: unpack and convert (was ALLOCS + decompressBorg)
             borg_funcs_a[listing.Type](data);
             gBorgpointers[index] = NULL;
             gBorgBytes[index] = 0;
@@ -178,12 +181,9 @@ borgHeader* getBorgItem(s32 index) {
         }
     } else if (borgFlag) {
         // the data follows the header: a private copy
-        size = gBorgHeaderSizes[listing.Type] + listing.uncompressed;
-        ALLOCS(borg, size, 627);
-        bzero(borg, size);
-        decompressBorg((u8*)borgFilesPointer + listing.Offset, listing.compressed,
-                       (u8*)borg + gBorgHeaderSizes[listing.Type], listing.uncompressed,
-                       listing.Compression);
+        // PORT: the header and the converted data in one block (was ALLOCS of header + uncompressed size,
+        // bzero, decompressBorg after the header)
+        borg = (borgHeader*)Port_LoadBorgFile(index, &listing, gBorgHeaderSizes[listing.Type], 627);
         borg_funcs_a[listing.Type](borg);
         borg_funcs_b[listing.Type](borg, NULL);
         gBorgpointers[index] = NULL;
@@ -192,12 +192,9 @@ borgHeader* getBorgItem(s32 index) {
         borg->unk = 0;
     } else if (gBorgBytes[index] == 0) {
         // the data follows the header: the first shared copy
-        size = gBorgHeaderSizes[listing.Type] + listing.uncompressed;
-        ALLOCS(borg, size, 653);
-        bzero(borg, size);
-        decompressBorg((u8*)borgFilesPointer + listing.Offset, listing.compressed,
-                       (u8*)borg + gBorgHeaderSizes[listing.Type], listing.uncompressed,
-                       listing.Compression);
+        // PORT: the header and the converted data in one block (was ALLOCS of header + uncompressed size,
+        // bzero, decompressBorg after the header)
+        borg = (borgHeader*)Port_LoadBorgFile(index, &listing, gBorgHeaderSizes[listing.Type], 653);
         borg_funcs_a[listing.Type](borg);
         borg_funcs_b[listing.Type](borg, NULL);
         gBorgpointers[index] = borg;

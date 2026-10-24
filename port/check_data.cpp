@@ -1,6 +1,8 @@
 // The data check mode. Stage A3 adds a check here for each kind of data as it gets converted.
 
 #include "check_data.h"
+#include "check_report.h"
+#include "check_borg.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -37,9 +39,9 @@
 
 #define FILENAME "port/check_data.cpp"
 
-namespace {
+// ---- the report (port/check_report.h) ----
 
-// ---- the report ----
+namespace CheckReport {
 
 FILE* gReport = nullptr;
 int gPassed = 0;
@@ -75,20 +77,18 @@ void Check(bool ok, const char* fmt, ...) {
     }
 }
 
+} // namespace CheckReport
+
+using namespace CheckReport;
+
+namespace {
+
 // CRASH during a check becomes a failure of that check, not the end of the run.
 void ThrowingCrashHandler(const char* pos, const char* cause) {
     GameCrash c{};
     snprintf(c.pos, sizeof c.pos, "%s", pos ? pos : "?");
     snprintf(c.cause, sizeof c.cause, "%s", cause ? cause : "?");
     throw c;
-}
-
-template <typename F> void Guarded(const char* what, F&& body) {
-    try {
-        body();
-    } catch (const GameCrash& c) {
-        Check(false, "%s: the game called CRASH (%s: %s)", what, c.pos, c.cause);
-    }
 }
 
 // ---- D1: the ROM and RomCopy ----
@@ -799,6 +799,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         u32 heapBeforeDatabases = CheckDatabases();
         CheckTables();
         FreeDatabases(heapBeforeDatabases);
+        CheckBorgAssets();
     }
 
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

@@ -15,7 +15,9 @@
 //   BorgListingPointer at 0x800E49CC (ROM 0xE55CC)
 //   borgFilesPointer at 0x800E49D0 (ROM 0xE55D0)
 //   borgTotal at 0x800E49D4 (ROM 0xE55D4)
-//   not used by our built code yet, so no address: borg_funcs_a, borg_funcs_b, gBorgHeaderSizes
+//   gBorgHeaderSizes at 0x800E490C (ROM 0xE550C): N64 sizes 8,16,88,16,8,16,32,80,8,8,8,8,8,16,8. On PC it is
+//   computed from the PC structs instead (they hold 8-byte pointers), not filled from the ROM.
+//   not used by our built code yet, so no address: borg_funcs_a, borg_funcs_b
 // =============================================================================
 
 #include "borg/n64Borg.h"
@@ -41,7 +43,7 @@ BorgFuncB borg_funcs_b[]={
 s32 gBorgHeaderSizes[15]= {
     sizeof(borgHeader),BorgHSize(1),BorgHSize(2),BorgHSize2(3),
     sizeof(borgHeader),BorgHSize2(5),BorgHSize(6),BorgHSize2(7),
-    BorgHSize(8),BorgHSize2(9),sizeof(borgHeader),BorgHSize(11),
+    BorgHSize2(8),BorgHSize2(9),sizeof(borgHeader),BorgHSize(11),   // PORT: 8 was BorgHSize (header minus a pointer), but Borg8Header holds its data: the ROM's table says 8
     BorgHSize(12),BorgHSize(13),sizeof(borgHeader)};
 
 u8 AnimCache=3;
