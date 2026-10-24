@@ -892,3 +892,27 @@ Check mode, in "D6 asset pipeline" (5 new checks):
 - animations: all 1,988 load, share, private copies, and free (with their playback state), no leaks; the whole tree
   of each, walked through the loaded pointers, equals the file's, down to every value; the playback state made.
 - Linux (g++ 11): 143 passed, 0 failed (2.0 s).
+
+## D14: animated objects (Borg type 7)
+
+- **Converter** (`src/port/borg/convert_b7.cpp`): the 12-byte N64 `Borg7Data` becomes 16 bytes (`sub[]` at 16); each
+  animation set (`Borg7Struct1`: the animation's file number, a flag, the branch count, the branches' offset) grows
+  from 12 to 16 bytes; the branches (4 bytes each, bytes only) are copied as they are, each set's offset moved to its
+  branches' PC place. `borg7_func_a` walks the sets as `entry[1]` from the start of the data, which still works on PC
+  because a set is as big as the data header (16 bytes): a static_assert keeps it so. It rejects 0 or more than 1024
+  sets, a `firstSet` outside them, and branches that aren't after the sets inside the file.
+- The ROM's animated objects: the same layout in all 203 (the sets, then their branches in order); every set's
+  animation is a Borg 6 file; every `firstSet` and branch target (`toSet`) is in range.
+- **The game loads animated objects only as private copies** (`loadBorg7` calls `setBorgFlag` first), and
+  `borg7_free` frees the cached animations on every free, which is right for private copies. A shared load (never
+  made by the game) would free the first animation twice: the sweep's shared pair crashed. The sweep now has a
+  per-type "private only" setting: for type 7 it loads two private copies at once instead.
+- **`borg_mem` is a statistic the game never reads.** For animated objects it drifts (the load counts the cached
+  animation's memory, the free doesn't), the same as on the N64. The sweep's leak test is now the heap and the
+  type's count; a `borg_mem` drift is reported, not failed.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- animated objects: all 203 load as two private copies at once, then one more, and free (with their cached
+  animations), no leaks; each with the file's header, sets and branches, the sets table made, the first set's
+  animation loaded (the file it names) and cached, the current set `firstSet` (1,932 sets, 9,227 branches).
+- Linux (g++ 11): 148 passed, 0 failed.

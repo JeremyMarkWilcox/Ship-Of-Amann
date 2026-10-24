@@ -22,6 +22,7 @@
 #include "borg/borg12.h"
 #include "borg/borg13.h"
 #include "borg/borg6.h"
+#include "borg/borg7.h"
 #include "dialogue/dialoug.h"
 #include "audio/SFX.h"
 #include "engine/crash.h"
@@ -189,7 +190,13 @@ struct TypeSweep {
     FreeFn free;
     // `n64` is the file unpacked as in the ROM (big-endian), to compare the converted data with
     bool (*sane)(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen);
+    // The game only loads this type as private copies (setBorgFlag first), and its free function relies on that:
+    // the sweep then loads two private copies instead of a shared pair.
+    bool privateOnly = false;
 };
+
+// True during the first sanity check of each file in a sweep (for counting things once per file).
+bool gSweepFirstOfFile;
 
 // The file unpacked through the game's decompressBorg, in its N64 layout.
 std::vector<u8> UnpackN64(s32 index) {
@@ -559,6 +566,47 @@ bool AnimationSane(borgHeader* header, const std::vector<u8>& n64, char* why, si
     return true;
 }
 
+// Animated objects (the game loads them only as private copies: loadBorg7): the header, every set and its
+// branches equal the file's; borg7_func_b made the sets table and
+// loaded the first set's animation (the file it names, cached in slot 0); the current set is firstSet.
+u32 gAnimSets, gAnimBranches;
+bool AnimatedObjectSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg7Header* h = (const Borg7Header*)header;
+    const Borg7Data& d = h->dat;
+    if (d.transformIndex != Port_ReadBe32(&n64[0]) || (u32)d.subCount != Port_ReadBe32(&n64[4]) ||
+        (u32)d.firstSet != Port_ReadBe32(&n64[8])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    u32 branches = 0;
+    for (int i = 0; i < d.subCount; i++) {
+        const Borg7Struct1& s = d.sub[i];
+        const u8* r = &n64[12 + 12 * i];
+        u32 at = Port_ReadBe32(r + 8);
+        if (s.borg6 != Port_ReadBe32(r) || s.flag != Port_ReadBe16(r + 4) || s.subSubCount != (s16)Port_ReadBe16(r + 6) ||
+            (s.subSubCount && memcmp(s.p, &n64[at], 4 * s.subSubCount) != 0)) {
+            snprintf(why, whyLen, "set %d or its branches differ from the file's", i);
+            return false;
+        }
+        if (h->sets[i].sub != &s) {
+            snprintf(why, whyLen, "the sets table's entry %d isn't set %d", i, i);
+            return false;
+        }
+        branches += s.subSubCount;
+    }
+    const Borg6Header* first = h->aniChache.anis[0];
+    if (!first || first->head.index != (s32)d.sub[0].borg6 || h->aniChache.indecies[0] != d.sub[0].borg6 ||
+        h->sets[0].b6 != first || h->current != h->sets + d.firstSet) {
+        snprintf(why, whyLen, "its first animation or current set isn't set up");
+        return false;
+    }
+    if (gSweepFirstOfFile) {
+        gAnimSets += d.subCount;
+        gAnimBranches += branches;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
@@ -567,6 +615,8 @@ const TypeSweep kSweeps[] = {
     { 13, (FreeFn)borg13_free, DialogueSane },
     { 3, (FreeFn)borg3_free, CameraSane },
     { 6, (FreeFn)borg_6_free, AnimationSane },
+    // loadBorg7 always calls setBorgFlag first, and borg7_free frees the cached animations on every free
+    { 7, (FreeFn)borg7_free, AnimatedObjectSane, true },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -584,16 +634,24 @@ void Sweep(const TypeSweep& s) {
             if (get_borg_listing_type(i) != s.type) continue;
             files++;
             std::vector<u8> n64 = UnpackN64(i);
-            clearBorgFlag();
+            if (s.privateOnly) setBorgFlag();
+            else clearBorgFlag();
             borgHeader* a = getBorgItem(i);
+            if (s.privateOnly) setBorgFlag();
             borgHeader* b = getBorgItem(i);
-            bool share = get_borg_index_count(i) == 2 && a && b && a->index == i && b->index == i;
+            bool share = s.privateOnly
+                             ? (a && b && a != b && a->index == -1 && b->index == -1 && get_borg_index_count(i) == 0)
+                             : (get_borg_index_count(i) == 2 && a && b && a->index == i && b->index == i);
             // (a type's func_b may make each load a private copy: procedural textures)
-            bool madePrivate = a && b && a != b && a->index == -1 && b->index == -1 && get_borg_index_count(i) == 0;
+            bool madePrivate = !s.privateOnly && a && b && a != b && a->index == -1 && b->index == -1 &&
+                               get_borg_index_count(i) == 0;
             if (madePrivate) privateByType++;
             if (share || madePrivate) shared++;
             char w[160] = "";
+            gSweepFirstOfFile = true;
             bool ok = s.sane(a, n64, w, sizeof w);
+            gSweepFirstOfFile = false;
+            if (s.privateOnly) ok = ok && s.sane(b, n64, w, sizeof w);
             s.free(b);
             s.free(a);
             share = (share || madePrivate) && get_borg_index_count(i) == 0 && getLoadedBorg(i) == nullptr;
@@ -611,13 +669,22 @@ void Sweep(const TypeSweep& s) {
         }
         Check(files > 0 && sane == files, "%s: all %u files load and convert to sane data%s%s", name, files,
               firstBad >= 0 ? "; first bad file: " : "", firstBad >= 0 ? why : "");
-        Check(shared == files, "%s: a second load shares the first, and two frees release it (%u of %u; %u made private "
-              "by the type itself)", name, shared, files, privateByType);
+        if (s.privateOnly)
+            Check(shared == files, "%s: two private copies (the only way the game loads them) load and free on their "
+                  "own (%u of %u)", name, shared, files);
+        else
+            Check(shared == files, "%s: a second load shares the first, and two frees release it (%u of %u; %u made "
+                  "private by the type itself)", name, shared, files, privateByType);
         Check(privateOk == files, "%s: a private copy (setBorgFlag) loads and frees on its own (%u of %u)", name,
               privateOk, files);
-        Check(get_memUsed() == used0 && borg_mem[s.type] == mem0 && borg_count[s.type] == count0,
-              "%s: no leaks: heap used %u (was %u), the type's memory and count back to %u and %u", name, get_memUsed(),
-              used0, mem0, count0);
+        // (borg_mem is a statistic the game never reads; for animated objects it drifts, as on the N64: the load
+        // counts the cached animation's memory, the free doesn't. The heap is the leak test.)
+        Check(get_memUsed() == used0 && borg_count[s.type] == count0,
+              "%s: no leaks: heap used %u (was %u), the type's count %d (was %u)", name, get_memUsed(), used0,
+              (s32)borg_count[s.type], count0);
+        if (borg_mem[s.type] != mem0)
+            Line("    %s: the game's (unread) borg_mem statistic drifted by %d bytes", name, (s32)(borg_mem[s.type] - mem0));
+        borg_mem[s.type] = mem0;
     });
 }
 
@@ -761,6 +828,8 @@ void CheckPipeline() {
           gDialogueActors);
     Check(gAnimKeys > 0, "animations: %llu key frames and %llu values checked through the loaded pointers (shared loads)",
           (unsigned long long)gAnimKeys, (unsigned long long)gAnimValues);
+    Check(gAnimSets > 0, "animated objects: %u animation sets and %u branches checked (once per file)", gAnimSets,
+          gAnimBranches);
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "

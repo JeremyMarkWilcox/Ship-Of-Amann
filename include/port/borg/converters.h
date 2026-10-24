@@ -14,6 +14,7 @@ extern const PortBorgConverter kBorg12Converter;  // music
 extern const PortBorgConverter kBorg13Converter;  // dialogue
 extern const PortBorgConverter kBorg3Converter;   // cameras
 extern const PortBorgConverter kBorg6Converter;   // animations
+extern const PortBorgConverter kBorg7Converter;   // animated objects
 
 // Textures: un-swap the odd rows of every mipmap level (the file's TMEM order to plain row order). It is its own
 // inverse. `pixels` is the first level; type, w, h and lods as in Borg1Data (convert_b1.cpp).
