@@ -251,9 +251,10 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   type, and a sweep check: load and free every file of a type through the game's own `getBorgItem`, with
   sanity checks (counts, offsets inside the file, pointers inside the block) and a leak check (heap back to
   where it started). *Done with the lights converter (type 4) as the first, so the sweep runs for real.*
-- [ ] **D7–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
+- [x] **D7. Pictures** (type 8, 560 files): `src/port/borg/convert_b8.cpp`.
+- [ ] **D8–D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
   registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D7 pictures (8, 560) · D8 textures (1, 2,183) · D9 samples (11, 149) · D10 music (12, 476) ·
+  D8 textures (1, 2,183) · D9 samples (11, 149) · D10 music (12, 476) ·
   D11 dialogue (13, 892) · D12 cameras (3, 5) · D13 animated objects (7, 203) · D14 animations (6, 1,988) ·
   D15 models (5, 1,402) · D16 geometry and display lists (2, 5,636) · D17 maps (9, 584).
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.

@@ -26,7 +26,7 @@ const PortBorgConverter* const kConverters[kBorgTypes] = {
     nullptr,             // 5  models (D15)
     nullptr,             // 6  animations (D14)
     nullptr,             // 7  animated objects (D13)
-    nullptr,             // 8  pictures (D7)
+    &kBorg8Converter,    // 8  pictures (D7)
     nullptr,             // 9  maps (D17)
     nullptr,             // 10 unused (no files)
     nullptr,             // 11 samples (D9)

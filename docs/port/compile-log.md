@@ -734,3 +734,30 @@ Check mode, three new sections (16 checks):
 - Linux (g++ 11): 103 passed, 0 failed (1.4 s).
 - The plan's converters are renumbered: lights moved into D6, so D7-D17 are the other eleven types and D18 the
   full sweep.
+
+## D7: pictures (Borg type 8)
+
+- **Converter** (`src/port/borg/convert_b8.cpp`): the 16-byte N64 header (u16 format, Width, Height, unk06; the
+  palette and pixel offsets) becomes the 24-byte PC `Borg8Data`; both offsets move by 8; the palette and pixels
+  are copied as they are. It rejects unknown formats, empty pictures, and pixels or a palette that don't fit in
+  the file.
+- **Why the pixels stay in N64 byte order:** Fast3D reads palettes and pixels big-endian (libultraship
+  `src/fast/interpreter.cpp`, the TLUT load). The game's own CPU reads don't depend on byte order either:
+  `Font::SetupBorg8` only compares whole pixels with a key pixel, and the sky reads `Color32` (four bytes, R G B A,
+  the RGBA32 byte order).
+- **The ROM's pictures:** 560 files: 275 IA8, 267 CI8, 16 RGBA32, 1 RGBA16, 1 I4 (no CI4). unk06 is always 0. The
+  palette (CI8) is at 16 with the pixels right after it; otherwise the pixels are at 16, and the palette slot
+  holds 16 anyway (`borg8_func_a` sets it to NULL). Files are padded to 8 bytes.
+- **Found, not changed (original behaviour):** `Font::SetupBorg8` cuts a blank cell past its left edge, so its
+  width ends at 0 or wraps to 0xFFFF: 5 cells in the main font (0x1C), 2 in the slim font (0x1D). It's the same on
+  the N64 (`font.h` notes the L and R button characters are invisible), so it's a candidate for the bug-fix stage.
+  (Two zero-width cells are probably those buttons.)
+
+Check mode, in "D6 asset pipeline" (9 new checks):
+- pictures: all 560 load (shared twice and freed; a private copy), each with the file's header, palette and
+  pixels byte for byte at the right place, no palette pointer for non-palette formats; no leaks. The report
+  lists the loads by format.
+- the sweep's sanity checks now get the file unpacked as in the ROM, so lights compare their values too.
+- font faces: each face of `font_face` (2, ended by a zero entry) loaded with `loadBorg8` and measured by the
+  game's `Font::SetupBorg8`: 138 characters each, widths 1-12 (the report lists them), blank cells as above.
+- Linux (g++ 11): 112 passed, 0 failed (1.4 s).

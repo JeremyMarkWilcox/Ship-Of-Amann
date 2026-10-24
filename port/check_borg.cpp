@@ -25,6 +25,7 @@
 #include "port/rom.h"
 #include "port/rom_offsets.h"
 #include "port/rom_records.h"
+#include "ui/font.h"
 
 #define FILENAME "port/check_borg.cpp"
 
@@ -179,11 +180,33 @@ typedef void (*FreeFn)(void*);
 struct TypeSweep {
     int type;
     FreeFn free;
-    bool (*sane)(borgHeader* header, char* why, size_t whyLen);
+    // `n64` is the file unpacked as in the ROM (big-endian), to compare the converted data with
+    bool (*sane)(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen);
 };
 
-bool LightSane(borgHeader* header, char* why, size_t whyLen) {
+// The file unpacked through the game's decompressBorg, in its N64 layout.
+std::vector<u8> UnpackN64(s32 index) {
+    alignas(8) BorgListing l;
+    GetBorgItemInfo(&l, index);
+    std::vector<u8> out(l.uncompressed);
+    decompressBorg((u8*)borgFilesPointer + l.Offset, l.compressed, out.data(), l.uncompressed, l.Compression);
+    return out;
+}
+
+float BeF32(const u8* p) {
+    u32 bits = Port_ReadBe32(p);
+    float f;
+    memcpy(&f, &bits, 4);
+    return f;
+}
+
+bool LightSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
     const Borg4Data& d = ((Borg4Header*)header)->dat;
+    if (d.unk0 != BeF32(&n64[0]) || d.red != BeF32(&n64[4]) || d.green != BeF32(&n64[8]) || d.blue != BeF32(&n64[12]) ||
+        memcmp(d.unk14, &n64[20], 4) != 0) {
+        snprintf(why, whyLen, "its values differ from the file's");
+        return false;
+    }
     const float v[4] = { d.unk0, d.red, d.green, d.blue };
     for (float f : v)
         if (!std::isfinite(f) || f < 0.0f || f > 16.0f) {
@@ -197,8 +220,44 @@ bool LightSane(borgHeader* header, char* why, size_t whyLen) {
     return true;
 }
 
+// Pictures: the header equals the file's, both pointers point into the loaded block where the file had them,
+// and the palette and pixels are the file's bytes, unchanged.
+u32 gPictureFormats[10];
+bool PictureSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg8Data& d = ((Borg8Header*)header)->dat;
+    const u8* base = (const u8*)&d;
+    const size_t move = sizeof(Borg8Data) - 16;
+    if (d.format != Port_ReadBe16(&n64[0]) || d.Width != Port_ReadBe16(&n64[2]) || d.Height != Port_ReadBe16(&n64[4]) ||
+        d.unk06 != Port_ReadBe16(&n64[6])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    u32 bits = d.format == BORG8_RBGA32 ? 32 : d.format <= BORG8_IA16 ? 16 : d.format <= BORG8_I8 ? 8 : 4;
+    size_t pixels = ((size_t)d.Width * d.Height * bits + 7) / 8;
+    u32 off = Port_ReadBe32(&n64[12]);
+    if ((const u8*)d.offset != base + off + move || memcmp(d.offset, &n64[off], pixels) != 0) {
+        snprintf(why, whyLen, "its pixels are not the file's (%ux%u, format %u)", d.Width, d.Height, d.format);
+        return false;
+    }
+    bool ci = d.format == BORG8_CI8 || d.format == BORG8_CI4;
+    if (ci) {
+        u32 pal = Port_ReadBe32(&n64[8]);
+        size_t palBytes = d.format == BORG8_CI8 ? 512 : 32;
+        if ((const u8*)d.palette != base + pal + move || memcmp(d.palette, &n64[pal], palBytes) != 0) {
+            snprintf(why, whyLen, "its palette is not the file's");
+            return false;
+        }
+    } else if (d.palette != nullptr) {
+        snprintf(why, whyLen, "format %u has a palette pointer", d.format);
+        return false;
+    }
+    if (d.format < 10) gPictureFormats[d.format]++;
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
+    { 8, (FreeFn)borg8_free, PictureSane },
 };
 
 // Load and free every file of one type through the game's getBorgItem: shared twice (the second load shares the
@@ -214,19 +273,20 @@ void Sweep(const TypeSweep& s) {
         for (s32 i = 0; i < kFiles; i++) {
             if (get_borg_listing_type(i) != s.type) continue;
             files++;
+            std::vector<u8> n64 = UnpackN64(i);
             clearBorgFlag();
             borgHeader* a = getBorgItem(i);
             borgHeader* b = getBorgItem(i);
             bool share = get_borg_index_count(i) == 2 && a && b && a->index == i && b->index == i;
             if (share) shared++;
             char w[160] = "";
-            bool ok = s.sane(a, w, sizeof w);
+            bool ok = s.sane(a, n64, w, sizeof w);
             s.free(b);
             s.free(a);
             share = share && get_borg_index_count(i) == 0 && getLoadedBorg(i) == nullptr;
             setBorgFlag();
             borgHeader* c = getBorgItem(i);
-            bool priv = c && c->index == -1 && get_borg_index_count(i) == 0 && s.sane(c, w, sizeof w);
+            bool priv = c && c->index == -1 && get_borg_index_count(i) == 0 && s.sane(c, n64, w, sizeof w);
             s.free(c);
             clearBorgFlag();
             if (priv) privateOk++;
@@ -246,6 +306,54 @@ void Sweep(const TypeSweep& s) {
               "%s: no leaks: heap used %u (was %u), the type's memory and count back to %u and %u", name, get_memUsed(),
               used0, mem0, count0);
     });
+}
+
+// The game's own use of pictures on the CPU: Font::SetupBorg8 measures each character of a font sheet from its
+// pixels. Each face of font_face (the D4 table, ended by a zero entry, as App.cpp reads it) loaded as the game
+// does (loadBorg8), then measured.
+void CheckFontFaces() {
+    int faces = 0;
+    while (faces < 3 && font_face[faces].borg8) faces++;
+    Check(faces > 0, "font faces: %d in the table", faces);
+    for (int f = 0; f < faces; f++) {
+        const FontFace& face = font_face[f];
+        char what[48];
+        snprintf(what, sizeof what, "font face %d", f);
+        Guarded(what, [&] {
+            u32 used0 = get_memUsed();
+            Borg8Header* b8 = loadBorg8(face.borg8);
+            u16 rows = face.rows, cols = face.cols;
+            u16 charW = b8->dat.Width / cols;
+            std::vector<u16> sizes(rows * cols);
+            FontStruct font{};
+            bool measured = Font::SetupBorg8(&font, b8, sizes.data(), rows, cols);
+            // A cell that is all background is cut past its left edge: the original's loop then ends at 0 or wraps
+            // to 0xFFFF (u16). That is the N64's behaviour too (font.h: the L and R button characters come out
+            // invisible). Every other cell must measure 1..charW.
+            bool fit = measured;
+            u32 distinct = 0, blank = 0;
+            bool seen[256] = {};
+            for (u16 s : sizes) {
+                if (s == 0 || s == 0xFFFF) {
+                    blank++;
+                    continue;
+                }
+                if (s > charW) fit = false;
+                if (s < 256 && !seen[s]) seen[s] = true, distinct++;
+            }
+            Check(fit && distinct >= 4 && blank <= 5,
+                  "font face %d (picture 0x%X, %ux%u, format %u): %u characters in %u x %u cells, measured 1..%u wide "
+                  "(%u different widths), %u blank cells cut to 0 or 0xFFFF as on the N64", f, face.borg8,
+                  b8->dat.Width, b8->dat.Height, b8->dat.format, rows * cols, cols, rows, charW, distinct, blank);
+            char list[1024] = "";
+            for (size_t k = 0; k < sizes.size(); k++)
+                snprintf(list + strlen(list), sizeof list - strlen(list), "%u ", sizes[k]);
+            Line("    widths: %s", list);
+            borg8_free(b8);
+            clearBorgFlag();
+            Check(get_memUsed() == used0, "font face %d: freed again", f);
+        });
+    }
 }
 
 // A file a converter rejects stops the game with CRASH, naming it, and leaves nothing allocated.
@@ -289,6 +397,13 @@ void CheckPipeline() {
     Check(converted == (int)(sizeof kSweeps / sizeof kSweeps[0]), "%d of the 12 used types converted, each with a sweep",
           converted);
     for (const TypeSweep& s : kSweeps) Sweep(s);
+    static const char* const kFormats[10] = { "?", "RGBA32", "RGBA16", "IA16", "CI8", "IA8", "I8", "CI4", "IA4", "I4" };
+    char formats[200] = "";
+    for (int f = 1; f < 10; f++)
+        if (gPictureFormats[f])
+            snprintf(formats + strlen(formats), sizeof formats - strlen(formats), " %s %u", kFormats[f], gPictureFormats[f]);
+    Line("    picture loads by format (shared and private copies):%s", formats);
+    CheckFontFaces();
     CheckRejection();
 }
 

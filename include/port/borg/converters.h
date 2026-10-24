@@ -7,3 +7,4 @@
 #include "port/borg_convert.h"
 
 extern const PortBorgConverter kBorg4Converter;   // lights
+extern const PortBorgConverter kBorg8Converter;   // pictures
