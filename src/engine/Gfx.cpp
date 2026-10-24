@@ -24,6 +24,11 @@
 #include "engine/heapN64.h"
 #include "port/sched.h" // PORT: was <PR/sched.h>
 #include "port/ucode.h" // PORT: was <PR/ucode.h>
+#include "port/gfx_readback.h" // PORT: the last frame comes from Fast3D (A5 G6)
+#include "port/rom_records.h"  // PORT: Port_Swap16Array, Port_Swap32
+#include "port/tex_cache.h"    // PORT: the pictures written here change texture memory
+#include <cstring>
+#include <vector>
 
 #define FILENAME "./src/gfx.cpp"
 
@@ -381,9 +386,26 @@ u32 Graphics::GetColorDepth() { return gGfxManager.colordepth[1]; }
 // pause background and the save game picture. Grey pictures take 2 passes:
 // the first finds the darkest and brightest grey, the second stretches the
 // greys to the full range.
-// PORT TODO (A5): on PC the frame buffer isn't what Fast3D draws (MemoryCheck gives the game its own block), and the
-// 16-bit pixels are written native; the load menu draws the save's screenshot as a texture, which Fast3D (and the
-// save file, A4 M7) want in N64 byte order. A5 decides where the last frame comes from and writes it that way.
+// PORT (A5 G6): on PC Fast3D draws into the GPU, not into the game's frame buffer, so the last frame drawn is read
+// into that buffer first (PortReadLastFrame), in the game's pixel format, and the copy below runs as it was. The 32-
+// and 16-bit pictures are then written in N64 byte order (the pause background and the load menu's picture are drawn
+// as textures, which Fast3D reads big-endian; the save picture is stored on the pak as it is, A4 M7), and the texture
+// cache is told their memory changed (port/tex_cache.h: the pause background is rewritten at each pause).
+static void PortReadLastFrame(void* frame, u16 width, u16 height, u8 depth) {
+    std::vector<u16> pixels((size_t)width * height);
+    Port_GfxLastFrame(pixels.data(), width, height);   // black without a program that draws (Linux, check mode)
+    if (depth == 32) {
+        u32* out = (u32*)frame;
+        for (size_t i = 0; i < pixels.size(); i++) {   // RGBA5551 to the 32-bit frame buffer's RGBA8888
+            u16 p = pixels[i];
+            u32 r = (p >> 11) & 0x1F, g = (p >> 6) & 0x1F, b = (p >> 1) & 0x1F;
+            out[i] = ((r << 3 | r >> 2) << 24) | ((g << 3 | g >> 2) << 16) | ((b << 3 | b >> 2) << 8) | 0xFF;
+        }
+    } else {
+        memcpy(frame, pixels.data(), pixels.size() * sizeof(u16));
+    }
+}
+
 void Graphics::getGfxLastFrame(void *dest, u16 width, u16 height, u8 depth, u16 x, u16 y, u16 x2, u16 y2) {
     u32 brightest = 0;
     u32 darkest = 0;
@@ -393,6 +415,7 @@ void Graphics::getGfxLastFrame(void *dest, u16 width, u16 height, u8 depth, u16 
     void *frame = gGfxManager.FrameBuffers[gGfxManager.bufferChoice];
     u16 frameWidth = gGfxManager.Hres[1];
     u8 frameDepth = gGfxManager.colordepth[1];
+    PortReadLastFrame(frame, frameWidth, gGfxManager.Vres[1], frameDepth);   // PORT (see above)
     u32 passes;
     if (depth == 8 || depth == 4) {
         passes = 2;
@@ -487,6 +510,14 @@ void Graphics::getGfxLastFrame(void *dest, u16 width, u16 height, u8 depth, u16 
             srcY += stepY;
         }
     }
+    // PORT (see above): N64 byte order, and the texture cache told
+    size_t count = (size_t)width * height;
+    if (depth == 32) {
+        for (size_t i = 0; i < count; i++) ((u32 *)dest)[i] = Port_Swap32(((u32 *)dest)[i]);
+    } else if (depth == 16) {
+        Port_Swap16Array((u16 *)dest, count);
+    }
+    Port_TexMemChanged(dest, depth == 4 ? count / 2 : count * (depth / 8));
 }
 
 // Copy the whole last frame into <dest> (see getGfxLastFrame).

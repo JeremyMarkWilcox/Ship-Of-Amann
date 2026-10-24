@@ -21,6 +21,8 @@
 #define FILENAME "./src/n64BorgGameStates.cpp"
 
 // Attach loaded data to its header (stored in the header's third word).
+// PORT: N64 layout (a word offset into a header that holds pointers); unreachable on PC: the ROM has no Borg type 14
+// files, and loading one CRASHes (no converter, A3). Kept as it is.
 u8 borg14_func_b(void* header, s32 data) {
     ((s32*)header)[2] = data;
     return false;

@@ -31,7 +31,8 @@ const char* GameStateName(int s) {
     case 1: return "walking";
     case 2: return "combat";
     case 3: return "pause";
-    case 5: case 6: case 7: case 8: return "menu (trainer/shop)";
+    case 5: case 6: case 7: return "menu (trainer/shop)";
+    case 8: return "pause menu";   // Start while walking (A5 G6: GameTrek's menu branch, default case)
     case 9: return "walking (9)";
     case 10: return "game state mod";
     case 12: return "dialogue";

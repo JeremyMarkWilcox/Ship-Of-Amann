@@ -1546,3 +1546,64 @@ Checked here: check 269 passed, `--syntax` ok, `new-game.txt` passes on Linux (u
   conversation at 8400, map at 10419, end 11019): walk clean, 6,910 cached textures dropped over the run (9,030
   frees, 11,431 in-place changes), the map screenshot taken (the G4 fix confirmed); no crash.
 
+## G6: read-backs (the lens flare, the pause background, the save picture)
+
+Checked here: check 275 passed, `--syntax` ok; `new-game.txt`, `late-skip.txt` and the new `pause.txt` pass on Linux
+(the first two with the same retraces and command counts as before).
+
+- **`include/port/gfx_readback.h`, `src/port/gfx_readback.cpp`** (portable): `Port_GfxPixelDepth(x, y)` and
+  `Port_GfxLastFrame(pixels, w, h)`, answered by the program (`Port_GfxSetReadback`). Without one (Linux, check mode)
+  the depth is 0xFFFC (nothing in front) and the last frame black.
+- **`port/gfx_draw.cpp`:** the depth from Fast3D's `GetPixelDepth` (game-screen coordinates; the DX11 and GL
+  backends give the N64's z with 0xFFFC for a cleared pixel); the last frame from the last-frame buffer (G4) with
+  `ReadFramebufferToCPU`, scaled to the game's screen. The lens flare asks inside the task's done message, after the
+  frame is drawn (G3), so the depth is the frame's own.
+- **The lens flare** (`src/engine/App.cpp`, `// PORT:`): the sun's pixel's depth from `Port_GfxPixelDepth` instead of
+  the game's own depth buffer, which Fast3D never draws into (it stayed 0: no flare ever).
+- **`Graphics::getGfxLastFrame`** (`src/engine/Gfx.cpp`, `// PORT:`; closes A4's `PORT TODO (A5)`): first reads the
+  last frame into the game's own frame buffer in its format (16-bit RGBA5551, or RGBA8888 for the 32-bit mode), so the
+  copy and scaling run as they were; then writes the 32- and 16-bit pictures in N64 byte order (the pause background
+  and the load menu's picture are drawn as textures, which Fast3D reads big-endian; the save picture goes onto the pak
+  as it is) and reports the picture's memory to the texture cache (the pause background is rewritten at each pause).
+- **Check mode,** "A5 G6 read-backs": the depth default; the depth from the program; `getGfxLastFrame` from a fake
+  last frame, 4x3 from 320x240 at both colour depths: the right pixels in N64 byte order; the memory reported.
+- **`tools/port/scripts/pause.txt`** (new): `new-game.txt` to the map, then Start: the pause menu, with screenshots
+  before and in it. **Start while walking is game state 8**, not 3 (`GameTrek`: its menu branch takes the pause picture,
+  `GetSnapshot_`, and goes to `GameStateA_8` by default); the debug panel now names 8 "pause menu".
+- **Result on Windows:** `pause.txt` shows the pause menu; save and load work (the save loaded to the place it was
+  made). The first fight crashed: libultraship's crash handler logged an access violation in
+  `move_portrait_to_blip` (`src/combat/ui/Gui.cpp`), reached from the combat screen's first frame.
+- **The fight crash (a 64-bit layout trap, as in A4):** `draw_radar_blip` set `isFree` by writing word 3 of the
+  blip and `move_portrait_to_blip` cleared `forSummon` as word 5 (written that way to match the ROM's instruction
+  order). In the N64 layout (a 4-byte widget pointer first) those are the fields; on PC the pointer is 8 bytes, so
+  word 3 is `width`/`height` and word 5 is `side`. No blip was ever free, `get_combat_gui_index_` returned
+  `NO_INDEX` (the crash's RCX = 0xFF), and the portrait went to blip 255, past the table. Fixed with the fields
+  (`// PORT:`). The search for the same trick found one more, `borg14_func_b` (word 2 of a header), unreachable
+  (no Borg type 14 files; noted in the code); no byte-offset writes of the kind. Check mode, "A5 G6 combat radar
+  blips" (after the Borg checks, which set up the asset listing): two blips set up with the game's
+  `draw_radar_blip` are free, with their sizes and sides, and found; against the old `Gui.cpp` both checks fail
+  (255, 255). Check 277 passed.
+- **Result on Windows:** the combat screen comes up right (portraits on the radar, the action text). Ending a turn
+  (R) crashed: `Actor::UnsetFlag` from `CombatTurn::ClearShownDamage` (`src/combat/Turn.cpp`). The same kind of trap:
+  the fighters' actors were read 0x34 bytes after `gGlobals.combatBytes` (`ACTORS_AFTER_COMBATBYTES`), where
+  `combatActors` was in the N64 layout of `gGlobals`; on PC it lies elsewhere, so the "actor pointer" was garbage.
+  Fixed: `gGlobals.combatActors` itself (`// PORT:`). The other uses of that `state` pointer index inside
+  `combatBytes` (bytes 0 and 1); no other offset macros of the kind in the game's code.
+- **Two Windows builds failed** before the turn fix could be tried: `Cannot open include file: 'stddef.h'`
+  (`libultra/types.h`, compiling `Turn.cpp`): the prompt didn't have the Windows SDK set up, and G3's pin covers MSVC's
+  own folder only. **`CMakeLists.txt`** now pins the Windows SDK too: its include folders (ucrt, um, shared, winrt) and
+  library folders (ucrt, um; x64), found from the `mt.exe` CMake configured with
+  (`<Windows Kits>/10/bin/<version>/x64/mt.exe`: 10.0.26100.0 here), searched before the prompt's.
+- **Result on Windows** (after the SDK pin): a whole fight played through, no crash (Z ends a turn; R turns the
+  camera); saved after. One artifact: a band of digit fragments above the floating damage number.
+- **The damage numbers** (`src/combat/visuals/StatIndicator.cpp`, an original bug, fixed, `// PORT FIX:`): each number
+  is a 64x16 IA8 bitmap the game builds from the 16x16 digit images and draws on a plane (`PlaneObj`). It said
+  `lods = 1` (two mipmap levels) but allocates and fills only the first (0x400 bytes), so
+  `borganim_LoadTextureImage` loaded 0x100 bytes past the bitmap as a second level. The planes draw with texture LOD
+  off (`gPlaneObjDlist`: `G_TL_TILE`, combine TEXEL0 x SHADE), and the N64 clamped the tile at 16 rows, so nothing
+  showed. Fast3D imports a block load as one texture (64x20 here), and the plane's top edge (t = 16: the bitmap is
+  drawn upside down) blended its garbage rows in. Now `lods = 0`: the load is the bitmap itself. No other texture
+  the game builds says more levels than it has.
+- **Result on Windows:** the band is gone. Three fights played through, chests opened and gold picked up: no
+  crash, nothing wrong seen. (The sun and the lens flare: not reached yet; checked when they come.)
+

@@ -546,9 +546,9 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   and save pictures) queues its memory range; before each frame the program drops the cached textures whose pixels
   or palette lie in one (`port/tex_cache.h`). The debug switch (clear the cache every frame). *Check:* the ranges and
   the switch in check mode; on Windows moving textures move, and the switch changes nothing.
-- [ ] **G6. Read-backs.** The lens flare through `GfxGetPixelDepth`; `getGfxLastFrame` from the GPU copy, 16/32-bit
-  output in N64 order. *Check:* snapshot bytes and a save round trip with a picture (Linux); the flare hides behind a
-  tree or wall, the pause background, the load menu's picture (Windows).
+- [x] **G6. Read-backs.** The lens flare through Fast3D's pixel depth; `getGfxLastFrame` from the last-frame copy,
+  16/32-bit output in N64 order (`port/gfx_readback.h`). *Check:* `getGfxLastFrame` from a fake frame (check mode);
+  `pause.txt`; on Windows the pause background, the load menu's picture, the flare where there is a sun.
 - [ ] **G7. Video modes.** RGBA5551 fill colours; High Resolution and 32 Bit Color from the options menu. *Check:*
   screenshots in all three modes.
 - [ ] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.

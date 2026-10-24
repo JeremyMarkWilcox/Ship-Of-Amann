@@ -348,10 +348,10 @@ void combat_gui_init_2(BaseWidget *parent,u8 enemies,u8 partySize){
 void draw_radar_blip(u16 index,BaseWidget *parent,u16 x,u16 y,u16 pad,u32 borg8,u16 w,u16 h,
                      u32 side,u16 xoff,u32 visible){
   CombatRadarBlip *blip = gCombatRadarBlips + index;
-  // blip->isFree = 1, written as a plain word of the blip: then GCC reads the
-  // stack arguments before this store, as in the ROM (a field store lets it
-  // read side and visible later)
-  ((u32 *)blip)[3] = 1;
+  // PORT: blip->isFree = 1. The original wrote it as word 3 of the blip (to match the ROM's instruction order), which
+  // is isFree in the N64 layout (a 4-byte widget pointer); on PC the pointer is 8 bytes and word 3 is width/height, so
+  // no blip was ever free and the first combat crashed placing a portrait on blip NO_INDEX (A5 G6).
+  blip->isFree = 1;
   blip->x = xoff + (x + pad);
   blip->y = y + pad;
   blip->width = w;
@@ -386,9 +386,9 @@ void move_portrait_to_blip(u8 blipIndex,CombatPortrait *portrait){
   blip->isFree = 0;
   portrait->blipIndex = blipIndex;
   blip->widget->visible = 1;
-  // blip->forSummon = 0, as a plain word of the blip (like isFree in
-  // draw_radar_blip): that keeps this store after the visible store, as in the ROM
-  ((u32 *)blip)[5] = 0;
+  // PORT: blip->forSummon = 0 (the original wrote word 5 of the blip, forSummon in the N64 layout; on PC it is `side`,
+  // see draw_radar_blip)
+  blip->forSummon = 0;
 
   combat_gui_substruct->AddItem(new GuiAnimatorBlip(&portrait->basePortait->posX,&blip->x,SLIDE_TIME));
   combat_gui_substruct->AddItem(new GuiAnimatorS16(&portrait->basePortait->posY,blip->y,SLIDE_TIME,&double_array_1));

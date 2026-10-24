@@ -4,6 +4,8 @@
 //   G3a: the walker counts tile loads an unpatched Fast3D reads as block loads (cmake/patch-libultraship.cmake).
 //   G4: the PNG writer and picture numbers (port/screenshot.h); the frame's copy to the last-frame buffer.
 //   G5: the texture cache's ranges (port/tex_cache.h): merging, lookups, a game-heap free reported; the switch.
+//   G6: what the game reads back (port/gfx_readback.h): getGfxLastFrame from a fake last frame; the depth default.
+//       And (found in G6, the first fight) the combat radar blips: set up free, as their fields say.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -14,6 +16,10 @@
 #include "port/gfx_frame.h"
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
+#include "port/gfx_readback.h"
+#include "globals.h"
+#include "combat/CombatGui.h"
+#include "ui/widgets/BaseWidget.h"
 #include "engine/heapN64.h"
 
 #include <cstdio>
@@ -24,6 +30,8 @@
 using namespace CheckReport;
 
 extern gfxManager gGfxManager;
+extern u8 gCombatPortraitCount;           // src/combat/ui/Gui.cpp
+extern CombatRadarBlip* gCombatRadarBlips;
 
 namespace {
 
@@ -333,7 +341,83 @@ void CheckTexCache() {
           "with the switch on the frame starts with G_INVALTEXCACHE 0, then the game's list; off, the list at once");
 }
 
+// A fake last frame: each pixel's red is x / 10 and green y / 10 (both 0-31), blue 7, alpha 1.
+u16 FakePixel(u32 x, u32 y) { return (u16)(((x / 10) & 31) << 11 | ((y / 10) & 31) << 6 | 7 << 1 | 1); }
+bool FakeLastFrame(u16* out, u32 w, u32 h) {
+    for (u32 y = 0; y < h; y++)
+        for (u32 x = 0; x < w; x++) out[y * w + x] = FakePixel(x, y);
+    return true;
+}
+u16 FakeDepth(float, float) { return 0x1234; }
+
+void CheckReadback() {
+    u16 depthAlone = Port_GfxPixelDepth(10, 10);
+    Check(depthAlone == 0xFFFC, "the depth without a program that draws: 0xFFFC, nothing in front (%04X)", depthAlone);
+    Port_GfxSetReadback(FakeDepth, FakeLastFrame);
+    u16 depth = Port_GfxPixelDepth(10, 10);
+    gfxManager saved = gGfxManager;
+    static u32 frameBuffer[320 * 240];
+    gGfxManager.FrameBuffers[0] = frameBuffer;
+    gGfxManager.bufferChoice = 0;
+    gGfxManager.Hres[1] = 320;
+    gGfxManager.Vres[1] = 240;
+    bool right[2] = {};
+    bool reported = false;
+    for (int mode = 0; mode < 2; mode++) {
+        gGfxManager.colordepth[1] = mode == 0 ? 16 : 32;
+        u8 dest[4 * 3 * 2];
+        Port_TexSetTaken(true);
+        Graphics::passto_GetGfxLastFrame(dest, 4, 3, 16);   // 4x3 from 320x240: pixels (0, 80, 160, 240) x (0, 80, 160)
+        std::vector<Port_TexRange> r = Port_TexTakeRanges();
+        Port_TexSetTaken(false);
+        reported = r.size() == 1 && Port_TexInRanges(r, (uintptr_t)dest) && Port_TexInRanges(r, (uintptr_t)(dest + 23));
+        right[mode] = true;
+        for (u32 j = 0; j < 3; j++)
+            for (u32 i = 0; i < 4; i++) {
+                u16 want = FakePixel(i * 80, j * 80);
+                u16 got = (u16)(dest[(j * 4 + i) * 2] << 8 | dest[(j * 4 + i) * 2 + 1]);   // N64 order: big-endian
+                if (got != want) right[mode] = false;
+            }
+    }
+    gGfxManager = saved;
+    Port_GfxSetReadback(nullptr, nullptr);
+    Check(depth == 0x1234, "the lens flare's depth comes from the program (%04X)", depth);
+    Check(right[0] && right[1], "getGfxLastFrame: a 4x3 picture of the last frame, sampled at the right pixels, in N64 "
+          "byte order, from a 16-bit (%s) and a 32-bit (%s) game screen", right[0] ? "right" : "wrong",
+          right[1] ? "right" : "wrong");
+    Check(reported, "the picture's memory is reported to the texture cache");
+}
+
+// draw_radar_blip marks a blip free (it wrote word 3 of the blip, isFree only in the N64 layout), and
+// get_combat_gui_index_ finds it: before the fix none was free and the first fight crashed.
+// (0x1C6: BORG8_RADAR_BLIP_BIG; it and the two globals are src/combat/ui/Gui.cpp's own)
+void CheckRadarBlips() {
+    CombatRadarBlip blips[2];
+    memset(blips, 0, sizeof(blips));
+    CombatRadarBlip* savedBlips = gCombatRadarBlips;
+    u8 savedCount = gCombatPortraitCount;
+    gCombatRadarBlips = blips;
+    gCombatPortraitCount = 2;
+    draw_radar_blip(0, NULL, 270, 40, 2, 0x1C6, 23, 23, 0, 2, 1);   // a party blip, as combat_gui_init_2
+    draw_radar_blip(1, NULL, 21, 40, 2, 0x1C6, 23, 23, 1, 0, 1);    // an enemy blip
+    int isFree = blips[0].isFree, forSummon = blips[0].forSummon;
+    u32 side0 = blips[0].side, side1 = blips[1].side;
+    s16 w = blips[0].width, h = blips[0].height;
+    u8 party = get_combat_gui_index_(0), enemy = get_combat_gui_index_(1);
+    for (CombatRadarBlip& b : blips) delete b.widget;
+    gCombatRadarBlips = savedBlips;
+    gCombatPortraitCount = savedCount;
+    Check(isFree == 1 && forSummon == 0 && w == 23 && h == 23 && side0 == 0 && side1 == 1,
+          "a radar blip set up: free %d, for a summon %d, %dx%d, sides %u and %u", isFree, forSummon, w, h, side0, side1);
+    Check(party == 0 && enemy == 1, "the first free blip of each side is found (party %u, enemies %u)", party, enemy);
+}
+
 } // namespace
+
+void CheckGfxWithAssets() {
+    Section("A5 G6 combat radar blips");
+    Guarded("the combat radar blips", CheckRadarBlips);
+}
 
 void CheckGfx(const std::string& dir) {
     Section("A5 G1 display-list walker");
@@ -347,4 +431,6 @@ void CheckGfx(const std::string& dir) {
     Guarded("the last-frame copy", CheckLastFrameCopy);
     Section("A5 G5 texture cache");
     Guarded("the texture cache", CheckTexCache);
+    Section("A5 G6 read-backs");
+    Guarded("the read-backs", CheckReadback);
 }

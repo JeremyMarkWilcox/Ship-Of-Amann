@@ -77,7 +77,11 @@ u32 CombatStatIndicator::AddItem(playerData *actor,int type,int num){
   head->dat = bd;
   bd->type = B1_IA8;
   bd->flag = 0;
-  bd->lods = 1;
+  // PORT FIX: one level (the original said lods = 1, two mipmap levels, but only allocates and fills the first,
+  // 0x400 bytes): the texture load read 0x100 bytes past the bitmap as a second level. The N64 never showed them
+  // (the tile clamps at 16 rows, and the planes draw with texture LOD off); Fast3D imports the whole load as one
+  // 64x20 texture and its filtering blended the garbage rows in above the number (A5 G6).
+  bd->lods = 0;
   head->dat->Width = 0x40;
   head->dat->Height = 0x10;
   ALLOCS(head->dat->bmp,0x400,209);

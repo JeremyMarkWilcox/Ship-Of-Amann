@@ -60,6 +60,25 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     else()
         message(WARNING "Couldn't find the compiler's MSVC folder (${AIDYN_MSVC_DIR}): headers and libraries come from the prompt")
     endif()
+    # The Windows SDK the same way (its C runtime headers, stddef.h and the like, windows.h, and kernel32.lib...): a
+    # prompt without the SDK set up failed with "Cannot open include file: 'stddef.h'" (A5 G6). The SDK and its version
+    # are the ones CMake found mt.exe in: <Windows Kits>/10/bin/<version>/x64/mt.exe.
+    if(CMAKE_MT)
+        get_filename_component(AIDYN_SDK_BIN "${CMAKE_MT}" DIRECTORY)            # .../bin/<version>/x64
+        get_filename_component(AIDYN_SDK_VERSION_DIR "${AIDYN_SDK_BIN}" DIRECTORY) # .../bin/<version>
+        get_filename_component(AIDYN_SDK_VERSION "${AIDYN_SDK_VERSION_DIR}" NAME)
+        get_filename_component(AIDYN_SDK_DIR "${AIDYN_SDK_VERSION_DIR}/../.." ABSOLUTE)
+        set(AIDYN_SDK_INCLUDE "${AIDYN_SDK_DIR}/Include/${AIDYN_SDK_VERSION}")
+        set(AIDYN_SDK_LIB "${AIDYN_SDK_DIR}/Lib/${AIDYN_SDK_VERSION}")
+        if(EXISTS "${AIDYN_SDK_INCLUDE}/ucrt/stddef.h" AND EXISTS "${AIDYN_SDK_LIB}/um/x64/kernel32.lib")
+            include_directories(BEFORE SYSTEM "${AIDYN_SDK_INCLUDE}/ucrt" "${AIDYN_SDK_INCLUDE}/um"
+                                "${AIDYN_SDK_INCLUDE}/shared" "${AIDYN_SDK_INCLUDE}/winrt")
+            link_directories(BEFORE "${AIDYN_SDK_LIB}/ucrt/x64" "${AIDYN_SDK_LIB}/um/x64")
+            message(STATUS "Windows SDK headers and libraries pinned to ${AIDYN_SDK_DIR} (${AIDYN_SDK_VERSION})")
+        else()
+            message(WARNING "Couldn't find the Windows SDK's folders from ${CMAKE_MT}: they come from the prompt")
+        endif()
+    endif()
 endif()
 
 # ---- libultraship ----

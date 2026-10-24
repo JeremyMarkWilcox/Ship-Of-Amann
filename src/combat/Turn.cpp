@@ -30,8 +30,8 @@ static inline CombatEntity* CombatEnt(u32 i) {
 
 // The original reaches several gGlobals fields through the address of
 // gGlobals.combatBytes (as if they were one block starting there), so the
-// code below keeps that address in `state`. combatActors is this many bytes
-// after it.
+// code below keeps that address in `state`. combatActors was this many bytes
+// after it on the N64 (PORT: not on PC: ClearShownDamage uses the field).
 #define ACTORS_AFTER_COMBATBYTES 0x34
 
 // Free the turn order list.
@@ -337,7 +337,9 @@ void CombatTurn::ClearShownDamage(CombatTurn_s* turn) {
             ent->UpdatePosition();
             ent->damage = 0;
             ent->Healing = 0;
-            playerData** actors = (playerData**)(state + ACTORS_AFTER_COMBATBYTES);
+            // PORT: gGlobals.combatActors itself. The original reached it as 0x34 bytes after combatBytes (the N64
+            // layout of gGlobals); on PC it lies elsewhere, so ending a turn read a garbage actor pointer (A5 G6).
+            playerData** actors = gGlobals.combatActors;
             if (actors[i]) Actor::UnsetFlag(actors[i], ACTOR_800 | ACTOR_400);
         }
     }

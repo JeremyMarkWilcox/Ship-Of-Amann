@@ -6,6 +6,7 @@
 #include "fast/interpreter.h"
 #include "engine/graphics.h"
 #include "port/gfx_frame.h"
+#include "port/gfx_readback.h"
 #include "port/gfx_walk.h"
 #include "port/port_log.h"
 #include "port/sched.h"
@@ -47,6 +48,21 @@ void DropChangedTextures() {
     Port_TexNoteDropped((u32)drop.size());
 }
 
+// What the game reads back (port/gfx_readback.h). The depth of the frame just drawn, at a point of the game's screen
+// (Fast3D maps it to the render resolution; the N64's 16-bit z: 0xFFFC is a cleared pixel).
+u16 PixelDepth(float x, float y) {
+    auto gfx = sWindow->GetInterpreterWeak().lock();
+    return gfx ? gfx->GetPixelDepth(x, y) : 0xFFFC;
+}
+
+// The last frame drawn (the last-frame buffer), scaled to width x height.
+bool LastFrame(u16* rgba5551, u32 width, u32 height) {
+    auto gfx = sWindow->GetInterpreterWeak().lock();
+    if (!gfx || gfx->mFrameBuffers.find(sLastFrameFb) == gfx->mFrameBuffers.end()) return false;
+    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, width, height, rgba5551);
+    return true;
+}
+
 // A pending screenshot: read the last frame back (RGBA5551, top row first) and save it.
 void TakeScreenshot() {
     auto gfx = sWindow->GetInterpreterWeak().lock();
@@ -83,6 +99,7 @@ void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
         Port_GfxSetLastFrameBuffer(sLastFrameFb);
         Port_ScreenshotSetAvailable(true);
         Port_TexSetTaken(true);   // freed and changed texture memory is dropped from the cache each frame
+        Port_GfxSetReadback(PixelDepth, LastFrame);
         Port_Log("draw: the last frame is copied to frame buffer %d", sLastFrameFb);
     }
 }

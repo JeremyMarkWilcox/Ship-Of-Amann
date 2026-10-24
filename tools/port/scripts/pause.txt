@@ -1,0 +1,30 @@
+# The pause menu (A5 G6): new-game.txt to the first map, then Start: the pause menu shows the last frame as its
+# background (Graphics::getGfxLastFrame). Screenshots: screens/pause-1-map.png, screens/pause-2-menu.png.
+# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\pause.txt (about 80 s; it closes by itself).
+
+wait-until game 15 timeout 1800      # the title, after the intro
+wait-until title 0 timeout 600       # its menu, at "press Start"
+wait 180                             # (the menu takes input once it has faded in)
+press Start
+wait-until title 1 timeout 300       # the start menu (New Game is first)
+wait 180
+press A
+wait-until title 2 timeout 300       # the name entry (Alaron's name is filled in)
+wait 180
+press Start                          # to the end of the name
+wait 60
+press A                              # done
+wait-until title 6 timeout 600       # a new game
+wait-until game 14 timeout 600       # the opening cinematic
+wait 120
+press Start                          # skip it
+wait-until game 12 timeout 1200      # the first conversation
+press-until game 1 A every 120 timeout 7200   # through it, to the map
+wait 600                             # ten seconds on the first map
+screenshot pause-1-map
+press Start                          # pause
+wait-until game 8 timeout 600       # the pause menu (Start while walking: game state 8)
+wait 120
+screenshot pause-2-menu
+expect game 8
+quit

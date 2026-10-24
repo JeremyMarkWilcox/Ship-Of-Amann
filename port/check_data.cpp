@@ -926,6 +926,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckTables();
         FreeDatabases(heapBeforeDatabases);
         CheckBorgAssets();
+        CheckGfxWithAssets();
     }
 
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

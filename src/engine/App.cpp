@@ -19,6 +19,7 @@
 // register choice).
 
 #include "include_rom.h"
+#include "port/gfx_readback.h"   // PORT: the lens flare reads Fast3D's depth (A5 G6)
 #include "globals.h"
 #include "world/skyObjects.h"
 #include "engine/memaker.h"
@@ -144,9 +145,11 @@ static bool appProc_Step() {
                 0.0f < gLensFlarePos.y && gLensFlarePos.y < SCREEN_HEIGHT) {
                 float x = gLensFlarePos.x * (u16)(Graphics::GetHRes() / SCREEN_WIDTH);
                 float y = gLensFlarePos.y * (u16)(Graphics::GetVRes() / SCREEN_HEIGHT);
-                u16 *depth = Graphics::GetDepthBuffer();
-                u16 *pixel = &depth[(u16)y * Graphics::GetHRes() + (u16)x];
-                if (*pixel != 0xFFFC)
+                // PORT: the depth Fast3D drew at the sun's pixel (port/gfx_readback.h). The game read its own depth
+                // buffer here (Graphics::GetDepthBuffer()[(u16)y * Graphics::GetHRes() + (u16)x]), which on PC is
+                // never drawn into. 0xFFFC is the cleared value: nothing in front.
+                u16 depth = Port_GfxPixelDepth((u16)x, (u16)y);
+                if (depth != 0xFFFC)
                     gGlobals.lensFlareBool = false;
                 else gGlobals.lensFlareBool = true;
             }
