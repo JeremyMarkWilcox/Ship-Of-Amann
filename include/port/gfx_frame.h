@@ -3,7 +3,9 @@
 // Each frame Fast3D is given a small list of the port's own around the game's display list:
 //   (G5: the pending texture cache invalidations)
 //   gSPDisplayList(the game's list)
-//   (G6: a copy of the drawn frame into the "last frame" buffer, which the game reads back)
+//   gDPCopyFB(the "last frame" buffer, the game's picture): when the program has made that buffer (G4: screenshots
+//            are read from it; G6: what the game reads back of its last frame). A copy on the GPU, made before
+//            libultraship draws its menus over the picture.
 //   gSPEndDisplayList
 // It is built here, in portable code, so the walker (port/gfx_walk.h) checks exactly what Fast3D runs, on Linux too.
 // The program draws it (port/gfx_draw.cpp, Windows).
@@ -14,3 +16,5 @@
 
 // The wrapper for this frame's game list. Valid until the next call (one frame is drawn at a time).
 Gfx* Port_GfxWrapFrame(Gfx* gameList);
+// The Fast3D frame buffer the drawn frame is copied to (made by the program); -1 (the start): no copy.
+void Port_GfxSetLastFrameBuffer(int fb);

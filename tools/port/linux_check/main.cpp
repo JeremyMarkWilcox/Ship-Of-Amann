@@ -59,7 +59,8 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     int lastGame = -1;
     int lastTitleMenu = -1;
     for (int i = 0; i < frames; i++) {
-        if (script && !Port_ScriptStep(s, sched->retraceCount + 1)) break;   // a scripted run ends with its script
+        // a scripted run ends with its script; the retrace in which it ends still runs (as port/main.cpp)
+        bool scriptEnded = script && !Port_ScriptStep(s, sched->retraceCount + 1);
         Port_SchedRetrace(sched);
         Port_GetGameStatus(&s);
         if (s.appState != lastState) {
@@ -77,6 +78,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         if (sched->retraceCount % 600 == 0)
             Port_Log("retrace %u: app state %d, ticker %u, tasks %u, heap used %u KB", sched->retraceCount,
                      s.appState, s.ticker, sched->taskCount, s.heapUsed / 1024);
+        if (scriptEnded) break;
     }
     Port_Log("ran %u retraces", sched->retraceCount);
     if (!script) Port_GfxWalkReport();   // (a script reports the walk itself, at its end)

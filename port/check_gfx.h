@@ -1,5 +1,8 @@
 // The check mode's graphics section (stage A5). Called by RunCheckData after the game heap is set up.
+// `dir`: a scratch folder (the screenshot check writes a PNG there).
 
 #pragma once
 
-void CheckGfx();
+#include <string>
+
+void CheckGfx(const std::string& dir);

@@ -1454,3 +1454,39 @@ Checked here: `--syntax` ok. Windows: Jeremy.
 - **Result on Windows:** no box in a wide window: the 4:3 picture pillarboxed, with the overscan borders framing it
   (Jeremy's screenshot; the picture inside the borders measures 1266x964, 284:216 = 320x240 less the borders).
 
+## G4: screenshots
+
+Agreed with Jeremy: shots from scripts and with F12 during play; Jeremy looks at them (Claude can't open files from
+his PC, but sees images pasted into the chat), and the log carries numbers about each. Checked here: check 265
+passed (the PNG also read back by PIL), `--syntax` ok, `new-game.txt` passes on Linux with its timing unchanged (ends
+at retrace 4185).
+
+- **`include/port/screenshot.h`, `src/port/screenshot.cpp`** (portable): `Port_ScreenshotRequest(name)` (an empty name:
+  `shot-<date>-<time>`; names keep A-Z a-z 0-9 - _) asks for the next frame drawn; the program reads it back and calls
+  `Port_ScreenshotSave(pixels, w, h)`, which writes `<folder>/<name>.png` and logs the file, its size, the mean
+  colour, the share of black pixels and how much it changed from the last shot (mean difference over 64x48 samples).
+  `Port_WritePng`: 8-bit RGB, stored (uncompressed) deflate, written from the PNG specification: no library. On Linux
+  nothing is drawn, so a request is logged "not taken". Shots are 16-bit colour: libultraship reads frames back as
+  RGBA5551 (`ReadFramebufferToCPU`), the N64's own precision.
+- **The last-frame buffer** (`port/gfx_draw.cpp`): a Fast3D frame buffer made at start-up (`CreateFrameBuffer(320, 240,
+  320, 240, resize)`: it follows the render resolution); the frame wrapper (`Port_GfxSetLastFrameBuffer`) now copies the
+  game's picture into it after the game's list (`gDPCopyFB(fb, 0)`), on the GPU and before libultraship draws its
+  menus, so shots have no debug panel. A pending shot is read from it after the frame is drawn. G6 reads the game's
+  last frame from the same buffer.
+- **Scripts:** `screenshot <name>` (`include/port/script.h`), taken from the frame drawn in that retrace; it takes no
+  time, so a script's timing doesn't change. `new-game.txt` takes `new-game-1-title`, `-2-name-entry`, `-3-cinematic`,
+  `-4-dialogue` (as it starts), `-5-map`.
+- **F12** (`port/debug_window.cpp`, checked every frame like F2; free in libultraship and the default key map): a shot
+  named by the date and time. The panel's hint line says so. `port/main.cpp`: the folder is `screens/` next to the exe.
+- **Check mode,** "A5 G4 screenshots": a 300x250 PNG (more than one deflate block) written and read back by an
+  independent reader (every chunk's CRC, the stored blocks, the rows): the same pixels; the numbers of a known
+  picture (25% black); "changed" 0 for the same picture, large for its inverse; the frame with a last-frame buffer
+  copies to it and walks clean.
+- **Result on Windows:** the shots come out upright and right (Jeremy: the title and the name entry with their
+  menus coming up; the cinematic and dialogue shots were taken in their black fade-ins, as expected); F12 works.
+  But `new-game-5-map.png` was missing: the map shot is followed only by commands that take no time (`expect`,
+  `save-test`, `quit`), so the script ended in the step that asked for it, and the main loop stopped before drawing
+  that retrace. **Fix:** the retrace in which a script ends still runs, in `port/main.cpp` and the Linux test
+  program alike (a run is one retrace longer: `new-game.txt` ran 4185 retraces, was 4184; every state on the same
+  retrace as before).
+

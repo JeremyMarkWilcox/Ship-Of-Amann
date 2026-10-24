@@ -537,8 +537,11 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   loads an unpatched Fast3D would misread. *Check:* the script passes; on Windows the name entry's letters whole.
 - [x] **G3b. A 4:3 picture by default.** libultraship's advanced resolution at 4:3 (pillarboxed) unless the config
   says otherwise: vanilla, and the overscan borders frame the picture as on the N64. *Check:* no box in a wide window.
-- [ ] **G4. Script screenshots.** The `screenshot` command; `new-game.txt` takes them at the title, the name entry,
-  the cinematic, the dialogue and the map. *Check:* Claude reads them; fixes go in the compile log.
+- [ ] **G4. Screenshots.** The `screenshot <name>` script command and F12 during play: the game's picture (no menus
+  or debug panel) as `screens/<name>.png` next to the exe, logged with numbers about it (size, mean colour, how much
+  is black, how much changed from the last shot). `new-game.txt` takes five: the title, the name entry, the
+  cinematic, the dialogue, the map. *Check:* Jeremy looks at them and pastes any that look wrong; Claude reads the
+  numbers in the log.
 - [ ] **G5. Texture cache rules.** `Port_TexChanged(ptr)` queues an invalidation for the next frame: moving textures;
   freed Borg1/Borg8 pixels and palettes; the pause and save pictures once written. The debug switch. *Check:* the
   walker sees the invalidations (Linux); water and other moving textures move, and the switch changes nothing (Windows).

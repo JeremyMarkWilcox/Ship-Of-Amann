@@ -12,10 +12,11 @@
 #include "libultraship/libultra/os.h"
 #include "port/port_log.h"
 #include "port/save_order.h"
+#include "port/screenshot.h"
 
 namespace {
 
-enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Quit };
+enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Quit };
 enum class What { App, Game, Title };
 
 struct Command {
@@ -28,6 +29,7 @@ struct Command {
     int timeout = 3600;
     s8 x = 0, y = 0;
     std::string text;   // the line, for the log
+    std::string name;   // screenshot: the file name
 };
 
 struct Run {
@@ -134,6 +136,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (in >> a >> c->value) && ParseWhat(a, &c->what);
     } else if (op == "save-test") {
         c->op = Op::SaveTest;
+    } else if (op == "screenshot") {
+        c->op = Op::Screenshot;
+        ok = (bool)(in >> c->name) && !(in >> a);   // one name
+        for (char ch : c->name)
+            if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' ||
+                  ch == '_'))
+                ok = false;
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -269,6 +278,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::Screenshot:
+            Port_ScreenshotRequest(c.name);   // taken from the frame drawn this retrace
+            done = true;
+            break;
         case Op::Quit:
             gRun.next = gRun.commands.size();
             done = true;

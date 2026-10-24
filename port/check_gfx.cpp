@@ -2,6 +2,7 @@
 //   G1: the display-list walker (port/gfx_walk.h) on small constructed lists, one per kind of finding.
 //   G3: the frame the port gives Fast3D (port/gfx_frame.h) around a game list.
 //   G3a: the walker counts tile loads an unpatched Fast3D reads as block loads (cmake/patch-libultraship.cmake).
+//   G4: the PNG writer and picture numbers (port/screenshot.h); the frame's copy to the last-frame buffer.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -10,6 +11,12 @@
 #include "engine/graphics.h"
 #include "port/gfx_walk.h"
 #include "port/gfx_frame.h"
+#include "port/screenshot.h"
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
 
 using namespace CheckReport;
 
@@ -163,13 +170,118 @@ void CheckFrame() {
     Port_GfxWalkReset();
 }
 
+// Read a PNG back as Port_WritePng writes it (stored deflate blocks), checking every chunk's CRC: the pixels, or
+// empty if anything is wrong. Its own CRC, written from the PNG specification, so it checks the writer's.
+std::vector<u8> ReadPng(const std::string& path, u32* w, u32* h) {
+    std::vector<u8> f;
+    if (FILE* in = fopen(path.c_str(), "rb")) {
+        int c;
+        while ((c = fgetc(in)) != EOF) f.push_back((u8)c);
+        fclose(in);
+    }
+    auto be32 = [&](size_t i) { return (u32)f[i] << 24 | (u32)f[i + 1] << 16 | (u32)f[i + 2] << 8 | f[i + 3]; };
+    auto crc = [](const u8* p, size_t n) {
+        u32 c = 0xFFFFFFFF;
+        for (size_t i = 0; i < n; i++) {
+            c ^= p[i];
+            for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1)));
+        }
+        return ~c;
+    };
+    const u8 sig[8] = { 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
+    if (f.size() < 8 || memcmp(f.data(), sig, 8) != 0) return {};
+    std::vector<u8> z;
+    for (size_t i = 8; i + 12 <= f.size();) {
+        u32 len = be32(i);
+        if (i + 12 + len > f.size() || crc(&f[i + 4], 4 + len) != be32(i + 8 + len)) return {};
+        std::string type((const char*)&f[i + 4], 4);
+        if (type == "IHDR") {
+            *w = be32(i + 8);
+            *h = be32(i + 12);
+        } else if (type == "IDAT") {
+            z.insert(z.end(), f.begin() + i + 8, f.begin() + i + 8 + len);
+        }
+        i += 12 + len;
+    }
+    std::vector<u8> raw;
+    for (size_t i = 2; i + 5 <= z.size() - 4;) {   // stored blocks: final bit, LEN, NLEN, data
+        u32 n = z[i + 1] | z[i + 2] << 8;
+        if ((n ^ (z[i + 3] | z[i + 4] << 8)) != 0xFFFF) return {};
+        raw.insert(raw.end(), z.begin() + i + 5, z.begin() + i + 5 + n);
+        bool last = z[i] & 1;
+        i += 5 + n;
+        if (last) break;
+    }
+    std::vector<u8> rgb;
+    for (u32 y = 0; y < *h; y++) {
+        size_t row = (size_t)y * (*w * 3 + 1);
+        if (row + *w * 3 + 1 > raw.size() || raw[row] != 0) return {};
+        rgb.insert(rgb.end(), raw.begin() + row + 1, raw.begin() + row + 1 + *w * 3);
+    }
+    return rgb;
+}
+
+void CheckScreenshots(const std::string& dir) {
+    // a 300x250 picture (more than one 64 KB deflate block): a gradient, its left quarter black
+    const u32 w = 300, h = 250;
+    std::vector<u8> rgb(w * h * 3);
+    for (u32 y = 0; y < h; y++)
+        for (u32 x = 0; x < w; x++) {
+            u8* p = &rgb[(y * w + x) * 3];
+            bool black = x < w / 4;
+            p[0] = black ? 0 : (u8)x;
+            p[1] = black ? 0 : (u8)y;
+            p[2] = black ? 0 : 200;
+        }
+    std::string path = dir + "/check-screenshot.png";
+    bool wrote = Port_WritePng(path, rgb.data(), w, h);
+    u32 rw = 0, rh = 0;
+    std::vector<u8> back = ReadPng(path, &rw, &rh);
+    bool same = back == rgb;
+    Check(wrote && rw == w && rh == h && same, "a 300x250 PNG written and read back: chunks' CRCs good, the same "
+          "pixels (%ux%u, %s)", rw, rh, same ? "same" : "different");
+    std::string last;
+    Port_ImageStats first = Port_ImageStatsOf(rgb.data(), w, h, &last);
+    float black = first.blackPercent, changed = first.changed;
+    Check(black > 24.9f && black < 25.1f && changed < 0, "its numbers: black %.1f%% (25), the first shot (%.0f)",
+          black, changed);
+    Port_ImageStats again = Port_ImageStatsOf(rgb.data(), w, h, &last);
+    for (u8& c : rgb) c = (u8)(255 - c);
+    Port_ImageStats inverted = Port_ImageStatsOf(rgb.data(), w, h, &last);
+    float same0 = again.changed, inv = inverted.changed;
+    Check(same0 == 0.0f && inv > 50.0f, "changed from the last shot: the same picture 0 (%.1f), inverted a lot (%.1f)",
+          same0, inv);
+}
+
+void CheckLastFrameCopy() {
+    static Gfx game[2];
+    Gfx* g = game;
+    gDPPipeSync(g++);
+    gSPEndDisplayList(g++);
+    Port_GfxSetLastFrameBuffer(5);
+    Gfx* frame = Port_GfxWrapFrame(game);
+    u8 op1 = (u8)(frame[1].words.w0 >> 24), op2 = (u8)(frame[2].words.w0 >> 24);
+    u32 dst = (u32)(frame[1].words.w0 >> 11) & 0x7FF, src = (u32)frame[1].words.w0 & 0x7FF;
+    const Port_GfxWalkStats& s = Walk(frame);
+    u32 findings = Port_GfxWalkFindingCount();
+    Port_GfxSetLastFrameBuffer(-1);
+    Check(op1 == G_COPYFB && dst == 5 && src == 0 && op2 == G_ENDDL && findings == 0,
+          "with a last-frame buffer the frame copies the picture to it (G_COPYFB to %u from %u), then ends; it walks "
+          "clean (%u findings)", dst, src, findings);
+    (void)s;
+    Port_GfxWalkReset();
+}
+
 } // namespace
 
-void CheckGfx() {
+void CheckGfx(const std::string& dir) {
     Section("A5 G1 display-list walker");
     Guarded("the walker", CheckWalker);
     Section("A5 G3 the frame");
     Guarded("the frame", CheckFrame);
     Section("A5 G3a tile loads read as blocks");
     Guarded("tile loads", CheckTilesAsBlocks);
+    Section("A5 G4 screenshots");
+    Guarded("screenshots", [&] { CheckScreenshots(dir); });
+    Guarded("the last-frame copy", CheckLastFrameCopy);
 }

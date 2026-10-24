@@ -920,7 +920,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckDataBlock();
         CheckSkyTables();
         CheckHeapGuard();
-        CheckGfx();
+        CheckGfx((std::filesystem::path(exeDir) / "logs").string());
         CheckContPak((std::filesystem::path(exeDir) / "logs").string());
         u32 heapBeforeDatabases = CheckDatabases();
         CheckTables();

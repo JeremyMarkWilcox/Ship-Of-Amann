@@ -7,6 +7,7 @@
 #include "port/contpak.h"
 #include "port/port_log.h"
 #include "port/script.h"
+#include "port/screenshot.h"
 
 namespace {
 
@@ -82,6 +83,8 @@ class DebugWindow : public Ship::GuiWindow {
     void UpdateElement() override {
         // runs every frame, shown or not: F2 shows or hides the panel
         if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) ToggleVisibility();
+        // F12: a screenshot of the game's picture (port/screenshot.h), saved to screens/ next to the exe
+        if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
     }
     void DrawElement() override {
         const Port_GameStatus& s = gFrame.status;
@@ -105,7 +108,7 @@ class DebugWindow : public Ship::GuiWindow {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
             ImGui::TreePop();
         }
-        ImGui::TextDisabled("F2: hide");
+        ImGui::TextDisabled("F2: hide   F12: screenshot");
     }
 };
 

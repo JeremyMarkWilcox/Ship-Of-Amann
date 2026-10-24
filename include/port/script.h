@@ -10,6 +10,8 @@
 //   stick <x> <y> [for N]                    hold the stick (-80..80 each) for N reads (default 30)
 //   expect <what> <value>                    fail (and go on) if the state isn't that now
 //   save-test                                the save round trip (port/save_order.h): save, pak, load, save
+//   screenshot <name>                        save this retrace's picture as screens/<name>.png (port/screenshot.h;
+//                                            A-Z a-z 0-9 - _; logged with numbers about the picture)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA) or title (the title menu's state); see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).

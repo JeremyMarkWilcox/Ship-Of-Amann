@@ -46,6 +46,7 @@
 #include "port/contpak.h"
 #include "port/script.h"
 #include "port/gfx_walk.h"
+#include "port/screenshot.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -202,6 +203,8 @@ int main(int argc, char** argv) {
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
+    // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
+    Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
 
     if (!scriptPath.empty()) {
         std::string why;
@@ -240,8 +243,9 @@ int main(int argc, char** argv) {
     while (window->IsRunning()) {
         window->HandleEvents();
         context->Tick();
-        // a scripted run: its input for this retrace; the window closes when it ends
-        if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) break;
+        // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
+        // runs (its last commands may have asked for something of this frame: a screenshot).
+        bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
 
@@ -274,6 +278,7 @@ int main(int argc, char** argv) {
                      sched->retraceCount, secs, sched->retraceCount / secs, status.appState, status.ticker,
                      sched->taskCount, status.heapUsed / 1024, draws.drawn, draws.dropped, draws.guiOnly);
         }
+        if (scriptEnded) break;
     }
     Port_DrawCounts draws = Port_GetDrawCounts();
     Port_Log("window closed after %u retraces; frames drawn %u, dropped %u, GUI only %u, twice in a retrace %u",

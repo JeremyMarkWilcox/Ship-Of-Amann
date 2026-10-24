@@ -1,27 +1,33 @@
 # A4's done test (stage A4 M8; the commands: include/port/script.h): boot, the title, a new game, the opening,
-# the first map, then a save round trip through the Controller Pak (the note is deleted again).
+# the first map, then a save round trip through the Controller Pak (the note is deleted again). Since A5 G4 it
+# takes five screenshots on the way (build/dev44/screens/new-game-*.png; logged with numbers about each picture).
 # Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\new-game.txt
 # It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
 
 wait-until game 15 timeout 1800      # the title, after the intro
 wait-until title 0 timeout 600       # its menu, at "press Start"
 wait 180                             # (the menu takes input once it has faded in)
+screenshot new-game-1-title
 press Start
 wait-until title 1 timeout 300       # the start menu (New Game is first)
 wait 180
 press A
 wait-until title 2 timeout 300       # the name entry (Alaron's name is filled in)
 wait 180
+screenshot new-game-2-name-entry
 press Start                          # to the end of the name
 wait 60
 press A                              # done
 wait-until title 6 timeout 600       # a new game
 wait-until game 14 timeout 600       # the opening cinematic
 wait 120
+screenshot new-game-3-cinematic
 press Start                          # skip it
 wait-until game 12 timeout 1200      # the first conversation
+screenshot new-game-4-dialogue       # (as it starts: no wait, so the run keeps its timing)
 press-until game 1 A every 120 timeout 7200   # through it, to the map
 wait 600                             # ten seconds on the first map
+screenshot new-game-5-map
 expect app 1
 expect game 1
 save-test
