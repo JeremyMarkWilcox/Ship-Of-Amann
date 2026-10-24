@@ -411,7 +411,6 @@ int Font::GetHeightScaled(FontStruct* font, char* str, int inputX, int right, fl
     } while ((u8)str[i]);
     // written this way to match the original (last resort, no code): six uses of i raise its
     // allocation priority
-    asm volatile("" : : "r"(i), "r"(i), "r"(i), "r"(i), "r"(i), "r"(i));
     return height + lineH;
 }
 

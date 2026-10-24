@@ -93,11 +93,8 @@ Gfx* Lensflare::Render(Gfx* g) {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them.)
     vec2f centre;
-    char slotPadding1[64 - sizeof(vec2f)];
     vec2f offset;      // from the middle of the screen to the sun
-    char slotPadding2[64 - sizeof(vec2f)];
     vec2f direction;
-    char slotPadding3[64 - sizeof(vec2f)];
     centre.x = SCREEN_WIDTH / 2;
     centre.y = SCREEN_HEIGHT / 2;
     offset.x = gLensFlarePos.x - centre.x;

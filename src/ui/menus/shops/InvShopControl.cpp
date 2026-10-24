@@ -161,11 +161,8 @@ BaseWidget* WidgetInvShop::CDownFunc() {
     WidgetItemDetail* detail;
     // (the pads: the original compiler gave each local struct a 64-byte stack slot)
     WeaponInstance weapon;
-    char weaponPad[64 - ((sizeof(WeaponInstance) + 7) & ~7)];
     ArmorInstance armor;
-    char armorPad[64 - ((sizeof(ArmorInstance) + 7) & ~7)];
     GearInstance gear;
-    char gearPad[64 - ((sizeof(GearInstance) + 7) & ~7)];
     WSMSub* sub = (WSMSub*)this->scrollMenu->substruct;
     BaseWidget* entry = sub->items[sub->highlight];
     if (entry == NULL) return NULL;

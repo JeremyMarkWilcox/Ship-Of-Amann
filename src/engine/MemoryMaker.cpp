@@ -25,7 +25,9 @@
 
 // The game's compiler gave every local array or struct a 64-byte stack slot.
 // GCC 2.95.2 doesn't, so each one is followed by padding up to 64 bytes.
-#define SLOT_PAD(var) u8 var##_slotPad[64 - ((sizeof(var) + 7) & ~7)]
+// PORT: a matching aid (reserved the rest of the 64-byte stack slot the game's compiler gave a
+// local); a no-op on PC, like STACK_PAD. (With 8-byte pointers the size went negative.)
+#define SLOT_PAD(var)
 
 extern MemoryMakerStruct *gMemoryMaker;   // in the data block (not split yet)
 

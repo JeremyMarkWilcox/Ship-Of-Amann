@@ -279,11 +279,6 @@ void Cinematic::NextFadeTally(void) {
     sCFadeTally++;
 }
 
-// The ROM has 8 unused zero bytes here in this file's constants (nothing refers to
-// them; maybe an unused constant of the original). They keep Fade's constants at
-// their ROM addresses.
-__asm__(".section .rodata\n\t.align 3\n\t.word 0, 0\n\t.text");
-
 // Start the scene's next fade when its time comes, and draw the fade.
 Gfx *Cinematic::Fade(Gfx *g, u16 delta) {
     u16 old = sCFadeRuntime;

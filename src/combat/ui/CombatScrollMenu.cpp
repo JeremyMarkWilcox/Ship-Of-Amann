@@ -126,7 +126,14 @@ static inline Color32 MakeColor(const u8& r, const u8& g, const u8& b, const u8&
 // BlendColors takes each colour as one word in a register. Seen that way, the two copies
 // made to pass the colours can be written out (written this way to match the original:
 // the game's compiler gave each such copy its own 64-byte stack slot, GCC 2.95 does not).
-void BlendColorsW(u32 from, u32 to, Color32* out, float t) __asm__("BlendColors__FG7Color32T0P7Color32f");
+// PORT: a wrapper (was an asm label calling BlendColors with each colour passed as its word): the
+// words go back into Color32s byte for byte.
+static void BlendColorsW(u32 from, u32 to, Color32* out, float t) {
+    Color32 a, b;
+    memcpy(&a, &from, sizeof(a));
+    memcpy(&b, &to, sizeof(b));
+    BlendColors(a, b, out, t);
+}
 union ColorArg { Color32 c; u32 word; u8 slot[64]; };
 
 // Draw the entries; the highlighted one in its pulsing colour.

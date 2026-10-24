@@ -45,10 +45,9 @@
 #define HINT_X 23
 #define HINT_Y 70
 
-// "%ld", the format for the party's gold after a purchase. The ROM keeps this string
-// after the file's vtable (in its own 16-byte block), where GCC can't put a literal,
-// so AFunc uses the ROM's own copy (splat's label for its address).
-extern const char sBarterGoldFormat[] __asm__("D_800D0800");
+// "%ld", the format for the party's gold after a purchase.
+// PORT: our own copy (was an asm label for the ROM's copy, which sits after the file's vtable).
+static const char sBarterGoldFormat[] = "%ld";
 
 // Leaving: free the other side's inventory.
 WidgetBarter::~WidgetBarter() {
@@ -223,9 +222,7 @@ BaseWidget* WidgetBarter::BFunc() {
         TextPopup_New(Cstring(GetKeyItem), 155, 40, COLOR_WHITE, COLOR_DARKGRAY_T, true);
     } else {
         Color32 textColor;
-        char textColorPad[64 - 8];   // the original's 64-byte stack slots
         Color32 backColor;
-        char backColorPad[64 - 8];
         Color32_Set(&textColor, COLOR_WHITE);
         Color32_Set(&backColor, COLOR_TAN);
         N64strcpy(gGlobals.text, Cstring(LeaveItemsConfirm));

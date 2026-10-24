@@ -100,11 +100,8 @@ void crash_handler(CrashSub* crash) {
     // (The padding copies the game's compiler, which gives every local struct or
     // array its own stack slot of a multiple of 64 bytes; GCC 2.95.2 packs them.)
     OSViMode mode;
-    char slotPadding1[128 - sizeof(OSViMode)];
     OSContStatus status[MAXCONTROLLERS];
-    char slotPadding2[64 - sizeof(OSContStatus) * MAXCONTROLLERS];
     OSMesgQueue queue;
-    char slotPadding3[64 - sizeof(OSMesgQueue)];
     u8 controllers;
     OSMesg message;
 

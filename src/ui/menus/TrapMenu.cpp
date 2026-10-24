@@ -53,7 +53,6 @@ u8 TrapMenu::InitMenu(voxelObject* v) {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them.)
     Color32 color;
-    char slotPadding[64 - 8];
     SetColor(&color, 0xE1, 0xFF, 0xE1, 0xFF);   // light green
     WidgetChoiceDia* menu = new WidgetChoiceDia(2, gGlobals.text, 180, &color, &color, 1, 10, 0);
     char* disarmText = Cstring(TrapMenuDisarm);
@@ -92,9 +91,7 @@ void TrapMenu::TrapDisarmed(void) {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them.)
     Color32 textColor;
-    char slotPadding1[64 - 8];
     Color32 backColor;
-    char slotPadding2[64 - 8];
     SetColor(&textColor, 0xE1, 0xE1, 0xE1, 0xFF);   // off-white
     SetColor(&backColor, 0, 0, 0, 0xFF);            // black
     BaseWidget* box = TextBox_Centered(Cstring(TrapMenuSuccess), 120, &textColor, &backColor, true);

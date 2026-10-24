@@ -274,3 +274,35 @@ libultraship and `gwernia-reborn` keep the default). No code changed.
 For T7: everything in `port/os_extra.h` except `osVirtualToPhysical` needs a definition.
 For A3: `SetPointer` (`borg/n64Borg.h`, unused) adds `(uintptr_t)&x`, the address of the pointer variable,
 not `x`; check against the ROM when A3 relocates Borg offsets.
+
+### Batch 3: matching tricks T2 left
+
+298 errors -> 266 (failing files 64 -> 56).
+- **Empty asm hints spelled `asm volatile (...)`** (T2's search only matched `asm(` and `__asm__`): 4
+  lines deleted (`AiInfo.cpp` x2, `Gfx.cpp`, `Font.cpp`).
+- **The five non-hint asm statements T2 reported**, each with a `// PORT:` comment:
+  - `CombatEntity.cpp`: the asm label for the combat code's `u8` view of `gSkillCheck` is now
+    `static inline u8 gSkillCheck_combat(s16 v) { return (u8)gSkillCheck(v); }` (before the existing
+    `#define`). `gSkillCheck` returns 1..22, so the byte holds the whole value, as the ROM's untrimmed use did.
+  - `CombatScrollMenu.cpp`: the asm label `BlendColorsW` is now a wrapper that `memcpy`s each `u32` back
+    into a `Color32` (the bytes `ColorArg` wrote) and calls `BlendColors`. `ColorArg` and the call are unchanged.
+  - `Barter.cpp`: the ROM's `"%ld"` (an asm label) is now `static const char sBarterGoldFormat[] = "%ld";`.
+  - `Cinematic.cpp`: the 8 zero bytes put into `.rodata` (only there to keep later constants at their
+    ROM addresses) deleted, with their comment.
+  - `Gfx.cpp`: the three resolution strings put into `.rodata` deleted, with their comment.
+- **Matching stack-slot padding** (reserved the rest of the 64-byte stack slot the game's compiler gave a
+  local; the sizes went negative with 8-byte pointers):
+  - `SLOT_PAD(var)`, defined separately in 5 files (`CombatRadar.cpp`, `Controller.cpp`,
+    `MemoryMaker.cpp`, `RomCopy.cpp`, `Portraits.cpp`), now expands to nothing; its 23 uses stay.
+  - 42 hand-written pad arrays (`char slotPadding[64 - sizeof(x)]`, `textColorPad[64 - 8]`, ...) deleted, in
+    18 files: `HPColor.cpp`, `crashInfo.cpp`, `Gameover.cpp`, `LZ01.cpp`, `TrapMenu.cpp`, `ArmorCraft.cpp`,
+    `PotionCraft.cpp`, `OptionsMenu.cpp`, `ItemDetail.cpp`, `Barter.cpp`, `BarterConfirm.cpp`,
+    `InvShopControl.cpp`, `SkillTrain.cpp`, `SpellTrain.cpp`, `StatTrain.cpp`, `Lensflare.cpp`,
+    `ZoneEngine1.cpp`, and the `ErrPopup` macro (`ui/widgets/textPopup.h`).
+  - Every one was a local in a function body (none in a struct or union, none in stored data), and none is
+    read anywhere. `ColorArg`'s `u8 slot[64]` (`CombatScrollMenu.cpp`) stays as decided.
+
+For T6: `Gfx.cpp` no longer writes the resolution strings; the real `res_mode_string` is in
+`src/engine/globals/graphics.cpp`.
+For later: `%ld`/`%lu` with 32-bit arguments are wrong where `long` is 64-bit (Linux), e.g. Barter's
+`sprintf(..., "%ld", PARTY->Gold)`.

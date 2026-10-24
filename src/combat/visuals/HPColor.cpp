@@ -30,7 +30,6 @@ Color32 getHPColor(CharSheet *ent) {
     // The game's compiler gave every local struct or array a 64-byte stack
     // slot (also seen in GameStateFile.cpp). GCC 2.95.2 gives col only 8, so
     // this fills the rest of the slot to build the same stack frame.
-    char slotPadding[0x38];
     return col;
 }
 

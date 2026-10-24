@@ -30,7 +30,9 @@
 // trims it after the call (so there it was declared wider). C++ names don't
 // include the return type, so the original files could disagree; this declares
 // the same function (same symbol) with the combat code's return type.
-u8 gSkillCheck_combat(s16 value) __asm__("gSkillCheck__Fs");
+// PORT: a wrapper (was an asm label giving this declaration gSkillCheck's N64 symbol). gSkillCheck
+// returns 1..22, so the byte holds the whole value, as the ROM's untrimmed use did.
+static inline u8 gSkillCheck_combat(s16 value) { return (u8)gSkillCheck(value); }
 #define gSkillCheck gSkillCheck_combat
 
 // An entity's item ID. This file adds the type byte (the ROM has addiu);

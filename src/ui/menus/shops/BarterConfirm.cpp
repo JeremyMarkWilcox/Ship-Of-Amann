@@ -64,7 +64,6 @@ DollBarterConfirm::DollBarterConfirm(WidgetInvShop* shop, u32 sellPrice) : Widge
     } else {
         // some, as far as the party has more than that, then all
         u8 bundles[] = {1, 5, 10, 20, 0};
-        char bundlesPad[64 - 8];   // the original's 64-byte stack slot
         for (u8 i = 0; bundles[i] != 0 && bundles[i] < this->quant; i++) {
             if (this->salePrice) sprintf(buff, Cstring(SellXMany), bundles[i]);
             else sprintf(buff, Cstring(DropXMany), bundles[i]);

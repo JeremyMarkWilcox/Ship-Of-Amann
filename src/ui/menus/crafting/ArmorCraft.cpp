@@ -41,9 +41,7 @@ void makeArmorMenu(u32 member) {
         // (The padding copies the game's compiler, which gives every local struct its
         // own 64-byte stack slot; GCC 2.95.2 packs them.)
         Color32 textColor;
-        char slotPadding1[64 - 8];
         Color32 backColor;
-        char slotPadding2[64 - 8];
         SetColor(&textColor, COLOR_OFFWHITE);
         SetColor(&backColor, COLOR_DARKGRAY_T);
         TextBox_Centered(Cstring(ArmorcraftComponents), 150, &textColor, &backColor, true);
@@ -122,7 +120,6 @@ BaseWidget* WidgetArmorCraft::CDownFunc() {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them, 8-byte aligned.)
     ArmorInstance armor;
-    char slotPadding[64 - ((sizeof(ArmorInstance) + 7) & ~7)];
     if (this->scrollMenu == NULL) return NULL;
     u8 index = Utilities::GetHighlightedEntry(this->scrollMenu)->varU16;
     ArmorCraftRecipie* recipe = &ArmorRecipies[index];

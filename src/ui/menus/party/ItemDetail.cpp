@@ -148,7 +148,6 @@ WidgetItemDetail::WidgetItemDetail(ItemInstance* item) : WidgetMenu() {
             {Amulet_Elisheva, 0x4b},       {Amulet_Shamsuk, 0x4c},        {Amulet_STGem, 0x4d},
             {Amulet_Haste, 0x4e},          {Amulet_Shield, 0x4f},         {Amulet_Mirror, 0x50},
             {Amulet_Marquis, 0x51},        {0}};
-        char slotPadding[48];   // the original's 64-byte stack alignment
         i = 0;
         while (itemText[i][0] != item->id) i++;
         char** text = RomString::Load(itemdetails_ROM_START, itemdetails_ROM_END - itemdetails_ROM_START);
@@ -199,7 +198,6 @@ WidgetItemDetail::WidgetItemDetail(SpellInstance* spell) : WidgetMenu() {
         {0x0336, 0x2d}, {0x0337, 0x2e}, {0x0338, 0x2f}, {0x0339, 0x30}, {0x033a, 0x31},
         {0x033b, 0x32}, {0x033c, 0x33}, {0x033d, 0x34}, {0x033e, 0x35}, {0x033f, 0x36},
         {0}};
-    char slotPadding[32];   // the original's 64-byte stack alignment
     char buff[128];
     i = 0;
     while (spellText[i][0] != spell->base.id) i++;
@@ -279,7 +277,6 @@ WidgetItemDetail::WidgetItemDetail(CharSkills* sk, u16 type) : WidgetMenu() {
     case 1: {
         // weapon skill -> its line in the skill descriptions
         u16 weaponText[] = {0, 0, 0, 12, 13, 14, 0, 0, 15, 16, 0};
-        char slotPadding[64 - 24];   // the original's 64-byte stack alignment
         line = weaponText[index];
         break;
     }

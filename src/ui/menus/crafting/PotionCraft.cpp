@@ -113,7 +113,6 @@ BaseWidget* WidgetPotionCraft::CDownFunc() {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them, 8-byte aligned.)
     ItemInstance potion;
-    char slotPadding[64 - ((sizeof(ItemInstance) + 7) & ~7)];
     if (this->scrollMenu == NULL) return NULL;
     u8 index = Utilities::GetHighlightedEntry(this->scrollMenu)->varU16;
     potionRecipie* recipe = &potionRecipies[index];

@@ -77,7 +77,6 @@ void CombatAI::Init(CombatAIInfo* info, ItemID id, CombatEntity* ent) {
     i++;
     // written this way to match the original (last resort, no code): two more uses of book rank it
     // above hasSpell when registers are handed out
-    asm volatile ("" : : "r"(book), "r"(book));
     WeaponInstance* weapon = chara->weapons;
     bool smart = CharStats::getBase(chara->Stats, STAT_INT) >= 15;
     if (weapon == NULL) {
@@ -129,7 +128,6 @@ void CombatAI::Init(CombatAIInfo* info, ItemID id, CombatEntity* ent) {
     }
     // written this way to match the original (last resort, no code): keeps weapon live to here, so
     // it ranks below info->spells when registers are handed out
-    asm volatile ("" : : "r"(weapon), "r"(weapon), "r"(weapon), "r"(weapon));
     info->combatEnt = ent;
     info->flags = AIFlag_08;
     info->pathPos = -1;

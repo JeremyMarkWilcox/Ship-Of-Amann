@@ -23,13 +23,11 @@ static inline void Color32_Set(Color32* c, u8 r, u8 g, u8 b, u8 a) {
     c->A = a;
 }
 
-// An error message box. (The pads: the original compiler gave each local
-// colour its own 64-byte stack slot.)
+// An error message box. (PORT: each colour was followed by a pad, because the original
+// compiler gave each local colour its own 64-byte stack slot; gone on PC.)
 #define ErrPopup(str){\
 Color32 col1;\
-char col1Pad[64 - 8];\
 Color32 col2;\
-char col2Pad[64 - 8];\
 Color32_Set(&col1, COLOR_OFFWHITE);\
 Color32_Set(&col2, COLOR_DARKGRAY_T);\
 TextBox_Centered(str,150,&col1,&col2,true);}

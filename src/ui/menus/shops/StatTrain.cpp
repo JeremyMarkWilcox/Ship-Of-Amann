@@ -206,9 +206,7 @@ void WidgetStatTrain::Confirm(u16 x, u16 y) {
             ErrPopup(gGlobals.text);
         } else {
             Color32 textColor;
-            char textColorPad[64 - 8];   // the original's 64-byte stack slots
             Color32 backColor;
-            char backColorPad[64 - 8];
             Color32_Set(&textColor, COLOR_WHITE);
             Color32_Set(&backColor, COLOR_TAN);
             Gsprintf(Cstring(StatTrainConfirm), stat_EXP_price);

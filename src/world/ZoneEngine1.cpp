@@ -87,11 +87,8 @@ void obj_ref_func(void) {
     // (The padding copies the game's compiler, which gives every local struct its
     // own 64-byte stack slot; GCC 2.95.2 packs them.)
     vec2f playerPos2d;
-    char slotPadding1[64 - sizeof(vec2f)];
     vec2f toPlayer;
-    char slotPadding2[64 - sizeof(vec2f)];
     vec2f voxPos;
-    char slotPadding3[64 - sizeof(vec2f)];
     Wanderer* wanderer;
 
     // A wanderer next to the player, at about the same height?

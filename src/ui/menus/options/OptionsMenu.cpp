@@ -246,11 +246,8 @@ void WidgetOptionsMenu::ContPakLoad() {
     this->Unlink(sub->page);
     if (!sub->contPakWidget) {
         Color32 title;
-        char titlePad[64 - 8];     // the original's 64-byte stack slots
         Color32 box;
-        char boxPad[64 - 8];
         Color32 text;
-        char textPad[64 - 8];
         Color32_Set(&title, COLOR_RED1);
         Color32_Set(&box, COLOR_BROWN2);
         Color32_Set(&text, COLOR_PURPLE1);
@@ -273,11 +270,8 @@ void WidgetOptionsMenu::ContPakSave() {
     this->Unlink(sub->page);
     if (!sub->contPakWidget) {
         Color32 title;
-        char titlePad[64 - 8];     // the original's 64-byte stack slots
         Color32 box;
-        char boxPad[64 - 8];
         Color32 text;
-        char textPad[64 - 8];
         Color32_Set(&title, COLOR_RED1);
         Color32_Set(&box, COLOR_BROWN2);
         Color32_Set(&text, COLOR_PURPLE1);

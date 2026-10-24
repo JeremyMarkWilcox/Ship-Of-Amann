@@ -294,9 +294,7 @@ void WidgetSpellTrain::Confirm(u16 id, u16 teacherLV) {
     if (gold_magic_price) Gsprintf(Cstring(SpellExpGCostConfirm), exp_magic_price, gold_magic_price);
     else Gsprintf(Cstring(SpellExpCostConfirm), exp_magic_price);
     Color32 textColor;
-    char textColorPad[64 - 8];   // the original's 64-byte stack slots
     Color32 backColor;
-    char backColorPad[64 - 8];
     Color32_Set(&textColor, COLOR_WHITE);
     Color32_Set(&backColor, COLOR_TAN);
     WidgetChoiceDia* dia = new WidgetChoiceDia(2, gGlobals.text, 150, &textColor, &backColor, 0, 0, 0);

@@ -351,7 +351,6 @@ int _lzo_config_check(void) {
 // Old GCC versions scheduled this wrongly.
 static int schedule_insns_bug(void) {
     const int clone[] = {1, 2, 0};
-    char slotPadding[64 - 16];  // unused: clone[] takes 16 bytes of its 64-byte stack slot
     const int* q;
     q = clone;
     return (*q) ? 0 : 1;

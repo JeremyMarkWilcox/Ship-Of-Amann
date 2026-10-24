@@ -25,7 +25,6 @@ void Gameover_func(void) {
     // (The padding copies the game's compiler, which gives every local array its
     // own 64-byte stack slot. GCC 2.95.2 only aligns them to 8 bytes, so the
     // 12-byte array takes 16 and the padding the other 48.)
-    char slotPadding[64 - 16];
     u32 scene = 0;
     Borg9Header* dream;
     dialoug_dat* dialog;

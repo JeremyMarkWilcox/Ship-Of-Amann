@@ -29,12 +29,6 @@
 
 extern gfxManager gGfxManager;   // in the data block (not split yet)
 
-// This file's constants start with the strings of res_mode_string (still defined in
-// src/engine/globals/graphics.cpp, so not compiled here). They are written out here so the
-// constants after them sit at their ROM addresses (the 8-byte ones on 8-byte boundaries).
-__asm__(".section .rodata\n\t.align 3\n\t.asciz \"Normal Resolution\"\n\t.align 2\n"
-        "\t.asciz \"High Resolution\"\n\t.align 2\n\t.asciz \"32 Bit Color\"\n\t.align 2\n\t.text");
-
 // From later libultra versions: a fill rectangle clamped to the screen's top-left.
 #define gDPScisFillRectangle(pkt, ulx, uly, lrx, lry)                                   \
     {                                                                                    \
@@ -622,7 +616,6 @@ Gfx *Graphics::DisplaySystemMonitor(Gfx *g) {
     Gfx *heapG = g;
     u32 heapX = x;
     u32 heapY = y;
-    asm volatile("" : : "r"(heapG), "r"(heapX), "r"(heapY));
     u16 heapEnd = width;
     g = DebugDrawRect(heapG, heapX, heapY, x + heapEnd, y + 2, 0, 0, 0, 0xFF);
     width = (float)(used * 280) / (float)ramSize + 0.5f;
