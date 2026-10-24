@@ -13,6 +13,7 @@
 #include "port/port_log.h"
 #include "port/save_order.h"
 #include "port/screenshot.h"
+#include "port/tex_cache.h"
 
 namespace {
 
@@ -295,6 +296,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     gRun.active = false;
     // the display lists of the run (A5 G1: the walker is the graphics handler during a script): any finding fails it
     Port_GfxWalkReport();
+    Port_TexReport();
     if (Port_GfxWalkFindingCount()) {
         Port_Log("script: the display lists have %u finding(s) (see \"gfx walk\" above; port/gfx_walk.h)",
                  Port_GfxWalkFindingCount());

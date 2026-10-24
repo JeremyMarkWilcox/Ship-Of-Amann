@@ -10,6 +10,9 @@
 #include "port/port_log.h"
 #include "port/sched.h"
 #include "port/screenshot.h"
+#include "port/tex_cache.h"
+
+#include <algorithm>
 
 #include <vector>
 
@@ -22,6 +25,27 @@ u16 sNativeW = 0, sNativeH = 0;   // the size Fast3D was last given
 Port_DrawCounts sCounts = {};
 Gfx sEmptyFrame[] = { gsSPEndDisplayList() };
 int sLastFrameFb = -1;   // the drawn frame is copied here (port/gfx_frame.h), at the render resolution
+
+// Drop every cached texture whose pixels or palette lie in memory the game freed or changed since the last frame
+// (port/tex_cache.h), before the frame that may use that memory again is drawn.
+void DropChangedTextures() {
+    std::vector<Port_TexRange> ranges = Port_TexTakeRanges();
+    if (ranges.empty()) return;
+    auto gfx = sWindow->GetInterpreterWeak().lock();
+    if (!gfx) return;
+    std::vector<const uint8_t*> drop;
+    for (const auto& entry : gfx->mTextureCache.map) {
+        const Fast::TextureCacheKey& key = entry.first;
+        if (Port_TexInRanges(ranges, (uintptr_t)key.texture_addr) ||
+            (key.palette_addrs[0] && Port_TexInRanges(ranges, (uintptr_t)key.palette_addrs[0])) ||
+            (key.palette_addrs[1] && Port_TexInRanges(ranges, (uintptr_t)key.palette_addrs[1])))
+            drop.push_back(key.texture_addr);
+    }
+    std::sort(drop.begin(), drop.end());
+    drop.erase(std::unique(drop.begin(), drop.end()), drop.end());
+    for (const uint8_t* addr : drop) gfx->TextureCacheDelete(addr);   // (every entry with that address)
+    Port_TexNoteDropped((u32)drop.size());
+}
 
 // A pending screenshot: read the last frame back (RGBA5551, top row first) and save it.
 void TakeScreenshot() {
@@ -58,6 +82,7 @@ void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
         sLastFrameFb = gfx->CreateFrameBuffer(320, 240, 320, 240, true);
         Port_GfxSetLastFrameBuffer(sLastFrameFb);
         Port_ScreenshotSetAvailable(true);
+        Port_TexSetTaken(true);   // freed and changed texture memory is dropped from the cache each frame
         Port_Log("draw: the last frame is copied to frame buffer %d", sLastFrameFb);
     }
 }
@@ -69,18 +94,24 @@ void Port_DrawTask(OSScTask* task) {
         if (sCounts.twice++ < 10) Port_Log("draw: a second game frame in one retrace");
     }
     FollowVideoMode();
+    Port_SetPhase("dropping changed textures (port/gfx_draw.cpp)");
+    DropChangedTextures();
+    Port_SetPhase("drawing a game frame (Fast3D)");
     if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
         sCounts.drawn++;
+        Port_SetPhase("taking a screenshot");
         if (Port_ScreenshotPending()) TakeScreenshot();
     } else {
         sCounts.dropped++;
     }
+    Port_SetPhase("the game's retrace");
     sDrewThisRetrace = true;
 }
 
 void Port_DrawEndRetrace(u32 retrace) {
     if (!sDrewThisRetrace) {
         if (sCounts.guiOnly++ < 10) Port_Log("retrace %u: no game frame (GUI only)", retrace);
+        Port_SetPhase("drawing the GUI only (Fast3D)");
         sWindow->DrawAndRunGraphicsCommands(sEmptyFrame, {});
     }
     sDrewThisRetrace = false;

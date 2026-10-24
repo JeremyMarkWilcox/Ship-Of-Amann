@@ -17,7 +17,9 @@
 // It also counts, for the log: commands per frame, depth clears (colour image = the depth buffer), colour images
 // that are neither a frame buffer nor the depth buffer, texture cache invalidations, and tile loads that an
 // unpatched Fast3D reads as block loads (their size equals their image's row size: the font's 4x9 glyphs on a
-// 36-wide sheet). Those draw right with our libultraship fix (cmake/patch-libultraship.cmake), so they're no failure.
+// 36-wide sheet), and one-row tile loads as wide as their image and not a whole 8-byte line (it read them as 0 rows:
+// the 1x1 pixel the game stretches into boxes). Those draw right with our libultraship fixes
+// (cmake/patch-libultraship.cmake), so they're no failure.
 
 #pragma once
 
@@ -43,7 +45,8 @@ struct Port_GfxWalkStats {
     u32 depthClears;       // colour image set to the depth buffer
     u32 otherColorImages;  // colour image neither a frame buffer nor the depth buffer
     u32 invalidations;     // G_INVALTEXCACHE commands
-    u32 tilesAsBlocks;     // tile loads an unpatched Fast3D would read as block loads (fixed by our patch)
+    u32 tilesAsBlocks;     // tile loads an unpatched Fast3D would read as block loads (fixed by our patch, fix 1)
+    u32 oneRowTiles;       // one-row tile loads an unpatched Fast3D would read as empty (fix 2)
     u32 findings[kGfxFindingKinds];
 };
 

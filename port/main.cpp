@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -70,6 +71,26 @@ void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
     cvars.SetFloat("gAdvancedResolution.AspectRatioX", 4.0f);
     cvars.SetFloat("gAdvancedResolution.AspectRatioY", 3.0f);
     cvars.SetInteger("gAdvancedResolution.VerticalResolutionToggle", 0);
+}
+
+// An exception nothing caught ends the program with "abort() has been called" and nothing in the logs: libultraship's
+// DirectX code throws on a failed call or a shader that doesn't compile. Log it first, with what was going on.
+void OnTerminate() {
+    std::string what = "no exception (std::terminate was called)";
+    if (std::exception_ptr e = std::current_exception()) {
+        try {
+            std::rethrow_exception(e);
+        } catch (const std::exception& x) {
+            what = x.what();
+        } catch (...) {
+            what = "an exception that isn't a std::exception";
+        }
+    }
+    OSSched* sched = Port_GameBooted() ? Port_GameScheduler() : nullptr;
+    Port_Log("CRASH: an uncaught exception at retrace %u, while %s: %s", sched ? sched->retraceCount : 0,
+             Port_Phase(), what.c_str());
+    std::cerr << "Gwernia Reborn: crashed (logs/gwernia-port.txt): " << what << std::endl;
+    std::abort();
 }
 
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
@@ -149,6 +170,7 @@ std::string ExeDir(const char* argv0) {
 } // namespace
 
 int main(int argc, char** argv) {
+    std::set_terminate(OnTerminate);
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
     // --script <file> (a scripted run: port/script.h; the exit code says whether it passed).
     std::string romPath, scriptPath;
@@ -241,13 +263,16 @@ int main(int argc, char** argv) {
     int buttonLines = 0;
     auto started = std::chrono::steady_clock::now();
     while (window->IsRunning()) {
+        Port_SetPhase("libultraship's events");
         window->HandleEvents();
         context->Tick();
         // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
         // runs (its last commands may have asked for something of this frame: a screenshot).
         bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);
+        Port_SetPhase("the game's retrace");
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
+        Port_SetPhase("the main loop");
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         Port_GetGameStatus(&status);

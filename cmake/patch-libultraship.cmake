@@ -79,3 +79,23 @@ gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
 gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[    if (full_image_line_size_bytes == size_bytes) {]=]
     [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && full_image_line_size_bytes == size_bytes) { /* gwernia-reborn fix */]=] 2)
+
+# ---- Fix 2: one-row tile loads read with the texture memory's line width (found in A5 G5: the dialogue box) ----
+# The texture imports choose a row width with GetEffectiveLineSize, which also takes "row size == loaded size" to
+# mean a block load and then uses the tile's TMEM line (padded to 8 bytes). A tile load one row high whose image is
+# as wide as the tile (the 1x1 IA8 BORG8_Pixel the game stretches into boxes) has exactly those sizes: its row was
+# taken as 8 bytes, its height as 1 / 8 = 0 rows, and Fast3D skipped the empty texture, so the boxes were never
+# drawn. For a tile load (fix 1's from_block) the row is the loaded width.
+set(fix "one-row tile loads read with the TMEM line width")
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[static uint32_t GetEffectiveLineSize(uint32_t lineSizeBytes, uint32_t fullImageLineSizeBytes, uint32_t sizeBytes,]=]
+    [=[static uint32_t GetEffectiveLineSize(bool tileLoad /* gwernia-reborn fix */, uint32_t lineSizeBytes, uint32_t fullImageLineSizeBytes, uint32_t sizeBytes,]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    if ((lineSizeBytes != sizeBytes || fullImageLineSizeBytes != sizeBytes) && lineSizeBytes > 0) {]=]
+    [=[    if ((tileLoad || lineSizeBytes != sizeBytes || fullImageLineSizeBytes != sizeBytes) && lineSizeBytes > 0) { /* gwernia-reborn fix */]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[GetEffectiveLineSize(line_size_bytes,]=]
+    [=[GetEffectiveLineSize(!mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block, line_size_bytes,]=] 3)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[GetEffectiveLineSize(lineSizeBytes,]=]
+    [=[GetEffectiveLineSize(!mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block, lineSizeBytes,]=] 6)

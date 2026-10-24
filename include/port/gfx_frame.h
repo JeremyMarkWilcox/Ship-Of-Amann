@@ -1,7 +1,7 @@
 // PORT: the frame the port gives Fast3D (stage A5 G3). Code: src/port/gfx_frame.cpp.
 //
 // Each frame Fast3D is given a small list of the port's own around the game's display list:
-//   (G5: the pending texture cache invalidations)
+//   G_INVALTEXCACHE 0: the whole texture cache dropped, only with the debug switch (port/tex_cache.h)
 //   gSPDisplayList(the game's list)
 //   gDPCopyFB(the "last frame" buffer, the game's picture): when the program has made that buffer (G4: screenshots
 //            are read from it; G6: what the game reads back of its last frame). A copy on the GPU, made before

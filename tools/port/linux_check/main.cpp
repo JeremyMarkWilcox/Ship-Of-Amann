@@ -20,6 +20,7 @@
 #include "port/save_order.h"
 #include "port/script.h"
 #include "port/gfx_walk.h"
+#include "port/tex_cache.h"
 #include "port/sched.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
@@ -81,7 +82,10 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         if (scriptEnded) break;
     }
     Port_Log("ran %u retraces", sched->retraceCount);
-    if (!script) Port_GfxWalkReport();   // (a script reports the walk itself, at its end)
+    if (!script) {   // (a script reports these itself, at its end)
+        Port_GfxWalkReport();
+        Port_TexReport();
+    }
     if (getenv("SAVETEST")) {   // SAVETEST=1: a save round trip at the end (port/save_order.h)
         std::string report;
         bool ok = Port_SaveRoundTrip(&report);

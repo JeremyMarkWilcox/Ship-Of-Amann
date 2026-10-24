@@ -31,6 +31,7 @@ struct Example {
 Port_GfxWalkStats gStats;
 Example gExamples[kGfxFindingKinds][kExamples];
 Example gTileExamples[kExamples];   // tile loads an unpatched Fast3D would read as block loads
+Example gRowExamples[kExamples];    // one-row tile loads it would read as empty
 bool gLogFindings = true;
 
 const char* OpName(u8 op) {
@@ -110,7 +111,16 @@ struct Walker {
         if (lrs < uls || lrt < ult) return;
         u32 width = ((lrs - uls) >> 2) + 1, height = ((lrt - ult) >> 2) + 1;
         u32 shift = imageSiz == G_IM_SIZ_16b ? 1 : imageSiz == G_IM_SIZ_32b ? 2 : 0;
-        if (height < 2 || (width << shift) * height != (imageWidth << shift)) return;
+        u32 bytes = width << shift;
+        if (height == 1 && width == imageWidth && (bytes & 7) != 0) {   // fix 2: its row taken as a padded TMEM line
+            u32 n = gStats.oneRowTiles++;
+            if (n < kExamples)
+                snprintf(gRowExamples[n].text, sizeof(gRowExamples[n].text),
+                         "a %ux1 tile of a %u-pixel-wide image (w0 %08lX w1 %lX); %s", width, imageWidth,
+                         (unsigned long)(u32)w0, (unsigned long)w1, context ? context : "");
+            return;
+        }
+        if (height < 2 || bytes * height != (imageWidth << shift)) return;
         u32 n = gStats.tilesAsBlocks++;
         if (n < kExamples)
             snprintf(gTileExamples[n].text, sizeof(gTileExamples[n].text),
@@ -228,6 +238,7 @@ void Port_GfxWalkReset(bool logFindings) {
     memset(&gStats, 0, sizeof(gStats));
     memset(gExamples, 0, sizeof(gExamples));
     memset(gTileExamples, 0, sizeof(gTileExamples));
+    memset(gRowExamples, 0, sizeof(gRowExamples));
     gLogFindings = logFindings;
 }
 
@@ -249,6 +260,11 @@ void Port_GfxWalkReport() {
         Port_Log("gfx walk: %u tile loads an unpatched Fast3D reads as block loads (fixed: cmake/patch-libultraship.cmake), "
                  "e.g.:", s.tilesAsBlocks);
         for (int i = 0; i < kExamples && i < (int)s.tilesAsBlocks; i++) Port_Log("gfx walk:   %s", gTileExamples[i].text);
+    }
+    if (s.oneRowTiles) {
+        Port_Log("gfx walk: %u one-row tile loads an unpatched Fast3D reads as empty (fixed: cmake/patch-libultraship.cmake), "
+                 "e.g.:", s.oneRowTiles);
+        for (int i = 0; i < kExamples && i < (int)s.oneRowTiles; i++) Port_Log("gfx walk:   %s", gRowExamples[i].text);
     }
     u32 total = Port_GfxWalkFindingCount();
     if (total == 0) {

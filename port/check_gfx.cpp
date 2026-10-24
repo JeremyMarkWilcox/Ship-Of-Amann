@@ -3,6 +3,7 @@
 //   G3: the frame the port gives Fast3D (port/gfx_frame.h) around a game list.
 //   G3a: the walker counts tile loads an unpatched Fast3D reads as block loads (cmake/patch-libultraship.cmake).
 //   G4: the PNG writer and picture numbers (port/screenshot.h); the frame's copy to the last-frame buffer.
+//   G5: the texture cache's ranges (port/tex_cache.h): merging, lookups, a game-heap free reported; the switch.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -12,6 +13,8 @@
 #include "port/gfx_walk.h"
 #include "port/gfx_frame.h"
 #include "port/screenshot.h"
+#include "port/tex_cache.h"
+#include "engine/heapN64.h"
 
 #include <cstdio>
 #include <cstring>
@@ -146,10 +149,25 @@ u32 TilesAsBlocks(u32 width) {
     return Port_GfxWalkFindingCount() == 0 ? Port_GfxWalkGetStats().tilesAsBlocks : 999;
 }
 
+// A one-row tile load from a `width`-pixel-wide 8-bit image as wide as the tile (as BORG8_Pixel's 1x1).
+u32 OneRowTiles(u32 width) {
+    static u8 pixel[16];
+    static Gfx list[16];
+    Gfx* g = list;
+    gDPLoadTextureTile(g++, pixel, G_IM_FMT_IA, G_IM_SIZ_8b, width, 0, 0, 0, width - 1, 0, 0, G_TX_CLAMP, G_TX_CLAMP,
+                       G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPEndDisplayList(g++);
+    Walk(list);
+    return Port_GfxWalkFindingCount() == 0 ? Port_GfxWalkGetStats().oneRowTiles : 999;
+}
+
 void CheckTilesAsBlocks() {
     u32 narrow = TilesAsBlocks(4), wide = TilesAsBlocks(8);
     Check(narrow == 1, "a 4x9 tile of a 36-wide 8-bit image: counted as read as a block, no finding (%u)", narrow);
     Check(wide == 0, "an 8x9 tile of the same image: not counted (%u)", wide);
+    u32 pixel = OneRowTiles(1), line = OneRowTiles(8);
+    Check(pixel == 1, "a 1x1 8-bit image loaded as a tile (the game's box pixel): counted as read as empty (%u)", pixel);
+    Check(line == 0, "an 8x1 one (a whole 8-byte line): not counted (%u)", line);
     Port_GfxWalkReset();
 }
 
@@ -272,6 +290,49 @@ void CheckLastFrameCopy() {
     Port_GfxWalkReset();
 }
 
+void CheckTexCache() {
+    // ranges queued out of order, two overlapping and one touching: merged into two
+    Port_TexSetTaken(true);
+    static u8 mem[0x400];
+    Port_TexMemChanged(mem + 0x300, 0x40);
+    Port_TexMemFreed(mem + 0x100, 0x80);
+    Port_TexMemFreed(mem + 0x150, 0x80);   // overlaps the one before
+    Port_TexMemChanged(mem + 0x1D0, 0x10); // starts where it ends
+    std::vector<Port_TexRange> r = Port_TexTakeRanges();
+    bool merged = r.size() == 2 && r[0].start == (uintptr_t)(mem + 0x100) && r[0].end == (uintptr_t)(mem + 0x1E0) &&
+                  r[1].start == (uintptr_t)(mem + 0x300) && r[1].end == (uintptr_t)(mem + 0x340);
+    u32 count = (u32)r.size();
+    Check(merged, "four ranges queued (two overlapping, one touching): merged into two, sorted (%u)", count);
+    bool inside = Port_TexInRanges(r, (uintptr_t)(mem + 0x100)) && Port_TexInRanges(r, (uintptr_t)(mem + 0x1DF)) &&
+                  Port_TexInRanges(r, (uintptr_t)(mem + 0x33F));
+    bool outside = !Port_TexInRanges(r, (uintptr_t)(mem + 0xFF)) && !Port_TexInRanges(r, (uintptr_t)(mem + 0x1E0)) &&
+                   !Port_TexInRanges(r, (uintptr_t)(mem + 0x340)) && !Port_TexInRanges(r, (uintptr_t)mem);
+    bool empty = Port_TexTakeRanges().empty();
+    Check(inside && outside && empty, "lookups: first and last bytes in, the bytes around them out; the queue is "
+          "empty after it was taken");
+    // a game-heap block freed is reported with its memory
+    u8* block = (u8*)HALLOC(0x200, 1);
+    HFREE(block, 2);
+    r = Port_TexTakeRanges();
+    bool reported = r.size() == 1 && Port_TexInRanges(r, (uintptr_t)block) &&
+                    Port_TexInRanges(r, (uintptr_t)(block + 0x1FF));
+    Check(reported, "a game-heap block freed: its memory is queued (N64HeapFree)");
+    Port_TexSetTaken(false);
+    // the debug switch: the frame starts by dropping the whole cache
+    static Gfx game[1];
+    gSPEndDisplayList(&game[0]);
+    Port_TexSetClearEveryFrame(true);
+    Gfx* frame = Port_GfxWrapFrame(game);
+    u8 op0 = (u8)(frame[0].words.w0 >> 24);
+    uintptr_t addr = frame[0].words.w1;
+    u8 op1 = (u8)(frame[1].words.w0 >> 24);
+    Port_TexSetClearEveryFrame(false);
+    Gfx* plain = Port_GfxWrapFrame(game);
+    u8 plain0 = (u8)(plain[0].words.w0 >> 24);
+    Check(op0 == G_INVALTEXCACHE && addr == 0 && op1 == G_DL && plain0 == G_DL,
+          "with the switch on the frame starts with G_INVALTEXCACHE 0, then the game's list; off, the list at once");
+}
+
 } // namespace
 
 void CheckGfx(const std::string& dir) {
@@ -284,4 +345,6 @@ void CheckGfx(const std::string& dir) {
     Section("A5 G4 screenshots");
     Guarded("screenshots", [&] { CheckScreenshots(dir); });
     Guarded("the last-frame copy", CheckLastFrameCopy);
+    Section("A5 G5 texture cache");
+    Guarded("the texture cache", CheckTexCache);
 }

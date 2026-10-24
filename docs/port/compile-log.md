@@ -1490,3 +1490,59 @@ at retrace 4185).
   program alike (a run is one retrace longer: `new-game.txt` ran 4185 retraces, was 4184; every state on the same
   retrace as before).
 
+## G5: texture cache rules
+
+Checked here: check 269 passed, `--syntax` ok, `new-game.txt` passes on Linux (unchanged).
+
+- **What goes stale:** Fast3D's texture cache is keyed by the address of a texture's pixels and of its palette
+  (`TextureCacheKey`: the palette's own memory address, `palette_dram_addr`), not by content. Texture pixels sit
+  inside Borg files (`bmp` points into the file), which are shared and reference-counted, and every Borg file and
+  texture copy comes from the game heap (`HALLOC`, the converters too). So the rule is by memory range, not by
+  texture: **every game-heap free** (`N64HeapFree`, `// PORT:` one line) and **every in-place pixel write**
+  (`moveBitmap16/32`, Anim.cpp: the moving textures, which write the other bitmap, then swap) report their range.
+- **`include/port/tex_cache.h`, `src/port/tex_cache.cpp`** (portable): `Port_TexMemFreed` / `Port_TexMemChanged`
+  queue `[start, end)` while the program takes them (`Port_TexSetTaken`; the check mode and the Linux program only
+  count); `Port_TexTakeRanges` sorts and merges them; `Port_TexInRanges` looks an address up. Counts: frees,
+  in-place changes, textures dropped; `Port_TexReport` logs them at a script's end (and after a Linux `--boot`).
+- **`port/gfx_draw.cpp` `DropChangedTextures`:** before each frame is drawn, every cached texture whose pixels or
+  palette lie in a queued range is dropped (`Interpreter::TextureCacheDelete`, by address), so the frame that may
+  use that memory again uploads it again.
+- **The debug switch:** "Clear the texture cache every frame (test)" in the debug panel; the frame wrapper then starts
+  with `G_INVALTEXCACHE 0` (Fast3D clears the whole cache). If a scene looks different with it on, a writer is
+  missing from the rules. The panel also shows the counts ("Textures dropped").
+- **Moving textures in `new-game.txt`** (counted on Linux): 2,657 in-place changes: 604 at the title, 144 in the
+  opening cinematic, 1,670 in the first conversation, 238 on the first map (4,294 frees in the run).
+- **Check mode,** "A5 G5 texture cache": four ranges (two overlapping, one touching) merged into two and sorted;
+  first/last bytes in, the bytes around them out, the queue empty once taken; a game-heap block freed is queued;
+  with the switch on the frame starts with `G_INVALTEXCACHE 0`, off it doesn't.
+- **Jeremy's first run:** no dark box behind the dialogue text, and a crash ("abort() has been called", nothing in
+  any log) when he skipped the opening cinematic about two minutes in.
+- **The missing boxes: libultraship fix 2** (`cmake/patch-libultraship.cmake`, "one-row tile loads read with the TMEM
+  line width"). The dialogue box is a widget stretching `BORG8_Pixel`: a 1x1 IA8 image, `F8` (white, alpha 8/15),
+  tinted black. Fast3D's `GetEffectiveLineSize` (each texture import's row width) also took "row size == loaded size"
+  to mean a block load and then used the tile's TMEM line, padded to 8 bytes: a one-row tile as wide as its image got
+  a row of 8 bytes, a height of 1 / 8 = 0, and Fast3D skips empty textures, so every box made from that pixel was
+  never drawn (from the start menu on). The function now gets fix 1's `from_block` (`tileLoad`), and for a tile load
+  the row is the loaded width (9 calls, all in the `ImportTexture*` functions). The walker counts the case
+  (`oneRowTiles`): 1,697 in `new-game.txt`, all the 1x1 pixel. Check mode: a 1x1 tile counted, an 8x1 one not.
+  Checked here: the script on a copy (fix 1 already in, fix 2 applied, a second run changes nothing), the patched
+  Fast3D syntax-checked.
+- **The crash:** not reproduced on Linux: `tools/port/scripts/late-skip.txt` (new: Jeremy's path, the cinematic skipped
+  6954 retraces in) passes there with the walk clean (first conversation at 8400, map at 10419). So it is on the
+  drawing side. An uncaught C++ exception gives exactly that dialog, and libultraship's DirectX code throws on a
+  failed call or a shader that doesn't compile. **`port/main.cpp`** now sets a `std::terminate` handler that logs
+  "CRASH: an uncaught exception at retrace N, while <phase>: <message>" before stopping; the phase
+  (`Port_SetPhase`, `port/port_log.h`) says what was going on: libultraship's events, the game's retrace, dropping
+  changed textures, drawing a game frame (Fast3D), a screenshot.
+- **Jeremy's second run:** the boxes are back; the cache switch changes nothing; the late skip didn't crash (the
+  crash logging stays, should it come back). One thing left: a light line across the top of the cinematic caption
+  box. Measured on Linux (the rectangles the game sends in the cinematic): the gradient above the box is drawn from
+  y 189.00 to **199.25**, the box from **200.00** (in the game's 320x240 pixels). The N64 drew whole pixels, so
+  nothing was left between them; Fast3D draws at the window's resolution and left the strip 199.25-200 empty.
+  **Fix** (`src/borg/Image.cpp`, `// PORT:` `PortRectEnd`): `N64BorgImageDraw` rounds every strip's right edge and an
+  image's last bottom edge up to a whole pixel (not the strips' bottoms, where two strips meet: a translucent row
+  would be drawn twice). After it: the gradient 189.00-200.00 and 0-301.00, as the box. Both scripts pass on Linux.
+- **Result on Windows:** the line is gone (Jeremy). `late-skip.txt` passes, retrace for retrace as on Linux (first
+  conversation at 8400, map at 10419, end 11019): walk clean, 6,910 cached textures dropped over the run (9,030
+  frees, 11,431 in-place changes), the map screenshot taken (the G4 fix confirmed); no crash.
+

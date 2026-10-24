@@ -42,3 +42,8 @@ void Port_Log(const char* fmt, ...) {
         fflush(gFile);   // a crash must not lose the last lines
     }
 }
+
+static const char* gPhase = "starting";
+void Port_SetPhase(const char* phase) { gPhase = phase; }
+const char* Port_Phase(void) { return gPhase; }
+

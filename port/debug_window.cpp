@@ -8,6 +8,7 @@
 #include "port/port_log.h"
 #include "port/script.h"
 #include "port/screenshot.h"
+#include "port/tex_cache.h"
 
 namespace {
 
@@ -103,6 +104,16 @@ class DebugWindow : public Ship::GuiWindow {
         if (Port_ContPakPresent()) ImGui::Text("Controller Pak: in (%d writes)", Port_ContPakWrites());
         else ImGui::Text("Controller Pak: none");
         if (Port_ScriptActive()) ImGui::Text("Script: line %d, %d failure(s)", Port_ScriptLine(), Port_ScriptFailures());
+        ImGui::Separator();
+        // the texture cache (port/tex_cache.h): what Fast3D was told to forget, and the test switch
+        Port_TexCounts tex = Port_TexGetCounts();
+        ImGui::Text("Textures dropped %llu (frees %llu, in place %llu)", (unsigned long long)tex.dropped,
+                    (unsigned long long)tex.freed, (unsigned long long)tex.changed);
+        bool clearCache = Port_TexClearEveryFrame();
+        if (ImGui::Checkbox("Clear the texture cache every frame (test)", &clearCache)) {
+            Port_TexSetClearEveryFrame(clearCache);
+            Port_Log("debug window: clear the texture cache every frame %s", clearCache ? "on" : "off");
+        }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));

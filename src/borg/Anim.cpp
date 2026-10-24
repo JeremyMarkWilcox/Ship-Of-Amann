@@ -20,6 +20,7 @@
 // BUILD: n64Borg/anim 94320
 
 #include "globals.h"
+#include "port/tex_cache.h"   // PORT: moving textures change their pixels in place (A5 G5)
 #include "include_rom.h"
 #include "borg/n64Borg.h"
 
@@ -186,6 +187,7 @@ void moveBitmap32(Borg1Header* b1, int amount) {
             }
         }
     }
+    Port_TexMemChanged(dst, (size_t)w * h * sizeof(u32));   // PORT: Fast3D cached the old pixels here (port/tex_cache.h)
 }
 
 // Scroll a 16-bit texture sideways by `amount` pixels (see moveBitmap32).
@@ -221,6 +223,7 @@ void moveBitmap16(Borg1Header* b1, int amount) {
             }
         }
     }
+    Port_TexMemChanged(dst, (size_t)w * h * sizeof(u16));   // PORT: Fast3D cached the old pixels here (port/tex_cache.h)
 }
 
 // Swap a moving texture's two bitmaps (show the one just written).

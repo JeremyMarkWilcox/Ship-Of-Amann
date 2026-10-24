@@ -11,6 +11,10 @@ void Port_OpenLog(const char* path);
 void Port_CloseLog(void);
 // One line ("[gwernia] " is added in front, a newline at the end), printf style.
 void Port_Log(const char* fmt, ...);
+// What the program is doing now ("the game's retrace", "drawing (Fast3D)"...), for the crash line: a string
+// literal (kept, not copied). Port_Phase gives it back.
+void Port_SetPhase(const char* phase);
+const char* Port_Phase(void);
 // The stubs the game has reached (ultra_stubs.cpp's PORT_STUB notes each one once; the debug window lists them).
 void Port_NoteStub(const char* name);
 int Port_StubCount(void);

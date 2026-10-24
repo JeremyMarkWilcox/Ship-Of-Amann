@@ -18,6 +18,7 @@
 // BUILD: heap 8f160   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "engine/heapN64.h"
+#include "port/tex_cache.h"   // PORT: frees reported to the texture cache (A5 G5)
 #include "engine/crash.h"
 
 #define FILENAME "./src/heap.cpp"
@@ -165,6 +166,7 @@ void N64HeapFree(void *X, const char *file, u32 line) {
         HEAP_FREE_CRASH(485, "bad end tag")
     if ((get_heap_size(block) & HEAP_USED) == 0)
         HEAP_FREE_CRASH(502, "already freed")
+    Port_TexMemFreed(X, size);   // PORT: Fast3D drops textures it cached from this memory (port/tex_cache.h)
     free_update_mem_mon(block);
     gMemMonitor.flag = true;
 }

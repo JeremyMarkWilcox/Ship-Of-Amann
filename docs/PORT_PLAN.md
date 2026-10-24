@@ -542,9 +542,10 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   is black, how much changed from the last shot). `new-game.txt` takes five: the title, the name entry, the
   cinematic, the dialogue, the map. *Check:* Jeremy looks at them and pastes any that look wrong; Claude reads the
   numbers in the log.
-- [ ] **G5. Texture cache rules.** `Port_TexChanged(ptr)` queues an invalidation for the next frame: moving textures;
-  freed Borg1/Borg8 pixels and palettes; the pause and save pictures once written. The debug switch. *Check:* the
-  walker sees the invalidations (Linux); water and other moving textures move, and the switch changes nothing (Windows).
+- [x] **G5. Texture cache rules.** Every game-heap free and every in-place pixel write (moving textures; G6 the pause
+  and save pictures) queues its memory range; before each frame the program drops the cached textures whose pixels
+  or palette lie in one (`port/tex_cache.h`). The debug switch (clear the cache every frame). *Check:* the ranges and
+  the switch in check mode; on Windows moving textures move, and the switch changes nothing.
 - [ ] **G6. Read-backs.** The lens flare through `GfxGetPixelDepth`; `getGfxLastFrame` from the GPU copy, 16/32-bit
   output in N64 order. *Check:* snapshot bytes and a save round trip with a picture (Linux); the flare hides behind a
   tree or wall, the pause background, the load menu's picture (Windows).
