@@ -13,6 +13,11 @@
 #include "engine/Controller.h"
 #include "port/contpak.h"
 #include "port/os_extra.h"
+#include "port/save_order.h"
+#include "lib/CRC.h"
+#include "save/savefiles.h"
+#include "save/QuestData.h"
+#include "world/voxelChart.h"
 
 using namespace CheckReport;
 
@@ -58,7 +63,60 @@ u8 NewSave(const char* ext, u16 bytes, u8* fileNo) {
 
 } // namespace
 
+// ---- A4 M7: the save's byte order ----
+
+void CheckSaveOrder() {
+    Section("A4 M7 save byte order");
+    CRCTable::Init();   // (the pak menus build it when they open, and free it when they close)
+    static SaveDatStruct save, copy;
+    u8* raw = (u8*)&save;
+    for (u32 i = 0; i < sizeof(save); i++) raw[i] = (u8)(i * 31 + 7);
+    copy = save;
+    Port_SaveSwapOrder(&copy);
+    Port_SaveSwapOrder(&copy);
+    Check(memcmp(&copy, &save, sizeof(save)) == 0, "swapping twice gives the save back");
+
+    memset(&save, 0, sizeof(save));
+    save.headerDat.time = 0x01020304;
+    save.headerDat.party[1] = 0x0A0B;
+    memcpy(save.headerDat.name, "ALARON", 7);
+    save.mapDat.playerVec3.x = 1.0f;
+    save.mapDat.mapDatB = -1;
+    VoxelChartEntry e = {};
+    e.id = 0x1234;
+    e.savedInt = 0x89ABCDEF;
+    memcpy(save.voxelChart + 1 + VCHARTCOUNT + 2 * sizeof(e), &e, sizeof(e));
+    save.flags[3] = 0x55;
+    copy = save;
+    Port_SaveSwapOrder(&copy);
+    const u8* n = (const u8*)&copy;
+    const u8* v = copy.voxelChart + 1 + VCHARTCOUNT + 2 * sizeof(e);
+    Check(n[0] == 1 && n[3] == 4 && n[6] == 0x0A && n[7] == 0x0B && memcmp(n + 12, "ALARON", 7) == 0,
+          "header in N64 order: play time and item IDs big-endian, the name as it is");
+    Check(n[0x40] == 0x3F && n[0x41] == 0x80 && n[0x40 + 0x26] == 0xFF && n[0x40 + 0x27] == 0xFF,
+          "map position in N64 order (1.0f is 3F 80 00 00)");
+    Check(v[0] == 0x12 && v[1] == 0x34 && v[8] == 0x89 && v[11] == 0xEF, "voxel chart entries in N64 order");
+    Check(copy.flags[3] == 0x55, "bytes (event flags, minimap, bit stream, screenshot) are left as they are");
+
+    // the checksum: over the N64 form, stored big-endian there
+    Port_SaveSetChecksum(&save);
+    copy = save;
+    Port_SaveSwapOrder(&copy);
+    static SaveDatStruct check;
+    check = copy;
+    Check(Port_SaveVerifyChecksum(&save) && CRC::VerifyChecksum(&check, sizeof(check)),
+          "the checksum verifies, in memory and in the N64 form (the file)");
+    save.gameState[100] ^= 1;
+    Check(!Port_SaveVerifyChecksum(&save), "one changed bit fails it");
+    // the CRC reads the bytes in memory order (as the N64's word loads did): a byte-at-a-time version agrees
+    u32 ref = 0;
+    for (u32 i = 0; i < sizeof(copy); i++) ref = (ref << 8 | n[i]) ^ gCRCTableP[ref >> 24];
+    Check(CRC::CalculateCheckSum32(&copy, sizeof(copy)) == ref, "the CRC is the bytes' CRC (byte order the N64's)");
+    CRCTable::Free();
+}
+
 void CheckContPak(const std::string& dir) {
+    CheckSaveOrder();
     Section("A4 M6 Controller Pak");
     fs::path base = fs::path(dir) / "check-pak";
     std::error_code ec;

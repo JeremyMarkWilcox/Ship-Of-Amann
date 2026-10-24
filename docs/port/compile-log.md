@@ -1218,3 +1218,35 @@ Checked with g++ here (check: 239 passed; the Linux boot test). Build on Windows
   disk (ID copies, table checksum and backup, the note's chain and data); reopened; data full, directory full,
   `ErasePakSave`; a damaged ID (restored from a copy; all four: `ID_FATAL`, then `RepairPak` keeps the save), a
   damaged table (restored; both: `INCONSISTENT`); the 128 KB, odd-size and all-zero files.
+
+## M7: the save's byte order
+
+Checked with g++ here (check: 247 passed; the Linux boot test's save round trip). Build on Windows to confirm.
+
+- **What in a save is byte-order sensitive** (`SaveDatStruct`, 7168 bytes, the N64's layout: static_asserts in
+  `src/port/save_order.cpp`): the event flags, the minimap and the party's bit stream are written byte by byte
+  (portable as they are); the screenshot is a picture (N64 byte order, like all texture pixels since A3); numbers
+  copied in as raw structs: the header (play time, the party's 4 item IDs; the name is bytes), the map position
+  (8 floats, 6 shorts), the voxel chart's 19 entries (a u16 and a u32 each, at byte offsets in the save), and the
+  checksum.
+- **`Port_SaveSwapOrder`** (`include/port/save_order.h`) swaps those between native and N64 order. In memory a save
+  is native (the game reads its fields: the load menu shows the header); on the pak it is N64 order, so a save is the
+  N64's bytes and can move between the port and emulators. Applied at the two pak boundaries in `ContPakData.cpp`:
+  right after `ReadPakSave` (before the checksum test), and on a copy before `WritePakSave` (the menu keeps using its
+  buffer).
+- **The checksum** (`lib/CRC.cpp`): it read the save as u32 words high byte first, which on the N64 is the bytes in
+  memory order; on PC a native word load reverses each word. Now it reads big-endian words and stores its word
+  big-endian, so the CRC of the same bytes is the N64's. `QuestData::InitSaveFile` / `VerifyChecksum` take it over the
+  save's N64 form (`Port_SaveSetChecksum` / `Port_SaveVerifyChecksum`, on a copy). Only the save code uses the CRC.
+- **The screenshot** (`Graphics::getGfxLastFrame`): it converts frame-buffer pixels and writes native 16-bit values;
+  the load menu draws them as a texture, which Fast3D and the file want in N64 order. `PORT TODO (A5)` there: A5
+  decides where the last frame comes from and writes it in N64 order. (Today the game's frame buffer is empty: the
+  screenshot is zeros.)
+- **Check mode: "A4 M7 save byte order"** (8 checks, in `port/check_contpak.cpp`): swapping twice is the identity;
+  header, map position and voxel chart entries come out big-endian and the bytes are untouched; the checksum verifies
+  in memory and in the N64 form and fails on one changed bit; the CRC equals a byte-at-a-time CRC over the same bytes.
+- **Round trip in the real game** (`Port_SaveRoundTrip`, `src/port/save_roundtrip.cpp`; the Linux boot test runs it
+  with `SAVETEST=1` after its frames; M8's script can use it): on the first map it saves with the game's own code,
+  writes the note as the save menu does, reads it back, loads it (no teleport) and saves again. Result: checksum
+  good; read back the same; **loaded and saved again: the same bytes**. The note's data on the pak, read as
+  big-endian: play time 23218, Alaron's item ID 0x23F, the player at (16, -16.6, 62) on map 9-8.

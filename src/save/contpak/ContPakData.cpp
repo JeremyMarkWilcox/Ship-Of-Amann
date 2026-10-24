@@ -25,6 +25,7 @@
 #include "lib/CRC.h"
 #include "audio/SFX.h"
 #include "save/QuestData.h"
+#include "port/save_order.h"   // PORT: the save's byte order on the pak (A4 M7)
 
 // The save/load menu that is open (NULL when there is none).
 // (defined with the other globals of this file, still in the data block)
@@ -563,6 +564,7 @@ void WidgetContPakData::ReadSaveFile() {
         data = saveDatsP[index].datStart;
     }
     pfsErr = Controller::ReadPakSave((u8*)data, index, 0, sizeof(SaveDatStruct), 0);
+    if (pfsErr == 0) Port_SaveSwapOrder(data);   // PORT: N64 byte order on the pak, native in memory (A4 M7)
     if (pfsErr == PFS_ERR_BAD_DATA) {
         pfsErr = Controller::ReadPakSave((u8*)data, index, 0, sizeof(SaveDatStruct), 0);
         OtherState = 4;
@@ -996,7 +998,11 @@ void WidgetContPakDataSave::ShowFileButtons() {
 
 // Write the save data to file `file`.
 void WidgetContPakDataSave::WriteSaveFile(u8 file) {
-    Pfs2xCheck(pfsErr, Controller::WritePakSave((u8*)dataBuffer, file, 0, sizeof(SaveDatStruct), 0));
+    // PORT: written in N64 byte order (a copy: the menu keeps using dataBuffer; A4 M7)
+    static SaveDatStruct n64;
+    n64 = *dataBuffer;
+    Port_SaveSwapOrder(&n64);
+    Pfs2xCheck(pfsErr, Controller::WritePakSave((u8*)&n64, file, 0, sizeof(SaveDatStruct), 0));
     if (pfsErr) OtherState = 1;
     else filenum = file;
 }

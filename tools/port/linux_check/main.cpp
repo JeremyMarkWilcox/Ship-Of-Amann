@@ -16,6 +16,7 @@
 #include "port/port_log.h"
 #include "port/rom.h"
 #include "port/contpak.h"
+#include "port/save_order.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
 static void OnCrash(int sig) {
@@ -68,6 +69,11 @@ static int Boot(int frames, const std::string& exeDir) {
                      s.appState, s.ticker, sched->taskCount, s.heapUsed / 1024);
     }
     Port_Log("ran %u retraces", sched->retraceCount);
+    if (getenv("SAVETEST")) {   // SAVETEST=1: a save round trip at the end (port/save_order.h)
+        std::string report;
+        bool ok = Port_SaveRoundTrip(&report);
+        Port_Log("save round trip %s: %s", ok ? "passed" : "FAILED", report.c_str());
+    }
     return 0;
 }
 

@@ -381,6 +381,9 @@ u32 Graphics::GetColorDepth() { return gGfxManager.colordepth[1]; }
 // pause background and the save game picture. Grey pictures take 2 passes:
 // the first finds the darkest and brightest grey, the second stretches the
 // greys to the full range.
+// PORT TODO (A5): on PC the frame buffer isn't what Fast3D draws (MemoryCheck gives the game its own block), and the
+// 16-bit pixels are written native; the load menu draws the save's screenshot as a texture, which Fast3D (and the
+// save file, A4 M7) want in N64 byte order. A5 decides where the last frame comes from and writes it that way.
 void Graphics::getGfxLastFrame(void *dest, u16 width, u16 height, u8 depth, u16 x, u16 y, u16 x2, u16 y2) {
     u32 brightest = 0;
     u32 darkest = 0;

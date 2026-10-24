@@ -24,6 +24,7 @@
 #include "save/SaveEntity.h"
 #include "world/voxelChart.h"
 #include "lib/CRC.h"
+#include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
 #include "game/eventFlag.h"
 #include "world/MiniMap.h"
 #include "world/ZoneEngine.h"
@@ -135,7 +136,7 @@ void QuestData::LoadVoxelChart(u8* in) {
 
 // Is the save file's checksum right?
 u8 QuestData::VerifyChecksum(SaveDatStruct* save) {
-    return CRC::VerifyChecksum(save, sizeof(*save));
+    return Port_SaveVerifyChecksum(save);   // PORT: over the save's N64 form (port/save_order.h)
 }
 
 // Copy the screen snapshot (if there is one) to `out`.
@@ -183,7 +184,7 @@ u8 QuestData::InitSaveFile(SaveDatStruct* save) {
     CLEAR(save);
     SaveToFile(&p, true);
     CopySnapshot(p.screenshot);
-    CRC::SetChecksum(save, sizeof(*save));
+    Port_SaveSetChecksum(save);   // PORT: over the save's N64 form (port/save_order.h)
     return true;
 }
 
