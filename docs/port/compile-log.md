@@ -1340,3 +1340,13 @@ Checked with g++ here (check: 257 passed; `--syntax` ok). `port/main.cpp`'s part
   addresses, all `G_SETTIMG` in segments 0xB and 0xC (`borganim_LoadTextureImage`, Anim.cpp), from the title
   fly-through (retrace 784) on. Every state is reached on the same retrace as before (first map 3585, end 4185);
   4,184 frames walked, 10,212 commands a frame, at most 14,806, longest list 116,240 bytes. G2 fixes it.
+
+## G2: run-time segment addresses marked
+
+Checked with g++ here (check: 257 passed; `new-game.txt` passes on Linux, the walk clean).
+
+- **`src/borg/Anim.cpp` `SEGMENT_ADDR`** (`// PORT:`): `| 1`, so `borganim_LoadTextureImage`'s texture image and
+  palette loads (segments 0xB and 0xC, set with `gSPSegment` just before) are segmented for Fast3D. It was the only
+  place the game makes a segment address at run time (no other code builds one from a shift or a constant).
+- **Result on Linux:** `new-game.txt` passes again; the walk: 4,184 frames, 10,212 commands a frame, at most 14,806,
+  **no findings**. States on the same retraces as before (first map 3585, end 4185).

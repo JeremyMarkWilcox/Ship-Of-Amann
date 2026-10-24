@@ -523,7 +523,7 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 
 - [x] **G1. The display-list walker.** Runs in scripts on both systems, reports in the port log. *Check:* it reports
   today's 0xB/0xC texture loads (an expected failure), with examples; check mode tests it on constructed lists.
-- [ ] **G2. Mark run-time segment addresses.** `SEGMENT_ADDR` in Anim.cpp `| 1`, and anything else G1 finds.
+- [x] **G2. Mark run-time segment addresses.** `SEGMENT_ADDR` in Anim.cpp `| 1`, and anything else G1 finds.
   *Check:* the walker is clean on `new-game.txt`.
 - [ ] **G3. Draw the frame.** The handler (`port/gfx_frame.cpp`), the wrapper list, main.cpp's GUI-only frame,
   native dimensions from the mode. *Check (Windows):* the title and the first map appear; F2 on top; 60 a second; the

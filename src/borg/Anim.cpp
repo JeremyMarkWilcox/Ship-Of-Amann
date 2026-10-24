@@ -233,7 +233,9 @@ void SwapMovingTexture(Borg1Header* b1) {
 }
 
 // RSP segment addresses: segment 0xB holds the bitmap, 0xC the palette.
-#define SEGMENT_ADDR(seg, offset) (((seg) << 24) + (offset))
+// PORT: with bit 0 set: Fast3D treats an address as segmented only then (Interpreter::SegAddr), as the converted
+// display lists do (A3). Unmarked, Fast3D would read 0x0B000000 as a pointer (found by the walker, A5 G1).
+#define SEGMENT_ADDR(seg, offset) ((((seg) << 24) + (offset)) | 1)
 
 // Load `words` 16-bit words of bitmap into TMEM with one LoadBlock. (The
 // original repeats this whole sequence in every case of the switch below.)
