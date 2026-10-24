@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstdint>
 #include <iostream>
 #include <memory>
@@ -39,6 +40,7 @@
 #include "port/boot.h"
 #include "port/port_log.h"
 #include "port/contpak.h"
+#include "port/script.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -125,13 +127,16 @@ std::string ExeDir(const char* argv0) {
 } // namespace
 
 int main(int argc, char** argv) {
-    // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window).
-    std::string romPath;
+    // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
+    // --script <file> (a scripted run: port/script.h; the exit code says whether it passed).
+    std::string romPath, scriptPath;
     bool checkData = false;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--rom" && i + 1 < argc) {
             romPath = argv[++i];
+        } else if (a == "--script" && i + 1 < argc) {
+            scriptPath = argv[++i];
         } else if (a == "--check-data") {
             checkData = true;
         }
@@ -177,6 +182,15 @@ int main(int argc, char** argv) {
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
 
+    if (!scriptPath.empty()) {
+        std::string why;
+        if (!Port_ScriptLoad(scriptPath, &why)) {
+            Port_Log("%s", why.c_str());
+            std::cerr << "Gwernia Reborn: " << why << std::endl;
+            return 1;
+        }
+    }
+
     // Boot: the init thread sets everything up and starts the game's threads, which run their set-up now.
     Port_Log("boot: starting");
     bootproc();
@@ -203,6 +217,8 @@ int main(int argc, char** argv) {
     while (window->IsRunning()) {
         window->HandleEvents();
         context->Tick();
+        // a scripted run: its input for this retrace; the window closes when it ends
+        if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) break;
         Port_SchedRetrace(sched);
         window->DrawAndRunGraphicsCommands(emptyFrame, {});
 
@@ -233,10 +249,16 @@ int main(int argc, char** argv) {
         }
     }
     Port_Log("window closed after %u retraces", sched->retraceCount);
+    int exitCode = 0;
+    if (!scriptPath.empty()) {
+        exitCode = (Port_ScriptActive() || Port_ScriptFailures()) ? 1 : 0;   // still running: closed early
+        Port_Log("script %s", exitCode ? "FAILED" : "passed");
+        printf("Gwernia Reborn: script %s (log: logs/gwernia-port.txt)\n", exitCode ? "FAILED" : "passed");
+    }
     Port_CloseLog();
 
     // Destroying the Context saves the window and config and shuts every component down.
     window.reset();
     context.reset();
-    return 0;
+    return exitCode;
 }

@@ -26,6 +26,7 @@
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
 #include "port/threads.h"   // PORT: the controller thread as a step (A4 M1)
+#include "port/script.h"    // PORT: scripted input (A4 M8)
 
 #define FILENAME "./src/controller.cpp"
 #define INPUT_LOG_SIZE 128     // inputs kept per port (a ring buffer)
@@ -148,6 +149,7 @@ void Controller::ReadInput() {
     osContStartReadData(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetReadData(pads);
+    Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
     for (u8 port = 0; port < gContManager.ports; port++) {
         controllerBuffer *buffer = &gContManager.BufferPointer[port];
         if (buffer->ContGet < INPUT_LOG_SIZE) {   // the buffer isn't full

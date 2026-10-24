@@ -1,0 +1,291 @@
+// PORT: scripted runs (stage A4 M8). See include/port/script.h.
+
+#include "port/script.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <vector>
+#include "libultraship/libultra/controller.h"
+#include "libultraship/libultra/os.h"
+#include "port/port_log.h"
+#include "port/save_order.h"
+
+namespace {
+
+enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Quit };
+enum class What { App, Game, Title };
+
+struct Command {
+    Op op;
+    int line = 0;
+    What what = What::App;
+    int value = 0;
+    u16 buttons = 0;
+    int count = 0;      // wait: retraces; press/stick: reads held; press-until: every
+    int timeout = 3600;
+    s8 x = 0, y = 0;
+    std::string text;   // the line, for the log
+};
+
+struct Run {
+    std::vector<Command> commands;
+    size_t next = 0;
+    bool active = false;
+    // the command being run
+    bool started = false;
+    u32 startRetrace = 0;
+    u32 lastPress = 0;
+    int phase = 0;      // press: 0 holding, 1 releasing
+    int left = 0;
+    // the pad for this retrace
+    u16 buttons = 0;
+    s8 stickX = 0, stickY = 0;
+    int failures = 0;
+} gRun;
+
+bool ParseButtons(const std::string& s, u16* out) {
+    static const struct { const char* name; u16 bit; } kNames[] = {
+        {"A", CONT_A},       {"B", CONT_B},         {"Z", CONT_G},         {"Start", CONT_START},
+        {"L", CONT_L},       {"R", CONT_R},         {"CUp", CONT_E},       {"CDown", CONT_D},
+        {"CLeft", CONT_C},   {"CRight", CONT_F},    {"DUp", CONT_UP},      {"DDown", CONT_DOWN},
+        {"DLeft", CONT_LEFT}, {"DRight", CONT_RIGHT},
+    };
+    *out = 0;
+    std::stringstream ss(s);
+    std::string part;
+    while (std::getline(ss, part, '+')) {
+        bool found = false;
+        for (auto& n : kNames)
+            if (part == n.name) {
+                *out |= n.bit;
+                found = true;
+            }
+        if (!found) return false;
+    }
+    return *out != 0;
+}
+
+bool ParseWhat(const std::string& s, What* w) {
+    if (s == "app") *w = What::App;
+    else if (s == "game") *w = What::Game;
+    else if (s == "title") *w = What::Title;
+    else return false;
+    return true;
+}
+
+int StateOf(What w, const Port_GameStatus& st) {
+    switch (w) {
+    case What::App: return st.appState;
+    case What::Game: return st.appState == 1 ? st.gameState : -1;
+    case What::Title: return st.titleMenu;
+    }
+    return -1;
+}
+const char* WhatName(What w) { return w == What::App ? "app" : w == What::Game ? "game" : "title"; }
+
+// Optional "word N" pairs after the fixed words: for, every, timeout.
+bool ParseOptions(std::istringstream& in, Command* c) {
+    std::string word;
+    while (in >> word) {
+        int n;
+        if (!(in >> n)) return false;
+        if (word == "for" || word == "every") c->count = n;
+        else if (word == "timeout") c->timeout = n;
+        else return false;
+    }
+    return true;
+}
+
+bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
+    std::istringstream in(raw);
+    std::string op;
+    in >> op;
+    c->line = line;
+    c->text = raw;
+    std::string a, b, btn;
+    bool ok = true;
+    if (op == "wait") {
+        c->op = Op::Wait;
+        ok = (bool)(in >> c->count);
+    } else if (op == "wait-until") {
+        c->op = Op::WaitUntil;
+        ok = (in >> a >> c->value) && ParseWhat(a, &c->what) && ParseOptions(in, c);
+    } else if (op == "press") {
+        c->op = Op::Press;
+        c->count = 5;
+        ok = (in >> btn) && ParseButtons(btn, &c->buttons) && ParseOptions(in, c);
+    } else if (op == "press-until") {
+        c->op = Op::PressUntil;
+        c->count = 120;
+        ok = (in >> a >> c->value >> btn) && ParseWhat(a, &c->what) && ParseButtons(btn, &c->buttons) &&
+             ParseOptions(in, c);
+    } else if (op == "stick") {
+        c->op = Op::Stick;
+        c->count = 30;
+        int x, y;
+        ok = (in >> x >> y) && x >= -80 && x <= 80 && y >= -80 && y <= 80 && ParseOptions(in, c);
+        c->x = (s8)x;
+        c->y = (s8)y;
+    } else if (op == "expect") {
+        c->op = Op::Expect;
+        ok = (in >> a >> c->value) && ParseWhat(a, &c->what);
+    } else if (op == "save-test") {
+        c->op = Op::SaveTest;
+    } else if (op == "quit") {
+        c->op = Op::Quit;
+    } else {
+        ok = false;
+    }
+    if (!ok) *why = "line " + std::to_string(line) + ": not a command: " + raw;
+    return ok;
+}
+
+void Fail(const Command& c, const char* fmt, const char* a, int v, int now) {
+    gRun.failures++;
+    char buf[256];
+    snprintf(buf, sizeof(buf), fmt, a, v, now);
+    Port_Log("script line %d FAILED: %s (%s)", c.line, buf, c.text.c_str());
+}
+
+} // namespace
+
+bool Port_ScriptLoad(const std::string& path, std::string* why) {
+    gRun = Run();
+    std::ifstream in(path);
+    if (!in) {
+        *why = "can't read the script " + path;
+        return false;
+    }
+    std::string raw;
+    int line = 0;
+    while (std::getline(in, raw)) {
+        line++;
+        size_t hash = raw.find('#');
+        if (hash != std::string::npos) raw.erase(hash);
+        while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\t' || raw.back() == '\r')) raw.pop_back();
+        size_t start = raw.find_first_not_of(" \t");
+        if (start == std::string::npos) continue;
+        raw = raw.substr(start);
+        Command c;
+        if (!ParseLine(raw, line, &c, why)) return false;
+        gRun.commands.push_back(c);
+    }
+    gRun.active = true;
+    Port_Log("script: %s (%zu commands)", path.c_str(), gRun.commands.size());
+    return true;
+}
+
+bool Port_ScriptActive() { return gRun.active; }
+int Port_ScriptFailures() { return gRun.failures; }
+
+bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
+    if (!gRun.active) return false;
+    gRun.buttons = 0;
+    gRun.stickX = gRun.stickY = 0;
+    // run commands until one needs this retrace (a press or a wait), or the script ends
+    while (gRun.next < gRun.commands.size()) {
+        const Command& c = gRun.commands[gRun.next];
+        if (!gRun.started) {
+            gRun.started = true;
+            gRun.startRetrace = retrace;
+            gRun.lastPress = 0;
+            gRun.phase = 0;
+            gRun.left = c.count;
+        }
+        u32 elapsed = retrace - gRun.startRetrace;
+        bool done = false;
+        switch (c.op) {
+        case Op::Wait:
+            if ((int)elapsed >= c.count) done = true;
+            else return true;
+            break;
+        case Op::WaitUntil: {
+            int now = StateOf(c.what, st);
+            if (now == c.value) {
+                Port_Log("script line %d: %s %d at retrace %u", c.line, WhatName(c.what), c.value, retrace);
+                done = true;
+            } else if ((int)elapsed >= c.timeout) {
+                Fail(c, "%s never became %d (it is %d)", WhatName(c.what), c.value, now);
+                done = true;
+            } else {
+                return true;
+            }
+            break;
+        }
+        case Op::Press:
+            if (gRun.phase == 0 && gRun.left > 0) {
+                gRun.buttons = c.buttons;
+                gRun.left--;
+                return true;
+            }
+            if (gRun.phase == 0) {
+                gRun.phase = 1;
+                gRun.left = 5;
+            }
+            if (gRun.left > 0) {
+                gRun.left--;
+                return true;
+            }
+            done = true;
+            break;
+        case Op::PressUntil: {
+            int now = StateOf(c.what, st);
+            if (now == c.value) {
+                Port_Log("script line %d: %s %d at retrace %u", c.line, WhatName(c.what), c.value, retrace);
+                done = true;
+            } else if ((int)elapsed >= c.timeout) {
+                Fail(c, "%s never became %d (it is %d)", WhatName(c.what), c.value, now);
+                done = true;
+            } else {
+                if (elapsed % c.count < 5) gRun.buttons = c.buttons;   // held 5 reads, then released
+                return true;
+            }
+            break;
+        }
+        case Op::Stick:
+            if (gRun.left > 0) {
+                gRun.stickX = c.x;
+                gRun.stickY = c.y;
+                gRun.left--;
+                return true;
+            }
+            done = true;
+            break;
+        case Op::Expect: {
+            int now = StateOf(c.what, st);
+            if (now != c.value) Fail(c, "%s is not %d (it is %d)", WhatName(c.what), c.value, now);
+            done = true;
+            break;
+        }
+        case Op::SaveTest: {
+            std::string report;
+            bool ok = Port_SaveRoundTrip(&report);
+            Port_Log("script line %d: save round trip %s: %s", c.line, ok ? "passed" : "FAILED", report.c_str());
+            if (!ok) gRun.failures++;
+            done = true;
+            break;
+        }
+        case Op::Quit:
+            gRun.next = gRun.commands.size();
+            done = true;
+            break;
+        }
+        if (done) {
+            gRun.next++;
+            gRun.started = false;
+        }
+    }
+    gRun.active = false;
+    Port_Log("script: ended at retrace %u, %d failure(s)", retrace, gRun.failures);
+    return false;
+}
+
+void Port_ScriptPads(OSContPad* pads) {
+    if (!gRun.active) return;
+    pads[0].button = gRun.buttons;
+    pads[0].stick_x = gRun.stickX;
+    pads[0].stick_y = gRun.stickY;
+    pads[0].err_no = 0;
+}

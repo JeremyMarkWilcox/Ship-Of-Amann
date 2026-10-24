@@ -321,7 +321,7 @@ saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds i
    `Controller::` code reads back to identical bytes and passes its CRC; the pak file has the standard 32 KB layout.
 4. `--check-data` still passes, with the A4 checks added.
 
-**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M3 and M5–M7 done (M5 before M4, agreed 2026-10-24). On Linux the game already plays from boot through the
+**Status: in progress.** Planned 2026-10-24 with Jeremy. M1–M3 and M5–M8 done (M5 before M4, agreed 2026-10-24). On Linux the game already plays from boot through the
 title and the opening to the first map (M8's goal), with scripted presses.
 
 ### What the code does now (found while planning)
@@ -392,7 +392,7 @@ title and the opening to the first map (M8's goal), with scripted presses.
   the pak's structure and checksums are valid.
 - [x] **M7. Save byte order.** The header and map data swapped at save and load (`// PORT:`). *Check:* a constructed
   game state survives save → load → save with identical bytes, and the CRC passes.
-- [ ] **M8. Scripted run.** `--script <file>`: timed button presses injected at `Controller::ReadInput`, every app and
+- [x] **M8. Scripted run.** `--script <file>`: timed button presses injected at `Controller::ReadInput`, every app and
   game state change logged, exit at the end. The script: title → new game → the first map; if the menus allow it, save
   to the pak and load it back.
 - [ ] **M9. Wrap-up.** Only A5 / A6 stubs left; docs updated, "A4 result: what later stages inherit" written for A5.

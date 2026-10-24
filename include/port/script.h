@@ -1,0 +1,33 @@
+// PORT: scripted runs (stage A4 M8): timed controller input from a text file, for testing the game without
+// looking at it. Code: src/port/script.cpp. `gwernia-reborn --script <file>` (and the Linux boot test) runs one.
+//
+// One command per line ('#' starts a comment). Waits count retraces (60 a second); the pad is port 1.
+//   wait N                                   do nothing for N retraces
+//   wait-until <what> <value> [timeout N]    until the state is reached (default timeout 3600); failing if not
+//   press <buttons> [for N]                  hold the buttons for N reads (default 5), then release them for 5
+//   press-until <what> <value> <buttons> [every N] [timeout N]
+//                                            press them every N retraces (default 120) until the state is reached
+//   stick <x> <y> [for N]                    hold the stick (-80..80 each) for N reads (default 30)
+//   expect <what> <value>                    fail (and go on) if the state isn't that now
+//   save-test                                the save round trip (port/save_order.h): save, pak, load, save
+//   quit                                     end the run (the end of the file does too)
+// <what>: app (gGlobals.appstate), game (gameStateA) or title (the title menu's state); see port/boot.h.
+// <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).
+// While a script runs, the real controller is ignored, so a run goes the same way every time.
+
+#pragma once
+
+#include <string>
+#include "port/boot.h"
+#include "libultraship/libultra/controller.h"
+
+// Read a script. False (and *why, with the line) if it can't be read or a line isn't a command.
+bool Port_ScriptLoad(const std::string& path, std::string* why);
+bool Port_ScriptActive();
+// Once per retrace, before it: runs the commands that are due and sets the pad for this retrace's read.
+// Returns false once the script has ended.
+bool Port_ScriptStep(const Port_GameStatus& status, u32 retrace);
+// How the run went: 0 if every wait, expect and save-test passed.
+int Port_ScriptFailures();
+// Controller::ReadInput: replace port 1's pad with the script's (only while a script runs).
+void Port_ScriptPads(OSContPad* pads);

@@ -17,6 +17,7 @@
 #include "port/rom.h"
 #include "port/contpak.h"
 #include "port/save_order.h"
+#include "port/script.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
 static void OnCrash(int sig) {
@@ -27,7 +28,7 @@ static void OnCrash(int sig) {
     _exit(128 + sig);
 }
 
-static int Boot(int frames, const std::string& exeDir) {
+static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_OpenLog((exeDir + "/logs/gwernia-port.txt").c_str());
     std::string error;
     if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
@@ -36,6 +37,10 @@ static int Boot(int frames, const std::string& exeDir) {
     }
     std::string why;
     if (!Port_ContPakOpen(exeDir + "/saves/controller-pak-1.mpk", &why)) Port_Log("Controller Pak: %s", why.c_str());
+    if (script && !Port_ScriptLoad(script, &why)) {
+        Port_Log("%s", why.c_str());
+        return 1;
+    }
     Port_Log("boot: starting");
     bootproc();
     if (!Port_GameBooted()) {
@@ -50,6 +55,7 @@ static int Boot(int frames, const std::string& exeDir) {
     int lastGame = -1;
     int lastTitleMenu = -1;
     for (int i = 0; i < frames; i++) {
+        if (script && !Port_ScriptStep(s, sched->retraceCount + 1)) break;   // a scripted run ends with its script
         Port_SchedRetrace(sched);
         Port_GetGameStatus(&s);
         if (s.appState != lastState) {
@@ -80,7 +86,14 @@ static int Boot(int frames, const std::string& exeDir) {
 int main(int argc, char** argv) {
     signal(SIGSEGV, OnCrash);
     signal(SIGABRT, OnCrash);
-    if (argc > 3 && std::string(argv[1]) == "--boot") return Boot(atoi(argv[2]), argv[3]);
+    if (argc > 3 && std::string(argv[1]) == "--boot") return Boot(atoi(argv[2]), argv[3], nullptr);
+    // --script <file> <exeDir>: a scripted run (port/script.h), at most an hour of retraces
+    if (argc > 3 && std::string(argv[1]) == "--script") {
+        int r = Boot(60 * 60 * 60, argv[3], argv[2]);
+        if (r == 0 && (Port_ScriptActive() || Port_ScriptFailures())) r = 1;
+        Port_Log("script %s", r ? "FAILED" : "passed");
+        return r;
+    }
     std::string exeDir = argc > 1 ? argv[1] : ".";
     std::string rom = argc > 2 ? argv[2] : "";
     return RunCheckData(rom, exeDir);

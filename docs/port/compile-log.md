@@ -1250,3 +1250,27 @@ Checked with g++ here (check: 247 passed; the Linux boot test's save round trip)
   writes the note as the save menu does, reads it back, loads it (no teleport) and saves again. Result: checksum
   good; read back the same; **loaded and saved again: the same bytes**. The note's data on the pak, read as
   big-endian: play time 23218, Alaron's item ID 0x23F, the player at (16, -16.6, 62) on map 9-8.
+
+## M8: scripted runs
+
+Checked with g++ here (check: 247 passed; the script passes on Linux). `port/main.cpp`'s part: Windows.
+
+- **`include/port/script.h`, `src/port/script.cpp`:** a script is a text file of commands, run once per retrace
+  before the scheduler: `wait N`, `wait-until app|game|title V [timeout N]`, `press Buttons [for N]` (held N reads,
+  default 5, then released 5), `press-until app|game|title V Buttons [every N] [timeout N]`, `stick X Y [for N]`,
+  `expect app|game|title V`, `save-test` (`Port_SaveRoundTrip`, M7), `quit`. Buttons by name joined with `+`. A wait
+  that times out or a failed expect or save test counts as a failure; the run goes on, and the result is the count.
+  A line that isn't a command stops the script from loading (named with its line number).
+- **Input:** while a script runs, `Controller::ReadInput` replaces port 1's pad with the script's
+  (`Port_ScriptPads`, right after `osContGetReadData`), so a run goes the same way every time (the real controller is
+  ignored).
+- **`gwernia-reborn --script <file>`** (main.cpp): loads the script before the boot, runs it with the window, closes
+  the window when it ends, prints and logs "script passed/FAILED", and exits 0 or 1 (1 too if the window is closed
+  before the script ends). The Linux test program: `./check --script <file> .` (at most an hour of retraces).
+- **`tools/port/scripts/new-game.txt`** (A4's done test): the title, Start, New Game, the name entry (Start to the
+  end of the name, A), the opening cinematic (Start skips it), A through the first conversation, ten seconds on the
+  map, `expect app 1`, `expect game 1`, `save-test`. On Linux: the title at retrace 785, the name entry at 1165, the
+  cinematic at 1436, the conversation at 1566, **the first map (game state 1) at 3585**, the save round trip passed
+  (checksum good, "Alaron", read back the same, loaded and saved again the same bytes); ended at retrace 4185 (70
+  seconds at 60 a second). A second run (the pak file now there) went the same way to the retrace. Two failing
+  scripts (a wait that times out, a wrong expect; a line that isn't a command) fail as they should, with exit code 1.
