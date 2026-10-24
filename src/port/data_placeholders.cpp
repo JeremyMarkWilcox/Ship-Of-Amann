@@ -1,6 +1,6 @@
 // Definitions for global data the N64 build took from the ROM's data block (never written as C++).
-// Added in A2 task T6 so the game links. Values are zero, except where noted. Every "TODO(A3)" entry
-// needs its real initial values (from the player's ROM or written as C++) before that data is used.
+// Added in A2 task T6 so the game links. Values are zero, except where noted. The entries marked for
+// initial values are filled from the player's ROM at start-up (A3 D4: tools/port/gen_data_table.py).
 // ROM offset = N64 address - 0x7FFFF400 (data block 0x800CCEB0-0x800E6660 = ROM 0xCDAB0-0xE7260).
 
 #include "audio/SFX.h"

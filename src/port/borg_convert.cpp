@@ -18,7 +18,7 @@
 namespace {
 
 const PortBorgConverter* const kConverters[kBorgTypes] = {
-    nullptr,             // 0  unused (no files)
+    nullptr,             // 0  no files
     &kBorg1Converter,    // 1  textures (D8)
     &kBorg2Converter,    // 2  geometry and display lists (D15)
     &kBorg3Converter,    // 3  cameras (D12)
@@ -28,11 +28,11 @@ const PortBorgConverter* const kConverters[kBorgTypes] = {
     &kBorg7Converter,    // 7  animated objects (D14)
     &kBorg8Converter,    // 8  pictures (D7)
     &kBorg9Converter,    // 9  maps (D17)
-    nullptr,             // 10 unused (no files)
+    nullptr,             // 10 no files
     &kBorg11Converter,   // 11 samples (D9)
     &kBorg12Converter,   // 12 music (D10)
     &kBorg13Converter,   // 13 dialogue (D11)
-    nullptr,             // 14 unused (no files)
+    nullptr,             // 14 no files
 };
 
 [[noreturn]] void Reject(s32 index, s32 type, const char* name, const char* why) {
@@ -70,7 +70,7 @@ static u8* Unpack(const BorgListing* listing, u32 line) {
 
 size_t Port_BorgDataSize(s32 index, const BorgListing* listing) {
     const PortBorgConverter* conv = ConverterFor(listing);
-    if (!conv) return (size_t)listing->uncompressed;
+    if (!conv) Reject(index, listing->Type, "no converter", "a Borg type without a converter");
     u8* n64 = Unpack(listing, __LINE__);
     char why[160] = "";
     size_t size = conv->pcSize(n64, listing->uncompressed, why, sizeof why);
@@ -82,13 +82,9 @@ size_t Port_BorgDataSize(s32 index, const BorgListing* listing) {
 u8* Port_LoadBorgFile(s32 index, const BorgListing* listing, size_t headerBytes, u32 line) {
     const PortBorgConverter* conv = ConverterFor(listing);
     if (!conv) {
-        // not converted yet: the N64 layout, unpacked straight into place (as before D6)
-        size_t size = headerBytes + listing->uncompressed;
-        u8* block = (u8*)HALLOC(size, line);
-        bzero(block, size);
-        decompressBorg((u8*)borgFilesPointer + listing->Offset, listing->compressed, block + headerBytes,
-                       listing->uncompressed, listing->Compression);
-        return block;
+        // (A3 D18) every type with files has a converter; the others (0, 10, 14) have no files in the ROM. Loading
+        // one would put N64-layout data in front of the game's func_a, so it stops here instead.
+        Reject(index, listing->Type, "no converter", "a Borg type without a converter (types 0, 10 and 14 have no files)");
     }
     u8* n64 = Unpack(listing, line);
     char why[160] = "";

@@ -30,7 +30,7 @@ u8 borg14_func_b(void* header, s32 data) {
 void borg14_func_a(void* data) {
     // written this way to match the original: one temporary for all the fix-ups,
     // so each one is finished (load, add, store) before the next
-    s32* words = (s32*)data;   // PORT TODO (A3): words[2] and [3] become pointers in 32-bit slots of the file data
+    s32* words = (s32*)data;   // PORT (A3): unreachable: Borg type 14 has no files (getBorgItem refuses it)
     s32 t = words[2];
     t += (s32)data;
     words[2] = t;
@@ -44,7 +44,7 @@ void borg14_func_a(void* data) {
 void ofunc_borg14_free(s32* header) {
     s32 memBefore = get_memUsed();
     if (header[0] == -1) {
-        HFREE((void*)header[2], 146);   // PORT TODO (A3): a pointer read from a 32-bit slot
+        HFREE((void*)header[2], 146);   // PORT (A3): unreachable: Borg type 14 has no files
     } else {
         dec_borg_count(header[0]);
     }

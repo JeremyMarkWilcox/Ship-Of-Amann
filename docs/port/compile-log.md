@@ -1002,3 +1002,22 @@ Check mode, in "D6 asset pipeline" (5 new checks):
   objects).
 - **All 12 used Borg types now have converters.**
 - Linux (g++ 11): 165 passed, 0 failed.
+
+## D18: everything (A3 done)
+
+- **One pass over all 14,585 files** in listing order (check mode, "D18 everything"): each loaded the way the game
+  loads its type (a private copy for animated objects and models, as `loadBorg7` / `BorgAnimLoadScene` do; shared
+  for the rest) and freed with its type's free function. 0.6 s on Linux; the largest single load (a file with
+  everything it loads) is about 1.2 MB; the heap and every type's count are back where they started.
+- **`getBorgItem` refuses a type without a converter.** `Port_LoadBorgFile` used to load such a file raw (its N64
+  layout); now it CRASHes, naming the file. Only types 0, 10 and 14 have no converter, and none of them has files.
+  Checked with a type-14 listing: CRASH, and nothing left allocated.
+- **The `PORT TODO (A3)` markers are gone.** All were unreachable on the ROM's data, and are now notes saying why:
+  the four in `borg2_func_a` and the one in `InitBorgScene` (geometry `unk0x3c`, 0 in every file, rejected by the
+  converter), the two in `GameStates.cpp` (Borg type 14: no files).
+- `src/port/data_placeholders.cpp`'s header comment no longer contains the D4 marker text.
+- `docs/PORT_PLAN.md`: A3 marked done, with "A3 result: what later stages inherit".
+
+Check mode: 168 checks (3 new), all passing on Linux in 3.6 s: the ROM and RomCopy (D1), the heap (D2), CRASH (D3),
+the data block (D4), the databases and tables (D5), the Borg listing, every file unpacked, every type's sweep and the
+real-use checks (D6-D17), and the one-pass sweep (D18).

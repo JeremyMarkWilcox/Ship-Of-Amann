@@ -12,7 +12,8 @@
 // The ROM's display lists use only G_VTX, G_MODIFYVTX, G_CULLDL, G_TRI1, G_TRI2 and G_ENDDL, and every G_VTX
 // address is in segment 0xA or 0xE. Fast3D treats an address as segmented only when bit 0 is set (libultraship's
 // marking; the offset mask drops it), so those addresses get `| 1`. Any other command, a G_VTX outside those two
-// lists, or unk0x3c set (in no file; the four `PORT TODO (A3)` lines in borg2_func_a) is rejected.
+// lists, or unk0x3c set (in no file; the lines in borg2_func_a and InitBorgScene that would use it are unreachable)
+// is rejected.
 
 #include <cstdio>
 #include <cstring>

@@ -351,12 +351,12 @@ void borg2_func_a(Borg2Data* geo) {
     int* sub = geo->unk0x3c;
     if (sub) {
         map->unk0x3c = (int*)((intptr_t)sub + (intptr_t)map);   // PORT: the whole pointer (was written as an int)
-        map->unk0x3c[1] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
+        map->unk0x3c[1] += (int)map;   // PORT (A3): unreachable: unk0x3c is 0 in every geometry file (convert_b2.cpp rejects it)
         // (the original goes on through the stored offset, not the new pointer)
-        sub[2] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
-        int* entry = (int*)sub[2];   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
+        sub[2] += (int)map;   // PORT (A3): unreachable: unk0x3c is 0 in every geometry file (convert_b2.cpp rejects it)
+        int* entry = (int*)sub[2];   // PORT (A3): unreachable: unk0x3c is 0 in every geometry file (convert_b2.cpp rejects it)
         for (i = sub[0]; i != 0; i--) {
-            if (entry[0] > 1) entry[1] += (int)map;   // PORT TODO (A3): a pointer into a 32-bit slot of the file data
+            if (entry[0] > 1) entry[1] += (int)map;   // PORT (A3): unreachable: unk0x3c is 0 in every geometry file (convert_b2.cpp rejects it)
             entry += 2;
         }
     }
@@ -626,7 +626,7 @@ u8 InitBorgScene(Borg5Header* header, void* data) {
                 // pointer; 20 statement orders failed)
                 COMPILER_BARRIER();
                 Vtx* to = (Vtx*)p;
-                geoDat->vertcount = (u32)p;   // PORT TODO (A3): the vertices' address into the u32 vertcount field
+                geoDat->vertcount = (u32)p;   // PORT (A3): unreachable: only for geometry with unk0x3c, which no file has (convert_b2.cpp)
                 Vtx* from = geoDat->vertlist2;
                 for (j = count; j != 0; j--) {
                     *to++ = *from++;

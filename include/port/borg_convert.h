@@ -6,8 +6,8 @@
 // type has a converter that writes the data in its PC layout. Offsets stay offsets, moved to where their target
 // is in the PC layout, so the game's own func_a / func_b and free functions work unchanged.
 //
-// Converters are added type by type (D7-D17; src/port/borg/). A type without one is loaded as before, in its
-// N64 layout (its func_a would misread it, as it did before D6).
+// Every Borg type that has files in the ROM has a converter (src/port/borg/; A3 D6-D17). Loading a type without
+// one (0, 10 or 14: no files) CRASHes, naming the file.
 
 #pragma once
 
@@ -28,7 +28,7 @@ struct PortBorgConverter {
     bool (*convert)(u8* out, size_t outSize, const u8* n64, size_t n64Size, char* why, size_t whyLen);
 };
 
-// The converter for a Borg type, or null if that type isn't converted yet.
+// The converter for a Borg type, or null for the types without files (0, 10, 14).
 const PortBorgConverter* Port_BorgConverter(int type);
 
 // A listing entry as copied from the ROM (big-endian) in the PC's byte order.

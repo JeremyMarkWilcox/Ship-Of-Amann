@@ -3,6 +3,7 @@
 #include "check_borg.h"
 #include "check_report.h"
 
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -1144,6 +1145,77 @@ void CheckPipeline() {
     CheckRejection();
 }
 
+// ---- D18: everything ----
+
+// All 14,585 files in listing order, each loaded as the game loads its type (a private copy for animated objects
+// and models, shared for the rest) and freed with its type's free function; at the end the heap and every type's
+// count are back where they started. Then a type without a converter must stop with CRASH and leak nothing.
+void CheckEverything() {
+    Section("D18 everything");
+    Guarded("all files", [] {
+        auto start = std::chrono::steady_clock::now();
+        u32 used0 = get_memUsed(), loaded = 0, perType[kBorgTypes] = {};
+        u32 count0[kBorgTypes];
+        for (int t = 0; t < kBorgTypes; t++) count0[t] = borg_count[t];
+        u64 peak = 0;
+        bool ok = true;
+        s32 firstBad = -1;
+        for (s32 i = 0; i < kFiles; i++) {
+            s16 type = get_borg_listing_type(i);
+            const TypeSweep* s = nullptr;
+            for (const TypeSweep& x : kSweeps)
+                if (x.type == type) s = &x;
+            if (!s) {
+                ok = false;
+                if (firstBad < 0) firstBad = i;
+                continue;
+            }
+            if (s->privateOnly) setBorgFlag();
+            else clearBorgFlag();
+            borgHeader* h = getBorgItem(i);
+            if (!h) {
+                ok = false;
+                if (firstBad < 0) firstBad = i;
+                continue;
+            }
+            if (get_memUsed() - used0 > peak) peak = get_memUsed() - used0;
+            s->free(h);
+            clearBorgFlag();
+            loaded++;
+            perType[type]++;
+        }
+        double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        char row[200] = "";
+        for (int t = 0; t < kBorgTypes; t++)
+            if (perType[t]) snprintf(row + strlen(row), sizeof row - strlen(row), " %d:%u", t, perType[t]);
+        Line("    files per type:%s", row);
+        Check(ok && loaded == (u32)kFiles,
+              "all %u of %d Borg files loaded (each as the game loads its type) and freed in one pass, %.2f s; largest "
+              "single load %llu KB%s", loaded, kFiles, secs, (unsigned long long)(peak / 1024),
+              firstBad >= 0 ? "; a file failed to load" : "");
+        bool counts = true;
+        for (int t = 0; t < kBorgTypes; t++)
+            if (borg_count[t] != count0[t]) counts = false;
+        Check(get_memUsed() == used0 && counts, "after all files: heap used %u (was %u), every type's count back",
+              get_memUsed(), used0);
+    });
+    Guarded("type without a converter", [] {
+        alignas(8) BorgListing l;
+        GetBorgItemInfo(&l, 0);
+        l.Type = 14;   // (no file in the ROM has it)
+        u32 used0 = get_memUsed();
+        bool crashed = false, named = false;
+        try {
+            Port_LoadBorgFile(0, &l, sizeof(borgHeader), __LINE__);
+        } catch (const GameCrash& c) {
+            crashed = true;
+            named = strstr(c.cause, "without a converter") != nullptr;
+        }
+        Check(crashed && named && get_memUsed() == used0,
+              "a type without a converter (14) stops with CRASH, saying so, and leaves nothing allocated");
+    });
+}
+
 } // namespace
 
 void CheckBorgAssets() {
@@ -1151,4 +1223,5 @@ void CheckBorgAssets() {
     if (borgTotal != (u32)kFiles) return;
     Guarded("Borg unpack", [] { CheckUnpack(); });
     CheckPipeline();
+    CheckEverything();
 }

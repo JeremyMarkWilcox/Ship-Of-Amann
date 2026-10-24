@@ -197,6 +197,10 @@ data block. **Done when** a check mode (`gwernia-reborn --check-data`) loads and
 error and its spot checks match the real game. Nothing is drawn or played yet: that's A4 (main loop), A5
 (graphics) and A6 (audio).
 
+**Status: done** (2026-10-24). `--check-data` runs 168 checks in about 4 s: the ROM, the heap, the data block, every
+database and table, and all 14,585 Borg files, with no errors and no leaks. What later stages inherit is listed under
+"A3 result" below.
+
 **How we work now:** Claude writes the code and checks it with g++ on the Linux side of your PC; Jeremy builds
 on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode. Claude reads
 `build/dev44/build-log.txt` and the check report directly.
@@ -268,13 +272,35 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   segment addresses (gSPVertex, gSPDisplayList with 0x0A/0x0E...) will need the same marking.
 - [x] **D16. Models** (type 5, 1,402 files): `src/port/borg/convert_b5.cpp`.
 - [x] **D17. Maps** (type 9, 584 files): `src/port/borg/convert_b9.cpp`. All 12 used Borg types are converted.
-- [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
+- [x] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks. One pass
+  over every file in listing order, each loaded as the game loads its type and freed (0.6 s); `getBorgItem` now
+  refuses a type without a converter (CRASH); the unreachable `PORT TODO (A3)` lines are notes.
+
+### A3 result: what later stages inherit
+
+- **Every asset is in its PC layout when the game gets it.** `getBorgItem` → `Port_LoadBorgFile`
+  (`src/port/borg_convert.cpp`) unpacks and converts each file; one converter per type in `src/port/borg/`. The
+  game's own set-up and free functions are unchanged except where noted in the compile log.
+- **For A5 (graphics):**
+  - Fast3D treats an address as segmented only when bit 0 is set. Converted display lists mark their segment
+    addresses (`| 1`); display lists the game builds at run time with segment addresses need the same.
+  - Texture pixels (Borg 1) are de-interleaved from TMEM order by the converter, and `moveBitmap16/32` scroll plain
+    rows. Confirm on screen (odd rows of textures).
+  - Pixel bytes and palettes keep N64 byte order (Fast3D reads them big-endian). `Vtx`, `Vp`, `Mtx` are native.
+- **For A6 (audio):** sample wave data (Borg 11) keeps N64 byte order: the synthesizer must read 16-bit samples
+  big-endian; 8-bit samples are signed. Music channel data is read byte by byte (no conversion).
+- **For A4 (main loop, saves):** the event flag table and other ROM records are converted at load
+  (`src/port/rom_records.cpp`). Save data that stores game structs will need its own byte order and layout decision.
+- **Original bugs fixed in A3:** `borg1_free` leaked RGBA32 procedural bitmap copies (D8).
+- **Noted for the bug-fix stage:** `Font::SetupBorg8` cuts blank cells to width 0 or 0xFFFF (same on the N64).
+- **Unknown or unused data kept as it is:** maps' `someint`/`someInt_2` (not offsets), geometry `unk0x3c` (never
+  set), animation track type 0 (none in the ROM). The converters reject what they don't handle, naming the file.
 
 ### Already known for A3 (from the compile log)
 
 - `gCloudData` must be filled before clouds run (its end marker).
 - The 8 `PORT TODO (A3)` lines in `BorgMain.cpp`/`GameStates.cpp` are exactly the in-place offset-to-pointer
-  writes the converters replace.
+  writes the converters replace. *(Done: all unreachable on the ROM's data; now notes.)*
 - `Borgindecies.h` defines four asset names twice with different values (two different assets share a name).
 - `SetPointer` in `n64Borg.h` adds the address of the pointer variable, not its value (unused; check before use).
 - `Borg6Struct1::borgInd` holds a file number that is later overwritten with a pointer (widened in T5).
