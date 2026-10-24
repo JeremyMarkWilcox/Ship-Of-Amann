@@ -230,13 +230,13 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 
 ### Tasks
 
-- [ ] **D1. The ROM.** `port/rom.cpp`: find the ROM (`--rom <path>`, else `baserom.us.z64` next to the exe or
+- [x] **D1. The ROM.** `port/rom.cpp`: find the ROM (`--rom <path>`, else `baserom.us.z64` next to the exe or
   in the working folder), load it, check its SHA-1, explain clearly if it's missing or wrong. `osPiStartDma`
   copies from it (address = ROM offset; the `0xB0000000` cartridge bit is masked off). `RomCopy::Copy` copies
   at once on PC (no worker thread). *Check:* the report shows the ROM's internal name.
-- [ ] **D2. The game heap.** Start-up sets up the game's heap on a 256 MB arena with its own init code.
+- [x] **D2. The game heap.** Start-up sets up the game's heap on a 256 MB arena with its own init code.
   *Check:* HALLOC and HFREE round-trip in the report; the memory monitor shows the arena.
-- [ ] **D3. The check mode.** `gwernia-reborn --check-data`: no window; runs every check, writes
+- [x] **D3. The check mode.** `gwernia-reborn --check-data`: no window; runs every check, writes
   `logs/check-data.txt`, prints a summary, exits non-zero on failure. Later tasks add their checks to it.
 - [ ] **D4. The data block.** A script (`tools/port/gen_data_table.py`) lists every `TODO(A3)` global with its
   N64 address and type; start-up fills them from the data-block image. Per-type converters for the ~70 types

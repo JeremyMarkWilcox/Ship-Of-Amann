@@ -102,10 +102,9 @@ void Particle::InitParticleHead(ParticleHeadStruct* head, Borg9Data* borg9, s16 
         // one more than asked for: the last one is handed out when all others are taken
         ALLOCS(head->particles, (head->particleStructCount + 1) * sizeof(Particle_s), 223);
     } else {
-#if DEBUGVER
+        // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
         char message[152];
         sprintf(message, "Too Many Particles!!\nCall: %d - Max: %d\n", partCount, ParticleMAX);
-#endif
         CRASH("InitParticleHead", message);
     }
     head->gray = 1.0f;
@@ -247,10 +246,9 @@ void Particle::ProcessAndRenderParticleHead(Gfx** gg, ParticleHeadStruct* head, 
                 s16 id = emmi->particles->id;
                 while (id != -1) {
                     if (id < 0 || head->particleStructCount < id) {
-#if DEBUGVER
+                        // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
                         char message[64];
                         sprintf(message, "Particle ERROR: %d, %d", emmi->ID, id);
-#endif
                         CRASH("ProcessAndRenderParticleHead", message);
                     }
                     Particle_s* part = &head->particles[id];
@@ -370,10 +368,9 @@ ParticleEmmiter* Particle::AllocParticleEmitter(ParticleHeadStruct* head, s16 li
     emmi->link = link;
     emmi->texture = texture;
     if (texture < 0 || head->TextureCount <= texture) {
-#if DEBUGVER
+        // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
         char message[160];
         sprintf(message, "Invalid Texture: %d\nRange: 0 - %d\n", texture, head->TextureCount - 1);
-#endif
         CRASH("AllocParticleEmitter", message);
     }
     emmi->particles = part;
@@ -610,18 +607,16 @@ SceneData* GetLocatorScene(SceneData* scene, u16 which) {
             found = scene->locatorScene2;
             break;
         default: {
-#if DEBUGVER
+            // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
             char message[128];
             sprintf(message, "GetLocatorScene:\nInvalid locatorScene: %d", which);
-#endif
             CRASH(FILENAME, message);
         }
     }
     if (found == NULL) {
-#if DEBUGVER
+        // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
         char message[144];
         sprintf(message, "GetLocatorScene:\npRet == NULL locatorScene: %d", which);
-#endif
         CRASH(FILENAME, message);
     }
     return found;

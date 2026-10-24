@@ -606,3 +606,25 @@ to the system allocator too, and check nothing frees with one what the other all
 
 **Result:** `gwernia-reborn.exe` links with the whole game and opens its window; closing it exits cleanly.
 A2 is done.
+
+# Stage A3: data
+
+## D1–D3: the ROM, the game heap, the check mode
+
+- **ROM** (`src/port/rom.cpp`, `include/port/rom.h`): found via `--rom`, else `baserom.us.z64` next to the exe or
+  up to three folders above it, else the working folder. .z64/.v64/.n64 accepted (kept as .z64 in memory);
+  SHA-1 checked (own SHA-1 code). Missing or wrong ROMs are explained to the player.
+- **RomCopy** (`src/engine/RomCopy.cpp`): copies at once from the ROM image; type 0 returns slot 0 and `Cancel`
+  finds the copy done. Sources are ROM offsets; cartridge addresses (0xB0000000 + offset) are accepted.
+  No worker thread (Init only reserves its stack, as the N64 did).
+- **Game heap** (`src/port/game_heap.cpp`): a 256 MB arena set up with the game's own `HeapInit`.
+  Fix in `Heap.cpp`: `HEAP_MIN_BLOCK` is 32 on PC (16 on the N64) and every allocation is at least that big;
+  a free block's two pointers are 8 bytes each here. With 16 the stress check crashed (checked on purpose).
+- **CRASH** (`engine/crash.h`, `src/port/crash.cpp`): stops at once with its position and message (the N64 woke
+  a crash thread that doesn't run on PC, so the game would have carried on). Six `#if DEBUGVER` message
+  blocks in Particles.cpp and Physics.cpp are now built so those crashes say what happened.
+- **Linux:** `stringN64.h` defines `bzero` only on Windows (glibc has it).
+- **Check mode** (`gwernia-reborn --check-data`, `port/check_data.cpp`): report in `logs/check-data.txt` next to
+  the exe. 14 checks: ROM size, SHA-1 and name; RomCopy (header, Borg listing count 14,585, cartridge
+  addresses, type 0, out-of-range read); heap (4,000 blocks, alignment, no overlaps, merge safety, everything
+  freed); CRASH. All pass on Windows (0.6 s).

@@ -31,6 +31,14 @@
 #include "ship/thread/ThreadPool.h"
 #include "ship/window/FileDrop.h"
 
+#include "check_data.h"
+#include "port/rom.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#include <filesystem>
+
 namespace {
 
 // The window title is the Context's short name.
@@ -88,9 +96,45 @@ std::shared_ptr<Ship::Context> StartLibultraship() {
     return context;
 }
 
+// The folder the exe is in (logs and the ROM are looked for there).
+std::string ExeDir(const char* argv0) {
+#ifdef _WIN32
+    wchar_t buf[MAX_PATH];
+    DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buf).parent_path().string();
+#else
+    std::error_code ec;
+    auto p = std::filesystem::read_symlink("/proc/self/exe", ec);
+    if (!ec) return p.parent_path().string();
+#endif
+    return std::filesystem::absolute(argv0).parent_path().string();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
+    // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window).
+    std::string romPath;
+    bool checkData = false;
+    for (int i = 1; i < argc; i++) {
+        std::string a = argv[i];
+        if (a == "--rom" && i + 1 < argc) {
+            romPath = argv[++i];
+        } else if (a == "--check-data") {
+            checkData = true;
+        }
+    }
+    std::string exeDir = ExeDir(argv[0]);
+    if (checkData) {
+        return RunCheckData(romPath, exeDir);
+    }
+
+    // The game itself doesn't run yet (A4); load the ROM now so a missing or wrong one is reported early.
+    std::string romError;
+    if (!Rom::Load(romPath, exeDir, &romError)) {
+        std::cerr << "Gwernia Reborn: " << romError << std::endl;
+    }
+
     std::shared_ptr<Ship::Context> context;
     try {
         context = StartLibultraship();

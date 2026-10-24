@@ -30,7 +30,10 @@ struct HeapFreeBlock {
 };
 
 // Smallest block that can exist on its own: start tag, prev, next, end tag.
-#define HEAP_MIN_BLOCK 16
+// PORT: 32 on PC (16 on the N64). A free block holds HeapFreeBlock (a 4-byte tag, then two pointers, which are
+// 8 bytes each here and start at offset 8) and a 4-byte end tag: 28 bytes, rounded to 8. With 16, a small free
+// block's pointers would be written over the next block.
+#define HEAP_MIN_BLOCK 32
 #define HEAP_USED 1   // bit 0 of a size tag: the block is in use
 
 // The retail game only prints the source line (the debug build printed details).
@@ -100,6 +103,9 @@ void *N64HeapAlloc(size_t size, const char *file, u32 line) {
 
     // the whole block: start tag + data + end tag, rounded up to 8 bytes
     size = (size + sizeof(HeapBlock) + 11) & ~7;
+    // PORT: never smaller than a free block can be (32 on PC; on the N64 the smallest allocation, 16, already
+    // equalled HEAP_MIN_BLOCK). A smaller block would become an impossible free block when freed.
+    if (size < HEAP_MIN_BLOCK) size = HEAP_MIN_BLOCK;
     HeapBlock *best = NULL;
     u32 bestSize = 0xFFFFFFFF;
     bool exact = false;

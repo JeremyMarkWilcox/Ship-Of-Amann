@@ -116,10 +116,9 @@ void PerformCallback(u16 type, collisionSphere* sphere, borg9_phys* poly) {
     if (callback) callback(sphere, poly);
     return;
 unknown:
-#if DEBUGVER
+    // PORT: built on PC too (the retail N64 build left these lines out; CRASH now shows the message)
     char message[72];
     sprintf(message, "Unknown callback: %d\n", type);
-#endif
     CRASH("PerformCallback", message);
 }
 

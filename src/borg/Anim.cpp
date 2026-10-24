@@ -2150,7 +2150,7 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
                 if ((int)arg >= material->dsplistcount) {
                     char message[128];
                     sprintf(message, "INVALID BORG SCENE\nop >= n op: %i n: %i", material->dsplistcount, arg);
-                    Crash::ManualCrash();
+                    CRASH("Anim.cpp", message);   // PORT: CRASH (with the message) rather than the bare ManualCrash
                 }
                 if (gRenderState.b2->dlistSet[arg]) {
                     // build this material's render-state display list once

@@ -35,7 +35,11 @@ inline char * lowercase(char *x){return (char*) lowercase((u8*)x);}
 // where the C library has const char*); libultra's bzero is memset with 0.
 #include <stdio.h>
 #include <string.h>
-inline void bzero(void* dst, size_t n) { ::memset(dst, 0, n); }
+#ifdef _WIN32
+inline void bzero(void* dst, size_t n) { ::memset(dst, 0, n); }   // MSVC's C library has no bzero
+#else
+#include <strings.h>   // PORT: glibc and macOS have bzero already
+#endif
 
 //copy the string and a null terminator to end of destination.
 #define STRCPYSafe(dst,src) N64strncpy(dst,src,sizeof(dst)); \

@@ -14,6 +14,7 @@
 
 #include "engine/romcopy.h"
 #include "engine/heapN64.h"
+#include "port/rom.h"   // PORT: copies come from the ROM image
 
 #define FILENAME "./src/romcopy.cpp"
 #define ROMCOPY_STACK 584
@@ -28,10 +29,12 @@
 RomcopyManageStruct romcopyManage;   // in the data block (not split yet)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xE5170
 
 // Start the copy thread.
+// PORT: on PC there is no thread: Copy reads the ROM image at once (see below). Init still reserves the
+// thread's stack, so the game's memory use stays the same; nothing runs on it.
 void RomCopy::Init(u8 pri, u8 id) {
     romcopyManage.stack = HALLOC(ROMCOPY_STACK, 121);
-    osCreateThread(&romcopyManage.Thread, id, proc, NULL, (u8 *)romcopyManage.stack + ROMCOPY_STACK, pri);
-    osStartThread(&romcopyManage.Thread);
+    // (N64: osCreateThread(&romcopyManage.Thread, id, proc, NULL, (u8 *)romcopyManage.stack + ROMCOPY_STACK, pri);
+    //       osStartThread(&romcopyManage.Thread);)
 }
 
 // The copy thread: do each request's DMA, then tell the requester.
@@ -74,50 +77,28 @@ void RomCopy::InitQueue() {
 // source and len to 2). type 1: wait for it; type 0: return the slot number
 // at once (wait later with Cancel). cpp/line are for the debug build's errors.
 u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, const char* cpp, u32 line) {
-    osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-    if (((uintptr_t)dest & 7) || ((uintptr_t)source & 1) || (len & 1)) {   // PORT: uintptr_t (was a 32-bit cast of a pointer)
+    // PORT: on PC the copy happens here and now, from the ROM image, whatever the type: there is no DMA to
+    // wait for. `source` is a ROM offset (port/rom_offsets.h); a cartridge address (0xB0000000 + offset, as
+    // the N64 used) is accepted too. Type 0 returns slot 0, and Cancel then finds the copy done.
+    if (((uintptr_t)dest & 7) || ((uintptr_t)source & 1) || (len & 1)) {
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "not aligned");
     }
     else if (type > 1) {
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "type unrecognized");
     }
-
-    u8 slot = romcopyManage.dmaIndicies[romcopyManage.flag];
-    romcopyManage.flag++;
-    romcopy_struct *entry = &romcopyManage.dmaStructs[slot];
-    entry->VAddr = dest;
-    entry->devAddr = (uintptr_t)source;   // PORT: uintptr_t, like osPiStartDma's devAddr (was u32)
-    entry->bytes = len;
-    if (osSendMesg(&romcopyManage.mesgQ0x1c0, MesgInt(slot), OS_MESG_NOBLOCK))   // PORT: OSMesg through .ptr (was (OSMesg)(u32)slot)
-        CRASH("u32 RomCopy( u32 pDest_,u32 pSrc_, u32 len_, u32 type_)", "Request Queue is full!");
-    osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
-    if (type == 1) {
-        osRecvMesg(&entry->msgQ, NULL, OS_MESG_BLOCK);
-        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-        romcopyManage.flag--;
-        romcopyManage.dmaIndicies[romcopyManage.flag] = slot;   // free the slot
-        osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
+    uintptr_t offset = (uintptr_t)source;
+    if (offset >= 0x10000000) offset &= 0x0FFFFFFF;
+    if (!Rom::Read(dest, offset, len)) {
+        static char message[160];
+        snprintf(message, sizeof message, "ROM read out of range: offset 0x%X, %u bytes\n%s line %u", (u32)offset,
+                 len, cpp ? cpp : "", line);
+        CRASH("RomCopy", message);
     }
-    return slot;
+    return 0;
 }
 
 // Finish a type-0 copy in slot <index> and free the slot. wait 1: wait for
 // the copy; otherwise return false if it isn't done yet.
 u8 RomCopy::Cancel(u8 index, u32 wait) {
-    if (wait == 1) {
-        osRecvMesg(&romcopyManage.dmaStructs[index].msgQ, NULL, OS_MESG_BLOCK);
-        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-        romcopyManage.flag--;
-        romcopyManage.dmaIndicies[romcopyManage.flag] = index;   // free the slot
-        osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
-        return true;
-    }
-    if (osRecvMesg(&romcopyManage.dmaStructs[index].msgQ, NULL, OS_MESG_NOBLOCK) == 0) {
-        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
-        romcopyManage.flag--;
-        romcopyManage.dmaIndicies[romcopyManage.flag] = index;
-        osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
-        return true;
-    }
-    return false;
+    return true;   // PORT: every copy is already done on PC (see Copy)
 }

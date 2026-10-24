@@ -55,9 +55,8 @@ void crash_print(CrashBuff *screen, const char* text, u16 x, u16 y, u8 r, u8 g, 
 extern u8 gCrashFont[][8];
 extern u8 crash_framebuffer[]; //memory for the crash screen; crash_handler aligns it to 64 bytes
 
-//differentiate between debug and retail crash versions.
-#if DEBUGVER
-#define CRASH(pos, cause) Crash::ManualCrash(pos, cause);
-#else
-#define CRASH(pos, cause) Crash::ManualCrash();
-#endif
+// PORT: on PC, CRASH stops at once and reports where and why. On the N64 it woke the crash thread, which
+// halted the game and showed the crash screen (the retail build even dropped the two strings); on PC that
+// thread doesn't run, so the game would carry on after a fatal error. Defined in src/port/crash.cpp.
+void Port_GameCrash(const char* pos, const char* cause);
+#define CRASH(pos, cause) Port_GameCrash(pos, cause);
