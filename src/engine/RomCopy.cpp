@@ -42,15 +42,17 @@ void RomCopy::proc(void *arg) {
     SLOT_PAD(io);
     OSMesg dmaDoneMsg;
     u32 index;
+    OSMesg rawMsg;   // PORT: received here (an OSMesg is 8 bytes, index 4), then index = its .ptr
     InitQueue();
     osCreateMesgQueue(&dmaDone, &dmaDoneMsg, 1);
     while (true) {
-        osRecvMesg(&romcopyManage.mesgQ0x1c0, (OSMesg *)&index, OS_MESG_BLOCK);
+        osRecvMesg(&romcopyManage.mesgQ0x1c0, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+        index = (u32)(uintptr_t)rawMsg.ptr;
         romcopy_struct *entry = &romcopyManage.dmaStructs[(u8)index];
         osInvalDCache(entry->VAddr, entry->bytes);
         osPiStartDma(&io, OS_MESG_PRI_NORMAL, OS_READ, entry->devAddr, entry->VAddr, entry->bytes, &dmaDone);
         osRecvMesg(&dmaDone, NULL, OS_MESG_BLOCK);
-        osSendMesg(&entry->msgQ, NULL, OS_MESG_BLOCK);
+        osSendMesg(&entry->msgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     }
 }
 
@@ -72,7 +74,7 @@ void RomCopy::InitQueue() {
 // source and len to 2). type 1: wait for it; type 0: return the slot number
 // at once (wait later with Cancel). cpp/line are for the debug build's errors.
 u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, char *cpp, u32 line) {
-    osSendMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
+    osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     if (((u32)dest & 7) || ((u32)source & 1) || (len & 1)) {
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "not aligned");
     }
@@ -86,12 +88,12 @@ u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, char *cpp, u32 lin
     entry->VAddr = dest;
     entry->devAddr = (u32)source;
     entry->bytes = len;
-    if (osSendMesg(&romcopyManage.mesgQ0x1c0, (OSMesg)(u32)slot, OS_MESG_NOBLOCK))
+    if (osSendMesg(&romcopyManage.mesgQ0x1c0, MesgInt(slot), OS_MESG_NOBLOCK))   // PORT: OSMesg through .ptr (was (OSMesg)(u32)slot)
         CRASH("u32 RomCopy( u32 pDest_,u32 pSrc_, u32 len_, u32 type_)", "Request Queue is full!");
     osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
     if (type == 1) {
         osRecvMesg(&entry->msgQ, NULL, OS_MESG_BLOCK);
-        osSendMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
+        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
         romcopyManage.flag--;
         romcopyManage.dmaIndicies[romcopyManage.flag] = slot;   // free the slot
         osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
@@ -104,14 +106,14 @@ u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, char *cpp, u32 lin
 u8 RomCopy::Cancel(u8 index, u32 wait) {
     if (wait == 1) {
         osRecvMesg(&romcopyManage.dmaStructs[index].msgQ, NULL, OS_MESG_BLOCK);
-        osSendMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
+        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
         romcopyManage.flag--;
         romcopyManage.dmaIndicies[romcopyManage.flag] = index;   // free the slot
         osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
         return true;
     }
     if (osRecvMesg(&romcopyManage.dmaStructs[index].msgQ, NULL, OS_MESG_NOBLOCK) == 0) {
-        osSendMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);
+        osSendMesg(&romcopyManage.mesgQ0x1dc, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
         romcopyManage.flag--;
         romcopyManage.dmaIndicies[romcopyManage.flag] = index;
         osRecvMesg(&romcopyManage.mesgQ0x1dc, NULL, OS_MESG_BLOCK);

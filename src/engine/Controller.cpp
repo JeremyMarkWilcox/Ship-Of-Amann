@@ -80,9 +80,11 @@ void Controller::Init(OSSched *sched, u8 ports, u8 pri, u8 id) {
 // The controller thread: read the controllers on every retrace.
 void Controller::proc(void *arg) {
     s16 *msg;
+    OSMesg rawMsg;   // PORT: received here, then msg = its .ptr
     InitBuffer();
     while (true) {
-        osRecvMesg(&gContManager.mesgClient, (OSMesg *)&msg, OS_MESG_BLOCK);
+        osRecvMesg(&gContManager.mesgClient, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+        msg = (s16 *)rawMsg.ptr;
         if (*msg != OS_SC_RETRACE_MSG) continue;
         ReadInput();
         gContManager.Timer++;
@@ -103,7 +105,7 @@ void Controller::InitBuffer() {
     ALLOCS(gContManager.osmesgPointer, 8 * sizeof(OSMesg), 258);
     osCreateMesgQueue(&gContManager.mesgClient, gContManager.osmesgPointer, 8);
     osCreateMesgQueue(&gContManager.SIMesgQ, &gContManager.mesg0, 1);
-    osSetEventMesg(OS_EVENT_SI, &gContManager.SIMesgQ, (OSMesg)1);
+    osSetEventMesg(OS_EVENT_SI, &gContManager.SIMesgQ, MesgInt(1));   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osCreateMesgQueue(&gContManager.contMesgQ, &gContManager.mesg1, 1);
     ALLOCS(gContManager.BufferPointer, gContManager.ports * sizeof(controllerBuffer), 267);
     for (u8 i = 0; i < gContManager.ports; i++) {
@@ -117,7 +119,7 @@ void Controller::InitBuffer() {
         gContManager.BufferPointer[i].ContGet = 0;
         gContManager.BufferPointer[i].ContRead = false;
     }
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContSetCh(gContManager.ports);
     osContInit(&gContManager.SIMesgQ, &pattern, status);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
@@ -132,7 +134,7 @@ void Controller::ReadInput() {
     u32 buttons;
     float stickX, stickY;
 
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContStartReadData(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetReadData(pads);
@@ -142,7 +144,7 @@ void Controller::ReadInput() {
             buffer->next++;
             buffer->next %= INPUT_LOG_SIZE;
             ControllerFull *entry = &buffer->inputlog[buffer->next];
-            if (!(pads[port].errno & CONT_NO_RESPONSE_ERROR)) {
+            if (!(pads[port].err_no & CONT_NO_RESPONSE_ERROR)) {   // PORT: libultraship's name (was errno, a C library macro)
                 buttons = pads[port].button;
                 stickX = pads[port].stick_x / STICK_RANGE;
                 stickY = pads[port].stick_y / STICK_RANGE;
@@ -205,12 +207,12 @@ void Controller::ReadInput() {
 u8 Controller::GetQuerey(u8 port) {
     OSContStatus status[MAXCONTROLLERS];
     SLOT_PAD(status);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContStartQuery(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetQuery(status);
     u8 plugged = true;
-    if (status[port].errno & CONT_NO_RESPONSE_ERROR) plugged = false;
+    if (status[port].err_no & CONT_NO_RESPONSE_ERROR) plugged = false;   // PORT: libultraship's name (was errno, a C library macro)
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return plugged;
 }
@@ -219,11 +221,11 @@ u8 Controller::GetQuerey(u8 port) {
 u8 Controller::CheckStatus(u8 port) {
     OSContStatus status[MAXCONTROLLERS];
     SLOT_PAD(status);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContStartQuery(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetQuery(status);
-    u8 err = status[port].errno;
+    u8 err = status[port].err_no;   // PORT: libultraship's name (was errno, a C library macro)
     u8 ok = true;
     if (err & CONT_NO_RESPONSE_ERROR) ok = false;
     if (err & CONT_OVERRUN_ERROR) ok = false;
@@ -234,7 +236,7 @@ u8 Controller::CheckStatus(u8 port) {
 
 // Unused: did the last read of <port> get an answer?
 u8 Controller::GetContRead(u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     u8 read = gContManager.BufferPointer[port].ContRead;
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return read;
@@ -242,7 +244,7 @@ u8 Controller::GetContRead(u8 port) {
 
 // Start using the Controller Pak in <port> (returns a PFS error code).
 u8 Controller::InitPak(u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsInitPak(&gContManager.SIMesgQ, &gContManager.BufferPointer[port].pfs, port);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -250,7 +252,7 @@ u8 Controller::InitPak(u8 port) {
 
 // Start using the Rumble Pak in <port>.
 u8 Controller::InitRumble(u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osMotorInit(&gContManager.SIMesgQ, &gContManager.BufferPointer[port].pfs, port);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -258,7 +260,7 @@ u8 Controller::InitRumble(u8 port) {
 
 // Start using the Transfer Pak in <port>.
 u8 Controller::InitGBPak(u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osGbpakInit(&gContManager.SIMesgQ, &gContManager.BufferPointer[port].pfs, port);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -281,7 +283,7 @@ u8 Controller::GetPFSERR(u8 port) {
 
 // Repair the Controller Pak's ID area.
 u8 Controller::RepairPak(u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsRepairId(&gContManager.BufferPointer[port].pfs);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -290,7 +292,7 @@ u8 Controller::RepairPak(u8 port) {
 // Unused: free space on the Controller Pak, in bytes (16-bit).
 u8 Controller::GetPakFreeBlocks16(u16 *bytes, u8 port) {
     s32 bytesFree;
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsFreeBlocks(&gContManager.BufferPointer[port].pfs, &bytesFree);
     if (err == 0) *bytes = bytesFree;
     else *bytes = 0;
@@ -301,7 +303,7 @@ u8 Controller::GetPakFreeBlocks16(u16 *bytes, u8 port) {
 // Free space on the Controller Pak, in pages (256 bytes).
 u8 Controller::GetPakFreeBlocks8(u8 *pages, u8 port) {
     s32 bytesFree;
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsFreeBlocks(&gContManager.BufferPointer[port].pfs, &bytesFree);
     if (err == 0) *pages = bytesFree >> 8;
     else *pages = 0;
@@ -317,7 +319,7 @@ u8 Controller::NewPakSave(u8 *fileno, char *filename, char *filecode, u16 compCo
     u8 code[4];
     SLOT_PAD(code);
     s32 file;
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     controllerBuffer *buffer = &gContManager.BufferPointer[port];
     EncodeString(name, filename, 16);
     EncodeString(code, filecode, 4);
@@ -336,7 +338,7 @@ u8 Controller::GetPakSave(u8 *fileno, char *filename, char *filecode, u16 compCo
     u8 code[4];
     SLOT_PAD(code);
     s32 file;
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     controllerBuffer *buffer = &gContManager.BufferPointer[port];
     EncodeString(name, filename, 16);
     EncodeString(code, filecode, 4);
@@ -351,7 +353,7 @@ u8 Controller::GetPakSave(u8 *fileno, char *filename, char *filecode, u16 compCo
 u8 Controller::GetPakSaveState(fileState_aidyn *info, u8 fileno, u8 port) {
     OSPfsState state;
     SLOT_PAD(state);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsFileState(&gContManager.BufferPointer[port].pfs, fileno, &state);
     if (err == 0) {
         DecodeString(info->game_name, (u8 *)state.game_name, 16);
@@ -368,7 +370,7 @@ u8 Controller::GetPakSaveState(fileState_aidyn *info, u8 fileno, u8 port) {
 
 // Write <size> bytes from <buff> into save file <fileno> at <offset>.
 u8 Controller::WritePakSave(u8 *buff, u8 fileno, u16 offset, u16 size, u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsReadWriteFile(&gContManager.BufferPointer[port].pfs, fileno, PFS_WRITE, offset, size, buff);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -376,7 +378,7 @@ u8 Controller::WritePakSave(u8 *buff, u8 fileno, u16 offset, u16 size, u8 port) 
 
 // Read <size> bytes of save file <fileno> at <offset> into <buff>.
 u8 Controller::ReadPakSave(u8 *buff, u8 fileno, u16 offset, u16 size, u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsReadWriteFile(&gContManager.BufferPointer[port].pfs, fileno, PFS_READ, offset, size, buff);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -386,7 +388,7 @@ u8 Controller::ReadPakSave(u8 *buff, u8 fileno, u16 offset, u16 size, u8 port) {
 u8 Controller::ErasePakSave(u8 fileno, u8 port) {
     OSPfsState state;
     SLOT_PAD(state);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     OSPfs *pfs = &gContManager.BufferPointer[port].pfs;
     s32 err = osPfsFileState(pfs, fileno, &state);
     if (err == 0)
@@ -399,7 +401,7 @@ u8 Controller::ErasePakSave(u8 fileno, u8 port) {
 // Is something plugged into the controller in <port>?
 u32 Controller::GetPakPort(u8 port) {
     u8 plugged = 0;   // one bit per port
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsIsPlug(&gContManager.SIMesgQ, &plugged);
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     u32 result;
@@ -412,11 +414,11 @@ u32 Controller::GetPakPort(u8 port) {
 u8 Controller::GetStatus(u8 port, u8 *statOut) {
     OSContStatus status[MAXCONTROLLERS];
     SLOT_PAD(status);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContStartQuery(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetQuery(status);
-    u8 err = status[port].errno;
+    u8 err = status[port].err_no;   // PORT: libultraship's name (was errno, a C library macro)
     u8 ok = true;
     if (err & CONT_NO_RESPONSE_ERROR) ok = false;
     if (err & CONT_OVERRUN_ERROR) ok = false;
@@ -431,11 +433,11 @@ u8 Controller::GetStatus(u8 port, u8 *statOut) {
 u8 Controller::GetStatus2(u8 port) {
     OSContStatus status[MAXCONTROLLERS];
     SLOT_PAD(status);
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContStartQuery(&gContManager.SIMesgQ);
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetQuery(status);
-    u8 err = status[port].errno;
+    u8 err = status[port].err_no;   // PORT: libultraship's name (was errno, a C library macro)
     u8 ok = true;
     if (err & CONT_NO_RESPONSE_ERROR) ok = false;
     if (err & CONT_OVERRUN_ERROR) ok = false;
@@ -450,7 +452,7 @@ u8 Controller::GetStatus2(u8 port) {
 
 // Unused: set the stick's dead zone for <port>.
 s32 Controller::SetJoystick(float H, float V, u8 port) {
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     gContManager.BufferPointer[port].hori = H;
     gContManager.BufferPointer[port].vert = V;
     return osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
@@ -461,7 +463,7 @@ s32 Controller::SetJoystick(float H, float V, u8 port) {
 // count how many frames passed.
 u8 Controller::GetInput(controller_aidyn **input, u8 port) {
     u8 got;
-    osSendMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
+    osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     controllerBuffer *buffer = &gContManager.BufferPointer[port];
     if (buffer->ContGet) {
         *input = &buffer->inputlog[buffer->latest].contAidyn;

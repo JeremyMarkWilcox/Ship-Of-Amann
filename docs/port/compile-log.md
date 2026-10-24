@@ -338,3 +338,33 @@ For T6: `itemtype_funcs[]` (`Party.cpp`, "in the data block") is a table of `Par
 pointers, ended by type `0xFF`. It, and every other table of function pointers, must be defined with
 the real functions, not zero placeholders: a zeroed table would make every equip fail silently.
 Flag each such table found in T6 and ask before writing its values.
+
+### Batch 5: libultraship API differences
+
+192 errors -> 99 (failing files 47 -> 40).
+- **GBI macros** (15 errors): libultraship (2.0.0.0, and `port-maintenance` too) has no plain `gSPSegment`,
+  `gSPDisplayList` or `gSPVertex`, under any name or flag; it encodes them as `__gSPSegment`,
+  `__gSPDisplayList`, `__gSPVertex` and leaves the plain names to the port. (SpaghettiKart and Ghostship
+  make `gSPDisplayList`/`gSPVertex` functions in a `GBIMiddleware.cpp` that turn an asset path into a
+  pointer, then call the `__` version.) New `include/port/gbi_extra.h` (from `typedefs.h`, after
+  `libultra.h`): thin `#define` aliases to the `__` versions, so Fast3D gets libultraship's own encoding.
+- **`OSContStatus`/`OSContPad`** (36 errors, all in `Controller.cpp`): the game reads the SDK's field
+  `.errno`, but `errno` is a C library macro (`(*_errno())`) on MSVC; libultraship names the field
+  `err_no`. 5 reads changed to `.err_no`.
+- **`guNormalize`** (3 errors): libultraship's signature is the game's (`float*, float*, float*`); the
+  errors came from the `MtxF` type and went away with batch 2. Nothing changed.
+- **`OSMesg`** (31 errors): libultraship's `OSMesg` is a union (`data8`, `data16`, `data32`, `void* ptr`),
+  not `void*`, so neither `(OSMesg)x` casts nor `NULL` work in C++, and libultraship's `OS_MESG_PTR(x)` is
+  a C99 compound literal MSVC rejects in C++ (C4576). Every message now goes through `.ptr`, as on the N64:
+  `MesgPtr(p)` / `MesgInt(n)` (in `port/os_extra.h`; integers through `uintptr_t`) for the 37 sends and
+  task messages (`osSendMesg`, `osSetEventMesg`, `OSScTask::msg`), and the 5 receives that read the
+  message now receive into an `OSMesg` and take `.ptr` (`Audio.cpp` x2, `App.cpp`, `Controller.cpp`,
+  `RomCopy.cpp`). `RomCopy.cpp` received into a 4-byte `u32` through `(OSMesg*)&index`: with an 8-byte
+  `OSMesg` that wrote 4 bytes past it on the stack; fixed by the same change. `CrashThread.cpp` already
+  received into an `OSMesg` and doesn't read it. 45 edits in 7 files, each with a `// PORT:` note.
+
+For A4: the scheduler, controller and crash code must send and read every message through `.ptr`
+(`MesgPtr`/`MesgInt`), as the game now does. libultraship's `OSContPad` is larger than the N64's
+(gyro and right-stick fields); the game only uses it as a local (`Controller::ReadInput`).
+For A5: `gSPSegment`/`gSPDisplayList`/`gSPVertex` are aliases (`port/gbi_extra.h`); they become functions
+if display lists or vertices come from archives by path.

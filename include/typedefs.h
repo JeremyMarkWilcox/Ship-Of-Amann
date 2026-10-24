@@ -8,6 +8,7 @@
 #error "F3DEX_GBI_2 must be defined (the game's display lists are F3DEX2)"
 #endif
 #include "libultraship/libultra.h"
+#include "port/gbi_extra.h" // PORT: gSPSegment, gSPDisplayList, gSPVertex (libultraship leaves them to the port)
 // PORT: libultraship has no scheduler or audio library; these are the port's own stand-ins
 // (the N64 SDK's ultra64.h used to bring both in). The game's OSScTask, with startTime/totalTime,
 // is in port/sched.h.

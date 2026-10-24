@@ -65,6 +65,7 @@ void appInit(OSSched *sched, u8 pri, u8 id) {
 void appProc(void *arg) {
     GtaskMsg *msg;
     GtaskMsg **msgPtr;
+    OSMesg rawMsg;   // PORT: received here, then *msgPtr = its .ptr
     u16 framesInFlight = 0;   // display lists sent to the RSP and not done yet
 
     ALLOCS(appManager.Mesg, sizeof(OSMesg) * APP_MESGS, 279);
@@ -74,7 +75,8 @@ void appProc(void *arg) {
     osScAddClient(appManager.sched, &appManager.client, &appManager.MesgQ2);
     msgPtr = &msg;
     while (true) {
-        osRecvMesg(&appManager.MesgQ2, (OSMesg *)msgPtr, OS_MESG_BLOCK);
+        osRecvMesg(&appManager.MesgQ2, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+        *msgPtr = (GtaskMsg *)rawMsg.ptr;
         if (msg->state == OS_SC_RETRACE_MSG && (doubleGlobalTickerFlag == 0 || framesInFlight == 0)) {
             if (Graphics::ResolutionCheck()) {
                 sprintf(gGlobals.text, "StartGfxList()");
@@ -110,7 +112,7 @@ void appProc(void *arg) {
                 }
                 if (doubleGlobalTickerFlag) doubleGlobalTickerFlag--;
                 else {
-                    osSendMesg(appManager.MesgQ, (OSMesg)Graphics::CreateTask(g, &appManager.MesgQ2), OS_MESG_BLOCK);
+                    osSendMesg(appManager.MesgQ, MesgPtr(Graphics::CreateTask(g, &appManager.MesgQ2)), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
                     framesInFlight++;
                 }
             }

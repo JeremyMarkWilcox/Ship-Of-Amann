@@ -119,7 +119,7 @@ void crash_handler(CrashSub* crash) {
     osViSetMode(&mode);
     osViSetSpecialFeatures(OS_VI_DITHER_FILTER_ON | OS_VI_GAMMA_OFF);
     osCreateMesgQueue(&queue, &message, 1);
-    osSetEventMesg(OS_EVENT_SI, &queue, (OSMesg)1);
+    osSetEventMesg(OS_EVENT_SI, &queue, MesgInt(1));   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     osContSetCh(1);
     osContInit(&queue, &controllers, status);
     // The crash screen sits just after the game's memory, on a 64-byte boundary.

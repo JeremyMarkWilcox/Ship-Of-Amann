@@ -337,7 +337,7 @@ OSScTask *Graphics::CreateTask(Gfx *end, OSMesgQueue *queue) {
     task->list.t.output_buff_size = (u64 *)((u8 *)gGfxManager.yieldData + 0x1000);
     task->list.t.yield_data_ptr = (u64 *)gGfxManager.ouputbuffSize;
     task->list.t.yield_data_size = 0xC00;
-    task->msg = (OSMesg)&gGfxManager.taskMsgs[gGfxManager.bufferChoice];
+    task->msg = MesgPtr(&gGfxManager.taskMsgs[gGfxManager.bufferChoice]);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     task->framebuffer = gGfxManager.FrameBuffers[gGfxManager.bufferChoice];
     task->startTime = 0;
     task->totalTime = 0;

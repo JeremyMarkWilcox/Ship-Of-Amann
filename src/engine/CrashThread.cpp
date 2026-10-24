@@ -40,7 +40,7 @@ void Crash::CrashProc(void *arg) {
 // Ask to be woken when the CPU faults.
 void Crash::InitEventMesg() {
     osCreateMesgQueue(&gCrashManager.MesgQ, &gCrashManager.Mesgs, 1);
-    osSetEventMesg(OS_EVENT_FAULT, &gCrashManager.MesgQ, (OSMesg)1);
+    osSetEventMesg(OS_EVENT_FAULT, &gCrashManager.MesgQ, MesgInt(1));   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     gCrashManager.sub.IsManualCrash = false;
 }
 
@@ -51,5 +51,5 @@ void Crash::ManualCrash() {
     gCrashManager.sub.IsManualCrash = true;
     STRCPYSafe(gCrashManager.sub.position, pos);
     STRCPYSafe(gCrashManager.sub.Cause, cause);
-    osSendMesg(&gCrashManager.MesgQ, (OSMesg)1, OS_MESG_NOBLOCK);
+    osSendMesg(&gCrashManager.MesgQ, MesgInt(1), OS_MESG_NOBLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
 }

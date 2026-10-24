@@ -54,4 +54,18 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 fileNo, u8 flag, int offset, int size, u8
 
 #ifdef __cplusplus
 }
+
+// Messages. libultraship's OSMesg is a union (data8/data16/data32/ptr); on the N64 it was a void*,
+// and the game sends pointers and small integers stored in that pointer. So every message goes
+// through .ptr: MesgPtr(p) for pointers (and NULL), MesgInt(n) for integers (through uintptr_t,
+// never u32); receivers read (T*)msg.ptr or (uintptr_t)msg.ptr. (libultraship's OS_MESG_PTR uses a
+// C99 compound literal, which MSVC rejects in C++.)
+inline OSMesg MesgPtr(const void* p) {
+    OSMesg m{};
+    m.ptr = (void*)p;
+    return m;
+}
+inline OSMesg MesgInt(uintptr_t n) {
+    return MesgPtr((const void*)n);
+}
 #endif

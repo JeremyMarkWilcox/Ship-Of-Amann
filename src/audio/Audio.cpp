@@ -195,6 +195,7 @@ u32 DCM::GetSampleCount(u8 voice) {
 void audioProc(void *arg) {
     Acmd *listEnd;
     s16 *msg;
+    OSMesg rawMsg;   // PORT: received here, then msg = its .ptr
 
     ALLOCS(gAudioManager.OsMsgPtr0x74, sizeof(OSMesg) * 4, 449);
     osCreateMesgQueue(&gAudioManager.mesgQ, gAudioManager.OsMsgPtr0x74, 4);
@@ -204,15 +205,17 @@ void audioProc(void *arg) {
     gAudioManager.taskMsg = 2;
     osScAddClient(gAudioManager.sched, &gAudioManager.Client, &gAudioManager.mesgQ);
     while (true) {
-        osRecvMesg(&gAudioManager.mesgQ, (OSMesg *)&msg, OS_MESG_BLOCK);
+        osRecvMesg(&gAudioManager.mesgQ, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+        msg = (s16 *)rawMsg.ptr;
         if (*msg == OS_SC_RETRACE_MSG) {
             listEnd = NULL;
             if (!gAudioManager.AudioListBool) listEnd = CreateAudioList();
             if (listEnd && gAudioManager.ACMDList < listEnd) {
                 AudioSetTask(listEnd);
-                osSendMesg(gAudioManager.MesgQ_3, &gAudioManager.Task, OS_MESG_BLOCK);
+                osSendMesg(gAudioManager.MesgQ_3, MesgPtr(&gAudioManager.Task), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
                 // wait until the RSP has finished it
-                osRecvMesg(&gAudioManager.mesgQ_2, (OSMesg *)&msg, OS_MESG_BLOCK);
+                osRecvMesg(&gAudioManager.mesgQ_2, &rawMsg, OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
+                msg = (s16 *)rawMsg.ptr;
             }
         }
     }
@@ -425,7 +428,7 @@ void AudioSetTask(Acmd *listEnd) {
     gAudioManager.Task.list.t.yield_data_size = 0;
     gAudioManager.Task.next = NULL;
     gAudioManager.Task.flags = OS_SC_NEEDS_RSP;
-    gAudioManager.Task.msg = &gAudioManager.taskMsg;
+    gAudioManager.Task.msg = MesgPtr(&gAudioManager.taskMsg);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     gAudioManager.Task.list.t.data_ptr = (u64 *)gAudioManager.ACMDList;
     gAudioManager.Task.list.t.data_size = (u8 *)listEnd - (u8 *)gAudioManager.ACMDList;
 }
