@@ -61,7 +61,18 @@ float gWeaponSpin;   // thrown weapon: current spin  // PORT: was extern (N64 da
 SceneData* gWeaponScene;   // thrown weapon: its model (NULL: none in the air)  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD08
 u32 gCombatHideMarkers;   // hide the fighters' markers  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD0C
 u16 gCombatEndWaitTimer;   // frames to wait before the turn ends  // PORT: was extern (N64 data block). TODO(A3): initial values from ROM 0xDBD10
-extern u8 (*gCombatStateFuncs[])(Gfx**, u16); // one per combat state
+// One per combat state, read from the ROM (0x800DB114, ROM 0xDBD14). States 9, 10, 11, 15 and 25 share
+// CombatStateFunc_1. PORT: was extern (N64 data block); values from the US Rev 1 ROM.
+u8 (*gCombatStateFuncs[32])(Gfx**, u16) = {
+    CombatStateFunc_0,  CombatStateFunc_1,  CombatStateFunc_2,  CombatStateFunc_3,
+    CombatStateFunc_4,  CombatStateFunc_5,  CombatStateFunc_6,  CombatStateFunc_7,
+    CombatStateFunc_8,  CombatStateFunc_1,  CombatStateFunc_1,  CombatStateFunc_1,
+    CombatStateFunc_12, CombatStateFunc_13, CombatStateFunc_14, CombatStateFunc_1,
+    CombatStateFunc_16, CombatStateFunc_17, CombatStateFunc_18, CombatStateFunc_19,
+    CombatStateFunc_20, CombatStateFunc_21, CombatStateFunc_22, CombatStateFunc_23,
+    CombatStateFunc_24, CombatStateFunc_1,  CombatStateFunc_26, CombatStateFunc_27,
+    CombatStateFunc_28, CombatStateFunc_29, CombatStateFunc_30, CombatStateFunc_31,
+};
 vec3f gCombatPosOld;   // the walking fighter's position last frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 vec3f gCombatPosNow;   // ... and this frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
 vec3f gWeaponDir;   // thrown weapon: step per frame  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too

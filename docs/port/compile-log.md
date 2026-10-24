@@ -563,3 +563,46 @@ the player's ROM file at that offset. END − START sizes work as before.
   `itemtype_funcs[]` (item type → Party equip member function, ends with type 0xFF). Their values must come
   from the ROM's function addresses, not guesses.
 - Microcode symbols (`aspMain*`, `gspF3DEX2_fifo*`, `rspboot*`): T7 stubs.
+
+## T7: link
+
+Checked with g++ here (every file compiles; no undefined symbols except libultraship's own functions).
+
+**The two function tables, from the US Rev 1 ROM** (`baserom.us.z64`, SHA-1 f80e135e…c688):
+- `gCombatStateFuncs[32]` (GameCombat.cpp): `CombatStateFunc_0`..`_31`; states 9, 10, 11, 15 and 25 all use
+  `CombatStateFunc_1`. `CombatStateFunc_30` was missing from CombatStruct.h; declared.
+- `itemtype_funcs[]` (Party.cpp): types 5 armor, 6 shield, 7 weapon, 9/10/11/13/14/15/19 gear, 17 scroll,
+  12 ring, then 0xFF. The entries point at free functions (`itemtype_armor(Party*, ...)`), not Party members,
+  so `itemtype_func::func` is now a plain function pointer called with `this` first (party.h, GetEquipError).
+  This replaces batch 4's member-pointer call, which could not have held these functions.
+
+**Declarations and definitions that disagreed** (each now matches its declaration):
+- `NOOP_800a2448()`: defined with an unused `void*`; the ROM's code is just `jr ra`.
+- `some_monsterparty_checker`, `some_ref_obj_lookup_func`: `BCD`/`type` defined as `volatile int` (a matching
+  trick), declared `u8`; now `u8`.
+- `decompress_LZB`: the 5th parameter (`wrkmem`, unused) added to the definition.
+- `WidgetMenuWorldMap::WidgetMenuWorldMap()`: Calendar.cpp's inline copy removed; WorldMap.cpp's kept.
+- `WidgetTrainShop`'s six virtuals: pure (`= 0`); the ROM's vtable points them at `__pure_virtual`.
+- `GuiAnimatorBlip::vMethB`, `GuiAnimatorCB::vMethB`: not inline any more (the vtables need a definition),
+  and they return the value they store (the N64 returned vMethC's result from $v0).
+- `__sinf`, `__cosf`, `_sqrtf`: declared `extern "C"` (glibc's math.h has functions with these names).
+
+**New files:**
+- `src/port/ultra_gu.cpp`: our own implementations of the libultra gu maths the game uses (identity,
+  translate, scale, RPY rotation, align, perspective, look-at-reflect, matrix multiply and transform,
+  normalize, float to 16.16 fixed point). libultraship declares these but doesn't define them. Checked
+  against the documented libultra behaviour; written for this project (nothing copied).
+- `src/port/ultra_stubs.cpp`: stand-ins for the rest, each printing its name once when first called.
+  Grouped by the stage that replaces them: console and threads (A4), scheduler (A4; its bookkeeping is real),
+  RSP and microcode symbols (A5/A6), controllers (A4), Controller Pak (A4; until then "no pak", so the game
+  offers to continue without saving), audio (A6; the audio heap is real). `osTvType` is NTSC;
+  `osGetMemSize` says 8 MB (Expansion Pak).
+
+**Start-up crash, fixed.** The first linked build closed at once, before libultraship's logger started: the game's
+`Heap.cpp` replaced the global `operator new`/`delete` with its N64 heap, which on PC captured every allocation in
+the program (the C++ runtime's and libultraship's too, some before `main`). The replacement is now `#if 0`;
+`new` uses the system allocator, HALLOC/HFREE still use the game heap. TODO(A4): decide whether HALLOC/HFREE move
+to the system allocator too, and check nothing frees with one what the other allocated.
+
+**Result:** `gwernia-reborn.exe` links with the whole game and opens its window; closing it exits cleanly.
+A2 is done.

@@ -36,9 +36,8 @@
 
 
 // The world map page's constructor (inline in the original).
-inline WidgetMenuWorldMap::WidgetMenuWorldMap() : WidgetMenu() {
-    Init();
-}
+// PORT: removed this file's inline copy of WidgetMenuWorldMap's constructor (the original compiled one into
+// Calendar and one into WorldMap); the definition in WorldMap.cpp is identical and is the one kept.
 
 // Builds the page (see Init).
 WidgetCalendar::WidgetCalendar() : WidgetMenu() {

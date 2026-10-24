@@ -308,5 +308,13 @@ u32 Heap_LargestFree() {
 void ofunc_LISBN_called_free() { CRASH("heap.cpp", "LIBSN called free?"); }
 
 // new and delete use the heap.
+// PORT: not on PC. These replaced the global operator new/delete for the whole program. On the N64 the game
+// was the whole program; on PC that would also capture the C++ runtime's and libultraship's allocations,
+// including those made before main(), when this heap doesn't exist yet (the first build crashed at start-up).
+// Game objects made with `new` now come from the system allocator; HALLOC/HFREE still use this heap.
+// TODO(A4): decide whether HALLOC/HFREE also move to the system allocator, and check that nothing frees with
+// HFREE what `new` allocated (or the reverse), which the shared heap allowed on the N64.
+#if 0
 void *operator new(size_t size) { return HALLOC(size, 1139); }
 void operator delete(void *X) { HFREE(X, 1150); }
+#endif

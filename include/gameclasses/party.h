@@ -111,12 +111,13 @@ void ItemCampStamina(ItemInstance *item, float percent);
 
 extern char** equip_error_labels;
 extern char** task_failure_labels;
-// One entry of the item type -> equip function table: a pointer to a Party
-// member function (GCC 2.x layout: delta 0, index -1 for "not virtual", then
-// the function's address).
+// One entry of the item type -> equip function table.
+// PORT: a plain function pointer. On the N64 this was a Party member-function pointer (GCC 2.x layout:
+// delta 0, index -1 for "not virtual", then the address), but the functions it pointed to are free
+// functions taking the Party first (itemtype_armor...), called through a GCC-only cast. Same calls.
 struct itemtype_func {
     u8 type;
-    u8 (Party::*func)(u8,ItemInstance*,CharSheet*,ItemID*);
+    u8 (*func)(Party*, u8, ItemInstance*, CharSheet*, ItemID*);
 };
 
 extern char** price_strings;

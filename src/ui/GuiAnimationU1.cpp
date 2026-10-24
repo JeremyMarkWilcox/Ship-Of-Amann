@@ -32,11 +32,15 @@ u8 GuiAnimatorCB::vMethC(f32 progress) {
 // Set the byte to its value at <progress>. (Written this way to match the
 // original: no return statement, so the result is what vMethC left in $v0,
 // like GuiAnimatorL::vMethB; returning a copy schedules differently.)
-inline u32 GuiAnimatorCB::vMethB(f32 progress) {
-    *value = vMethC(progress);
+u32 GuiAnimatorCB::vMethB(f32 progress) {   // PORT: not inline (the vtable needs a definition)
+    u8 v = vMethC(progress);
+    *value = v;
+    return v;   // PORT: the value vMethC left in $v0, which the N64 returned (no return statement)
 }
 
 // Set the number to its value at <progress>. (No return statement, as above.)
-inline u32 GuiAnimatorBlip::vMethB(f32 progress) {
-    *value = vMethC(progress);
+u32 GuiAnimatorBlip::vMethB(f32 progress) {   // PORT: not inline, as above
+    s16 v = vMethC(progress);
+    *value = v;
+    return (u32)v;   // PORT: as above ($v0 held the sign-extended s16)
 }

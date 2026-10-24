@@ -177,6 +177,7 @@ void PauseCombat();
 u8 CombatStateFunc_27(Gfx **GG,u16 delta);
 u8 CombatStateFunc_28(Gfx **GG,u16 delta);
 u8 CombatStateFunc_29(Gfx **GG,u16 delta);
+u8 CombatStateFunc_30(Gfx **GG,u16 delta);   // PORT: declared for gCombatStateFuncs (defined in GameCombat.cpp)
 u8 CombatStateFunc_31(Gfx **GG,u16 delta);
 bool fleeing_reinforcements_func();
 u8 Combat_GameState(Gfx **GG);

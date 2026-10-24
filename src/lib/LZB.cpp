@@ -102,7 +102,7 @@
 
 // Decompress src_len bytes at src into dst (control bits read 8 at a time).
 // *dst_len gets the output size.
-s32 decompress_LZB(u8* src, u32 src_len, u8* dst, u32* dst_len) {
+s32 decompress_LZB(u8* src, u32 src_len, u8* dst, u32* dst_len, void* wrkmem) {   // PORT: wrkmem (unused), as decompress.h declares it
 #define getbit(bb) getbit_8(bb)
 #define M_OFF_HINT()
 #define GETBIT_INTO(x) getbit_8_into(x)

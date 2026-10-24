@@ -47,8 +47,7 @@ u32 get_obj_free();
 u32 get_memFree_2(void);
 void print_mem_allocated(memPrint *func_, u16 *buff);
 void malloc_update_mem_mon(HeapBlock *h, u32 blockSize);
-void* operator new(size_t size);
-void operator delete(void* x);
+// PORT: the game no longer replaces the global operator new/delete (see Heap.cpp); the standard ones are used.
 
 //discern from debug keeping filename and line of script, and retail ommiting both
 #if DEBUGVER

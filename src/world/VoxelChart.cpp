@@ -91,7 +91,9 @@ void memset_voxelChart_entries(void) {
 // masked them (lw + andi 0xFF); GCC 2.95 would load just the byte (lbu). `volatile int` makes it
 // read the word, as in the ROM; the u8 locals then do the mask. Only needed to match.
 // Is this object (id, map, cell + step, type) in the chart?
-bool some_monsterparty_checker(u16 id, u8 mapDatA, u8 mapShortA, u8 mapShortB, volatile int BCD, volatile int type) {
+// PORT: BCD and type are u8, as voxelChart.h declares them (the callers pass u8 values; the volatile ints were
+// only there to match the N64 code).
+bool some_monsterparty_checker(u16 id, u8 mapDatA, u8 mapShortA, u8 mapShortB, u8 BCD, u8 type) {
     u8 t = type;
     u8 cell[2] = {mapShortA, mapShortB};
     voxelChart_sub(&cell[0], &cell[1], BCD);
@@ -104,8 +106,7 @@ bool some_monsterparty_checker(u16 id, u8 mapDatA, u8 mapShortA, u8 mapShortB, v
 }
 
 // Find this object's chart entry (NULL when it isn't in the chart). Stack arguments: see above.
-VoxelChartEntry* some_ref_obj_lookup_func(u16 id, u8 mapDatA, u8 mapShortA, u8 mapShortB, volatile int BCD,
-                                          volatile int type) {
+VoxelChartEntry* some_ref_obj_lookup_func(u16 id, u8 mapDatA, u8 mapShortA, u8 mapShortB, u8 BCD, u8 type) {   // PORT: u8, as above
     u8 t = type;
     u8 cell[2] = {mapShortA, mapShortB};
     voxelChart_sub(&cell[0], &cell[1], BCD);

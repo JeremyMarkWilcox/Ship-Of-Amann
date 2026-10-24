@@ -2181,8 +2181,8 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
     return g;
 }
 
-// Does nothing.
-void NOOP_800a2448(void* x) {
+// Does nothing (the ROM: jr ra). PORT: no parameter, as n64Borg.h declares it and App.cpp calls it.
+void NOOP_800a2448() {
 }
 
 // Return the display list unchanged.

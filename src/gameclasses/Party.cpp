@@ -354,11 +354,9 @@ u8 Party::GetEquipError(u8 slot, char invSlot, ItemID* oId) {
             u8 type = ITEMIDTYPE(item->id);
             for (u16 i = 0; itemtype_funcs[i].type != 0xFF; i++) {
                 if (itemtype_funcs[i].type == type) {
-                    u8 (Party::*equip)(u8, ItemInstance*, CharSheet*, ItemID*) = itemtype_funcs[i].func;
-                    STACK_PAD(equip);
-                    // PORT: a standard member-function-pointer call (was GCC's extension turning the bound
-                    // pointer into a plain function pointer called with `this` first); same call
-                    return (this->*equip)(slot, item, chara, oId);
+                    // PORT: the table holds plain functions taking the Party first (see itemtype_func in
+                    // party.h); the N64 code reached them through a GCC-only member-pointer cast. Same call.
+                    return itemtype_funcs[i].func(this, slot, item, chara, oId);
                 }
             }
         }
@@ -482,6 +480,17 @@ u8 itemtype_gear(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, ItemID
     EquipGearWithCharges(p, chara, id, mod, charges);
     return 0;
 }
+
+// The item type -> equip function table, read from the ROM (0x800E2ED8, ROM 0xE3AD8; 12-byte entries:
+// type, then a GCC 2.x member-function pointer to the function). Ends with type 0xFF.
+// PORT: was extern (N64 data block); values from the US Rev 1 ROM.
+itemtype_func itemtype_funcs[] = {
+    {5, itemtype_armor},   {6, itemtype_sheild}, {7, itemtype_weapon},
+    {9, itemtype_gear},    {10, itemtype_gear},  {11, itemtype_gear},  {13, itemtype_gear},
+    {14, itemtype_gear},   {15, itemtype_gear},  {19, itemtype_gear},
+    {17, itemtype_scroll}, {12, itemtype_ring},
+    {0xFF, NULL},
+};
 
 // Put gear `id` on `chara` (with stat change `mod` and `charges` spell charges).
 void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s8 charges) {

@@ -25,12 +25,14 @@ class WidgetTrainShop : public WidgetMenu{
     u8 Tick();
     void SetArrows();
     u32 GetNumber() { return WidgetN_Other; }
-    virtual void InitMenu();
-    virtual u32 unk(); //just returns 0?
-    virtual void Confirm(u16,u16);
-    virtual void Purchase(u16,u8);
-    virtual u32 GetGoldPrice(u16);
-    virtual s32 GetExpPrice(u16);
+    // PORT: pure virtual: in the ROM, WidgetTrainShop's vtable (0x800CF490) points all six at __pure_virtual;
+    // WidgetInvShop, WidgetSkillTrain and WidgetSpellTrain supply them.
+    virtual void InitMenu() = 0;
+    virtual u32 unk() = 0;
+    virtual void Confirm(u16,u16) = 0;
+    virtual void Purchase(u16,u8) = 0;
+    virtual u32 GetGoldPrice(u16) = 0;
+    virtual s32 GetExpPrice(u16) = 0;
 };
 //Widget for Inventory item entry
 class SMIItem:public BaseWidget{

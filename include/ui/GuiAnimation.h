@@ -55,7 +55,7 @@ class GuiAnimatorBlip : public GuiAnimatorU1<s16>{
   // Move *p from its value now to *target in <speed> frames.
   inline GuiAnimatorBlip(s16* p, s16* target, s32 speed);
   inline ~GuiAnimatorBlip();
-  inline virtual u32 vMethB(f32 progress);
+  virtual u32 vMethB(f32 progress);   // PORT: not inline, so the vtable has a definition to point at
   virtual s16 vMethC(f32);
 };
 
@@ -70,7 +70,7 @@ class GuiAnimatorCB: public GuiAnimatorU1<u8>{
   GuiAnimatorCB(u8* p, f32 target, f32 speed);
   GuiAnimatorCB(u8* p, f32 target, f32 speed, int);
   inline ~GuiAnimatorCB();
-  inline virtual u32 vMethB(f32 progress);
+  virtual u32 vMethB(f32 progress);   // PORT: not inline, as above
   virtual u8 vMethC(f32);
 };
 

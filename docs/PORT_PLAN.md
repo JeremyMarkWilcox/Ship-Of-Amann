@@ -44,7 +44,7 @@ Review the changes, build, commit (`A2 T<n>: <short title>`), tick the box, move
 - [X] **T4. Switch to libultraship's libultra headers; first game files compile**
 - [X] **T5. Compile all of `src/`**
 - [X] **T6. Define the missing data**
-- [ ] **T7. Map or stub the Nintendo library calls; link**
+- [x] **T7. Map or stub the Nintendo library calls; link**
 
 ---
 

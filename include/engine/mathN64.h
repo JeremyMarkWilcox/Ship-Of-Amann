@@ -38,9 +38,11 @@ struct vec4f{
 #define RadInDeg_f 57.29578f
 #define SQ(x) (x*x)
 
-extern float _sqrtf(float x);
-extern float __sinf(float x);
-extern float __cosf(float x);
+// PORT: C linkage (defined in src/port/ultra_gu.cpp); on Linux the C library's math.h declares functions with
+// these names too, so they must agree.
+extern "C" float _sqrtf(float x);
+extern "C" float __sinf(float x);
+extern "C" float __cosf(float x);
 
 float Vec2Length(vec2f *X);
 float Vec3Length(vec3f *X);
