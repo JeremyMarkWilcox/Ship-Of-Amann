@@ -226,3 +226,16 @@ new errors will appear as each kind is fixed.
 | 3 | 1 | `gu` function signatures differ from libultraship's (`guNormalize`) |
 | 2 | 1 | GCC bound member-function-pointer cast `((EquipFn)(this->*equip))(...)` (`Party.cpp`) |
 | 44 | 11 | other: mostly follow-on syntax errors of the kinds above; also `int16_t[]`/`uint16_t*` sign mismatches (4), an implicit `void*` to `uint8_t*` (1), a `u16*` stored in an `OSMesg` (1) |
+
+### Batch 1: conforming preprocessor
+
+`/Zc:preprocessor` (MSVC's standard-conforming preprocessor) on the `aidyn` target only (PRIVATE;
+libultraship and `gwernia-reborn` keep the default). No code changed.
+- Fixed: the 14 `SET_COLOR(c, COLOR_X)` errors (`Party.cpp`): a macro argument that expands to several
+  is now passed on as several, as GCC did. 759 errors -> 748.
+- Same kinds, new error codes: `CSprintf`'s `args...` is now C2608; multi-line strings inside a macro call
+  (`Light.cpp`, `ZoneEngine.cpp`) are now C2816/C1903.
+- New warning C5103 ("pasting ... does not result in a valid token", 55): from `CSprintf`'s `, ##args`
+  (batch 2 replaces it) and a stray trailing `##` in `IDEntInd(n)` (`gameclasses/itemIDList.h`:
+  `EntInd_##n##]`). The tokens stay apart, as with GCC, so `entityList[EntInd_X]` is unchanged; batch 2
+  drops the stray `##`.

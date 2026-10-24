@@ -65,6 +65,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     # libultraship's headers include <windows.h>; keep its min/max macros out (as libultraship does).
     target_compile_definitions(aidyn PUBLIC NOMINMAX)
 endif()
+if(MSVC)
+    # The standard-conforming preprocessor: the game's macros pass on arguments that expand to several
+    # (e.g. SET_COLOR(c, COLOR_WHITE)), which MSVC's traditional preprocessor keeps as one argument.
+    # The game's code only (PRIVATE); libultraship keeps its default.
+    target_compile_options(aidyn PRIVATE /Zc:preprocessor)
+endif()
 # PUBLIC: the game's headers include libultraship's, so its users need them too.
 target_link_libraries(aidyn PUBLIC libultraship)
 
