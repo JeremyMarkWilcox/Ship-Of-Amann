@@ -14,6 +14,8 @@
 // <what>: app (gGlobals.appstate), game (gameStateA) or title (the title menu's state); see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).
 // While a script runs, the real controller is ignored, so a run goes the same way every time.
+// Every frame's display list is walked (port/gfx_walk.h: the program sets the walker as the graphics handler); at the
+// end the walk is logged, and any finding counts as one failure.
 
 #pragma once
 

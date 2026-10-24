@@ -1307,3 +1307,36 @@ the script passes; `port/main.cpp` and `port/debug_window.cpp` syntax-checked he
 tables, heap guard, Controller Pak, save byte order); 5 crashes found by the Linux boot test and fixed (font lookup,
 sky tables, voxel slots, Borg 6 re-connect, dialogue actors); the done test, `--script tools/port/scripts/new-game.txt`,
 reaches the first map at retrace 3585 and passes a save round trip, the same on Windows and Linux.
+
+# Stage A5: graphics
+
+Planned with Jeremy (PORT_PLAN.md "Stage A5"). Before planning, a throwaway walker over `new-game.txt` on Linux
+measured the lists: a frame every retrace, 10,212 commands on average and at most 14,806 (the list holds 25,600);
+the only unmarked segment addresses were Anim.cpp's texture loads (segments 0xB and 0xC).
+
+## G1: the display-list walker
+
+Checked with g++ here (check: 257 passed; `--syntax` ok). `port/main.cpp`'s part: Windows.
+
+- **`include/port/gfx_walk.h`, `src/port/gfx_walk.cpp`:** follows a frame's list as Fast3D will: segments
+  (`G_MOVEWORD` `G_MW_SEGMENT`), calls and branches (`G_DL`, push or not), and Fast3D's rule that an address is
+  segmented only with bit 0 set. Addresses are checked in `G_VTX`, `G_MTX`, `G_MOVEMEM`, `G_DL`, `G_BRANCH_Z` (its
+  `G_RDPHALF_1` word), `G_SETTIMG`, `G_SETZIMG`, `G_SETCIMG`. Findings: an unmarked segment address
+  (0x01000000-0x0FFFFFFF, bit 0 clear, not in the game heap), unresolved (a marked address in a segment never set, a
+  call to nothing), bad segment (number past 15, a marked base), an unknown command (not F3DEX2: 0x00-0x07, 0xC0,
+  0xD3-0xFF; libultraship's `G_INVALTEXCACHE`, `G_COPYFB`, `G_READFB` allowed for the port's own use in A5), a list
+  past its buffer (`gGfxManager.dListSize`), nesting past F3DEX2's 18 levels, more than 2,000,000 commands in a frame.
+  Counted for the log: commands, the longest list, depth clears, other colour images, texture invalidations. The
+  first finding of each kind is logged when it happens; the report gives counts and 3 examples of each.
+- **In scripted runs:** `port/main.cpp` (with `--script`) and the Linux test program (always) set
+  `Port_GfxWalkTask` as the scheduler's graphics handler, so every frame's list is walked, then dropped as before. At
+  the script's end `src/port/script.cpp` logs the walk, and any finding counts as one failure. The Linux `--boot`
+  logs the walk at the end.
+- **Check mode** (`port/check_gfx.cpp`, new; in `add_executable` and `build.sh`'s link line): "A5 G1 display-list
+  walker", 10 checks on constructed lists: a clean list (segment, marked vertices, a call: 7 commands, no findings),
+  one list per kind of finding, a branch that doesn't return, and the counts (depth clear, other colour image,
+  invalidation).
+- **Result on Linux, as expected:** `new-game.txt` now **fails**, on the walk only: 588,947 unmarked segment
+  addresses, all `G_SETTIMG` in segments 0xB and 0xC (`borganim_LoadTextureImage`, Anim.cpp), from the title
+  fly-through (retrace 784) on. Every state is reached on the same retrace as before (first map 3585, end 4185);
+  4,184 frames walked, 10,212 commands a frame, at most 14,806, longest list 116,240 bytes. G2 fixes it.

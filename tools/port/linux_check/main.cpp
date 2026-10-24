@@ -1,7 +1,8 @@
 // Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
 //   check <exeDir> [rom]               the same RunCheckData as `gwernia-reborn --check-data`
-//   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: the
-//                                      game's display lists are dropped, as in A4)
+//   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each
+//                                      frame's display list is walked, port/gfx_walk.h, then dropped)
+//   check --script <file> <exeDir>     a scripted run (port/script.h), walking the display lists the same way
 // See build.sh.
 
 #include <csignal>
@@ -18,6 +19,8 @@
 #include "port/contpak.h"
 #include "port/save_order.h"
 #include "port/script.h"
+#include "port/gfx_walk.h"
+#include "port/sched.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
 static void OnCrash(int sig) {
@@ -51,6 +54,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_GameStatus s;
     Port_GetGameStatus(&s);
     Port_Log("boot: done (app state %d, heap used %u KB)", s.appState, s.heapUsed / 1024);
+    Port_SchedSetHandlers(sched, Port_GfxWalkTask, nullptr);   // nothing is drawn here: the lists are walked (A5 G1)
     int lastState = s.appState;
     int lastGame = -1;
     int lastTitleMenu = -1;
@@ -75,6 +79,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
                      s.appState, s.ticker, sched->taskCount, s.heapUsed / 1024);
     }
     Port_Log("ran %u retraces", sched->retraceCount);
+    if (!script) Port_GfxWalkReport();   // (a script reports the walk itself, at its end)
     if (getenv("SAVETEST")) {   // SAVETEST=1: a save round trip at the end (port/save_order.h)
         std::string report;
         bool ok = Port_SaveRoundTrip(&report);

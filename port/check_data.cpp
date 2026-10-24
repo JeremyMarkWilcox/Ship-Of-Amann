@@ -5,6 +5,7 @@
 #include "check_borg.h"
 #include "check_sched.h"
 #include "check_contpak.h"
+#include "check_gfx.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -919,6 +920,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckDataBlock();
         CheckSkyTables();
         CheckHeapGuard();
+        CheckGfx();
         CheckContPak((std::filesystem::path(exeDir) / "logs").string());
         u32 heapBeforeDatabases = CheckDatabases();
         CheckTables();

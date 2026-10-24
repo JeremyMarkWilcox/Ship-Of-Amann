@@ -440,3 +440,106 @@ and the ControlDeck).
 - **Not done in A4 (on purpose):** reset (no pre-NMI is sent; closing the window ends the game), the Transfer Pak
   (none), more than one controller port, a `gamecontrollerdb.txt` (SDL's built-in mappings).
 
+
+---
+
+## Stage A5: graphics
+
+**Goal:** the game's display lists are drawn by libultraship's Fast3D, one game frame per window frame at 60 a
+second, with the debug panel on top, and what the game reads back from its own buffers works: the lens flare, the
+pause background and the save's screenshot. Nothing is heard yet (A6).
+
+**Done when:**
+1. On Windows the title (fly-through and menus), the name entry, the opening cinematic, dialogue, the first map, the
+   pause menu and one fight are drawn right: no missing or garbled textures, no wrong colours, moving textures move.
+   Judged by Jeremy (who played the game) from script screenshots and live play. F2's panel on top, 60 a second.
+2. The display-list walker finds nothing over the scripted runs, on Linux and Windows: no unmarked segment address,
+   no unresolved list, no list past its buffer.
+3. The lens flare hides behind things; the pause background shows the last frame; a save's screenshot shows in the
+   load menu (and is in N64 byte order on the pak).
+4. The three video modes work from the options menu (Normal, High Resolution 512x240, 32 Bit Color).
+5. `--check-data` passes with the A5 checks; `new-game.txt` passes on both, the same to the retrace.
+
+### What the code does now (found while planning)
+
+- **The frame:** `appProc` builds one list per retrace: `StartGfxList` (segment 0 = 0, colour and depth image,
+  scissor, viewport), the app state's drawing, `EndList` (black overscan borders, 18/12 pixels; full sync; end).
+  `CreateTask` sends it; `taskTicks` allows two frames in flight. Measured over `new-game.txt` on Linux (a throwaway
+  walker): a frame on every one of the 4,184 retraces, 10,212 commands on average, at most 14,806 (the list holds
+  25,600).
+- **Segment addresses at run time:** the only unmarked ones are `borganim_LoadTextureImage`'s texture image and
+  palette loads (`SEGMENT_ADDR(0xB/0xC, 0)` in Anim.cpp), about 300,000 in that run, from the title on. Vertices in
+  segments 0xA/0xE are all marked (converted lists); no matrix, move-memory or display-list address is unmarked.
+  Pause, combat and spells weren't in that run.
+- **Depth clears:** `StartDisplay` clears depth by filling the depth buffer as a colour image. Fast3D spots it (colour
+  image = depth image): it skips full-screen clears and does partial ones as real depth clears.
+- **Read-backs** from the game's own block: the lens flare tests one depth pixel for 0xFFFC (the DONE branch);
+  `getGfxLastFrame` copies the last frame for the pause background (`GetSnapshot_`, 320x240 16-bit) and the save
+  picture (`TakeSnapshot`). Both are drawn as textures (the save picture is also written to the pak), so both want N64
+  byte order. Nothing else touches the frame buffers (the crash screen's CPU drawing isn't used on PC).
+- **libultraship 2.0:** `DrawAndRunGraphicsCommands(list)` is a whole frame (GUI, `Run`, GUI end, swap). Fast3D treats
+  an address as segmented only with bit 0 set (`SegAddr`). `GfxGetPixelDepth(x, y)` reads the last frame's depth; the
+  DX11 and GL backends both give 0xFFFC for a cleared pixel, the game's own test value. `CreateFrameBuffer` /
+  `gDPCopyFB` / `ReadFramebufferToCPU` read a frame back as RGBA5551 (the interpreter's members are public through
+  `GetInterpreterWeak()`). `G_INVALTEXCACHE` drops a cached texture. `GfxSetNativeDimensions`. F3DEX2 is the default.
+- **Traps:** Fast3D caches textures (and palettes) by address, not content: moving textures (`moveBitmap16/32` write
+  the other bitmap, then swap), the pause and save pictures, and heap memory reused for a new texture after a free all
+  change pixels at an address that may be cached. Fast3D reads every fill colour as RGBA5551: the game's 32-bit-mode
+  fills (RGBA8888) come out wrong (black borders turn blue).
+
+### Decisions
+
+- **Draw inside the graphics handler, synchronously** (`port/`, Windows only: it calls `DrawAndRunGraphicsCommands`).
+  The task's DONE message, and the lens-flare depth read in it, come after the frame is drawn, as on the N64. On a
+  retrace with no frame from the game (rare; logged), main.cpp draws the GUI only.
+- **A small wrapper list per frame** (portable code): pending texture invalidations, `gSPDisplayList(game list)`, a
+  GPU copy into a "last frame" buffer, end.
+- **Resolution:** Fast3D draws at the window's resolution; the game's coordinates are its mode's size (native
+  dimensions follow `video_settings`). Fill colours are always packed RGBA5551 on PC (`// PORT:`); the game's colour
+  depth bookkeeping stays.
+- **Read-backs:** depth through `GfxGetPixelDepth` at the sun's pixel. The last frame is read on demand from the GPU
+  copy into the game's own frame-buffer block, so `getGfxLastFrame` runs as it is; its 16/32-bit output is then
+  swapped to N64 order (closing A4's `PORT TODO (A5)`). The game's buffer block stays; memory is unchanged.
+- **Texture cache:** explicit invalidation where the game writes or frees texture memory (not hashing contents), and a
+  debug switch, "clear the texture cache every frame", to spot a missing rule.
+- **Vanilla first.** Not in A5 (quality-of-life toggles later): interpolation, widescreen, texture filter choice,
+  removing the overscan borders (kept as on the N64 for now; a toggle later), sharper pause and save pictures.
+- **Coverage:** one fight in A5; spells and effects get their own test pass later.
+- **Linux stays draw-less:** stubs for `GfxGetPixelDepth` (0xFFFC, nothing in front) and the frame read (black,
+  logged). The checks there work on the lists themselves.
+
+### How we check
+
+- **The walker** (`src/port/gfx_walk.cpp`, portable) follows each frame's list as Fast3D will (segments, nested lists)
+  and reports unmarked segment addresses, unresolved lists, bad segments, lists past their buffer, commands per frame,
+  colour images other than the frame and depth buffers, texture invalidations. It runs in every `--script` run, on
+  Linux and Windows; a finding fails the script.
+- **Script screenshots** (G4): `screenshot <name>` writes the game frame to `build\dev44\screens\<name>.bmp` (Linux:
+  logged only). Claude converts and looks at them; Jeremy looks at what stills can't show (motion, the flare, the rate).
+- **`--check-data`**: the walker on constructed lists; the wrapper list; a marked texture load; the snapshot's byte
+  order from a constructed frame; a moving texture invalidated before it's drawn.
+
+### Tasks
+
+- [x] **G1. The display-list walker.** Runs in scripts on both systems, reports in the port log. *Check:* it reports
+  today's 0xB/0xC texture loads (an expected failure), with examples; check mode tests it on constructed lists.
+- [ ] **G2. Mark run-time segment addresses.** `SEGMENT_ADDR` in Anim.cpp `| 1`, and anything else G1 finds.
+  *Check:* the walker is clean on `new-game.txt`.
+- [ ] **G3. Draw the frame.** The handler (`port/gfx_frame.cpp`), the wrapper list, main.cpp's GUI-only frame,
+  native dimensions from the mode. *Check (Windows):* the title and the first map appear; F2 on top; 60 a second; the
+  script still passes.
+- [ ] **G4. Script screenshots.** The `screenshot` command; `new-game.txt` takes them at the title, the name entry,
+  the cinematic, the dialogue and the map. *Check:* Claude reads them; fixes go in the compile log.
+- [ ] **G5. Texture cache rules.** `Port_TexChanged(ptr)` queues an invalidation for the next frame: moving textures;
+  freed Borg1/Borg8 pixels and palettes; the pause and save pictures once written. The debug switch. *Check:* the
+  walker sees the invalidations (Linux); water and other moving textures move, and the switch changes nothing (Windows).
+- [ ] **G6. Read-backs.** The lens flare through `GfxGetPixelDepth`; `getGfxLastFrame` from the GPU copy, 16/32-bit
+  output in N64 order. *Check:* snapshot bytes and a save round trip with a picture (Linux); the flare hides behind a
+  tree or wall, the pause background, the load menu's picture (Windows).
+- [ ] **G7. Video modes.** RGBA5551 fill colours; High Resolution and 32 Bit Color from the options menu. *Check:*
+  screenshots in all three modes.
+- [ ] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.
+  Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks.
+- [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
+
+Order: G1, G2, G3, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.

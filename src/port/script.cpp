@@ -1,6 +1,7 @@
 // PORT: scripted runs (stage A4 M8). See include/port/script.h.
 
 #include "port/script.h"
+#include "port/gfx_walk.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -279,6 +280,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
     }
     gRun.active = false;
+    // the display lists of the run (A5 G1: the walker is the graphics handler during a script): any finding fails it
+    Port_GfxWalkReport();
+    if (Port_GfxWalkFindingCount()) {
+        Port_Log("script: the display lists have %u finding(s) (see \"gfx walk\" above; port/gfx_walk.h)",
+                 Port_GfxWalkFindingCount());
+        gRun.failures++;
+    }
     Port_Log("script: ended at retrace %u, %d failure(s)", retrace, gRun.failures);
     return false;
 }

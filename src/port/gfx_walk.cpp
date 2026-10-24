@@ -1,0 +1,228 @@
+// PORT: the display-list walker (stage A5 G1): see port/gfx_walk.h.
+
+#include "port/gfx_walk.h"
+
+#include <cstdio>
+#include <cstring>
+#include "engine/graphics.h"
+#include "port/boot.h"
+#include "port/game_heap.h"
+#include "port/port_log.h"
+
+extern gfxManager gGfxManager;   // src/engine/Gfx.cpp (the list buffer's size)
+
+namespace {
+
+constexpr int kMaxDepth = 18;             // F3DEX2's display-list stack
+constexpr u32 kMaxCommands = 2000000;     // per frame: more is a list that never ends
+constexpr int kExamples = 3;              // kept per kind for the report
+constexpr int kSegments = 16;
+
+const char* const kFindingNames[kGfxFindingKinds] = {
+    "unmarked segment address", "unresolved", "bad segment", "unknown command", "list past its buffer",
+    "lists nested too deep", "runaway list",
+};
+
+struct Example {
+    char text[200];
+};
+
+Port_GfxWalkStats gStats;
+Example gExamples[kGfxFindingKinds][kExamples];
+bool gLogFindings = true;
+
+const char* OpName(u8 op) {
+    switch (op) {
+    case G_VTX: return "G_VTX";
+    case G_BRANCH_Z: return "G_BRANCH_Z";
+    case G_MTX: return "G_MTX";
+    case G_MOVEMEM: return "G_MOVEMEM";
+    case G_MOVEWORD: return "G_MOVEWORD";
+    case G_DL: return "G_DL";
+    case G_SETTIMG: return "G_SETTIMG";
+    case G_SETZIMG: return "G_SETZIMG";
+    case G_SETCIMG: return "G_SETCIMG";
+    default: return "command";
+    }
+}
+
+// The commands Fast3D's F3DEX2 table runs that the game may send (G_NOOP 0xC0 for the RDP; 0x00-0x07 and
+// 0xD3-0xFF are F3DEX2's own), and the libultraship extensions the port itself adds in A5.
+bool KnownOp(u8 op) {
+    if (op <= 0x07 || op >= 0xD3 || op == 0xC0) return true;
+    return op == G_INVALTEXCACHE || op == G_COPYFB || op == G_READFB;
+}
+
+struct Walker {
+    const char* context;
+    uintptr_t seg[kSegments] = {};
+    const Gfx* stack[kMaxDepth];
+    int depth = 0;
+    u32 commands = 0;
+    uintptr_t half1 = 0;  // the last G_RDPHALF_1's word (G_BRANCH_Z's list address)
+    uintptr_t heapStart = (uintptr_t)Port_GameHeapStart();
+    uintptr_t heapEnd = heapStart + Port_GameHeapSize();
+
+    void Find(Port_GfxFinding kind, const Gfx* at, const char* what) {
+        u32 n = gStats.findings[kind]++;
+        char text[200];
+        snprintf(text, sizeof(text), "%s: %s (w0 %08lX w1 %lX) at depth %d, command %u of the frame; %s",
+                 kFindingNames[kind], what, at ? (unsigned long)(u32)at->words.w0 : 0ul,
+                 at ? (unsigned long)at->words.w1 : 0ul, depth, commands, context ? context : "");
+        if (n < kExamples) strcpy(gExamples[kind][n].text, text);
+        if (n == 0 && gLogFindings) Port_Log("gfx walk: %s", text);
+    }
+
+    // An address in a command: check it as Fast3D will see it. Returns what it points to (NULL if nothing).
+    const void* Address(const Gfx* at, uintptr_t a, const char* op) {
+        char what[96];
+        if (a & 1) {
+            u32 s = (u32)(a >> 24);
+            if (s >= kSegments) {
+                snprintf(what, sizeof(what), "%s in segment %u", op, s);
+                Find(kGfxBadSegment, at, what);
+                return nullptr;
+            }
+            if (seg[s] == 0) {
+                snprintf(what, sizeof(what), "%s in segment 0x%X, never set", op, s);
+                Find(kGfxUnresolved, at, what);
+                return nullptr;
+            }
+            return (const void*)(seg[s] + (a & 0x00FFFFFE));
+        }
+        if (a >= 0x01000000 && a < 0x10000000 && !(a >= heapStart && a < heapEnd)) {
+            snprintf(what, sizeof(what), "%s in segment 0x%X", op, (u32)(a >> 24));
+            Find(kGfxUnmarked, at, what);
+            return nullptr;
+        }
+        return (const void*)a;
+    }
+
+    void Run(const Gfx* g) {
+        while (g) {
+            if (++commands > kMaxCommands) {
+                Find(kGfxRunaway, g, "the frame doesn't end");
+                return;
+            }
+            uintptr_t w0 = g->words.w0, w1 = g->words.w1;
+            u8 op = (u8)(w0 >> 24);
+            if (!KnownOp(op)) {
+                char what[48];
+                snprintf(what, sizeof(what), "opcode 0x%02X", op);
+                Find(kGfxUnknownOp, g, what);
+            }
+            switch (op) {
+            case G_ENDDL:
+                g = depth ? stack[--depth] : nullptr;
+                continue;
+            case G_DL: {
+                const Gfx* target = (const Gfx*)Address(g, w1, "G_DL");
+                bool branch = ((w0 >> 16) & 0xFF) == G_DL_NOPUSH;
+                if (!target) {
+                    if (w1 == 0) Find(kGfxUnresolved, g, "G_DL to nothing");
+                    g++;
+                    continue;
+                }
+                if (!branch) {
+                    if (depth == kMaxDepth) {
+                        Find(kGfxTooDeep, g, "G_DL");
+                        g++;
+                        continue;
+                    }
+                    stack[depth++] = g + 1;
+                }
+                g = target;
+                continue;
+            }
+            case G_MOVEWORD:
+                if (((w0 >> 16) & 0xFF) == G_MW_SEGMENT) {
+                    u32 s = (u32)((w0 & 0xFFFF) / 4);
+                    if (s >= kSegments) Find(kGfxBadSegment, g, "segment number past 15");
+                    else {
+                        if (w1 & 1) Find(kGfxBadSegment, g, "a segment base that is itself marked");
+                        seg[s] = w1;
+                    }
+                }
+                break;
+            case G_RDPHALF_1: half1 = w1; break;
+            case G_BRANCH_Z: Address(g, half1, OpName(op)); break;
+            case G_VTX:
+            case G_MTX:
+            case G_MOVEMEM:
+            case G_SETTIMG:
+            case G_SETZIMG:
+                if (w1) Address(g, w1, OpName(op));
+                break;
+            case G_SETCIMG: {
+                const void* p = Address(g, w1, OpName(op));
+                if (p == Graphics::GetDepthBuffer()) gStats.depthClears++;
+                else if (p != Graphics::GetFrameBuffer(0) && p != Graphics::GetFrameBuffer(1)) gStats.otherColorImages++;
+                break;
+            }
+            case G_INVALTEXCACHE: gStats.invalidations++; break;
+            default: break;
+            }
+            g++;
+        }
+    }
+};
+
+} // namespace
+
+void Port_GfxWalk(const Gfx* list, u32 listBytes, u32 bufferBytes, const char* context) {
+    Walker w;
+    w.context = context;
+    if (bufferBytes && listBytes > bufferBytes) {
+        char what[96];
+        snprintf(what, sizeof(what), "%u bytes in a %u-byte buffer", listBytes, bufferBytes);
+        w.Find(kGfxOverflow, list, what);
+    }
+    w.Run(list);
+    gStats.frames++;
+    gStats.commands += w.commands;
+    if (w.commands > gStats.maxCommands) gStats.maxCommands = w.commands;
+    if (listBytes > gStats.maxListBytes) gStats.maxListBytes = listBytes;
+}
+
+void Port_GfxWalkTask(OSScTask* task) {
+    if (task->list.t.type != M_GFXTASK) return;
+    Port_GameStatus s;
+    Port_GetGameStatus(&s);
+    OSSched* sched = Port_GameScheduler();
+    char context[96];
+    snprintf(context, sizeof(context), "retrace %u, app %d, game %d, title %d", sched ? sched->retraceCount : 0,
+             s.appState, s.gameState, s.titleMenu);
+    Port_GfxWalk((const Gfx*)task->list.t.data_ptr, task->list.t.data_size, gGfxManager.dListSize, context);
+}
+
+void Port_GfxWalkReset(bool logFindings) {
+    memset(&gStats, 0, sizeof(gStats));
+    memset(gExamples, 0, sizeof(gExamples));
+    gLogFindings = logFindings;
+}
+
+const Port_GfxWalkStats& Port_GfxWalkGetStats() { return gStats; }
+
+u32 Port_GfxWalkFindingCount() {
+    u32 n = 0;
+    for (u32 f : gStats.findings) n += f;
+    return n;
+}
+
+void Port_GfxWalkReport() {
+    const Port_GfxWalkStats& s = gStats;
+    Port_Log("gfx walk: %u frames, %llu commands (%llu a frame, at most %u), longest list %u bytes; %u depth clears, "
+             "%u other colour images, %u texture invalidations",
+             s.frames, (unsigned long long)s.commands, (unsigned long long)(s.frames ? s.commands / s.frames : 0),
+             s.maxCommands, s.maxListBytes, s.depthClears, s.otherColorImages, s.invalidations);
+    u32 total = Port_GfxWalkFindingCount();
+    if (total == 0) {
+        Port_Log("gfx walk: no findings");
+        return;
+    }
+    for (int k = 0; k < kGfxFindingKinds; k++) {
+        if (!s.findings[k]) continue;
+        Port_Log("gfx walk: %u x %s, e.g.:", s.findings[k], kFindingNames[k]);
+        for (int i = 0; i < kExamples && i < (int)s.findings[k]; i++) Port_Log("gfx walk:   %s", gExamples[k][i].text);
+    }
+}

@@ -83,7 +83,7 @@ target_compile_options(aidyn PRIVATE ${AIDYN_UNSIGNED_CHAR})
 target_link_libraries(aidyn PUBLIC libultraship)
 
 # ---- the program ----
-add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/debug_window.cpp)
+add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/debug_window.cpp)
 target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
 # Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,

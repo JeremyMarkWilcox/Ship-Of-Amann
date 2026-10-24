@@ -43,6 +43,7 @@
 #include "port/port_log.h"
 #include "port/contpak.h"
 #include "port/script.h"
+#include "port/gfx_walk.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -202,6 +203,9 @@ int main(int argc, char** argv) {
         return 1;
     }
     OSSched* sched = Port_GameScheduler();
+    // a scripted run walks every frame's display list (A5 G1; checked at the script's end). Until G3 draws them, the
+    // lists are otherwise dropped as before.
+    if (!scriptPath.empty()) Port_SchedSetHandlers(sched, Port_GfxWalkTask, nullptr);
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,
