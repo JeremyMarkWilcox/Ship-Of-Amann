@@ -20,6 +20,8 @@
 #include "borg/borg7.h"
 #include "borg/borg8.h"
 #include "borg/borg9.h"
+#include "borg/borg9/b9phys.h"
+#include "borg/borg9/b9voxel.h"
 #include "borg/borg11.h"
 #include "borg/borg12.h"
 #include "borg/borg13.h"
@@ -755,6 +757,116 @@ bool ModelSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
     return true;
 }
 
+// Maps: the header, both index lists, the vertices, every triangle (its vertex pointers into the vertex list at the
+// file's offsets), every section (its lists inside the index lists) and every object's header equal the file's. The
+// objects' contents are checked by what they mean: a sound names a music file, a dialogue a dialogue file, scenery
+// a model or an animated object; reference points' and teleporters' names are readable; a container's gold, a
+// monster party's dialogue, a camera's aim and a trigger's type equal the file's (read big-endian at N64 offsets).
+u32 gMapTriangles, gMapObjects, gMapKinds[13], gMapRefs;
+bool ReadableName(const char* s, size_t n) {
+    size_t len = strnlen(s, n);
+    for (size_t i = 0; i < len; i++)
+        if ((u8)s[i] < 0x20 || (u8)s[i] > 0x7E) return false;
+    return true;
+}
+bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
+    const Borg9Data& d = ((Borg9Header*)header)->dat;
+    u32 off[8];
+    for (int i = 0; i < 8; i++) off[i] = Port_ReadBe32(&n64[0x2C + 4 * i]);
+    if (d.floatsA.x != BeF32(&n64[0]) || d.floatsB.y != BeF32(&n64[16]) || d.shortA != Port_ReadBe16(&n64[0x1C]) ||
+        d.borghpys_count != Port_ReadBe16(&n64[0x24]) || d.voxelObjCount != Port_ReadBe16(&n64[0x28]) ||
+        d.collideSectionCount != Port_ReadBe16(&n64[0x2A])) {
+        snprintf(why, whyLen, "its header differs from the file's");
+        return false;
+    }
+    for (u32 i = 0; i < (off[3] - off[0]) / 2; i++)
+        if (((const u16*)d.collideCount)[i] != Port_ReadBe16(&n64[off[0] + 2 * i])) {
+            snprintf(why, whyLen, "its index lists differ from the file's");
+            return false;
+        }
+    u32 nv = (off[4] - off[3]) / 12;
+    for (u32 i = 0; i < nv; i++)
+        if (d.verts[i].x != BeF32(&n64[off[3] + 12 * i]) || d.verts[i].z != BeF32(&n64[off[3] + 12 * i + 8])) {
+            snprintf(why, whyLen, "vertex %u differs from the file's", i);
+            return false;
+        }
+    for (u32 i = 0; i < d.borghpys_count; i++) {
+        const borg9_phys& T = d.phys_pointer[i];
+        const u8* e = &n64[off[4] + 32 * i];
+        for (int j = 0; j < 3; j++)
+            if (T.verts[j] != (vec3f*)((u8*)d.verts + Port_ReadBe32(e + 4 * j))) {
+                snprintf(why, whyLen, "triangle %u's vertex %d isn't the file's", i, j);
+                return false;
+            }
+        if (T.normal.y != BeF32(e + 16) || T.physProp != Port_ReadBe32(e + 24) || T.flags != Port_ReadBe16(e + 28) ||
+            T.GroundType != Port_ReadBe16(e + 30)) {
+            snprintf(why, whyLen, "triangle %u differs from the file's", i);
+            return false;
+        }
+    }
+    for (u32 i = 0; i < d.collideSectionCount; i++) {
+        const CollideSection& S = d.collideSections[i];
+        const u8* s = &n64[off[7] + 20 * i];
+        if ((const u8*)S.collideIndecies != (const u8*)d.collideCount + Port_ReadBe32(s) ||
+            (const u8*)S.voxelIndecies != (const u8*)d.lightCount + Port_ReadBe32(s + 8) ||
+            S.collideCount != Port_ReadBe16(s + 12) || S.voxelSceneCount != Port_ReadBe16(s + 16) ||
+            (S.voxelSceneCount && S.voxelIndecies[S.voxelSceneCount - 1] >= d.voxelObjCount)) {
+            snprintf(why, whyLen, "section %u differs from the file's", i);
+            return false;
+        }
+    }
+    u32 refs = 0;
+    for (u32 i = 0; i < d.voxelObjCount; i++) {
+        const voxelObject& V = d.voxelObjs[i];
+        const u8* o = &n64[off[6] + 0x6C * i];
+        const u8* u = o + 40;
+        const voxelHeader& H = V.header;
+        if (H.pos.x != BeF32(o) || H.size != BeF32(o + 12) || H.timestamp != Port_ReadBe32(o + 16) ||
+            H.Bitfeild != Port_ReadBe16(o + 20) || H.type != Port_ReadBe16(o + 22) || H.LinkID[1] != Port_ReadBe16(o + 26) ||
+            H.flagC != Port_ReadBe16(o + 32) || H.ptr0x24 != nullptr) {
+            snprintf(why, whyLen, "object %u's header differs from the file's", i);
+            return false;
+        }
+        bool ok = true;
+        switch (H.type) {
+            case VOXEL_Scene:
+                for (int k = 0; k < 3 && k < V.scene.BorgCount; k++) {
+                    s16 t = get_borg_listing_type(V.scene.borgArray[k].borgIndex);
+                    ok = ok && (t == 5 || t == 7) && V.scene.borgArray[k].renderProx == BeF32(u + 12 * k) &&
+                         V.scene.borgArray[k].b7 == nullptr;
+                    refs++;
+                }
+                ok = ok && V.scene.scale.z == BeF32(u + 56) && V.scene.sceneflags == Port_ReadBe16(u + 66);
+                break;
+            case VOXEL_Container: ok = V.container.Gold == Port_ReadBe16(u + 22) && V.container.LootCat == Port_ReadBe16(u + 16); break;
+            case VOXEL_Light: ok = V.light.lightType == Port_ReadBe16(u + 12) && V.light.f1 == BeF32(u + 20); break;
+            case VOXEL_Audio: ok = get_borg_listing_type(V.audio.borg12Index) == 12 && V.audio.volume == BeF32(u + 8); refs++; break;
+            case VOXEL_WanderNode: ok = V.wander.wanderRadius == BeF32(u + 8) && V.wander.Timer == Port_ReadBe16(u + 20); break;
+            case VOXEL_MonsterParty:
+                ok = V.monster.enemyEntries[0].enemyID == Port_ReadBe16(u) && V.monster.borg_13 == Port_ReadBe32(u + 52) &&
+                     V.monster.maxsize == Port_ReadBe16(u + 0x2A);
+                break;
+            case VOXEL_ReferencePoint: ok = ReadableName(V.refpoint.name, 16) && V.refpoint.position.y == BeF32(u + 24); break;
+            case VOXEL_Teleporter: ok = ReadableName(V.teleport.name, 16) && V.teleport.secretDoorVal == Port_ReadBe16(u + 26); break;
+            case VOXEL_Camera: ok = V.camera.refpoint_ID == Port_ReadBe16(u) && V.camera.vec3_C.z == BeF32(u + 40); break;
+            case VOXEL_Dialouge: ok = get_borg_listing_type(V.dialoug.borg_13) == 13 && V.dialoug.RefPointID == Port_ReadBe16(u + 8); refs++; break;
+            case VOXEL_Trigger: ok = V.trigger.triggertype == (s16)Port_ReadBe16(u) && V.trigger.flagC == Port_ReadBe16(u + 8); break;
+            default: ok = memcmp(V.dat, u, 68) == 0; break;   // savepoint, code: bytes
+        }
+        if (!ok) {
+            snprintf(why, whyLen, "object %u (kind %u) doesn't read as the file's", i, H.type);
+            return false;
+        }
+        if (gSweepFirstOfFile && H.type < 13) gMapKinds[H.type]++;
+    }
+    if (gSweepFirstOfFile) {
+        gMapTriangles += d.borghpys_count;
+        gMapObjects += d.voxelObjCount;
+        gMapRefs += refs;
+    }
+    return true;
+}
+
 const TypeSweep kSweeps[] = {
     { 4, (FreeFn)Borg4_free, LightSane },
     { 1, (FreeFn)borg1_free, TextureSane },
@@ -768,6 +880,7 @@ const TypeSweep kSweeps[] = {
     { 2, (FreeFn)borg_2_free, GeometrySane },
     // BorgAnimLoadScene always calls setBorgFlag first, and borg5_free frees the private camera and lights each time
     { 5, (FreeFn)borg5_free, ModelSane, true },
+    { 9, (FreeFn)n64BorgCollisionZone_free, MapSane },
     { 8, (FreeFn)borg8_free, PictureSane },
 };
 
@@ -1016,6 +1129,12 @@ void CheckPipeline() {
           (unsigned long long)gGeoCommands, (unsigned long long)gGeoVertices);
     Check(gModelParts > 0, "models: %u transforms, %u files loaded with them (cameras, lights, geometry, textures), %u "
           "particle emitters checked (once per file)", gModelParts, gModelLoads, gModelParticles);
+    {
+        char kinds[200] = "";
+        for (int k = 0; k < 13; k++) snprintf(kinds + strlen(kinds), sizeof kinds - strlen(kinds), " %u", gMapKinds[k]);
+        Check(gMapObjects > 0, "maps: %u triangles and %u objects checked, %u file references of the right type "
+              "(objects per kind:%s)", gMapTriangles, gMapObjects, gMapRefs, kinds);
+    }
     CheckModelScenes();
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,

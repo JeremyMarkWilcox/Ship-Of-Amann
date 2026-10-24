@@ -267,9 +267,7 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   Fast3D treats an address as segmented only when bit 0 is set: display lists the game builds at run time with
   segment addresses (gSPVertex, gSPDisplayList with 0x0A/0x0E...) will need the same marking.
 - [x] **D16. Models** (type 5, 1,402 files): `src/port/borg/convert_b5.cpp`.
-- [ ] **D17. One converter per type**, simplest first, each with its sweep (`src/port/borg/convert_bN.cpp`,
-  registered in `src/port/borg_convert.cpp`, sweep entry in `port/check_borg.cpp`):
-  D17 maps (9, 584).
+- [x] **D17. Maps** (type 9, 584 files): `src/port/borg/convert_b9.cpp`. All 12 used Borg types are converted.
 - [ ] **D18. Everything.** The full sweep: all 14,585 files and all tables in one run, no errors, no leaks.
 
 ### Already known for A3 (from the compile log)

@@ -971,3 +971,34 @@ Check mode, in "D6 asset pipeline" (7 new checks):
 - model scenes: every model loaded through the game's `BorgAnimLoadScene`, each of a scene's 8 locators the first
   geometry piece with that locator number (433 found), freed with `borganim_free`, heap back where it started.
 - Linux (g++ 11): 160 passed, 0 failed.
+
+## D17: maps (Borg type 9, collision zones)
+
+- **Converter** (`src/port/borg/convert_b9.cpp`), laid out again: the PC `Borg9Data` (pointers from byte 48); both
+  index lists (u16, swapped); the vertices (floats swapped); the triangles (`borg9_phys`, 32 -> 56 bytes: the three
+  vertex pointers kept as byte offsets into the vertex list, as `borg9_func_a` expects; `physProp` a number in the
+  8-byte slot it shares with `envProperty`, which ZoneEngine fills); the objects (`voxelObject`: the 40-byte header
+  becomes 48; the scenery kind holds two pointers and is rebuilt; the other ten known kinds have the same layout on
+  both and are swapped member by member in place; savepoint and code objects are kept as bytes); the sections
+  (`CollideSection`, 20 -> 32 bytes, their lists kept as byte offsets). It rejects parts out of order or outside the
+  file, a triangle vertex outside the list, an unknown kind, dynamic-light or model pointers set, and section lists
+  outside the index lists.
+- **The swap lists come from the compiler.** Each same-layout kind is listed by member name only; a template works
+  out each member's element size from its declared type (float, u16, vec3f -> 4-byte words, Color32 and char -> bytes,
+  monster party entries -> u16 + 2 bytes), and `offsetof`/`sizeof` give the rest, so nothing is hand-counted.
+- **What the ROM's maps hold:** the same part order in all 584; the vertex list is padded to 8 bytes in 203 of them;
+  all 13 object kinds occur (8,447 scenery, 9,329 reference points, 2,062 wander nodes, 1,168 code objects, 3
+  savepoints...); every object's dynamic-light slot and every scenery model slot is 0 in the file (set at run time);
+  every `physProp` is a small environment-property number. **`someint` and `someInt_2` are not offsets** in any map
+  (values such as 0x038E8D58): they are kept as they are. `borg9_func_a` makes pointers of them (and of the sections'
+  `unk4`, relative to `someint`) that nothing uses, as on the N64.
+
+Check mode, in "D6 asset pipeline" (5 new checks):
+- maps: all 584 load, share, private copies, no leaks; each with the file's header, index lists, vertices, every
+  triangle (vertex pointers at the file's offsets) and section (lists inside the index lists, voxel indices in range),
+  every object's header; the objects' contents checked by meaning: every sound names a music file, every dialogue a
+  dialogue file, every scenery model a model or animated object (11,133 references), reference point and teleporter
+  names readable, and named fields of each kind equal the file's at their N64 offsets (168,317 triangles, 26,091
+  objects).
+- **All 12 used Borg types now have converters.**
+- Linux (g++ 11): 165 passed, 0 failed.
