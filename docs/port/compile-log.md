@@ -2041,3 +2041,27 @@ Planned with Jeremy on 2026-10-25 ("Stage G" in PORT_PLAN.md): one line on the s
   `ControllerPakSliders::SetEntry` marks `screenshotBorg8`, `Free` unmarks it before the free. The pause snapshot
   stays a picture (320x240 at the screen's own scale: it looked fine crisp). Linux: menus' log shows "photo 120
   smooth" beside the crisp text and menus; 328 checks.
+
+# Stage H: widescreen
+
+Planned with Jeremy on 2026-10-25 ("Stage H" in PORT_PLAN.md). 32 Bit Color in the options was dropped first: a
+no-op on PC (measured on the A5 screenshots; written up there).
+
+## H1: the 3D and the setting
+
+- `include/port/picture.h`, `src/port/picture.cpp` (portable): the shape (4:3 or wide), the frame's aspect as the
+  program reports it (`Port_PictureSetFrame`, from `port/gfx_draw.cpp` with the frame-scale line, which now also
+  gives the 2D its 4:3 width inside a wide frame), `Port_PictureAspectFactor()` (frame aspect over 4/3 when wide),
+  the options text/flip/saver pair (as the 2D filter's).
+- **The 3D:** `Anim.cpp`'s one `guPerspectiveF` takes `b3->dat.aspect * Port_PictureAspectFactor()`: Fast3D narrows
+  every x back to a 4:3 centre, so a projection built for the window's aspect fills it.
+- **The borders:** `Graphics::EndList` leaves the four overscan rectangles out when wide.
+- **The settings page:** the Picture line (`Options_Picture`) in place of the resolution line (the modes stay in F2
+  and scripts); the resolution's Expansion-Pak skips in Up/Down went with it. `menus.txt`'s three Downs still reach
+  the filter line (sound, music, picture, filter).
+- **The program:** `SetPictureDefaults` now reads `gAmannPicture` and applies it; `ApplyPicture` switches
+  libultraship's `gAdvancedResolution.AspectRatioX/Y` between 4:3 and 0/0 (off: the viewport across the window),
+  also from the options line's saver, so a flip shows at once.
+- **Scripts:** `picture 4:3|wide` (flips as the options line does), `<what>` `picture`; `picture-wide.txt` shoots the
+  title, the opening cinematic, the first conversation, the map and the pause menu at both shapes.
+- **Linux:** 328 checks; menus, picture-wide and new-game pass, the walker clean.

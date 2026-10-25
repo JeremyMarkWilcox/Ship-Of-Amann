@@ -991,3 +991,55 @@ cursor chirp and survives a restart; `menus.txt` tests it (`expect filter2d`); v
   it is made, unmark it before it is freed.
 - `menus.txt` presses three Downs from the sound line to reach the filter; its sound dump's SHA-1 changed with the
   extra presses (expected; the new Linux value is in the compile log).
+
+## Stage H: widescreen
+
+**Goal:** a "Picture" setting on the settings page, **4:3** (vanilla: the N64's overscan borders, pillarboxed) or
+**Wide** (the 3D fills the window at its own aspect, the 2D square and anchored; fades, borders and the sky cover the
+whole window). Planned with Jeremy, 2026-10-25. Wide means the window's aspect, whatever it is (a 21:9 player gets
+21:9); a cap (pillarboxed beyond 21:9) only if a cutscene can't survive an extreme aspect.
+
+**Dropped on the way (H1 as first planned): 32 Bit Color in the options.** Fast3D renders every frame in 32-bit
+colour, so the mode is a no-op on PC (the first map in Normal vs 32 Bit differs by a mean of 0.5/255 over 6% of
+pixels: the same as two Normal shots a few frames apart). High Resolution only stretches the game's 2D 1.6x
+sideways. Both stay reachable from F2 and scripts (they exercise the game's code), and the Picture line replaces the
+resolution line on the settings page. The tracker's "32 Bit Color never offered" row closes as "moot on PC".
+
+### What the code does now (found while planning)
+
+- **Fast3D already does most of it** (as Ship of Harkinian's widescreen): with the aspect-ratio CVar off the viewport
+  and scissor scale to the whole window, every vertex's and rectangle's x is then narrowed by (4/3) / (window
+  aspect) (`AdjXForAspectRatio`), so the game's picture sits 4:3-centred in a wider window. A game widens its own 3D
+  by building its perspective matrix with the window's aspect; the 2D stays centred for free; a rectangle meant to
+  cover the screen must be drawn with the wide variants (`gDPFillWideRectangle`, `gSPWideTextureRectangle`:
+  24-bit coordinates past 0..320), or it covers the 4:3 middle only.
+- **One perspective matrix:** `Anim.cpp` ~889, `guPerspectiveF(..., b3->dat.fovy, b3->dat.aspect, ...)` from the
+  scene's camera data (`Scene::SetAspect`). One `// PORT:` factor there widens every 3D view.
+- **Full-screen 2D:** `Graphics::EndList` (the four overscan borders), `DrawRectangle(FULL_SCREENSPACE)` fades in
+  Cinematic, Game, Sky and TitleSplash, `Graphics::SomeOtherInit` fills, the sky's gradient rows (`Sky.cpp`, one
+  `DrawRectangle` per row, 320 wide), the pause background (`draw_screenshot_background`, 320x240), the painted
+  menu backgrounds (`PauseWidget`, 320x240 CI8).
+- **Unknowns to study in H1:** how the game culls objects (its own frustum by the 4:3 fov: pop-in at the wide
+  edges, as Ship of Harkinian had to widen); the last-frame copy buffers (320x240 "resize" buffers: what
+  `getGfxLastFrame` returns under wide); cutscene framing at the edges.
+
+### Decisions
+
+- **Wide = fill the window**, 2D square and centred on the 4:3 frame; the HUD's corner pieces (sundial, portraits,
+  compass, the combat radar) move to the window's corners only if they look wrong centred (judged in H3).
+- **Saved to the config** (CVar `gAmannPicture`: 0 4:3, 1 wide; default 4:3, vanilla), set from the settings page
+  (the line replaces the resolution line) and `picture` in scripts; the program applies it by switching
+  libultraship's aspect-ratio CVars and the game's projection factor.
+- **The overscan borders:** drawn in 4:3 (as on the N64), not in wide (they would be black bars in the middle).
+
+### Tasks
+
+- [ ] **H1. The 3D and the setting.** The CVar, the Picture line, the perspective factor, borders off in wide,
+  the aspect CVars switched at run time; a script command `picture 0|1`; screenshots. *Check:* the first map fills
+  the window with the 2D square and centred.
+- [ ] **H2. Full-screen 2D in wide.** Fades, fills, the sky gradient, the pause and painted backgrounds: wide
+  rectangles (a `// PORT:` helper in `Image.cpp`: a rectangle spanning the 320 width spans the window). *Check:* a
+  fade covers the whole window; the sky has no bars.
+- [ ] **H3. Edges.** Culling at the wide edges (pop-in), cutscenes, the HUD corners; Jeremy's eyes at 16:9 and a
+  21:9-sized window. *Check:* `render` plus a wide window; screenshots.
+- [ ] **H4. Wrap-up.** Docs; "H result".

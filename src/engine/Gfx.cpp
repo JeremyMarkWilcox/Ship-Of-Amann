@@ -30,6 +30,7 @@
 #include "port/tex_cache.h"    // PORT: the pictures written here change texture memory
 #include <cstring>
 #include <vector>
+#include "port/picture.h"   // PORT (stage H): the picture's shape
 
 #define FILENAME "./src/gfx.cpp"
 
@@ -293,10 +294,12 @@ Gfx *Graphics::StartDisplay(Gfx *g, u16 x0, u16 y0, u16 x1, u16 y1) {
 // End this frame's display list: black borders over the TV's overscan.
 Gfx *Graphics::EndList(Gfx *gfx) {
     gfx = borg8DlistInit(gfx, 5, gGfxManager.Hres[1], gGfxManager.Vres[1]);
-    gfx = DrawRectangle(gfx, 0, 0, 18, SCREEN_HEIGHT, COLOR_BLACK);
-    gfx = DrawRectangle(gfx, 0, 0, SCREEN_WIDTH, 12, COLOR_BLACK);
-    gfx = DrawRectangle(gfx, SCREEN_WIDTH - 18, 0, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
-    gfx = DrawRectangle(gfx, 0, SCREEN_HEIGHT - 12, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
+    if (!Port_PictureIsWide()) {   // PORT (stage H): the N64's overscan borders only in 4:3 (bars in the middle of a wide window)
+        gfx = DrawRectangle(gfx, 0, 0, 18, SCREEN_HEIGHT, COLOR_BLACK);
+        gfx = DrawRectangle(gfx, 0, 0, SCREEN_WIDTH, 12, COLOR_BLACK);
+        gfx = DrawRectangle(gfx, SCREEN_WIDTH - 18, 0, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
+        gfx = DrawRectangle(gfx, 0, SCREEN_HEIGHT - 12, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
+    }
     gDPFullSync(gfx++);
     gSPEndDisplayList(gfx++);
     gGfxManager.unk0x19c = 0;

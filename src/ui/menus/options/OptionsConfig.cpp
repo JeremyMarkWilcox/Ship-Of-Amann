@@ -23,6 +23,7 @@
 #include "engine/graphics.h"
 #include "engine/Controller.h"
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
+#include "port/picture.h"   // PORT (stage H): the picture line (in place of the resolution)
 
 // Make the screen (`fromPause`: opened from the pause menu, with its colours
 // and the rename line).
@@ -114,9 +115,10 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     sub->GraphicsTitle->SetCoords(72, y);
     sub->GraphicsTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
     y += sub->GraphicsTitle->GetHeight() + 2;
-    sub->optionTitles[2] = WClipTXT(res_mode_string[gGlobals.scene.ResolutionSelect]);   // resolution
-    if (gExpPakFlag) sub->optionTitles[2]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    else sub->optionTitles[2]->SetColor(96, 96, 96, 255);   // grey: it needs the Expansion Pak
+    // PORT (stage H): the picture's shape (4:3 or wide) in place of the N64's resolution modes, which change nothing
+    // on PC (Fast3D draws every mode at the window's size in 32-bit colour; they stay reachable from F2 and scripts)
+    sub->optionTitles[2] = WClipTXTSafe((char*)Port_PictureOptionText());
+    sub->optionTitles[2]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
     sub->optionTitles[2]->SetCoords(88, y);
     y += sub->optionTitles[2]->GetHeight() + 4;
     // PORT (stage G): the 2D texture filter, a PC setting saved to the config (port/image2d.h); its text is a

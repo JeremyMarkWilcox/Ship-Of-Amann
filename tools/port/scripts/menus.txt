@@ -86,7 +86,7 @@ wait 30
 expect effects 100
 press DDown                          # music
 wait 30
-press DDown                          # resolution (stage G: the filter line is below it)
+press DDown                          # picture (stage H: it replaced the resolution line)
 wait 30
 press DDown                          # 2D Filter
 wait 30

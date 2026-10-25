@@ -23,6 +23,7 @@
 #include "port/tex_cache.h"   // PORT: moving textures change their pixels in place (A5 G5)
 #include "include_rom.h"
 #include "borg/n64Borg.h"
+#include "port/picture.h"   // PORT (stage H): the wide picture's aspect
 
 #define FILENAME "./src/borganim.cpp"
 
@@ -886,8 +887,9 @@ void ComputeModelMatrices(SceneData* scene, MtxF_t* mf) {
             // the flag read and the $a0 set-up come before the constant's register ($f4)
             t->flag = flag | 2;
             float farZ = b3->dat.farplane * 16.0f;
-            guPerspectiveF(perspArg, b3->perspnorm + scene->perspNormIndex, b3->dat.fovy, b3->dat.aspect,
-                           nearZ, farZ, 2.0);
+            // PORT (stage H): the camera's 4:3 aspect times the window's, when the picture is wide (port/picture.h)
+            guPerspectiveF(perspArg, b3->perspnorm + scene->perspNormIndex, b3->dat.fovy,
+                           b3->dat.aspect * Port_PictureAspectFactor(), nearZ, farZ, 2.0);
             MTXCPY(scene->matrixE, persp);
             some_other_matrix_math(&mf3, &persp, &scene->matrixD);
             if (scene->flags & SCENE_4000) {

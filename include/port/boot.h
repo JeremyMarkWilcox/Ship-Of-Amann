@@ -35,6 +35,7 @@ struct Port_GameStatus {
     int musicVolume;    // the options' volumes, 0-100 (gGlobals.VolBGM, VolSFX x 100, rounded; A6 S5)
     int effectsVolume;
     int filter2D;       // the 2D filter setting (port/image2d.h: 0 smooth, 1 sharp, 2 crisp; stage G)
+    int picture;        // the picture's shape (port/picture.h: 0 4:3, 1 wide; stage H)
     u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
 };
 void Port_GetGameStatus(Port_GameStatus* status);

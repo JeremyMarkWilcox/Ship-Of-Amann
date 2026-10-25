@@ -31,6 +31,7 @@
 #include "world/wander.h"
 #include "port/boot.h"          // PORT: started from main.cpp (A4 M2)
 #include "port/image2d.h"
+#include "port/picture.h"
 
 // The boot thread's data. One block: the original addresses the scheduler and
 // the PI queue relative to the first field (written this way to match the
@@ -152,5 +153,6 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->musicVolume = (int)(gGlobals.VolBGM * 100.0f + 0.5f);
     status->effectsVolume = (int)(gGlobals.VolSFX * 100.0f + 0.5f);
     status->filter2D = Port_Image2DGetSetting();
+    status->picture = Port_PictureGetSetting();
     status->buttons = button_mirror[0];
 }

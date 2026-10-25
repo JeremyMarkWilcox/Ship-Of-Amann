@@ -17,6 +17,7 @@
 #include "port/audio_out.h"
 #include "port/tex_cache.h"
 #include "port/image2d.h"
+#include "port/picture.h"
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -24,9 +25,9 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
 struct Command {
     Op op;
@@ -93,6 +94,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "music") *w = What::Music;
     else if (s == "effects") *w = What::Effects;
     else if (s == "filter2d") *w = What::Filter2D;
+    else if (s == "picture") *w = What::Picture;
     else return false;
     return true;
 }
@@ -109,11 +111,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Music: return st.musicVolume;
     case What::Effects: return st.effectsVolume;
     case What::Filter2D: return st.filter2D;
+    case What::Picture: return st.picture;
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture"};
     return kNames[(int)w];
 }
 
@@ -225,6 +228,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             else ok = false;
             ok = ok && !(in >> a);
         }
+    } else if (op == "picture") {   // picture 4:3|wide (stage H)
+        c->op = Op::Picture;
+        ok = (bool)(in >> a) && (a == "4:3" || a == "wide") && !(in >> c->name);
+        c->value = a == "wide" ? PORT_PICTURE_WIDE : PORT_PICTURE_4_3;
     } else if (op == "render") {   // render <height>|window (stage F)
         c->op = Op::Render;
         ok = (bool)(in >> a) && !(in >> c->name);
@@ -445,6 +452,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             else Port_Image2DSetOverride((Port_Image2DKind)c.count, c.value);
             Port_Log("script line %d: 2D filter %s for %s", c.line, Port_Image2DFilterName((Port_Image2DFilter)c.value),
                      c.count == -1 ? "the setting" : c.name.c_str());
+            done = true;
+            break;
+        case Op::Picture:   // (stage H): as the options line does, so the program applies it too
+            if (Port_PictureGetSetting() != (Port_PictureShape)c.value) Port_PictureOptionFlip();
+            Port_Log("script line %d: picture %s", c.line, c.value ? "wide" : "4:3");
             done = true;
             break;
         case Op::Render:   // (stage F): the program applies it before the next frame

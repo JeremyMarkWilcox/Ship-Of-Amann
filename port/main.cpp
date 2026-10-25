@@ -50,6 +50,7 @@
 #include "port/screenshot.h"
 #include "port/audio_out.h"
 #include "port/image2d.h"
+#include "port/picture.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -63,17 +64,23 @@ namespace {
 const std::string kAppName = "Ship Of Amann";
 const std::string kConfigFile = "ship-of-amann.cfg.json";
 
-// The picture is 4:3, as on a TV (vanilla): libultraship's "advanced resolution" with a 4:3 aspect renders the game at
-// 4:3 and pillarboxes it in a wider window. Without it Fast3D draws the 3D scene past 4:3 to fill the window, around
-// the N64's overscan borders (Graphics::EndList), which then show as a black box in the middle. Set only when the
-// config has no setting of its own, so a choice saved there wins (widescreen: a toggle later). The CVar names are
-// libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION, libultraship/cmake/cvars.cmake: defined for its own code only).
-void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
-    if (cvars.Get("gAdvancedResolution.Enabled") != nullptr) return;
+// The picture's shape (stage H; port/picture.h), from the CVar gAmannPicture (0 4:3, the default; 1 wide), applied
+// through libultraship's "advanced resolution": a 4:3 aspect renders the game at 4:3 and pillarboxes it in a wider
+// window (vanilla, with the N64's overscan borders); the aspect off (0) makes Fast3D draw the viewport across the
+// window, with every 2D rectangle narrowed back to a 4:3 centre, and the game widens its 3D by its perspective matrix
+// (Anim.cpp) and leaves the borders out. The CVar names are libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION,
+// libultraship/cmake/cvars.cmake: defined for its own code only).
+void ApplyPicture(Ship::ConsoleVariable& cvars, Port_PictureShape shape) {
+    bool wide = shape == PORT_PICTURE_WIDE;
     cvars.SetInteger("gAdvancedResolution.Enabled", 1);
-    cvars.SetFloat("gAdvancedResolution.AspectRatioX", 4.0f);
-    cvars.SetFloat("gAdvancedResolution.AspectRatioY", 3.0f);
-    cvars.SetInteger("gAdvancedResolution.VerticalResolutionToggle", 0);
+    cvars.SetFloat("gAdvancedResolution.AspectRatioX", wide ? 0.0f : 4.0f);
+    cvars.SetFloat("gAdvancedResolution.AspectRatioY", wide ? 0.0f : 3.0f);
+    if (cvars.Get("gAdvancedResolution.VerticalResolutionToggle") == nullptr)
+        cvars.SetInteger("gAdvancedResolution.VerticalResolutionToggle", 0);
+}
+void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
+    Port_PictureSetSetting((Port_PictureShape)cvars.GetInteger("gAmannPicture", PORT_PICTURE_4_3));
+    ApplyPicture(cvars, Port_PictureGetSetting());
 }
 
 // An exception nothing caught ends the program with "abort() has been called" and nothing in the logs: libultraship's
@@ -284,8 +291,14 @@ int main(int argc, char** argv) {
         // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others
         static std::shared_ptr<Ship::ConsoleVariable> sCvars2d = cvars2d;
         Port_Image2DSetSaver([](Port_Image2DFilter f) { sCvars2d->SetInteger("gAmann2DFilter", f); });
+        // the picture's shape (stage H): the options line's flip is saved and applied at once
+        Port_PictureSetSaver([](Port_PictureShape s) {
+            sCvars2d->SetInteger("gAmannPicture", s);
+            ApplyPicture(*sCvars2d, s);
+        });
     }
-    Port_Log("2D filter: %s", Port_Image2DFilterName(Port_Image2DGetSetting()));
+    Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
+             Port_PictureIsWide() ? "wide" : "4:3");
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,

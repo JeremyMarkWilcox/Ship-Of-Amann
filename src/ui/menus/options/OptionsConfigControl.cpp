@@ -19,12 +19,13 @@
 #include "engine/graphics.h"
 #include "audio/SFX.h"
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
+#include "port/picture.h"   // PORT (stage H): the picture line
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
 
 // The options in the list, from the top.
-enum OptionsEntry { Options_Sound, Options_Music, Options_Resolution, Options_Filter2D, Options_Name };   // PORT (stage G): Filter2D
+enum OptionsEntry { Options_Sound, Options_Music, Options_Picture, Options_Filter2D, Options_Name };   // PORT: Picture (H) in place of the resolution, Filter2D (G)
 
 // Change the screen resolution (the high ones need the Expansion Pak).
 void selectResMode(u8 mode) {
@@ -68,18 +69,11 @@ BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
             if (0.01f < gGlobals.VolBGM) gGlobals.VolBGM -= 0.01f;
             else gGlobals.VolBGM = 0.0;
             break;
-        case Options_Resolution: {   // (PORT: braces, for the case after it)
-            u8 current = gGlobals.scene.ResolutionSelect;
-            if (current != 0) {
-                if (gExpPakFlag) {
-                    u8 mode = current - 1;
-                    Utilities::ChangeWidgetText(sub->optionTitles[Options_Resolution], res_mode_string[mode], true);
-                    selectResMode(mode);
-                    PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-                }
-            }
+        case Options_Picture:   // PORT (stage H): the same flip either way (the resolution's Left is below, unused)
+            Port_PictureOptionFlip();
+            Utilities::ChangeWidgetText(sub->optionTitles[Options_Picture], (char*)Port_PictureOptionText(), true);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
             break;
-        }
         case Options_Filter2D:   // PORT (stage G)
             Port_Image2DOptionFlip();
             Utilities::ChangeWidgetText(sub->optionTitles[Options_Filter2D], (char*)Port_Image2DOptionText(), true);
@@ -102,13 +96,10 @@ BaseWidget* options_func_Right(BaseWidget* w0, BaseWidget* w1) {
             if (0.99f > gGlobals.VolBGM) gGlobals.VolBGM += 0.01f;
             else gGlobals.VolBGM = 1.0;
             break;
-        case Options_Resolution:
-            if (gGlobals.scene.ResolutionSelect == 0 && gExpPakFlag) {
-                u8 mode = gGlobals.scene.ResolutionSelect + 1;
-                Utilities::ChangeWidgetText(sub->optionTitles[Options_Resolution], res_mode_string[mode], true);
-                selectResMode(mode);
-                PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-            }
+        case Options_Picture:   // PORT (stage H)
+            Port_PictureOptionFlip();
+            Utilities::ChangeWidgetText(sub->optionTitles[Options_Picture], (char*)Port_PictureOptionText(), true);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
             break;
         case Options_Filter2D:   // PORT (stage G): the same flip either way
             Port_Image2DOptionFlip();
@@ -125,8 +116,7 @@ BaseWidget* options_func_Up(BaseWidget* w0, BaseWidget* w1) {
     if (sub->renameOpen) return sub->nameEntry->UpFunc();
     if (sub->selected != 0) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
-        sub->selected--;
-        if (sub->selected == Options_Resolution && !gExpPakFlag) sub->selected--;
+        sub->selected--;   // (PORT: the resolution's Expansion-Pak skip is gone with its line, stage H)
     }
     return NULL;
 }
@@ -138,10 +128,6 @@ BaseWidget* options_func_Down(BaseWidget* w0, BaseWidget* w1) {
     if (sub->selected < Options_Name) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
         if (sub->optionTitles[sub->selected + 1]) sub->selected++;
-        if (sub->selected == Options_Resolution && !gExpPakFlag) {
-            if (sub->optionTitles[sub->selected + 1]) sub->selected++;
-            else sub->selected--;
-        }
     }
     return NULL;
 }

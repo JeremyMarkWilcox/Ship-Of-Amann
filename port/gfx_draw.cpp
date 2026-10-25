@@ -13,6 +13,7 @@
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
 #include "port/image2d.h"
+#include "port/picture.h"
 
 #include <algorithm>
 
@@ -105,8 +106,14 @@ void FollowFrameScale() {
     lastH = h;
     lastNativeW = sNativeW;
     lastNativeH = sNativeH;
-    Port_Image2DSetFrameScale((float)w / sNativeW, (float)h / sNativeH);
-    Port_Log("draw: the frame is %ux%u, %.3f x %.3f of the game's screen", w, h, (float)w / sNativeW, (float)h / sNativeH);
+    // the 2D is drawn 4:3-centred whatever the frame's shape (Fast3D narrows it back), so its width is the 4:3
+    // width inside the frame (stage H); the sharp copies pick their k from these
+    float w43 = (float)h * 4.0f / 3.0f;
+    if (w43 > (float)w) w43 = (float)w;
+    Port_Image2DSetFrameScale(w43 / sNativeW, (float)h / sNativeH);
+    Port_PictureSetFrame(w, h);
+    Port_Log("draw: the frame is %ux%u (%.3f:1), the 2D %.3f x %.3f of the game's screen", w, h, (float)w / h,
+             w43 / sNativeW, (float)h / sNativeH);
 }
 
 } // namespace
