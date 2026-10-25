@@ -139,8 +139,9 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     // last, which moves the xOff load early enough for xOff to live in $fp
     // PORT (stage F): the 2D texture filter (port/image2d.h) for the kind the caller tagged; untagged draws (the
     // sky) are smooth. Crisp: point sampling for this image's rectangles, then borg8DlistInit's bilinear back.
-    Port_Image2DFilter portFilter = Port_Image2DFilterFor(Port_Image2DCurrentKind());
-    Port_Image2DCountDraw(Port_Image2DCurrentKind(), portFilter);
+    Port_Image2DKind portKind = Port_Image2DIsPhoto(borg8) ? PORT_2D_PHOTO : Port_Image2DCurrentKind();
+    Port_Image2DFilter portFilter = Port_Image2DFilterFor(portKind);
+    Port_Image2DCountDraw(portKind, portFilter);
     if (portFilter == PORT_2D_SHARP) {   // F2: drawn from a k-times copy (nullptr: this way after all)
         Gfx* sharp = Port_Image2DDrawSharp(g, borg8, x, y, xOff, yOff, h, v, xScale, yScale, red, green, blue, alpha);
         if (sharp) return sharp;

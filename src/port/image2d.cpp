@@ -8,11 +8,12 @@ namespace {
 
 Port_Image2DKind sKind = PORT_2D_OTHER;
 Port_Image2DFilter sSetting = PORT_2D_CRISP;
-int sOverride[PORT_2D_KINDS] = {-1, -1, -1, -1, -1, -1, -1};
+int sOverride[PORT_2D_KINDS] = {-1, -1, -1, -1, -1, -1, -1, -1};
+const void* sPhotos[8];   // marked picture headers (a few at most: the pak menus' panels)
 u32 sCounts[PORT_2D_KINDS][PORT_2D_FILTERS];
 int sRenderHeight = -1;   // -1: nothing asked
 
-const char* const kKindNames[PORT_2D_KINDS] = {"other", "text", "menu", "hud", "combat", "logo", "picture"};
+const char* const kKindNames[PORT_2D_KINDS] = {"other", "text", "menu", "hud", "combat", "logo", "picture", "photo"};
 const char* const kFilterNames[PORT_2D_FILTERS] = {"smooth", "sharp", "crisp"};
 const char* const kOldFilterNames[PORT_2D_FILTERS] = {"vanilla", "sharp", "pixel"};   // F1/F2's words
 
@@ -56,7 +57,29 @@ int Port_Image2DGetOverride(Port_Image2DKind kind) {
 Port_Image2DFilter Port_Image2DFilterFor(Port_Image2DKind kind) {
     if (kind == PORT_2D_OTHER || kind >= PORT_2D_KINDS) return PORT_2D_SMOOTH;
     if (sOverride[kind] >= 0) return (Port_Image2DFilter)sOverride[kind];
+    if (kind == PORT_2D_PHOTO) return PORT_2D_SMOOTH;
     return sSetting;
+}
+
+void Port_Image2DMarkPhoto(const void* h, bool photo) {
+    if (!h) return;
+    for (auto& p : sPhotos)
+        if (p == h) {
+            if (!photo) p = nullptr;
+            return;
+        }
+    if (photo)
+        for (auto& p : sPhotos)
+            if (p == nullptr) {
+                p = h;
+                return;
+            }
+}
+bool Port_Image2DIsPhoto(const void* h) {
+    if (!h) return false;
+    for (const void* p : sPhotos)
+        if (p == h) return true;
+    return false;
 }
 
 const char* Port_Image2DKindName(Port_Image2DKind kind) {

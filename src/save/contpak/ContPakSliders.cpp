@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "ui/widgets/WidgetChild6.h"
 #include "ui/widgets/Utilities.h"
+#include "port/image2d.h"   // PORT (stage G): the save picture is a photo, always smooth
 
 // the slider arrows: left only, both, right only
 #define ARROW_LEFT BORG8_SliderArrowL
@@ -160,6 +161,7 @@ void ControllerPakSliders::SetEntry() {
     screenshotBorg8->dat.Height = 32;
     screenshotBorg8->dat.format = BORG8_RGBA16;
     screenshotBorg8->dat.offset = saveDat->screenshot;
+    Port_Image2DMarkPhoto(screenshotBorg8, true);   // PORT (stage G)
     screenshotWidget = WigetB8Blank;
     screenshotWidget->SetWidth(104);
     screenshotWidget->SetHeight(78);
@@ -188,6 +190,7 @@ void ControllerPakSliders::SetEntry() {
 // Free the panel's widgets (when it slides away).
 void ControllerPakSliders::Free() {
     if (!isEntrySet) return;
+    Port_Image2DMarkPhoto(screenshotBorg8, false);   // PORT (stage G)
     HFREE(screenshotBorg8, 174);
     screenshotBorg8 = NULL;
     Unlink(screenshotWidget);

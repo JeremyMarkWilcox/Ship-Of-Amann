@@ -985,5 +985,9 @@ cursor chirp and survives a restart; `menus.txt` tests it (`expect filter2d`); v
 - The settings page has five lines; a new PC setting is one more `optionTitles` entry, a `case` in `options_func_Left`
   and `_Right`, and a port hook pair (text and flip) with a saver from `port/main.cpp`. Keep the line order (sound,
   music, resolution, the port's lines, rename) so the Expansion-Pak skip and the scripts' Down counts hold.
+- **The photo kind** (`PORT_2D_PHOTO`, always smooth; the panel's override still applies): a picture header marked
+  with `Port_Image2DMarkPhoto` draws smooth whatever scope it is in. The one so far is the save slot's 64x32 captured
+  frame in the Controller Pak menus, stretched to 104x78: the one image Jeremy found worse crisp. Mark a header where
+  it is made, unmark it before it is freed.
 - `menus.txt` presses three Downs from the sound line to reach the filter; its sound dump's SHA-1 changed with the
   extra presses (expected; the new Linux value is in the compile log).

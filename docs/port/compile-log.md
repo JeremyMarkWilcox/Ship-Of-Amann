@@ -2033,3 +2033,11 @@ Planned with Jeremy on 2026-10-25 ("Stage G" in PORT_PLAN.md): one line on the s
   0` and `screenshot menus-05b-filter-smooth`, Left -> `expect filter2d 2`.
 - **Linux:** 328 checks; menus (the flips logged both ways), new-game and pause pass. The session home had been reset
   (a new session id), so every object was rebuilt. menus' sound dump is now SHA-1 `ee2d499eafcad8c6195419de325592afe379f508` (the extra presses).
+- **Result on Windows (G1 first build):** Jeremy: the line works in both menus and the setting survives a restart;
+  everything is better crisp except one image: the save slot's picture in the load menu (the 64x32 captured frame
+  stretched to 104x78, 1.6x2.4 then times the window: uneven blocks). Committed as G1.
+- **The photo kind:** `PORT_2D_PHOTO`, always smooth; `Port_Image2DMarkPhoto(header, on/off)` marks a picture header
+  (a small fixed list), and `N64BorgImageDraw` takes a marked header as a photo whatever the scope.
+  `ControllerPakSliders::SetEntry` marks `screenshotBorg8`, `Free` unmarks it before the free. The pause snapshot
+  stays a picture (320x240 at the screen's own scale: it looked fine crisp). Linux: menus' log shows "photo 120
+  smooth" beside the crisp text and menus; 328 checks.

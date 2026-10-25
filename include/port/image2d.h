@@ -26,6 +26,7 @@ enum Port_Image2DKind : u8 {
     PORT_2D_COMBAT,      // the combat widgets: portraits, the radar
     PORT_2D_LOGO,        // the title's splash logos
     PORT_2D_PICTURE,     // full-screen and painted pictures: the pause snapshot, menu backgrounds, big widget images
+    PORT_2D_PHOTO,       // a captured frame shown small and stretched (the save slot's 64x32 picture): always smooth
     PORT_2D_KINDS
 };
 enum Port_Image2DFilter : u8 { PORT_2D_SMOOTH = 0, PORT_2D_SHARP, PORT_2D_CRISP, PORT_2D_FILTERS };
@@ -50,8 +51,13 @@ void Port_Image2DSetSaver(void (*saver)(Port_Image2DFilter filter));
 // The debug window's per-kind override: a filter, or -1 for none (the setting decides).
 void Port_Image2DSetOverride(Port_Image2DKind kind, int filter);
 int Port_Image2DGetOverride(Port_Image2DKind kind);
-// The filter a draw of this kind gets now (PORT_2D_OTHER: always smooth).
+// The filter a draw of this kind gets now (PORT_2D_OTHER and PORT_2D_PHOTO: always smooth).
 Port_Image2DFilter Port_Image2DFilterFor(Port_Image2DKind kind);
+// A photo: a picture header whose draws are PORT_2D_PHOTO whatever scope they are in (the save slot's picture in the
+// Controller Pak menus, 64x32 stretched to 104x78: crisp makes uneven blocks of it). Marked by the code that makes
+// the header, unmarked before it is freed.
+void Port_Image2DMarkPhoto(const void* borg8Header, bool photo);
+bool Port_Image2DIsPhoto(const void* borg8Header);
 
 const char* Port_Image2DKindName(Port_Image2DKind kind);       // "other", "text", "menu", ...
 const char* Port_Image2DFilterName(Port_Image2DFilter filter);   // "smooth", "sharp", "crisp"
