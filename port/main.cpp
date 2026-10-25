@@ -279,7 +279,12 @@ int main(int argc, char** argv) {
     // The 2D texture filter (stage F; port/image2d.h): the setting from the config (0 smooth, 1 sharp, 2 crisp: the
     // default).
     auto cvars2d = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
-    if (cvars2d) Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_CRISP));
+    if (cvars2d) {
+        Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_CRISP));
+        // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others
+        static std::shared_ptr<Ship::ConsoleVariable> sCvars2d = cvars2d;
+        Port_Image2DSetSaver([](Port_Image2DFilter f) { sCvars2d->SetInteger("gAmann2DFilter", f); });
+    }
     Port_Log("2D filter: %s", Port_Image2DFilterName(Port_Image2DGetSetting()));
     Port_GameStatus status;
     Port_GetGameStatus(&status);

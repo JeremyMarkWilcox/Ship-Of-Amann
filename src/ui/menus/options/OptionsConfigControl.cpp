@@ -18,12 +18,13 @@
 #include "ui/widgets/InputMenu.h"
 #include "engine/graphics.h"
 #include "audio/SFX.h"
+#include "port/image2d.h"   // PORT (stage G): the 2D filter line
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
 
 // The options in the list, from the top.
-enum OptionsEntry { Options_Sound, Options_Music, Options_Resolution, Options_Name };
+enum OptionsEntry { Options_Sound, Options_Music, Options_Resolution, Options_Filter2D, Options_Name };   // PORT (stage G): Filter2D
 
 // Change the screen resolution (the high ones need the Expansion Pak).
 void selectResMode(u8 mode) {
@@ -67,7 +68,7 @@ BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
             if (0.01f < gGlobals.VolBGM) gGlobals.VolBGM -= 0.01f;
             else gGlobals.VolBGM = 0.0;
             break;
-        case Options_Resolution:
+        case Options_Resolution: {   // (PORT: braces, for the case after it)
             u8 current = gGlobals.scene.ResolutionSelect;
             if (current != 0) {
                 if (gExpPakFlag) {
@@ -77,6 +78,12 @@ BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
                     PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
                 }
             }
+            break;
+        }
+        case Options_Filter2D:   // PORT (stage G)
+            Port_Image2DOptionFlip();
+            Utilities::ChangeWidgetText(sub->optionTitles[Options_Filter2D], (char*)Port_Image2DOptionText(), true);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
             break;
     }
     return NULL;
@@ -102,6 +109,11 @@ BaseWidget* options_func_Right(BaseWidget* w0, BaseWidget* w1) {
                 selectResMode(mode);
                 PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
             }
+            break;
+        case Options_Filter2D:   // PORT (stage G): the same flip either way
+            Port_Image2DOptionFlip();
+            Utilities::ChangeWidgetText(sub->optionTitles[Options_Filter2D], (char*)Port_Image2DOptionText(), true);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
             break;
     }
     return NULL;

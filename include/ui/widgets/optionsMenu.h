@@ -57,7 +57,7 @@ struct OptionsConfigSubstruct{
 WidgetClipText* AudioTitle;
 WidgetClipText* GraphicsTitle;
 WidgetClipText* GameTitle;
-WidgetClipText* optionTitles[4];
+WidgetClipText* optionTitles[5];   // PORT (stage G): one more line, the 2D filter
 WidgetBorg8* TitleImage;
 u8 selected;
 InputMenu* nameEntry;

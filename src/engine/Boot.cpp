@@ -30,6 +30,7 @@
 #include "gameclasses/PlayerData.h"
 #include "world/wander.h"
 #include "port/boot.h"          // PORT: started from main.cpp (A4 M2)
+#include "port/image2d.h"
 
 // The boot thread's data. One block: the original addresses the scheduler and
 // the PI queue relative to the first field (written this way to match the
@@ -150,5 +151,6 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     extern u32 button_mirror[MAXCONTROLLERS];   // Controller.cpp: last read's buttons per port
     status->musicVolume = (int)(gGlobals.VolBGM * 100.0f + 0.5f);
     status->effectsVolume = (int)(gGlobals.VolSFX * 100.0f + 0.5f);
+    status->filter2D = Port_Image2DGetSetting();
     status->buttons = button_mirror[0];
 }

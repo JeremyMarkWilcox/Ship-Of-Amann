@@ -36,7 +36,7 @@
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
 // 3 Controller Pak), widgets (how many are open: a popup adds one), combat (the fight's state, -1 outside one), music
-// or effects (the options' volumes, 0-100; A6 S5);
+// or effects (the options' volumes, 0-100; A6 S5), filter2d (the options' 2D filter: 0 smooth, 1 sharp, 2 crisp; stage G);
 // see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).
 // While a script runs, the real controller is ignored, so a run goes the same way every time.

@@ -34,6 +34,19 @@ void Port_Image2DSetSetting(Port_Image2DFilter filter) {
 Port_Image2DFilter Port_Image2DGetSetting() {
     return sSetting;
 }
+void (*sSaver)(Port_Image2DFilter) = nullptr;
+const char* Port_Image2DOptionText() {
+    static const char* const kTexts[PORT_2D_FILTERS] = {"2D Filter: Smooth", "2D Filter: Sharp", "2D Filter: Crisp"};
+    return kTexts[sSetting];
+}
+void Port_Image2DOptionFlip() {
+    sSetting = sSetting == PORT_2D_CRISP ? PORT_2D_SMOOTH : PORT_2D_CRISP;
+    if (sSaver) sSaver(sSetting);
+    Port_Log("options: 2D filter %s", kFilterNames[sSetting]);
+}
+void Port_Image2DSetSaver(void (*saver)(Port_Image2DFilter)) {
+    sSaver = saver;
+}
 void Port_Image2DSetOverride(Port_Image2DKind kind, int filter) {
     if (kind < PORT_2D_KINDS) sOverride[kind] = (filter >= 0 && filter < PORT_2D_FILTERS) ? filter : -1;
 }

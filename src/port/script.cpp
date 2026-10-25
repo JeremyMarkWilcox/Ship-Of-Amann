@@ -26,7 +26,7 @@ enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D };
 
 struct Command {
     Op op;
@@ -92,6 +92,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "combat") *w = What::Combat;
     else if (s == "music") *w = What::Music;
     else if (s == "effects") *w = What::Effects;
+    else if (s == "filter2d") *w = What::Filter2D;
     else return false;
     return true;
 }
@@ -107,11 +108,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Combat: return st.combatState;
     case What::Music: return st.musicVolume;
     case What::Effects: return st.effectsVolume;
+    case What::Filter2D: return st.filter2D;
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d"};
     return kNames[(int)w];
 }
 

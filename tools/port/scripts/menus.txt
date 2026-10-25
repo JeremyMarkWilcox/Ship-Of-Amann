@@ -84,6 +84,20 @@ wait 200
 release
 wait 30
 expect effects 100
+press DDown                          # music
+wait 30
+press DDown                          # resolution (stage G: the filter line is below it)
+wait 30
+press DDown                          # 2D Filter
+wait 30
+expect filter2d 2                    # crisp by default (a script starts with the setting's default)
+press DRight                         # flips to smooth
+wait 30
+expect filter2d 0
+screenshot menus-05b-filter-smooth
+press DLeft                          # and back
+wait 30
+expect filter2d 2
 press B
 wait-until options 0 timeout 120
 wait 30

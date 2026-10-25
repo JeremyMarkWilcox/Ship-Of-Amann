@@ -2012,3 +2012,24 @@ most of the 2D draws (continuous scales 0.2-1.1), which decided that untagged dr
   pause passes with `FILTER2D=smooth` and `=sharp`.
 - **Consequence for the regression check:** the six scripts' screenshots are crisp by default now; a pixel diff
   against `build/dev44/screens-a6/` needs `filter-2d smooth` at the script's top (or the CVar at 0).
+
+# Stage G: the 2D filter in the options menu
+
+Planned with Jeremy on 2026-10-25 ("Stage G" in PORT_PLAN.md): one line on the settings page, saved to the config.
+
+## G1: the line
+
+- `include/port/image2d.h`, `src/port/image2d.cpp`: `Port_Image2DOptionText()` ("2D Filter: Crisp" / "Smooth" /
+  "Sharp"), `Port_Image2DOptionFlip()` (crisp <-> smooth, sharp -> crisp; calls the saver; logs "options: 2D filter
+  ..."), `Port_Image2DSetSaver`. `port/main.cpp` sets a saver that writes the CVar `gAmann2DFilter` (libultraship
+  saves the CVars with the rest of the config).
+- `src/ui/menus/options/OptionsConfig.cpp`: `optionTitles[3]` is the filter line (`WClipTXTSafe`: the text is copied,
+  as `ChangeWidgetText` replaces it), rename moves to `[4]`; `optionsMenu.h`: five lines. `OptionsConfigControl.cpp`:
+  `Options_Filter2D` between the resolution and the name; a `case` in Left and Right (the same flip, with the cursor
+  chirp). The resolution's Left case got braces so a case can follow its `u8 current` (g++ "jump to case label").
+  Up/Down needed no change: the Expansion-Pak skip lands on the filter line, which always exists.
+- `Port_GameStatus.filter2D`; script `<what>` `filter2d` (0 smooth, 1 sharp, 2 crisp).
+- `menus.txt`: after the volume test, three Downs to the filter line, `expect filter2d 2`, Right -> `expect filter2d
+  0` and `screenshot menus-05b-filter-smooth`, Left -> `expect filter2d 2`.
+- **Linux:** 328 checks; menus (the flips logged both ways), new-game and pause pass. The session home had been reset
+  (a new session id), so every object was rebuilt. menus' sound dump is now SHA-1 `ee2d499eafcad8c6195419de325592afe379f508` (the extra presses).

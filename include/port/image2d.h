@@ -41,6 +41,12 @@ Port_Image2DKind Port_Image2DCurrentKind();
 // The setting (gAmann2DFilter; crisp until set).
 void Port_Image2DSetSetting(Port_Image2DFilter filter);
 Port_Image2DFilter Port_Image2DGetSetting();
+// The options menu's line (stage G): "2D Filter: Crisp" / "2D Filter: Smooth"; Left/Right flip between the two
+// (sharp, CVar-only, shows as "Sharp" and flips to crisp). The game can't see the config, so the program gives a
+// saver (port/main.cpp) that writes the CVar; none in the harness.
+const char* Port_Image2DOptionText();
+void Port_Image2DOptionFlip();
+void Port_Image2DSetSaver(void (*saver)(Port_Image2DFilter filter));
 // The debug window's per-kind override: a filter, or -1 for none (the setting decides).
 void Port_Image2DSetOverride(Port_Image2DKind kind, int filter);
 int Port_Image2DGetOverride(Port_Image2DKind kind);

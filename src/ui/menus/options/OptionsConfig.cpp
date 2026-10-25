@@ -22,6 +22,7 @@
 #include "ui/widgets/Utilities.h"
 #include "engine/graphics.h"
 #include "engine/Controller.h"
+#include "port/image2d.h"   // PORT (stage G): the 2D filter line
 
 // Make the screen (`fromPause`: opened from the pause menu, with its colours
 // and the rename line).
@@ -118,18 +119,24 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     else sub->optionTitles[2]->SetColor(96, 96, 96, 255);   // grey: it needs the Expansion Pak
     sub->optionTitles[2]->SetCoords(88, y);
     y += sub->optionTitles[2]->GetHeight() + 4;
+    // PORT (stage G): the 2D texture filter, a PC setting saved to the config (port/image2d.h); its text is a
+    // copy (WClipTXTSafe), as ChangeWidgetText reallocates it
+    sub->optionTitles[3] = WClipTXTSafe((char*)Port_Image2DOptionText());
+    sub->optionTitles[3]->SetCoords(88, y);
+    sub->optionTitles[3]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
+    y += sub->optionTitles[3]->GetHeight() + 4;
     if (!fromTitle) {   // from the pause menu: the game section, with renaming
         sub->GameTitle = WClipTXT(gGlobals.CommonStrings[0xAA]);
         sub->GameTitle->SetCoords(72, y);
         sub->GameTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
         y += sub->GameTitle->GetHeight() + 2;
-        sub->optionTitles[3] = WClipTXT(gGlobals.CommonStrings[0xAB]);   // rename
-        sub->optionTitles[3]->SetCoords(88, y);
-        sub->optionTitles[3]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
+        sub->optionTitles[4] = WClipTXT(gGlobals.CommonStrings[0xAB]);   // rename (PORT: index 4, after the filter)
+        sub->optionTitles[4]->SetCoords(88, y);
+        sub->optionTitles[4]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
     }
     else {
         sub->GameTitle = NULL;
-        sub->optionTitles[3] = NULL;
+        sub->optionTitles[4] = NULL;
     }
     LeftButtonFunc = options_func_Left;
     RightButtonFunc = options_func_Right;
@@ -141,7 +148,7 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     Link(sub->AudioTitle);
     if (sub->GameTitle) Link(sub->GameTitle);
     Link(sub->GraphicsTitle);
-    for (u8 i = 0; i < 4; i++) {
+    for (u8 i = 0; i < 5; i++) {   // PORT (stage G): 5 lines
         if (sub->optionTitles[i]) Link(sub->optionTitles[i]);
     }
     Controller::GetDelay(0);

@@ -941,3 +941,49 @@ stages inherit is under "F result" below.
   an options-menu entry for the setting; a sharper pause and save picture (captured at window resolution); HD texture
   packs (the sharp copy path is where a replacement would be substituted).
 - **A lesson for the F2 panel:** an ImGui widget's identity is its label; never put a changing number in one.
+
+## Stage G: the 2D filter in the options menu
+
+**Goal:** a line on the game's settings page (from the title and the pause menu), **"2D Filter: Crisp" /
+"2D Filter: Smooth"**, Left/Right flipping it, applied at once and saved to the config, so no player needs the F2
+panel. Planned with Jeremy, 2026-10-25.
+
+**Done when:** the line shows in both menus and fits the page; a flip changes the picture at once, plays the
+cursor chirp and survives a restart; `menus.txt` tests it (`expect filter2d`); vanilla saves are byte-identical
+(the setting is not in the save file).
+
+**Status: done** (2026-10-25).
+
+### What the code does now
+
+- The settings page (`WidgetOptionsConfig`, `src/ui/menus/options/OptionsConfig.cpp`) is a column of text lines
+  under three headings: Audio (sound, music with sliders), Graphics (the resolution: a text line whose words change
+  with Left/Right, from `res_mode_string`), Game (rename; pause menu only). `optionTitles[4]`; Up/Down move
+  `selected` (`OptionsConfigControl.cpp`), skipping the resolution without an Expansion Pak; Left/Right act per
+  line. The font draws ASCII, so the line needs no ROM string.
+
+### Decisions
+
+- **Saved to the config (the CVar), not the save file:** a PC display setting, like the window. Shared code can't
+  see libultraship, so the game calls a saver the program sets (`Port_Image2DSetSaver`, `port/main.cpp`).
+- **Two values** in the menu (crisp, smooth; sharp, CVar-only, shows as "Sharp" and flips to crisp). Default crisp.
+- **Placed after the resolution, before Rename** (`Options_Filter2D` = 3, `Options_Name` = 4), so the Expansion-Pak
+  skip logic stays as it is. One more line, about 12 px.
+- Later toggles (audio latency, overscan/widescreen) get lines the same way.
+
+### Tasks
+
+- [x] **G1. The line.** `OptionsConfig.cpp` (the widget, `WClipTXTSafe` as the text is replaced), `OptionsConfigControl.cpp`
+  (the Left/Right cases), `optionsMenu.h` (5 lines), `port/image2d.h` (`Port_Image2DOptionText/Flip/SetSaver`),
+  `port/main.cpp` (the saver), the status's `filter2D` and the script `<what>` `filter2d`; `menus.txt` walks to the
+  line, flips it both ways with `expect`, and shoots `menus-05b-filter-smooth`. *Check:* Linux scripts; Windows: the
+  line in both menus, the flip, a restart.
+- [x] **G2. Wrap-up.** Docs; "G result".
+
+### G result: what later stages inherit
+
+- The settings page has five lines; a new PC setting is one more `optionTitles` entry, a `case` in `options_func_Left`
+  and `_Right`, and a port hook pair (text and flip) with a saver from `port/main.cpp`. Keep the line order (sound,
+  music, resolution, the port's lines, rename) so the Expansion-Pak skip and the scripts' Down counts hold.
+- `menus.txt` presses three Downs from the sound line to reach the filter; its sound dump's SHA-1 changed with the
+  extra presses (expected; the new Linux value is in the compile log).
