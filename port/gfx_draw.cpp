@@ -55,11 +55,32 @@ u16 PixelDepth(float x, float y) {
     return gfx ? gfx->GetPixelDepth(x, y) : 0xFFFC;
 }
 
+// How much of a read-back picture is black (A5 G8: the game's reads came back all black on Windows; diagnosis).
+double BlackPercent(const u16* p, size_t n) {
+    size_t black = 0;
+    for (size_t i = 0; i < n; i++) black += (p[i] >> 1) == 0;
+    return n ? 100.0 * black / n : 0.0;
+}
+
 // The last frame drawn (the last-frame buffer), scaled to width x height.
 bool LastFrame(u16* rgba5551, u32 width, u32 height) {
     auto gfx = sWindow->GetInterpreterWeak().lock();
-    if (!gfx || gfx->mFrameBuffers.find(sLastFrameFb) == gfx->mFrameBuffers.end()) return false;
+    if (!gfx) {
+        Port_Log("read-back: no Fast3D interpreter");
+        return false;
+    }
+    auto it = gfx->mFrameBuffers.find(sLastFrameFb);
+    if (it == gfx->mFrameBuffers.end()) {
+        Port_Log("read-back: no last-frame buffer %d", sLastFrameFb);
+        return false;
+    }
     gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, width, height, rgba5551);
+    // (diagnosis, A5 G8) the same buffer read at its own size, as a screenshot reads it
+    u32 w = it->second.applied_width, h = it->second.applied_height;
+    std::vector<u16> full((size_t)w * h);
+    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, w, h, full.data());
+    Port_Log("read-back: buffer %d, %ux%u: at %ux%u %.1f%% black, at its own size %.1f%% black", sLastFrameFb, w, h,
+             width, height, BlackPercent(rgba5551, (size_t)width * height), BlackPercent(full.data(), full.size()));
     return true;
 }
 
@@ -72,6 +93,10 @@ void TakeScreenshot() {
     u32 w = it->second.applied_width, h = it->second.applied_height;
     std::vector<u16> pixels((size_t)w * h);
     gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, w, h, pixels.data());
+    std::vector<u16> small(320 * 240);   // (diagnosis, A5 G8) a game-sized read right after drawing
+    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, 320, 240, small.data());
+    Port_Log("read-back at a screenshot: buffer %d, %ux%u %.1f%% black, at 320x240 %.1f%% black", sLastFrameFb, w, h,
+             BlackPercent(pixels.data(), pixels.size()), BlackPercent(small.data(), small.size()));
     Port_ScreenshotSave(pixels.data(), w, h);
 }
 
@@ -116,6 +141,7 @@ void Port_DrawTask(OSScTask* task) {
     Port_SetPhase("drawing a game frame (Fast3D)");
     if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
         sCounts.drawn++;
+        Port_GfxReadbackNewFrame();   // the kept last frame is out of date (port/gfx_readback.h)
         Port_SetPhase("taking a screenshot");
         if (Port_ScreenshotPending()) TakeScreenshot();
     } else {

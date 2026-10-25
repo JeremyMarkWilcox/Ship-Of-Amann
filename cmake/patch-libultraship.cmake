@@ -99,3 +99,29 @@ gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
 gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[GetEffectiveLineSize(lineSizeBytes,]=]
     [=[GetEffectiveLineSize(!mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block, lineSizeBytes,]=] 6)
+
+# ---- Fix 3: textures of different shapes at one address share a cache entry (found in A5 G8: the party menu) ----
+# Fast3D's texture cache told textures apart by address, format, palette and size in bytes, not by shape. The game
+# draws a picture in strips (N64BorgImageDraw): as much of the visible width as fits in texture memory, so a picture
+# partly scrolled in (the pause menu's pages) loads strips of other widths at the same addresses, and a 240x8 strip
+# has as many bytes as a 320x6 one. Once the picture stood still, such strips came back from the cache with the old
+# shape: bands of the party page's background repeated and shifted. The key now has the row length of the load and
+# of the image it was loaded from.
+set(fix "texture cache keys without the texture's shape")
+gwernia_lus_replace("${fix}" "include/fast/interpreter.h"
+    [=[    uint32_t size_bytes;
+
+    bool operator==(const TextureCacheKey&) const noexcept = default;]=]
+    [=[    uint32_t size_bytes;
+    uint32_t line_size_bytes = 0, image_line_size_bytes = 0; /* gwernia-reborn fix: the texture's shape */
+
+    bool operator==(const TextureCacheKey&) const noexcept = default;]=] 1)
+gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[        key = { origAddr, {}, fmt, siz, paletteIndex, origSizeBytes };
+    }
+]=]
+    [=[        key = { origAddr, {}, fmt, siz, paletteIndex, origSizeBytes };
+    }
+    key.line_size_bytes = mRdp->loaded_texture[tmemIdex].line_size_bytes; /* gwernia-reborn fix */
+    key.image_line_size_bytes = mRdp->loaded_texture[tmemIdex].full_image_line_size_bytes; /* gwernia-reborn fix */
+]=] 1)

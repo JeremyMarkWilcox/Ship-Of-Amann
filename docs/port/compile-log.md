@@ -1632,3 +1632,62 @@ Checked here: check 275 passed, `--syntax` ok; `new-game.txt`, `late-skip.txt` a
 - **`tools/port/scripts/video-modes.txt`:** a new game to the first map, then High Resolution (map, pause menu),
   32 Bit Color (map, pause menu) and back to Normal, with screenshots `video-*.png`. On Linux: passed, 4733
   retraces, walker clean.
+- **Result on Windows:** `video-modes.txt` passed; the six screenshots look like the game in every mode, the
+  borders black (also in 32 Bit Color), High Resolution the same 4:3 picture, the pause backgrounds right. The
+  options menu's switch to High Resolution works too. G7 done.
+
+## G8: wider coverage
+
+- **Where the scripts can look now** (`Port_GameStatus`, `src/engine/Boot.cpp`; `<what>` in `include/port/script.h`):
+  `pause` (the pause menu's page: 0 options, 1 party, 2 calendar; -1 closed), `options` (the options page's
+  sub-page: 0 the list, 1 settings, 2 theatre, 3 the Controller Pak page) and `widgets` (open in the widget
+  handler). Read only while the pause menu is in the widget handler's list (the pointer outlives the menu). The debug
+  panel shows the pause and options page.
+- **`hold <buttons>` / `release`:** buttons held across commands (the item details show only while C-down is held).
+  `press` now adds to held buttons.
+- **A script's own Controller Pak** (`Port_ContPakPath`, `src/port/contpak.cpp`): a scripted run uses
+  `saves/script-pak-1.mpk`, deleted at the start, so every run starts from an empty pak and the player's saves are
+  never touched (`new-game.txt`'s save round trip ran on the player's pak before).
+- **What the pause menu offers on the map** (`WidgetOptionsMenu::MakeScrollList`): Load Game, Save Game, Options,
+  Theatre, Credits, Help (Help is a conversation, game state 12). It opens on the options page; the list keeps its
+  place between visits.
+- **`tools/port/scripts/menus.txt`:** the options list; the load page (empty pak); the save page, a new save made
+  through the menu (A, A); settings; theatre; the load page with that save, loaded back (game state 8 -> 1); the
+  party page's four lists and an entry's details; the calendar. 14 screenshots `menus-*.png`. On Linux: passed,
+  6462 retraces, walker clean; `new-game.txt`, `pause.txt`, `video-modes.txt` still pass (the save round trip on the
+  script pak).
+- **Result on Windows (first run of `menus.txt`):** it passed; the options, load, save, settings and theatre pages
+  look right, but the **party page and the calendar were cut into shifted bands** (labels of the background picture
+  twice, at two places), and **the save's picture on the load page was black**. Jeremy also saw the bands playing.
+- **The bands: libultraship fix 3** (`cmake/patch-libultraship.cmake`): Fast3D's texture cache told textures apart by
+  address, format, palette and size in bytes, not by shape. `N64BorgImageDraw` draws a picture in strips as wide as
+  the visible part: while a pause page slides in, the background's strips are narrower (240x8 has the bytes of
+  320x6), at the same addresses, so once the page stood still the full-width strips came back from the cache with
+  the narrow ones' shape. The key now has the load's row length and the image's (`line_size_bytes`,
+  `image_line_size_bytes`, set in `ImportTexture`). The walker counts such loads (`shapeClashes`, logged with
+  examples: 240 in `menus.txt`, all while the party page slides in; none in the other scripts); check mode: a 320x6
+  strip after a 240x8 one is counted, the same strip twice is not.
+- **The black save picture:** both saves on Jeremy's PC (his own and the script's) hold an all-black picture
+  (0x0001 in every pixel), while the pause background, read from the same last frame in the same retrace
+  (`GetSnapshot_`: the background, then `QuestData::TakeSnapshot`), was right. With a fake last frame on Linux the
+  picture comes out right, so the second read on Windows is the suspect. The last frame is now read once per drawn
+  frame and kept (`Port_GfxLastFrame`, `src/port/gfx_readback.cpp`; `Port_GfxReadbackNewFrame` after each drawn
+  frame); check mode: two reads in one frame call the reader once, a new frame reads again. Each read is logged
+  ("read-back: the last frame, 320x240, N% black") so the next run shows what Windows gives.
+- **Scripts that walk and fight** (`include/port/script.h`): `walk-to <x> <z> [within N] [timeout N]` steers the stick
+  towards a whole-map position (the camera's look is the stick's up) and stops there or when the game stops walking;
+  `press-until` takes a sequence of buttons pressed in turn (`A,A,Z`); `<what>` `combat` (`gGlobals.combatBytes[0]`).
+  The game status has the player's position and the camera's direction while walking; the debug panel shows the
+  player's position and the combat state.
+- **`tools/port/scripts/fight.txt`:** the first map, south to the traders (a long conversation), north-east to the
+  field, a Giant Rat; the fight played with A, A, Z; the results (B, B) and the loot (A); back on the map. Seven
+  screenshots `fight-*.png`. Found on Linux by logging the wanderers' positions (13 on the first map: bats, rats,
+  minotaurs, a goblin...) and trying routes. On Linux: passed, 11530 retraces (about 3.2 minutes), walker clean.
+- (The `#`s after the hero's name in dialogue text are the game's name placeholder; the text widgets skip them.)
+- **Result on Windows (second run):** 284 passed; `menus.txt` and `fight.txt` passed, walker clean. The party page and
+  the calendar are right now (fix 3 works). The fight's screenshots look right (the traders, the field, the rat, the
+  results and loot pages, the map). **The save picture is still black**, and the log shows why it isn't the second
+  read: every read of the last frame is 100% black, the first one too. So the pause background has been black on
+  Windows all along (hard to see: it is darkened, and the menu covers most of it). Screenshots, which read the same
+  buffer right after a frame is drawn, are right. Next: a diagnosis run (`port/gfx_draw.cpp` logs each read at the
+  game's size and at the buffer's own size, and a 320x240 read at each screenshot).

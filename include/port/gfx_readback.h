@@ -21,4 +21,10 @@ void Port_GfxSetReadback(Port_PixelDepthFn depth, Port_LastFrameFn lastFrame);
 u16 Port_GfxPixelDepth(float x, float y);
 // The last frame drawn, width x height, as RGBA5551 values (native order), top row first. False (and black) if
 // there is none.
+// A frame is read once and kept until the next one is drawn: the pause background and the save picture are read in the
+// same retrace, and on Windows every save's picture came out black while the pause background, read just before it,
+// was right (A5 G8): the second read is now a copy of the first.
 bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height);
+
+// A new frame was drawn: the kept last frame is out of date (port/gfx_draw.cpp, after each frame).
+void Port_GfxReadbackNewFrame();

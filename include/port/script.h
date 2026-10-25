@@ -7,6 +7,12 @@
 //   press <buttons> [for N]                  hold the buttons for N reads (default 5), then release them for 5
 //   press-until <what> <value> <buttons> [every N] [timeout N]
 //                                            press them every N retraces (default 120) until the state is reached
+//                                            (<buttons> may be a sequence pressed in turn: A,A,Z)
+//   walk-to <x> <z> [within N] [timeout N]   steer the stick towards (x, z) on the whole map (as the debug panel
+//                                            shows the player) until within N (default 3); it also ends, without
+//                                            failing, when the game stops walking (a cutscene, a conversation, a fight)
+//   hold <buttons>                           hold them from now on (with any other presses) until `release`
+//   release                                  let go of the held buttons
 //   stick <x> <y> [for N]                    hold the stick (-80..80 each) for N reads (default 30)
 //   expect <what> <value>                    fail (and go on) if the state isn't that now
 //   save-test                                the save round trip (port/save_order.h): save, pak, load, save
@@ -15,7 +21,10 @@
 //   video <0|1|2>                            the video mode, as the options menu sets it: 0 Normal Resolution,
 //                                            1 High Resolution (512x240), 2 32 Bit Color (A5 G7)
 //   quit                                     end the run (the end of the file does too)
-// <what>: app (gGlobals.appstate), game (gameStateA) or title (the title menu's state); see port/boot.h.
+// <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
+// 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
+// 3 Controller Pak), widgets (how many are open: a popup adds one) or combat (the fight's state, -1 outside one);
+// see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).
 // While a script runs, the real controller is ignored, so a run goes the same way every time.
 // Every frame's display list is walked (port/gfx_walk.h: the program sets the walker as the graphics handler); at the

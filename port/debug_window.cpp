@@ -99,6 +99,9 @@ class DebugWindow : public Ship::GuiWindow {
         ImGui::Text("App state:   %d  %s", s.appState, AppStateName(s.appState));
         if (s.appState == 1) ImGui::Text("Game state:  %d  %s", s.gameState, GameStateName(s.gameState));
         if (s.titleMenu >= 0) ImGui::Text("Title menu:  %d  %s", s.titleMenu, TitleMenuName(s.titleMenu));
+        if (s.pauseSection >= 0) ImGui::Text("Pause page:  %d, options page %d", s.pauseSection, s.optionsPage);
+        if (s.walking) ImGui::Text("Player at:   %.1f, %.1f (walk-to)", s.playerX, s.playerZ);
+        if (s.combatState >= 0) ImGui::Text("Combat state: %d", s.combatState);
         ImGui::Text("Ticker %u, delta %.0f, tasks %u", s.ticker, s.delta, gFrame.tasks);
         ImGui::Text("Frames drawn %u, dropped %u, GUI only %u", gFrame.drawn, gFrame.dropped, gFrame.guiOnly);
         ImGui::Text("Heap: %u KB used, %u KB free", s.heapUsed / 1024, s.heapFree / 1024);

@@ -1,0 +1,115 @@
+# A5 G8: the pause menu's screens, with a screenshot of each (build/dev44/screens/menus-*.png): the options list,
+# the Controller Pak load and save pages (a save made through the menu, then loaded back), the settings, the
+# theatre, the party menu's four lists and an item's details, and the calendar. A script uses an empty Controller
+# Pak of its own (saves/script-pak-1.mpk, made new each run), so the player's saves are never touched.
+# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\menus.txt
+# It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 300
+press Start                          # the pause menu opens on its options page
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 120
+screenshot menus-01-options
+press A                              # Load Game: the Controller Pak page (an empty pak)
+wait-until options 3 timeout 120
+wait 120
+screenshot menus-02-load-empty
+press B
+wait-until options 0 timeout 120
+wait 30
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 120
+wait 120
+screenshot menus-03-save
+press A                              # a new save file
+wait 120
+screenshot menus-04-save-asks
+press A                              # yes: saved, back to the list
+wait-until options 0 timeout 600
+wait 60
+press DDown                          # Options: the settings page
+wait 30
+press A
+wait-until options 1 timeout 120
+wait 90
+screenshot menus-05-settings
+press B
+wait-until options 0 timeout 120
+wait 30
+press DDown                          # Theatre
+wait 30
+press A
+wait-until options 2 timeout 120
+wait 90
+screenshot menus-06-theatre
+press B
+wait-until options 0 timeout 120
+wait 30
+press DUp                            # back up to Load Game
+wait 30
+press DUp
+wait 30
+press DUp
+wait 30
+press A                              # the save made above, on the load page
+wait-until options 3 timeout 120
+wait 120
+screenshot menus-07-load
+press A                              # load it: back on the map
+wait-until game 1 timeout 600
+wait 300
+screenshot menus-08-loaded
+expect game 1
+press Start                          # the pause menu again, to the party page
+wait-until game 8 timeout 300
+wait 60
+press-until pause 1 R every 90 timeout 600
+wait 120
+screenshot menus-09-party-inventory
+press DRight                         # the other lists
+wait 60
+screenshot menus-10-party-spells
+press DRight
+wait 60
+screenshot menus-11-party-skills
+press DRight
+wait 60
+screenshot menus-12-party-stats
+press DRight
+wait 60
+press DDown
+wait 30
+hold CDown                           # an entry's details (shown while C-down is held)
+wait 60
+screenshot menus-13-details
+release
+wait 60
+press R                              # the calendar
+wait-until pause 2 timeout 120
+wait 120
+screenshot menus-14-calendar
+press-until game 1 Start every 120 timeout 1200   # close the menu
+wait 120
+expect game 1
+quit

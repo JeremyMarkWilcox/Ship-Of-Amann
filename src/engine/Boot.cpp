@@ -24,6 +24,11 @@
 #include "audio/SFX.h"
 #include "borg/borgHead.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "ui/widgets/PauseWidget.h"   // PORT: the pause menu for Port_GetGameStatus (A5 G8)
+#include "ui/widgets/optionsMenu.h"
+#include "ui/widgets/handler.h"
+#include "gameclasses/PlayerData.h"
+#include "world/wander.h"
 #include "port/boot.h"          // PORT: started from main.cpp (A4 M2)
 
 // The boot thread's data. One block: the original addresses the scheduler and
@@ -97,6 +102,47 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->titleMenu = -1;
     if (gGlobals.title.titleScreen && gGlobals.title.titleScreen->substruct)
         status->titleMenu = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
+    // PORT (A5 G8): the pause menu's page and the options sub-page, for scripts; only while the menu is open (in the
+    // widget handler's list: the pointer outlives the menu)
+    status->pauseSection = -1;
+    status->optionsPage = -1;
+    status->widgets = 0;
+    bool pauseOpen = false;
+    for (BaseWidget* w = WHANDLE ? WHANDLE->head : NULL; w != NULL && status->widgets < 1000; w = w->siblingR) {
+        status->widgets++;
+        if (w == gGlobals.pause.BigAssMenu) pauseOpen = true;
+    }
+    if (pauseOpen && gGlobals.pause.BigAssMenu->substruct) {
+        pause_Substruct* sub = PauseSub;
+        status->pauseSection = sub->PauseMenuSection;
+        if (sub->optionsMenu && sub->optionsMenu->substruct) {
+            WidgetOptionsSubstruct* o = (WidgetOptionsSubstruct*)sub->optionsMenu->substruct;
+            if (o->page == NULL) status->optionsPage = -1;
+            else if ((void*)o->page == (void*)o->ScrollMenu) status->optionsPage = 0;
+            else if ((void*)o->page == (void*)o->optionsConfig) status->optionsPage = 1;
+            else if ((void*)o->page == (void*)o->theatreMenu) status->optionsPage = 2;
+            else if ((void*)o->page == (void*)o->contPakWidget) status->optionsPage = 3;
+        }
+    }
+    status->combatState = gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_Combat ? gGlobals.combatBytes[0] : -1;
+    // PORT (A5 G8): the player and the camera, for scripts that walk (walk-to)
+    status->walking = false;
+    status->playerX = status->playerZ = status->cameraX = status->cameraZ = 0.0f;
+    if (gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_1 && gPlayer) {
+        playerData* player = gPlayer;
+        vec3f whole;
+        GetActorPosOnWholeMap(&player, &whole);
+        Camera_struct* cam = &gGlobals.gameVars.camera;
+        float fx = cam->aim.x - cam->pos.x, fz = cam->aim.z - cam->pos.z;
+        float len = _sqrtf(fx * fx + fz * fz);
+        if (len > 0.0001f) {
+            status->walking = true;
+            status->playerX = whole.x;
+            status->playerZ = whole.z;
+            status->cameraX = fx / len;
+            status->cameraZ = fz / len;
+        }
+    }
     status->delta = gGlobals.delta;
     status->ticker = gGlobals.ticker;
     status->heapUsed = get_memUsed();

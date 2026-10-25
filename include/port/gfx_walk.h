@@ -47,6 +47,7 @@ struct Port_GfxWalkStats {
     u32 invalidations;     // G_INVALTEXCACHE commands
     u32 tilesAsBlocks;     // tile loads an unpatched Fast3D would read as block loads (fixed by our patch, fix 1)
     u32 oneRowTiles;       // one-row tile loads an unpatched Fast3D would read as empty (fix 2)
+    u32 shapeClashes;      // tile loads an unpatched Fast3D's cache mixes up with an earlier one of another shape (fix 3)
     u32 findings[kGfxFindingKinds];
 };
 

@@ -169,6 +169,23 @@ u32 OneRowTiles(u32 width) {
     return Port_GfxWalkFindingCount() == 0 ? Port_GfxWalkGetStats().oneRowTiles : 999;
 }
 
+// Two strips loaded from the top left of a 320-pixel-wide 16-bit picture, as N64BorgImageDraw loads them for a
+// picture 240 and then 320 pixels wide on screen (the pause menu's pages sliding in): 240x8 and 320x6 are as many
+// bytes from the same address. `secondWidth`: the second strip's width (its height keeps the bytes the same).
+u32 ShapeClashes(u32 secondWidth) {
+    static u16 picture[320 * 16];
+    static Gfx list[16];
+    Gfx* g = list;
+    gDPLoadTextureTile(g++, picture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 320, 0, 0, 0, 239, 7, 0, G_TX_CLAMP, G_TX_CLAMP,
+                       G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    u32 secondHeight = 240 * 8 / secondWidth;
+    gDPLoadTextureTile(g++, picture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 320, 0, 0, 0, secondWidth - 1, secondHeight - 1, 0,
+                       G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPEndDisplayList(g++);
+    Walk(list);
+    return Port_GfxWalkFindingCount() == 0 ? Port_GfxWalkGetStats().shapeClashes : 999;
+}
+
 void CheckTilesAsBlocks() {
     u32 narrow = TilesAsBlocks(4), wide = TilesAsBlocks(8);
     Check(narrow == 1, "a 4x9 tile of a 36-wide 8-bit image: counted as read as a block, no finding (%u)", narrow);
@@ -176,6 +193,10 @@ void CheckTilesAsBlocks() {
     u32 pixel = OneRowTiles(1), line = OneRowTiles(8);
     Check(pixel == 1, "a 1x1 8-bit image loaded as a tile (the game's box pixel): counted as read as empty (%u)", pixel);
     Check(line == 0, "an 8x1 one (a whole 8-byte line): not counted (%u)", line);
+    u32 clash = ShapeClashes(320), same = ShapeClashes(240);
+    Check(clash == 1, "a 320x6 strip where a 240x8 one was loaded (as many bytes): counted as mixed up by the cache (%u)",
+          clash);
+    Check(same == 0, "the 240x8 strip loaded again: not counted (%u)", same);
     Port_GfxWalkReset();
 }
 
@@ -349,6 +370,11 @@ bool FakeLastFrame(u16* out, u32 w, u32 h) {
     return true;
 }
 u16 FakeDepth(float, float) { return 0x1234; }
+int sFakeReads = 0;
+bool CountedLastFrame(u16* out, u32 w, u32 h) {
+    sFakeReads++;
+    return FakeLastFrame(out, w, h);
+}
 
 void CheckReadback() {
     u16 depthAlone = Port_GfxPixelDepth(10, 10);
@@ -386,6 +412,24 @@ void CheckReadback() {
           "byte order, from a 16-bit (%s) and a 32-bit (%s) game screen", right[0] ? "right" : "wrong",
           right[1] ? "right" : "wrong");
     Check(reported, "the picture's memory is reported to the texture cache");
+
+    // one read per drawn frame: the pause background and the save picture are read in the same retrace (G8)
+    Port_GfxReadbackNewFrame();
+    Port_GfxSetReadback(nullptr, CountedLastFrame);
+    sFakeReads = 0;
+    std::vector<u16> a(320 * 240), b(320 * 240);
+    Port_GfxLastFrame(a.data(), 320, 240);
+    Port_GfxLastFrame(b.data(), 320, 240);
+    int sameFrame = sFakeReads;
+    bool same = a == b && a[81 * 320 + 95] == FakePixel(95, 81);
+    Port_GfxReadbackNewFrame();
+    Port_GfxLastFrame(a.data(), 320, 240);
+    int afterNew = sFakeReads;
+    Port_GfxReadbackNewFrame();
+    Port_GfxSetReadback(nullptr, nullptr);
+    Check(sameFrame == 1 && same, "the last frame is read once per drawn frame, the second read a copy (%d read(s))",
+          sameFrame);
+    Check(afterNew == 2, "a new frame is read again (%d reads)", afterNew);
 }
 
 // draw_radar_blip marks a blip free (it wrote word 3 of the blip, isFree only in the N64 layout), and

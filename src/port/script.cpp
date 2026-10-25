@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <cmath>
 #include <sstream>
 #include <vector>
 #include "libultraship/libultra/controller.h"
@@ -19,8 +20,8 @@ void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp 
 
 namespace {
 
-enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Video, Quit };
-enum class What { App, Game, Title };
+enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Video, Hold, Release, WalkTo, Quit };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat };
 
 struct Command {
     Op op;
@@ -31,6 +32,8 @@ struct Command {
     int count = 0;      // wait: retraces; press/stick: reads held; press-until: every
     int timeout = 3600;
     s8 x = 0, y = 0;
+    float targetX = 0, targetZ = 0;   // walk-to: where to, on the whole map
+    std::vector<u16> sequence;        // press-until: the buttons of each press in turn (A,A,Z)
     std::string text;   // the line, for the log
     std::string name;   // screenshot: the file name
 };
@@ -47,6 +50,7 @@ struct Run {
     int left = 0;
     // the pad for this retrace
     u16 buttons = 0;
+    u16 held = 0;       // hold: buttons held until release (A5 G8)
     s8 stickX = 0, stickY = 0;
     int failures = 0;
 } gRun;
@@ -77,6 +81,10 @@ bool ParseWhat(const std::string& s, What* w) {
     if (s == "app") *w = What::App;
     else if (s == "game") *w = What::Game;
     else if (s == "title") *w = What::Title;
+    else if (s == "pause") *w = What::Pause;
+    else if (s == "options") *w = What::Options;
+    else if (s == "widgets") *w = What::Widgets;
+    else if (s == "combat") *w = What::Combat;
     else return false;
     return true;
 }
@@ -86,10 +94,17 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::App: return st.appState;
     case What::Game: return st.appState == 1 ? st.gameState : -1;
     case What::Title: return st.titleMenu;
+    case What::Pause: return st.pauseSection;
+    case What::Options: return st.optionsPage;
+    case What::Widgets: return st.widgets;
+    case What::Combat: return st.combatState;
     }
     return -1;
 }
-const char* WhatName(What w) { return w == What::App ? "app" : w == What::Game ? "game" : "title"; }
+const char* WhatName(What w) {
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat"};
+    return kNames[(int)w];
+}
 
 // Optional "word N" pairs after the fixed words: for, every, timeout.
 bool ParseOptions(std::istringstream& in, Command* c) {
@@ -97,7 +112,7 @@ bool ParseOptions(std::istringstream& in, Command* c) {
     while (in >> word) {
         int n;
         if (!(in >> n)) return false;
-        if (word == "for" || word == "every") c->count = n;
+        if (word == "for" || word == "every" || word == "within") c->count = n;
         else if (word == "timeout") c->timeout = n;
         else return false;
     }
@@ -125,8 +140,17 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "press-until") {
         c->op = Op::PressUntil;
         c->count = 120;
-        ok = (in >> a >> c->value >> btn) && ParseWhat(a, &c->what) && ParseButtons(btn, &c->buttons) &&
-             ParseOptions(in, c);
+        ok = (in >> a >> c->value >> btn) && ParseWhat(a, &c->what) && ParseOptions(in, c);
+        // the buttons: one set (A, A+B), or a sequence pressed in turn (A,A,Z)
+        size_t start = 0;
+        while (ok) {
+            size_t comma = btn.find(',', start);
+            u16 set = 0;
+            ok = ParseButtons(btn.substr(start, comma == std::string::npos ? std::string::npos : comma - start), &set);
+            c->sequence.push_back(set);
+            if (comma == std::string::npos) break;
+            start = comma + 1;
+        }
     } else if (op == "stick") {
         c->op = Op::Stick;
         c->count = 30;
@@ -146,6 +170,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' ||
                   ch == '_'))
                 ok = false;
+    } else if (op == "walk-to") {
+        c->op = Op::WalkTo;
+        c->count = 3;
+        ok = (in >> c->targetX >> c->targetZ) && ParseOptions(in, c);
+    } else if (op == "hold") {
+        c->op = Op::Hold;
+        ok = (in >> btn) && ParseButtons(btn, &c->buttons) && !(in >> a);
+    } else if (op == "release") {
+        c->op = Op::Release;
     } else if (op == "video") {
         c->op = Op::Video;
         ok = (in >> c->value) && c->value >= 0 && c->value <= 2 && !(in >> a);
@@ -199,7 +232,7 @@ int Port_ScriptLine() { return gRun.active && gRun.next < gRun.commands.size() ?
 
 bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     if (!gRun.active) return false;
-    gRun.buttons = 0;
+    gRun.buttons = gRun.held;
     gRun.stickX = gRun.stickY = 0;
     // run commands until one needs this retrace (a press or a wait), or the script ends
     while (gRun.next < gRun.commands.size()) {
@@ -233,7 +266,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
         case Op::Press:
             if (gRun.phase == 0 && gRun.left > 0) {
-                gRun.buttons = c.buttons;
+                gRun.buttons |= c.buttons;
                 gRun.left--;
                 return true;
             }
@@ -256,7 +289,8 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 Fail(c, "%s never became %d (it is %d)", WhatName(c.what), c.value, now);
                 done = true;
             } else {
-                if (elapsed % c.count < 5) gRun.buttons = c.buttons;   // held 5 reads, then released
+                if (elapsed % c.count < 5)   // held 5 reads, then released; a sequence's sets in turn
+                    gRun.buttons |= c.sequence[(elapsed / c.count) % c.sequence.size()];
                 return true;
             }
             break;
@@ -286,6 +320,44 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
         case Op::Screenshot:
             Port_ScreenshotRequest(c.name);   // taken from the frame drawn this retrace
+            done = true;
+            break;
+        case Op::WalkTo: {
+            // steer the stick towards the point (up is the way the camera looks), until there or no longer walking
+            if (!st.walking) {
+                Port_Log("script line %d: stopped walking at retrace %u (game state %d)", c.line, retrace, st.gameState);
+                done = true;
+                break;
+            }
+            float dx = c.targetX - st.playerX, dz = c.targetZ - st.playerZ;
+            float dist = sqrtf(dx * dx + dz * dz);
+            if (dist <= (float)c.count) {
+                Port_Log("script line %d: at (%.1f, %.1f) at retrace %u", c.line, st.playerX, st.playerZ, retrace);
+                done = true;
+                break;
+            }
+            if ((int)elapsed >= c.timeout) {
+                char where[64];
+                snprintf(where, sizeof(where), "(%.1f, %.1f), %.1f away", st.playerX, st.playerZ, dist);
+                Fail(c, "%s (%d, %d) was never reached", "the point", (int)c.targetX, (int)c.targetZ);
+                Port_Log("script line %d: still at %s", c.line, where);
+                done = true;
+                break;
+            }
+            dx /= dist;
+            dz /= dist;
+            float up = dx * st.cameraX + dz * st.cameraZ;          // along the camera's look
+            float right = dx * -st.cameraZ + dz * st.cameraX;      // to its right
+            gRun.stickX = (s8)(right * 80.0f);
+            gRun.stickY = (s8)(up * 80.0f);
+            return true;
+        }
+        case Op::Hold:
+            gRun.held = c.buttons;
+            done = true;
+            break;
+        case Op::Release:
+            gRun.held = 0;
             done = true;
             break;
         case Op::Video:

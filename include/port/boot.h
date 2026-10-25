@@ -24,6 +24,14 @@ struct Port_GameStatus {
     u32 ticker;     // gGlobals.ticker (counts frames the app built and finished)
     u32 heapUsed;   // the game heap, in bytes
     u32 heapFree;
+    int pauseSection;   // the pause menu's page (0 options, 1 party, 2 calendar), -1 without the menu (A5 G8)
+    int optionsPage;    // the options page's sub-page (0 the list, 1 settings, 2 theatre, 3 Controller Pak), -1 if none
+    int widgets;        // widgets open in the widget handler (a popup adds one)
+    int combatState;    // in a fight (game state 2): gGlobals.combatBytes[0] (1: the player's fighter can move and act);
+                        // -1 otherwise
+    bool walking;       // walking on a map (game state 1, with a player): the next four are set (A5 G8)
+    float playerX, playerZ;   // the player's position on the whole map
+    float cameraX, cameraZ;   // the way the camera looks, on the ground (unit length): the stick's "up"
     u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
 };
 void Port_GetGameStatus(Port_GameStatus* status);

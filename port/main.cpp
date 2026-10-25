@@ -220,8 +220,9 @@ int main(int argc, char** argv) {
     // N64's (NTSC) retrace rate, which sets the game's speed (each controller read is one tick of game time).
     window->SetTargetFps(60);
 
-    // The Controller Pak (port 1): saves/controller-pak-1.mpk next to the exe, made on the first save.
-    std::string pakPath = (std::filesystem::path(exeDir) / "saves" / "controller-pak-1.mpk").string();
+    // The Controller Pak (port 1): saves/controller-pak-1.mpk next to the exe, made on the first save; a script gets
+    // an empty pak of its own (saves/script-pak-1.mpk, port/contpak.h)
+    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty());
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());

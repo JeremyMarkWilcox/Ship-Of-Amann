@@ -26,6 +26,7 @@
 #include "port/ucode.h" // PORT: was <PR/ucode.h>
 #include "port/gfx_readback.h" // PORT: the last frame comes from Fast3D (A5 G6)
 #include "port/rom_records.h"  // PORT: Port_Swap16Array, Port_Swap32
+#include "port/port_log.h"     // PORT: Port_Log
 #include "port/tex_cache.h"    // PORT: the pictures written here change texture memory
 #include <cstring>
 #include <vector>
@@ -399,6 +400,10 @@ u32 Graphics::GetColorDepth() { return gGfxManager.colordepth[1]; }
 static void PortReadLastFrame(void* frame, u16 width, u16 height, u8 depth) {
     std::vector<u16> pixels((size_t)width * height);
     Port_GfxLastFrame(pixels.data(), width, height);   // black without a program that draws (Linux, check mode)
+    size_t black = 0;
+    for (u16 p : pixels) black += (p >> 1) == 0;
+    Port_Log("read-back: the last frame, %ux%u, %.1f%% black", width, height,   // (A5 G8: the save picture was black)
+             pixels.empty() ? 0.0 : 100.0 * black / pixels.size());
     if (depth == 32) {
         u32* out = (u32*)frame;
         for (size_t i = 0; i < pixels.size(); i++) {   // RGBA5551 to the 32-bit frame buffer's RGBA8888

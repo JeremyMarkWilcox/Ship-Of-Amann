@@ -371,3 +371,12 @@ s32 osPfsReadWriteFile(OSPfs* pfs, s32 fileNo, u8 flag, int offset, int size, u8
     if (flag == PFS_WRITE && !Save()) return PFS_ERR_CONTRFAIL;
     return 0;
 }
+
+std::string Port_ContPakPath(const std::string& exeDir, bool script) {
+    std::filesystem::path path = std::filesystem::path(exeDir) / "saves" / (script ? "script-pak-1.mpk" : "controller-pak-1.mpk");
+    if (script) {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);   // (a missing file is a new, empty pak)
+    }
+    return path.string();
+}

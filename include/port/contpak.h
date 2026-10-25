@@ -20,6 +20,11 @@ constexpr size_t kContPakBytes = 32 * 1024;
 // Use the pak in this file for port 1 (main.cpp: saves/controller-pak-1.mpk next to the exe). It's read now if it
 // exists. False (and *why) when the file exists but isn't a pak: then there is no pak.
 bool Port_ContPakOpen(const std::string& path, std::string* why);
+
+// The pak file to use (A5 G8): saves/controller-pak-1.mpk next to the exe; in a scripted run
+// saves/script-pak-1.mpk instead, emptied (deleted) first, so a script starts from an empty pak every time and never
+// touches the player's saves.
+std::string Port_ContPakPath(const std::string& exeDir, bool script);
 void Port_ContPakClose();
 bool Port_ContPakPresent();           // a pak is plugged into port 1
 const u8* Port_ContPakImage();        // its 32 KB (check mode)

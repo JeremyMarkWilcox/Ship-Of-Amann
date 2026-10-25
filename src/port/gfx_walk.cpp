@@ -4,6 +4,8 @@
 
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <tuple>
 #include "engine/graphics.h"
 #include "port/boot.h"
 #include "port/game_heap.h"
@@ -32,6 +34,9 @@ Port_GfxWalkStats gStats;
 Example gExamples[kGfxFindingKinds][kExamples];
 Example gTileExamples[kExamples];   // tile loads an unpatched Fast3D would read as block loads
 Example gRowExamples[kExamples];    // one-row tile loads it would read as empty
+Example gShapeExamples[kExamples];  // tile loads with another load's address and size but not its shape
+// every tile load seen: (start address, bytes, image row bytes) -> row bytes of the load (A5 G8, fix 3)
+std::map<std::tuple<uintptr_t, u32, u32>, u32> gLoadShapes;
 bool gLogFindings = true;
 
 const char* OpName(u8 op) {
@@ -65,6 +70,7 @@ struct Walker {
     uintptr_t half1 = 0;  // the last G_RDPHALF_1's word (G_BRANCH_Z's list address)
     u32 imageWidth = 0;   // the last G_SETTIMG's width (pixels) and size (G_IM_SIZ_*)
     u32 imageSiz = 0;
+    uintptr_t imageAddr = 0;   // the last G_SETTIMG's address, resolved
     uintptr_t heapStart = (uintptr_t)Port_GameHeapStart();
     uintptr_t heapEnd = heapStart + Port_GameHeapSize();
 
@@ -119,6 +125,26 @@ struct Walker {
                          "a %ux1 tile of a %u-pixel-wide image (w0 %08lX w1 %lX); %s", width, imageWidth,
                          (unsigned long)(u32)w0, (unsigned long)w1, context ? context : "");
             return;
+        }
+        // fix 3: a load with the address and size of an earlier one but another shape (Fast3D's cache, unpatched,
+        // hands back the earlier one's texture)
+        if (imageAddr) {
+            u32 imageLine = imageWidth << shift;
+            auto key = std::make_tuple(imageAddr + (uintptr_t)(ult >> 2) * imageLine + ((uls >> 2) << shift),
+                                       bytes * height, imageLine);
+            auto it = gLoadShapes.find(key);
+            if (it == gLoadShapes.end()) {
+                gLoadShapes[key] = bytes;
+            } else if (it->second != bytes) {
+                u32 n = gStats.shapeClashes++;
+                if (n < kExamples)
+                    snprintf(gShapeExamples[n].text, sizeof(gShapeExamples[n].text),
+                             "a %ux%u tile of a %u-pixel-wide image (%u bytes a row), after a load of as many bytes "
+                             "there with %u a row (w0 %08lX w1 %lX); %s", width, height, imageWidth, bytes, it->second,
+                             (unsigned long)(u32)w0,
+                             (unsigned long)w1, context ? context : "");
+                it->second = bytes;
+            }
         }
         if (height < 2 || bytes * height != (imageWidth << shift)) return;
         u32 n = gStats.tilesAsBlocks++;
@@ -180,7 +206,7 @@ struct Walker {
             case G_SETTIMG:
                 imageWidth = (u32)(w0 & 0xFFF) + 1;
                 imageSiz = (u32)(w0 >> 19) & 3;
-                if (w1) Address(g, w1, OpName(op));
+                imageAddr = w1 ? (uintptr_t)Address(g, w1, OpName(op)) : 0;
                 break;
             case G_VTX:
             case G_MTX:
@@ -239,6 +265,8 @@ void Port_GfxWalkReset(bool logFindings) {
     memset(gExamples, 0, sizeof(gExamples));
     memset(gTileExamples, 0, sizeof(gTileExamples));
     memset(gRowExamples, 0, sizeof(gRowExamples));
+    memset(gShapeExamples, 0, sizeof(gShapeExamples));
+    gLoadShapes.clear();
     gLogFindings = logFindings;
 }
 
@@ -265,6 +293,11 @@ void Port_GfxWalkReport() {
         Port_Log("gfx walk: %u one-row tile loads an unpatched Fast3D reads as empty (fixed: cmake/patch-libultraship.cmake), "
                  "e.g.:", s.oneRowTiles);
         for (int i = 0; i < kExamples && i < (int)s.oneRowTiles; i++) Port_Log("gfx walk:   %s", gRowExamples[i].text);
+    }
+    if (s.shapeClashes) {
+        Port_Log("gfx walk: %u tile loads with the address and size of an earlier load but another shape: an unpatched "
+                 "Fast3D gives them its texture (fixed: cmake/patch-libultraship.cmake), e.g.:", s.shapeClashes);
+        for (int i = 0; i < kExamples && i < (int)s.shapeClashes; i++) Port_Log("gfx walk:   %s", gShapeExamples[i].text);
     }
     u32 total = Port_GfxWalkFindingCount();
     if (total == 0) {

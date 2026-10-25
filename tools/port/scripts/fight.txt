@@ -1,0 +1,56 @@
+# A5 G8: one fight, with screenshots (build/dev44/screens/fight-*.png): from the first map south to the traders'
+# conversation, then east to a Giant Rat in the field; the fight is played by pressing A, A, Z in turn (attack when
+# the rat is in reach, else end the turn: it comes to Alaron); then the results, the loot and the map again. The
+# route is found with `walk-to` (whole-map positions; the debug panel shows the player's). About 4 minutes.
+# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\fight.txt
+# It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 60
+walk-to 5 75 timeout 400             # south-west, round the trees
+walk-to 15 85 timeout 400            # south: the traders stop Alaron
+wait-until game 12 timeout 300
+wait 120
+screenshot fight-01-traders
+press-until game 1 A every 30 timeout 12000   # through their conversation
+wait 60
+walk-to 20 70 timeout 600            # north-east to the field
+walk-to 35 62 timeout 600
+screenshot fight-02-field
+walk-to 50 58 timeout 900            # towards the rat: it attacks
+wait-until game 2 timeout 600
+wait 240
+screenshot fight-03-start
+press-until combat 9 A,Z every 60 timeout 6000   # A targets the rat once it is in reach (combat state 9);
+wait 60                                          # until then Z ends the turn
+screenshot fight-04-target
+press-until game 6 A,A,Z every 60 timeout 15000   # attack when in reach, else end the turn, until it is won
+wait 240
+screenshot fight-05-results
+press B                              # the results (the party page with the experience)
+wait 200
+press B
+wait 200
+screenshot fight-06-loot
+press-until game 1 A every 90 timeout 2000    # take the loot: back on the map
+wait 240
+screenshot fight-07-map
+expect game 1
+quit
