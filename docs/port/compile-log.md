@@ -2102,3 +2102,24 @@ no-op on PC (measured on the A5 screenshots; written up there).
   window). `Port_PictureAspectFactor()` is 1 (the test switch can still set one); `Port_PictureWideFactor()` (the
   frame's aspect over 4/3) feeds the wide rectangles and the read-back crop. The pause scroll's roll goes back to
   the parchment's edge with it.
+- **The settings were never saved** (found when the splash tick "didn't work"): libultraship writes CVars to the
+  config only on `ConsoleVariable::Save()` (its own window code calls it; nothing else does), so `gAmann2DFilter`,
+  `gAmannPicture` and `gAmannSkipSplash` had never reached `ship-of-amann.cfg.json` (crisp and 4:3 being the defaults
+  hid it). The options lines' savers and the F2 panel now call `Save()` after each change.
+
+## H3: edges (first part: the pause menu)
+
+- Jeremy, wide: "visually the game is good, but the roll-up isn't on the end": the pause menu's parchment page (a
+  320x240 painted picture) stayed 4:3-centred while the scroll's 3D roll (a Borg7 scene, drawn at the field's edge)
+  sat at the window's edge. A painted picture that covers the screen's width (kind PICTURE, drawn from x 0 with its
+  whole width, at least 320 wide) is now stretched across a wide window, like a full-screen fill: `N64BorgImageDraw`
+  moves it left by the extra and scales it by the wide factor, and its strips use the wide rectangle (the ordinary
+  one clamps a left edge past 0 away; a local `PORT_TEXRECT` macro picks). Photos (the save slot's picture) and the
+  sky are untouched; the pause snapshot (a 320x240 read-back) stays 4:3-centred: a wide one needs the frame kept
+  wide on the port side, still to decide. Linux: menus passes wide and 4:3, the walker clean; 328 checks.
+- **The rolls (Jeremy: "the roll is still too wide; the middle is fine, the ends are not"):** with the page spanning
+  the window, the scroll's rolls still sat at the 4:3 field's edges, inside the page. The rolls' scene is now drawn
+  with its field stretched to the window (`Port_PictureSpanScope` around `Borg7_Render` in `PauseWidget::Render`:
+  the camera factor 1 / the wide factor while it lives; the scene's matrices are built inside the draw), so a roll
+  sits at the window's edge as it sat at the screen's edge on the N64 (the roll is a cylinder, so the stretch is
+  invisible). Linux: pause wide passes, walker clean.

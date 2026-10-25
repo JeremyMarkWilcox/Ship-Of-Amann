@@ -27,6 +27,16 @@ float Port_PictureAspectFactor();
 float Port_PictureWideFactor();
 // (a test: a fixed factor instead of the frame's, --wide-camera <f>; 0 for the frame's)
 void Port_PictureSetCameraOverride(float factor);
+// A scene drawn to span the window when wide (the pause menu's scroll: its rolls sit at the field's edges, and the
+// page under them spans the window, so the field is stretched to the window: the factor 1 / the wide factor while
+// the scope lives; its matrices are built inside the draw).
+void Port_PictureSetSpanStretch(float stretch);   // a bit more than the wide factor (the rolls' outer edges reach the window's edges; tuned by eye)
+float Port_PictureSpanStretch();
+struct Port_PictureSpanScope {
+    Port_PictureSpanScope();
+    ~Port_PictureSpanScope();
+    float saved;
+};
 // How far the window reaches past each side of the 320-wide screen, in the game's screen pixels (0 unless wide): a
 // rectangle meant to cover the screen is drawn from -extra to 320 + extra with libultraship's wide rectangles
 // (Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges).

@@ -13,6 +13,7 @@
 #include "port/audio_out.h"
 #include "port/libaudio.h"
 #include "port/image2d.h"
+#include "port/picture.h"
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
 #include "globals.h"
@@ -175,7 +176,7 @@ class DebugWindow : public Ship::GuiWindow {
             int choice = cur == PORT_2D_CRISP ? 0 : cur == PORT_2D_SMOOTH ? 1 : 2;
             if (ImGui::Combo("2D filter", &choice, kChoices, cur == PORT_2D_SHARP ? 3 : 2)) {
                 Port_Image2DSetSetting(kChoiceFilters[choice]);
-                if (gCvars) gCvars->SetInteger("gAmann2DFilter", kChoiceFilters[choice]);
+                if (gCvars) { gCvars->SetInteger("gAmann2DFilter", kChoiceFilters[choice]); gCvars->Save(); }
                 Port_Log("debug window: 2D filter %s", Port_Image2DFilterName(kChoiceFilters[choice]));
             }
             Port_Image2DSharpStats sh = Port_Image2DSharpGetStats();
@@ -204,11 +205,18 @@ class DebugWindow : public Ship::GuiWindow {
                 ImGui::TreePop();
             }
         }
+        // the pause scroll's rolls in wide (port/picture.h, stage H3): how much past the wide factor their scene is
+        // stretched, so a roll's outer edge meets the window's edge; tuned by eye, then baked as the default
+        {
+            float stretch = Port_PictureSpanStretch();
+            ImGui::SetNextItemWidth(160);
+            if (ImGui::SliderFloat("Pause rolls stretch (test)", &stretch, 0.8f, 1.6f, "%.2f")) Port_PictureSetSpanStretch(stretch);
+        }
         // the splash skip (port/boot.h): saved; takes effect at the next start
         {
             bool skip = gCvars ? gCvars->GetInteger("gAmannSkipSplash", 0) != 0 : Port_SkipSplash();
             if (ImGui::Checkbox("Skip the splash screens (next start)", &skip)) {
-                if (gCvars) gCvars->SetInteger("gAmannSkipSplash", skip ? 1 : 0);
+                if (gCvars) { gCvars->SetInteger("gAmannSkipSplash", skip ? 1 : 0); gCvars->Save(); }   // (saved at once)
                 Port_SetSkipSplash(skip);
                 Port_Log("debug window: skip splash %s", skip ? "on" : "off");
             }

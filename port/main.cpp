@@ -296,11 +296,17 @@ int main(int argc, char** argv) {
         Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_CRISP));
         // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others
         static std::shared_ptr<Ship::ConsoleVariable> sCvars2d = cvars2d;
-        Port_Image2DSetSaver([](Port_Image2DFilter f) { sCvars2d->SetInteger("gAmann2DFilter", f); });
+        // (libultraship writes the CVars to the config only when asked: Save() after each change, so a setting
+        // survives a crash or a closed window; found in H2 when none of them had been saved)
+        Port_Image2DSetSaver([](Port_Image2DFilter f) {
+            sCvars2d->SetInteger("gAmann2DFilter", f);
+            sCvars2d->Save();
+        });
         // the picture's shape (stage H): the options line's flip is saved and applied at once
         Port_PictureSetSaver([](Port_PictureShape s) {
             sCvars2d->SetInteger("gAmannPicture", s);
             ApplyPicture(*sCvars2d, s);
+            sCvars2d->Save();
         });
     }
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),

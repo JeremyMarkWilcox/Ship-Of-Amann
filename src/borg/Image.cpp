@@ -148,6 +148,21 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
         if (sharp) return sharp;
     }
     if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_POINT);
+    // PORT (stage H3): a painted picture covering the screen's width (the pause menu's parchment pages) is stretched
+    // across a wide window, as a full-screen fill is; photos and the sky are not (they keep their shape, centred)
+    bool portWide = false;
+    if (portKind == PORT_2D_PICTURE && x == 0.0f && xOff == 0 && h == borg8->dat.Width && borg8->dat.Width >= SCREEN_WIDTH &&
+        Port_PictureWideExtra() > 0.0f) {
+        portWide = true;
+        x -= Port_PictureWideExtra();
+        xScale *= Port_PictureWideFactor();
+    }
+    // (the strips' rectangles: the wide kind takes a left edge past 0, which the ordinary one clamps away)
+#define PORT_TEXRECT(pkt, xl, yl, xh, yh, dsdx, dtdy)                                                              \
+    _DW({                                                                                                          \
+        if (portWide) gSPWideTextureRectangle(pkt, (s32)(xl), (s32)(yl), (s32)(xh), (s32)(yh), 0, 0, 0, dsdx, dtdy) \
+        else gSPScisTextureRectangle(pkt, (s16)(xl), (s32)(yl), (xh), (yh), 0, 0, 0, dsdx, dtdy);                  \
+    })
     xScale *= sImageHScale;
     bitmap = borg8->dat.offset;
     width = borg8->dat.Width;
@@ -192,8 +207,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                    G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                                (rows) << G_TEXTURE_IMAGE_FRAC);
-                gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), top + stripH, 0, 0, 0, dsdx,
-                                        dtdy);
+                PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), top + stripH, dsdx, dtdy);
                 top += stripH;
                 row += rows;
             }
@@ -206,7 +220,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                            (lastRows - 1) << G_TEXTURE_IMAGE_FRAC);
-            gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), PortRectEnd(top + stripH), 0, 0, 0, dsdx, dtdy);
+            PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), PortRectEnd(top + stripH), dsdx, dtdy);
             break;
         }
         case BORG8_RGBA16:
@@ -237,8 +251,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                    G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                                (rows) << G_TEXTURE_IMAGE_FRAC);
-                gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), top + stripH, 0, 0, 0, dsdx,
-                                        dtdy);
+                PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), top + stripH, dsdx, dtdy);
                 top += stripH;
                 row += rows;
             }
@@ -248,7 +261,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                            (lastRows - 1) << G_TEXTURE_IMAGE_FRAC);
-            gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), PortRectEnd(top + stripH), 0, 0, 0, dsdx, dtdy);
+            PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), PortRectEnd(top + stripH), dsdx, dtdy);
             break;
         }
         case BORG8_CI8:
@@ -288,8 +301,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                    G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                                (rows) << G_TEXTURE_IMAGE_FRAC);
-                gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), top + stripH, 0, 0, 0, dsdx,
-                                        dtdy);
+                PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), top + stripH, dsdx, dtdy);
                 top += stripH;
                 row += rows;
             }
@@ -299,7 +311,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                            (lastRows - 1) << G_TEXTURE_IMAGE_FRAC);
-            gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), PortRectEnd(top + stripH), 0, 0, 0, dsdx, dtdy);
+            PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), PortRectEnd(top + stripH), dsdx, dtdy);
             break;
         }
         case BORG8_CI4:
@@ -339,8 +351,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                       G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                                (rows) << G_TEXTURE_IMAGE_FRAC);
-                gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), top + stripH, 0, 0, 0, dsdx,
-                                        dtdy);
+                PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), top + stripH, dsdx, dtdy);
                 top += stripH;
                 row += rows;
             }
@@ -350,7 +361,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
                                   G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (visW - 1) << G_TEXTURE_IMAGE_FRAC,
                            (lastRows - 1) << G_TEXTURE_IMAGE_FRAC);
-            gSPScisTextureRectangle(g++, (s16)left, (s32)top, PortRectEnd(left + width4), PortRectEnd(top + stripH), 0, 0, 0, dsdx, dtdy);
+            PORT_TEXRECT(g++, left, top, PortRectEnd(left + width4), PortRectEnd(top + stripH), dsdx, dtdy);
             break;
         }
         default:
@@ -358,6 +369,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
             break;
     }
     if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_BILERP);   // PORT (stage F)
+#undef PORT_TEXRECT
     return g;
 }
 

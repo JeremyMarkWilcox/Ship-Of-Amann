@@ -26,6 +26,7 @@
 #include "borg/SceneData.h"
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/Utilities.h"
+#include "port/picture.h"   // PORT (stage H3)
 
 // The sounds of the pause menu opening and closing.
 #define SFX_MENU_OPEN 0x74D
@@ -253,7 +254,10 @@ void PauseWidget::AddToHandler() {
 // Draw the pages (only the scrolled-to strip), then the 3D scene.
 Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     g = RenderChildren(g, gGlobals.pause.scrollLocation[0], y0, gGlobals.pause.scrollLocation[1], y1);
-    g = Borg7_Render(g, ((pause_Substruct*)substruct)->borg7);
+    {
+        Port_PictureSpanScope span;   // PORT (stage H3): the scroll's rolls at the window's edges when wide
+        g = Borg7_Render(g, ((pause_Substruct*)substruct)->borg7);
+    }
     RSPFUNC6(g);
     return g;
 }

@@ -7,6 +7,8 @@ namespace {
 Port_PictureShape sShape = PORT_PICTURE_4_3;
 float sFrameAspect = 4.0f / 3.0f;
 float sCameraOverride = 0.0f;
+float sSpanFactor = 0.0f;   // the span scope's factor while one lives
+float sSpanStretch = 1.1f;  // times the wide factor (tuned by eye: 1 left the rolls a little inside the window)
 void (*sSaver)(Port_PictureShape) = nullptr;
 const char* const kNames[PORT_PICTURE_SHAPES] = {"4:3", "wide"};
 } // namespace
@@ -31,6 +33,7 @@ float Port_PictureAspectFactor() {
     // game's own 4:3 projection, undistorted; multiplying the camera's aspect by the frame's squeezed the picture by
     // that much. So the factor is 1; the test switch stays for another look some day.
     if (sShape != PORT_PICTURE_WIDE) return 1.0f;
+    if (sSpanFactor > 0.0f) return sSpanFactor;
     if (sCameraOverride > 0.0f) return sCameraOverride;
     return 1.0f;
 }
@@ -39,6 +42,18 @@ float Port_PictureWideFactor() {
 }
 void Port_PictureSetCameraOverride(float factor) {
     sCameraOverride = factor;
+}
+Port_PictureSpanScope::Port_PictureSpanScope() : saved(sSpanFactor) {
+    sSpanFactor = Port_PictureWideFactor() > 1.0f ? 1.0f / (Port_PictureWideFactor() * sSpanStretch) : 0.0f;
+}
+void Port_PictureSetSpanStretch(float stretch) {
+    sSpanStretch = stretch > 0.5f && stretch < 2.0f ? stretch : 1.1f;
+}
+float Port_PictureSpanStretch() {
+    return sSpanStretch;
+}
+Port_PictureSpanScope::~Port_PictureSpanScope() {
+    sSpanFactor = saved;
 }
 float Port_PictureWideExtra() {
     float f = Port_PictureWideFactor();
