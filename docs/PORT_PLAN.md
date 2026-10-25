@@ -804,6 +804,9 @@ Offsets are libultra's records as this ROM lays them out. "Time" is in output sa
 logos) crisp beside the 3D at window resolution, without changing what is drawn. Vanilla (the N64's bilinear, Fast3D's
 three-point) stays the default.
 
+**Status: done** (2026-10-25). One setting with three values (vanilla, sharp, pixel) plus one for the pictures,
+vanilla the default; Jeremy plays with pixel. What later stages inherit is under "F result" below.
+
 **Done when:**
 1. With the toggle off the picture is pixel-identical to A6's (screenshot diff on Windows).
 2. With it on, 2D is crisp at 720p, 1080p, 1440p and 2160p, with no uneven texels or shimmer on animated or
@@ -896,5 +899,30 @@ three-point) stays the default.
   identical to A6's; pixel mode visibly crisp; the six scripts pass.
 - [x] **F2. Sharp mode.** The prescaler (nine formats, k per axis, the cache tied to the texture hooks) and the sharp
   draw path; a check-mode section. *Check:* Linux scripts pass with sharp forced on, walker clean; Windows likewise.
-- [ ] **F3. The looking pass.** `filter-2d.txt`; contact sheets; Jeremy judges; the per-kind defaults settled.
-- [ ] **F4. Wrap-up.** Docs; "F result: what later stages inherit".
+- [x] **F3. The looking pass.** Done by Jeremy's eyes (2026-10-25) with the F2 panel and `filter-2d-quick.txt` at his
+  window (1825x1369, 5.7x): every kind compared at vanilla, sharp and pixel, fights and pictures included. **Pixel
+  wins**: "crisp; the portraits look way better as pixel art than abstract art". Contact sheets at other sizes
+  (`render`): a session where Claude can view images.
+- [x] **F4. Wrap-up.** Docs; "F result: what later stages inherit".
+
+### F result: what later stages inherit
+
+- **The toggle:** CVars `gAmann2DFilter` and `gAmann2DPictures` (0 vanilla, the default; 1 sharp; 2 pixel), set from
+  the F2 panel (saved) or a script (`filter-2d`, for the run). **Jeremy's choice is pixel for both**: crisp, and the
+  portraits read as pixel art. Sharp (a k-times copy drawn bilinear, `src/port/image2d_sharp.cpp`) stays as the
+  option for anyone who minds uneven texels at a fractional scale; it is tested (15 checks, the six scripts).
+- **The kinds** (`include/port/image2d.h`): text, menu, HUD, combat, logo, picture, tagged in the game code with
+  `Port_Image2DScope`; untagged draws (the sky's clouds, Skyobjects) are always vanilla. **New 2D code must tag
+  itself** or it draws vanilla. `WidgetBorg8` calls an image of at least 128x128 a picture (the pause background, the
+  intro and item pictures; also a page image with text baked in, which is why "Pictures" fixes some menu text).
+- **The rules that hold:** the pixel-art kinds and the pictures are the only two saved settings; the per-kind override
+  is the F2 panel's and not saved; the sharp copies live in the program's heap and are reported to the texture cache
+  when dropped (`Port_TexMemFreed`), the walker knows them (`Port_Image2DOwns`); a block pointer must be even (an odd
+  one is a marked segment address to Fast3D).
+- **Testing tools:** script commands `filter-2d` and `render <height>` (frames of a given height, for screenshots at
+  several sizes); the log's 2D line every 600 retraces and at a script's end (draws per kind and filter, the copies);
+  `FILTER2D=sharp|pixel` for the Linux harness; `filter-2d-quick.txt` (title, map, pause menu at the three values).
+- **Not done, for later:** screenshots at 720/1080/1440/2160 compared by Claude (needs a session with file staging);
+  an options-menu entry for the setting; a sharper pause and save picture (captured at window resolution); HD texture
+  packs (the sharp copy path is where a replacement would be substituted).
+- **A lesson for the F2 panel:** an ImGui widget's identity is its label; never put a changing number in one.

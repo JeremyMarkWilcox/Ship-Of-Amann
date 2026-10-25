@@ -1977,3 +1977,21 @@ most of the 2D draws (continuous scales 0.2-1.1), which decided that untagged dr
   labels carried the live draw counts, and ImGui identifies a widget by its label, so an open dropdown lost itself
   each time a count changed (and ImGui asserted). Fixed: `PushID` per kind, a label-less combo, the counts as text
   beside it. (The 2D report line also got a bound before each entry.)
+- **Result on Windows:** build clean, 328 checks, `filter-2d-quick.txt` passed (9 shots); Jeremy played with sharp
+  and every kind's override (fights and pictures included; 93 copies made, 237k blocks drawn), no crash after the
+  panel fix.
+
+## F3: the looking pass
+
+- Done by Jeremy's eyes at his window (1825x1369: 5.7x the game's screen, a fractional scale) with the F2 panel and
+  the quick script, every kind at vanilla, sharp and pixel. **Pixel wins:** "everything looks much better with pixel:
+  crisp, and the portraits look way better as pixel art than abstract art." Sharp stays as an option. The contact
+  sheets at 720/1080/1440/2160 were not made: this session had no file-staging tool for Claude to view images; the
+  `render` command is there for when it does.
+
+## F4: wrap-up
+
+- `docs/PORT_PLAN.md`: stage F marked done, "F result: what later stages inherit" (the toggle and Jeremy's choice,
+  the kinds and the tagging rule for new 2D code, the rules that hold, the tools, what is left).
+- Stage F done: 328 checks; the six scripts pass with the setting off and with sharp or pixel forced; vanilla
+  pixel-identical to A6; Jeremy plays with pixel.
