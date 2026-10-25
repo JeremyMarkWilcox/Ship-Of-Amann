@@ -204,6 +204,15 @@ class DebugWindow : public Ship::GuiWindow {
                 ImGui::TreePop();
             }
         }
+        // the splash skip (port/boot.h): saved; takes effect at the next start
+        {
+            bool skip = gCvars ? gCvars->GetInteger("gAmannSkipSplash", 0) != 0 : Port_SkipSplash();
+            if (ImGui::Checkbox("Skip the splash screens (next start)", &skip)) {
+                if (gCvars) gCvars->SetInteger("gAmannSkipSplash", skip ? 1 : 0);
+                Port_SetSkipSplash(skip);
+                Port_Log("debug window: skip splash %s", skip ? "on" : "off");
+            }
+        }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));

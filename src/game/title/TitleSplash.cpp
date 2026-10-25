@@ -20,6 +20,7 @@
 #include "game/title/titlesplash.h"
 #include "game/romstring.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/boot.h"         // PORT: the splash skip
 #include "port/image2d.h"      // PORT: the 2D filter's kinds (stage F)
 
 // how fast a screen fades in and out (alpha change per controller tick)
@@ -132,6 +133,7 @@ u8 TitleSplash::Show(Gfx** gfx) {
     if (splashscreen_load_flag) {
         Load();
         splashscreen_load_flag = false;
+        if (Port_SkipSplash()) gGlobals.titleSplashVars.state = 0;   // PORT: straight to the title (port/boot.h)
     }
     u8 running = true;
     *gfx = Graphics::SomeOtherInit(*gfx, FULL_SCREENSPACE, 0, 0, 0, 0);

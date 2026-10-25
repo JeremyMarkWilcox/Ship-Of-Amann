@@ -190,9 +190,10 @@ std::string ExeDir(const char* argv0) {
 int main(int argc, char** argv) {
     std::set_terminate(OnTerminate);
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
-    // --script <file> (a scripted run: port/script.h; the exit code says whether it passed).
+    // --script <file> (a scripted run: port/script.h; the exit code says whether it passed), --skip-splash (straight
+    // to the title; also the CVar gAmannSkipSplash and the F2 panel).
     std::string romPath, scriptPath;
-    bool checkData = false;
+    bool checkData = false, skipSplash = false;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--rom" && i + 1 < argc) {
@@ -201,6 +202,8 @@ int main(int argc, char** argv) {
             scriptPath = argv[++i];
         } else if (a == "--check-data") {
             checkData = true;
+        } else if (a == "--skip-splash") {
+            skipSplash = true;
         }
     }
     std::string exeDir = ExeDir(argv[0]);
@@ -299,6 +302,9 @@ int main(int argc, char** argv) {
     }
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
              Port_PictureIsWide() ? "wide" : "4:3");
+    // the splash skip: the switch, or the config; never in a script (its timing and sound dump include the splash)
+    if (scriptPath.empty() && cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
+    if (Port_SkipSplash()) Port_Log("splash screens skipped");
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,

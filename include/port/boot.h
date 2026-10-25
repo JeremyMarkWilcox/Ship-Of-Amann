@@ -39,3 +39,8 @@ struct Port_GameStatus {
     u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
 };
 void Port_GetGameStatus(Port_GameStatus* status);
+// Skip the splash screens (the Expansion Pak note, the copyright, the N64, THQ and H2O logos) and go straight to the
+// title: a developer's convenience (CVar gAmannSkipSplash, --skip-splash; the F2 panel). Off by default; scripts
+// leave it off (their timing and sound dumps include the splash).
+void Port_SetSkipSplash(bool skip);
+bool Port_SkipSplash();

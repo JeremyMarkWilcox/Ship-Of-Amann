@@ -98,6 +98,10 @@ void InitProc(void *arg) {
 // PORT: for main.cpp (port/boot.h).
 OSSched* Port_GameScheduler(void) { return &gBoot.sched; }
 bool Port_GameBooted(void) { return sBooted; }
+static bool sSkipSplash = false;
+void Port_SetSkipSplash(bool skip) { sSkipSplash = skip; }
+bool Port_SkipSplash() { return sSkipSplash; }
+
 void Port_GetGameStatus(Port_GameStatus* status) {
     status->appState = gGlobals.appstate;
     status->gameState = gGlobals.gameStateA;

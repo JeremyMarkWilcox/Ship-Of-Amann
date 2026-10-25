@@ -2065,3 +2065,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **Scripts:** `picture 4:3|wide` (flips as the options line does), `<what>` `picture`; `picture-wide.txt` shoots the
   title, the opening cinematic, the first conversation, the map and the pause menu at both shapes.
 - **Linux:** 328 checks; menus, picture-wide and new-game pass, the walker clean.
+- **Result on Windows:** Jeremy, with the window widened: "the window works perfectly" (the 3D fills it, the 2D
+  square and centred). Committed as H1.
+- **The splash skip** (Jeremy's ask: the logos cost real time over a week of test starts): `Port_SetSkipSplash` /
+  `Port_SkipSplash` (`port/boot.h`), set by `--skip-splash` or the CVar `gAmannSkipSplash` (an F2 checkbox, "next
+  start"); `TitleSplash::Show` goes to state 0 right after `Load` (so `Free` still runs), and the title comes at
+  retrace 8 instead of ~783. Never in a script (their timing and sound dumps include the splash: new-game's dump is
+  still `c6783eeb...`). Off by default: the logos stay for players.
