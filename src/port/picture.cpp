@@ -2,13 +2,14 @@
 
 #include "port/picture.h"
 #include "port/port_log.h"
+#include <cmath>
 
 namespace {
 Port_PictureShape sShape = PORT_PICTURE_4_3;
 float sFrameAspect = 4.0f / 3.0f;
 float sCameraOverride = 0.0f;
 float sSpanFactor = 0.0f;   // the span scope's factor while one lives
-float sSpanStretch = 1.1f;  // times the wide factor (tuned by eye: 1 left the rolls a little inside the window)
+float sSpanStretch = 0.88f;  // the pause scene's camera factor in wide (tuned by eye: the rolls' outer edges at the 4:3 page's edges; in 4:3 the rolls sit half off the screen)
 void (*sSaver)(Port_PictureShape) = nullptr;
 const char* const kNames[PORT_PICTURE_SHAPES] = {"4:3", "wide"};
 } // namespace
@@ -44,10 +45,11 @@ void Port_PictureSetCameraOverride(float factor) {
     sCameraOverride = factor;
 }
 Port_PictureSpanScope::Port_PictureSpanScope() : saved(sSpanFactor) {
-    sSpanFactor = Port_PictureWideFactor() > 1.0f ? 1.0f / (Port_PictureWideFactor() * sSpanStretch) : 0.0f;
+    // the rolls' scene: its camera factor is the stretch itself (below 1 moves the rolls outward; in 4:3 nothing)
+    sSpanFactor = Port_PictureWideFactor() > 1.0f ? sSpanStretch : 0.0f;
 }
 void Port_PictureSetSpanStretch(float stretch) {
-    sSpanStretch = stretch > 0.5f && stretch < 2.0f ? stretch : 1.1f;
+    sSpanStretch = stretch > 0.4f && stretch < 2.0f ? stretch : 0.88f;
 }
 float Port_PictureSpanStretch() {
     return sSpanStretch;
@@ -58,6 +60,20 @@ Port_PictureSpanScope::~Port_PictureSpanScope() {
 float Port_PictureWideExtra() {
     float f = Port_PictureWideFactor();
     return f > 1.0f ? 160.0f * (f - 1.0f) : 0.0f;
+}
+const void* sSnapshot = nullptr;
+void Port_PictureMarkSnapshot(const void* h) {
+    sSnapshot = h;
+}
+bool Port_PictureIsSnapshot(const void* h) {
+    return h && h == sSnapshot;
+}
+float Port_PictureViewCos(float gameCos, float angleRadians) {
+    float f = Port_PictureWideFactor();
+    if (f <= 1.0f) return gameCos;
+    // plus 7 degrees: a tree's trunk is what is tested, and its canopy reaches further in (Jeremy still saw
+    // pop-in at the exact widening)
+    return cosf(atanf(tanf(angleRadians) * f) + 0.122f);
 }
 const char* Port_PictureOptionText() {
     return sShape == PORT_PICTURE_WIDE ? "Picture: Wide" : "Picture: 4:3";

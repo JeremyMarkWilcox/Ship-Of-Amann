@@ -2123,3 +2123,52 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the camera factor 1 / the wide factor while it lives; the scene's matrices are built inside the draw), so a roll
   sits at the window's edge as it sat at the screen's edge on the N64 (the roll is a cylinder, so the stretch is
   invisible). Linux: pause wide passes, walker clean.
+- **The rolls, tuned:** at 1 / the wide factor the rolls stopped a little inside the window (the roll model sits a
+  bit inside the field's edge). An F2 slider let Jeremy tune the extra stretch by eye: **1.14** puts both rolls'
+  outer edges at the window's edges (`sSpanStretch`, `Port_PictureSetSpanStretch`); the slider is gone again.
+- **Pop-in at the sides (Jeremy, wide):** trees appear only as they enter the 4:3 view. `RenderVoxelScenes`
+  (ZoneEngine.cpp) fades map objects out past 37.5 degrees off the camera's aim (gone at 42.5), and `Actor.cpp`'s
+  shadows past 42.5: a margin over the 4:3 view's 29 degrees, but inside a 16:9 window's 36 (21:9: 44).
+  `Port_PictureViewCos(gameCos, angle)` widens the angle with the picture (atan(tan(angle) x the wide factor));
+  in 4:3 it returns the game's own cosine, so new-game's dump is still `c6783eeb...`. Linux: fight passes wide.
+- **The inventory page broken in wide, fine in 4:3** (Jeremy's screenshot: the hit-point bar out of its frame, the
+  numbers overlapping, the level and gold values hidden). A dump of the frame's rectangles on Linux (a throwaway
+  main printing every G_TEXRECT/G_FILLRECT of the list at retrace 7000 of menus.txt, 4:3 vs `WIDE=1`) showed the
+  two lists identical but for the parchment strips and the borders: so the page's labels, bar frame and number box
+  are painted *in* the page picture, and stretching it across the window moved them away from the live widgets at
+  their fixed coordinates. Now the page picture is drawn as it is (4:3-centred) and a wide window's extra sides are
+  filled with the picture's middle 32 columns stretched out (two more draws, `sPortWideStrip`, whose rectangles use
+  the wide kind; the crisp filter is set again after them). The rolls cover the junctions.
+- **The mouse "absorbed" by the F2 panel (Jeremy):** libultraship's own default shortcut for its mouse capture
+  (the cursor locked to the window) is F2 too (`Shortcuts.MouseCapture`), so closing the panel with its X and
+  pressing F2 toggled the capture instead. `port/main.cpp` sets the shortcut to Scroll Lock when the config has
+  none (the game doesn't use the mouse). The panel's own F2 is unchanged.
+- **The side bands** (Jeremy: "the middle is fixed, the outsides are broken"): the band was the picture's middle 32
+  columns, which on the inventory and journal pages hold painted labels (and at only 1.7x stretch they read as
+  labels). Now each side repeats the picture's own outermost 8 columns, the pages' plain margins, so the band is
+  parchment with the same torn top and bottom.
+- **The bands dropped** (Jeremy: tiled, they show as vertical lines, and the pause snapshot got them too, striping
+  the paused world). Decided: the pause menu's pages stay 4:3, centred, their rolls at their own edges (the span
+  stretch removed), and the paused world behind them is the one picture stretched across the window
+  (`Port_PictureMarkSnapshot`, set by `draw_screenshot_background`; a dimmed backdrop, so the stretch is harmless):
+  a scroll held up in the middle of a wide view, which is what a wide N64 would have shown. The span scope and the
+  1.14 stretch stay in `picture.cpp`, unused, in case the look is wanted back.
+- **Black squares at the sides** (Jeremy): once the page is up the game draws only the strips of the snapshot above
+  and below it, with a black fill between (state 3 of `draw_screenshot_background`); the page hid the black in 4:3,
+  a wide window's sides showed it. In wide the whole snapshot is drawn in that state too. And the snapshot is now a
+  photo (always smooth): crisp pixelated the world during the menu's slide-in ("the filter is removed half a second
+  early"). pause.txt's dump is unchanged (`4e97a014...`), the pause's draws log "photo 190 smooth".
+- **The rolls again (Jeremy: "we just have to move the scrolls again"):** with the pages back at 4:3 the rolls sat at
+  the 4:3 edges, in the middle of a wide view. The span scope is back on `PauseWidget::Render`'s `Borg7_Render`, with
+  its own factor (`sSpanStretch`, less than 1: the rolls' scene is drawn narrower, so its rolls, centred at the 4:3
+  edges, slide outward). Tuned by eye with a temporary F2 slider ("Pause rolls (test)", 0.5–1.2): 0.88 puts the rolls'
+  outer edges at the page's edges in a 16:9 window ("everything is good"). Baked as the default; the slider is gone.
+- **The paused world pixelated "when the settings change" (Jeremy, screenshot):** the snapshot's photo mark went into
+  `sPhotos`, an 8-slot list of header pointers, but the game frees the snapshot's header every time the menu closes
+  (`PauseMenu.cpp`, `GameTrek.cpp`) and makes a new one at the next pause, and nothing unmarked it: the list filled
+  with dead pointers, and once a settings change moved the heap enough for a ninth address the mark silently failed
+  and the snapshot drew crisp. Now `N64BorgImageDraw` takes the snapshot for a photo by its own single mark
+  (`Port_PictureIsSnapshot`, set every frame by `draw_screenshot_background`), and the snapshot never enters the list
+  (the list keeps only the pak menus' panels, which `ControllerPakSliders::Free` unmarks). Linux: the two files
+  compile, `--syntax` ok, `--link` 328 passed, picture-wide.txt passes with WIDE=1 (the pause's draws log
+  "photo 61 smooth").

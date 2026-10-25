@@ -120,6 +120,10 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto cvars = std::make_shared<Ship::ConsoleVariable>(config);
     children.Add(cvars);
     SetPictureDefaults(*cvars);
+    // libultraship's own F2 toggles its mouse capture (the cursor locked to the window: the game doesn't use the
+    // mouse), which our F2 panel key fought: closing the panel with its X and pressing F2 captured the mouse. The
+    // capture shortcut is moved off F2 (Scroll Lock) when the config doesn't say otherwise.
+    if (!config->Contains("Shortcuts.MouseCapture")) config->SetInt("Shortcuts.MouseCapture", Ship::KbScancode::LUS_KB_SCROLL);
 
     // Same thread count as CreateDefaultInstance (one thread kept back for the game).
     size_t threadCount = std::max(1, (int32_t)std::thread::hardware_concurrency() - 2);

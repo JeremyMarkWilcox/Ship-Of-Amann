@@ -19,6 +19,7 @@
 #include "combat/CombatCamera.h"
 #include "combat/Visuals.h"
 #include "world/vobjects.h"
+#include "port/picture.h"   // PORT (stage H3)
 
 #define FILENAME "./src/player.cpp"
 
@@ -703,7 +704,7 @@ Gfx *renderPlayers(PlayerHandler *handler, Gfx *g, s16 delta, s16 water, s16 tra
     STACK_PAD(locatorPos);
     vec3f locatorRot;
     STACK_PAD(locatorRot);
-    float viewCos = __cosf(0.7417525f);
+    float viewCos = Port_PictureViewCos(__cosf(0.7417525f), 0.7417525f);   // PORT (stage H3): wider in a wide window
     Vec2Set(&camPos, gCamera.pos.x, gCamera.pos.z);
     Vec2Set(&camAim, gCamera.aim.x, gCamera.aim.z);
     for (s16 i = 0; i < handler->max_player; i++) {

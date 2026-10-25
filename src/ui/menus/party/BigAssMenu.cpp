@@ -255,7 +255,7 @@ void PauseWidget::AddToHandler() {
 Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     g = RenderChildren(g, gGlobals.pause.scrollLocation[0], y0, gGlobals.pause.scrollLocation[1], y1);
     {
-        Port_PictureSpanScope span;   // PORT (stage H3): the scroll's rolls at the window's edges when wide
+        Port_PictureSpanScope span;   // PORT (stage H3): the rolls moved out to the 4:3 page's edges when wide
         g = Borg7_Render(g, ((pause_Substruct*)substruct)->borg7);
     }
     RSPFUNC6(g);

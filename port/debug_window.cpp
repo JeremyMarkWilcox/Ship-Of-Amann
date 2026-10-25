@@ -205,13 +205,6 @@ class DebugWindow : public Ship::GuiWindow {
                 ImGui::TreePop();
             }
         }
-        // the pause scroll's rolls in wide (port/picture.h, stage H3): how much past the wide factor their scene is
-        // stretched, so a roll's outer edge meets the window's edge; tuned by eye, then baked as the default
-        {
-            float stretch = Port_PictureSpanStretch();
-            ImGui::SetNextItemWidth(160);
-            if (ImGui::SliderFloat("Pause rolls stretch (test)", &stretch, 0.8f, 1.6f, "%.2f")) Port_PictureSetSpanStretch(stretch);
-        }
         // the splash skip (port/boot.h): saved; takes effect at the next start
         {
             bool skip = gCvars ? gCvars->GetInteger("gAmannSkipSplash", 0) != 0 : Port_SkipSplash();

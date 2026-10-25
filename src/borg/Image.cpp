@@ -140,7 +140,10 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     // last, which moves the xOff load early enough for xOff to live in $fp
     // PORT (stage F): the 2D texture filter (port/image2d.h) for the kind the caller tagged; untagged draws (the
     // sky) are smooth. Crisp: point sampling for this image's rectangles, then borg8DlistInit's bilinear back.
-    Port_Image2DKind portKind = Port_Image2DIsPhoto(borg8) ? PORT_2D_PHOTO : Port_Image2DCurrentKind();
+    // (the pause snapshot is a photo by its own mark, port/picture.h: its header is freed and made again every pause,
+    // so a pointer list would fill with dead entries — H3k)
+    Port_Image2DKind portKind = (Port_Image2DIsPhoto(borg8) || Port_PictureIsSnapshot(borg8)) ? PORT_2D_PHOTO
+                                                                                               : Port_Image2DCurrentKind();
     Port_Image2DFilter portFilter = Port_Image2DFilterFor(portKind);
     Port_Image2DCountDraw(portKind, portFilter);
     if (portFilter == PORT_2D_SHARP) {   // F2: drawn from a k-times copy (nullptr: this way after all)
@@ -148,10 +151,12 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
         if (sharp) return sharp;
     }
     if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_POINT);
-    // PORT (stage H3): a painted picture covering the screen's width (the pause menu's parchment pages) is stretched
-    // across a wide window, as a full-screen fill is; photos and the sky are not (they keep their shape, centred)
+    // PORT (stage H3): the pause menu's pages are 4:3 pictures; in a wide window they stay 4:3, centred, with the
+    // paused world behind them (a scroll held up in the middle of the view). The one picture stretched across the
+    // window is that world: the pause snapshot (kind PICTURE, a photo-like read-back the game owns), as it is only a
+    // dimmed backdrop. (Tiling or stretching the pages' margins showed as streaks or lines: tried and dropped.)
     bool portWide = false;
-    if (portKind == PORT_2D_PICTURE && x == 0.0f && xOff == 0 && h == borg8->dat.Width && borg8->dat.Width >= SCREEN_WIDTH &&
+    if (Port_PictureIsSnapshot(borg8) && x == 0.0f && xOff == 0 && h == borg8->dat.Width &&
         Port_PictureWideExtra() > 0.0f) {
         portWide = true;
         x -= Port_PictureWideExtra();

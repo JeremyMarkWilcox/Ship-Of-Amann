@@ -27,6 +27,7 @@
 #include "ui/sundial.h"
 #include "engine/mathN64.h"
 #include "debug/N64Print.h"
+#include "port/picture.h"   // PORT (stage H3): the view's width
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -933,8 +934,8 @@ void NoExpPak_ClearSceneVoxel(Scene_obj_dat *scene) {
 // pick the level of detail by distance, fade objects at the edge of the view
 // and those between the camera and its aim, and load models as needed.
 Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 secY, float cellX, float cellZ) {
-    float viewEdge = __cosf(0.6544875f);
-    float viewFade = __cosf(0.7417525f);
+    float viewEdge = Port_PictureViewCos(__cosf(0.6544875f), 0.6544875f);   // PORT (stage H3): wider in a wide window
+    float viewFade = Port_PictureViewCos(__cosf(0.7417525f), 0.7417525f);
     vec3f pos;
     STACK_PAD(pos);
     vec2f camPos;

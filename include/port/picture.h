@@ -41,6 +41,15 @@ struct Port_PictureSpanScope {
 // rectangle meant to cover the screen is drawn from -extra to 320 + extra with libultraship's wide rectangles
 // (Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges).
 float Port_PictureWideExtra();
+// The game fades out map objects and actors more than an angle off the camera's aim (ZoneEngine's RenderVoxelScenes,
+// Actor's shadows: cos 37.5 and 42.5 degrees, a margin past the 4:3 view's 29). A wide window sees further to the
+// sides, so the angle is widened with the picture: the cosine of atan(tan(angle) x the wide factor). In 4:3 the
+// game's own cosine is returned untouched (vanilla bits).
+float Port_PictureViewCos(float gameCos, float angleRadians);
+// The pause snapshot's picture header (the game's 320x240 read-back of the world, drawn behind the pause menu): the
+// one picture stretched across a wide window. Marked by the game code that draws it (draw_screenshot_background).
+void Port_PictureMarkSnapshot(const void* borg8Header);
+bool Port_PictureIsSnapshot(const void* borg8Header);
 // The options menu's line: "Picture: 4:3" / "Picture: Wide"; Left/Right flip it; the saver writes the CVar and
 // switches libultraship's aspect CVars (port/main.cpp).
 const char* Port_PictureOptionText();

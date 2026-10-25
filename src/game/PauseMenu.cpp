@@ -27,6 +27,7 @@
 #include "audio/SFX.h"
 #include "game/game.h"
 #include "port/image2d.h"   // PORT (stage F)
+#include "port/picture.h"   // PORT (stage H3)
 
 // Globals of this file (their data is still in the ROM's data block):
 u8 gPauseNextMenuState;   // the pause state to go to when the menu closes  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC70)
@@ -92,8 +93,13 @@ bool set_screenshot_tint() {
 Gfx* draw_screenshot_background(Gfx* g, u8 state) {
     Port_Image2DScope port2d(PORT_2D_PICTURE);   // PORT (stage F): the 2D filter's kind
     PauseVars* pause = &gGlobals.pause;
+    // PORT (stage H3): the snapshot is a photo (always smooth: crisp pixelates the world during the menu's slide-in)
+    // and the one picture stretched across a wide window; in a wide window the whole of it is drawn even once the
+    // page is up (the game draws only the strips above and below the page then, with black between: the sides of
+    // a wide window showed that black)
+    Port_PictureMarkSnapshot(pause->screenshot);   // (also its photo mark: N64BorgImageDraw asks Port_PictureIsSnapshot)
     if (gGlobals.pause.screenshot) {
-        if (pause->BigAssMenu && pause->BigAssMenu == WHANDLE->GetTail() && state == 3) {
+        if (pause->BigAssMenu && pause->BigAssMenu == WHANDLE->GetTail() && state == 3 && !Port_PictureIsWide()) {
             g = Graphics::SomeOtherInit(g, FULL_SCREENSPACE, 0, 0, 0, 0);
             RSPFUNC5(g);
             // the top strip
