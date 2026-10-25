@@ -1043,6 +1043,35 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
 - **Noted for later (Jeremy, 2026-10-25): the settings page will outgrow one column.** When it does: an "Options"
   entry that opens a page per group (Audio, Graphics, Controls, Game), side-scrolled with L and R, each group a
   scrolling list. The controller stage (I3) is the likely moment, as it adds a page of its own.
-- [ ] **H3. Edges.** Culling at the wide edges (pop-in), cutscenes, the HUD corners; Jeremy's eyes at 16:9 and a
-  21:9-sized window. *Check:* `render` plus a wide window; screenshots.
-- [ ] **H4. Wrap-up.** Docs; "H result".
+- [x] **H3. Edges.** Culling at the wide edges (pop-in), cutscenes, the HUD corners; Jeremy's eyes at 16:9 and a
+  21:9-sized window. *Check:* `render` plus a wide window; screenshots. (Done through H3k, 2026-10-25: the fade
+  angles widened, the pause menu composed for wide, the snapshot a photo; the HUD's corners stay on the 4:3 frame.
+  Still owed from Jeremy's eyes: a fade to black and the sky's sides in wide, and a 21:9-sized window.)
+- [x] **H4. Wrap-up.** Docs; "H result".
+
+### H result: what later stages inherit
+
+- **The setting:** `gAmannPicture` (0 4:3, 1 wide; default 4:3) in the config; the "Picture: 4:3 / Wide" line on the
+  settings page (in place of the resolution line) flips, applies and saves it at once; `picture 4:3|wide` in scripts;
+  `WIDE=1` in the Linux harness. The program applies it by switching libultraship's advanced-resolution CVars
+  (`port/main.cpp`, `ApplyPicture`) and `port/gfx_draw.cpp`'s `FollowFrameScale` tells the game the frame's shape
+  (`Port_PictureSetFrame`).
+- **The 3D needs no projection change:** with the aspect CVar off, Fast3D shows the wider field through the game's
+  unchanged 4:3 projection (measured in H2: the factor is 1; multiplying squeezes). `Port_PictureAspectFactor()` is
+  1 except inside `Port_PictureSpanScope` (the pause menu's rolls scene, 0.88 in wide) or under `--wide-camera`.
+- **Culling:** the zone engine's and the actors' fade angles pass through `Port_PictureViewCos` (the angle widened
+  for the frame's aspect, plus 7°): no pop-in at the wide edges.
+- **Full-width 2D in wide:** `Graphics::EndList`'s borders are skipped; `SomeOtherInit`'s fills and
+  `DrawRectangle`'s full-width rectangles use the wide variants (`gDPFillWideRectangle`, `gSPWideTextureRectangle`;
+  pass `g++`: each evaluates `pkt` once per word); the walker knows both (`gfx_walk.cpp`).
+- **The pause menu in wide:** the pages stay 4:3, centred (they are painted pictures with their labels in: stretching
+  or tiling them failed, H3); the paused world (the snapshot, `Port_PictureMarkSnapshot`) is stretched across the
+  window, drawn whole, and is a photo (always smooth); the rolls' scene is drawn through the span scope so its rolls
+  sit at the page's edges. The last-frame read-back (`LastFrame`) takes the wide frame and crops the 4:3 middle.
+- **The splash skip (Jeremy's convenience):** `gAmannSkipSplash` / `--skip-splash` (default off, out of respect for
+  the original developers), the F2 checkbox; `TitleSplash` jumps past its pictures after loading.
+- **Rules learned:** libultraship writes the config only on `ConsoleVariable::Save()` (every saver calls it); its
+  mouse-capture shortcut defaulted to F2 (our panel key) and is set to Scroll Lock when unset; an ImGui widget's
+  identity is its label (`PushID` for rows whose text changes).
+- **Open:** the HUD's corner pieces stay at the 4:3 frame's corners (judged fine at 16:9; look again at 21:9); the
+  settings page's second column (see the note under H2).
