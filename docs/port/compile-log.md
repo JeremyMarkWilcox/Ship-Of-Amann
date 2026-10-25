@@ -1932,3 +1932,48 @@ most of the 2D draws (continuous scales 0.2-1.1), which decided that untagged dr
   `FILTER2D=pixel` (the walker clean: the two extra commands per image are ordinary other-mode changes). The log's 2D
   line shows the tags working: e.g. menus' settings page "text 15864, menu 5796, hud 1680, picture 979", the fight
   "combat 3000", the title "logo 216"; "other" (the clouds) stays vanilla in every run.
+- **Result on Windows:** build clean, 313 checks; the 14 `menus-*.png` screenshots pixel-identical to the A6 ones
+  (vanilla unchanged; PIL diff); the play log shows the settings and the kinds switching. Jeremy: pixel mode fixes
+  the dialogue text, the portraits, the map, the journal and the HUD; "Pictures" fixes a page image with text baked
+  in behind the front menu (the >= 128x128 rule; which image, in F3). Claude couldn't view the screenshots this
+  session (no file-staging tool); Jeremy's eyes judged F1.
+
+## F2: sharp mode
+
+- **`src/port/image2d_sharp.cpp`** (portable; the header's "Sharp mode" section): a copy of the image with every
+  texel repeated kx by ky times (k = the final scale rounded, 1-8, and the copy no wider than the image command's
+  4096), keyed by the source's pixels, palette, format, size and k. 4-bit pictures widen so a texel is a byte:
+  I4 -> I8 (x 17), IA4 -> IA16 (intensity x 36, alpha 0 or 255: Fast3D's own conversions, so the picture is the
+  same), CI4 -> CI8 with its 16 colours in a 256-colour palette of the copy's own. The rest keep their format and
+  N64 byte order, so Fast3D loads them as it loads the originals.
+- **The draw** (`Port_Image2DDrawSharp`, called from `N64BorgImageDraw`'s hook; nullptr when k would be 1 on both
+  axes or the format is unknown, and the vanilla path draws): the same screen rectangle as the vanilla draw (10.2,
+  the far edges rounded up as `PortRectEnd`), the copy's visible part loaded in blocks of at most 1016 texels each
+  way (the tile fields are 12 bits, the tile's line field 9 bits of 8-byte words), each block from a pointer at most
+  8 texels before its first texel (an odd pointer is a marked segment address to Fast3D: found by the walker in the
+  pause menu, 285 findings, before the alignment), dsdx/dtdy = 1024 x k / the scale. Fast3D doesn't enforce the
+  4 KB TMEM, so the blocks can be that big.
+- **Lifetime:** `Port_TexMemFreed/Changed` now also call `Port_Image2DTexMemChanged`, which drops the copies of
+  the freed or rewritten source (the pause snapshot) and reports each copy's own memory to the texture cache
+  (reentry guarded); `Port_Image2DRetrace` (in `Port_SchedRetrace`) drops copies unused for 600 retraces. The
+  walker treats a copy's address as a pointer (`Port_Image2DOwns`): the program's heap can sit in the 32-bit range
+  it reads as a segment address (it did on Linux).
+- **The frame scale** (`Port_Image2DSetFrameScale`): `port/gfx_draw.cpp` sets it after each frame from Fast3D's
+  frame size over the game's screen (logged when it changes: the window resized, `render`, a video mode); the Linux
+  harness has no frame, so 4.5 (k 5, like 1080p).
+- **Check mode** ("F2 sharp 2D copies", 15 checks, `port/check_gfx.cpp`): every format's 3x2 copy of a 6x4 picture
+  texel by texel; a 320x240 CI8 picture at 4.5x drawn as 4 blocks, the list walking clean, its outer edges equal to
+  the vanilla draw's 48 strips', dsdx 5120; k rounded (1.35 -> the vanilla path), capped at 8, kept inside the
+  width field (a 1000-wide picture at 6x: 4 across); the source rewritten dropping its copies and the cache told;
+  the idle drop at the 601st retrace. A first version overran a 400-command vanilla list (48 strips x 11) and
+  corrupted the heap: 1200 now.
+- **The log's 2D line** gains the copies: menus' settings page "sharp copies 49 (7124 KB), made 154, dropped 105";
+  the F2 panel shows the same.
+- **Linux:** 328 checks; all six scripts pass with `FILTER2D=sharp`, the walker clean; `new-game.txt` with the
+  setting off still makes the A6 sound dump (`c6783eeb...`), so the game's behaviour is unchanged.
+- `filter-2d-quick.txt` now shoots each of its three places at vanilla, sharp and pixel (9 screenshots).
+- **Found on Windows (Jeremy's play):** a "Debug Assertion Failed" dialog while skipping the opening with the F2
+  panel's kinds tree open, and the per-kind dropdowns unusable while their counts changed. One cause: the combos'
+  labels carried the live draw counts, and ImGui identifies a widget by its label, so an open dropdown lost itself
+  each time a count changed (and ImGui asserted). Fixed: `PushID` per kind, a label-less combo, the counts as text
+  beside it. (The 2D report line also got a bound before each entry.)

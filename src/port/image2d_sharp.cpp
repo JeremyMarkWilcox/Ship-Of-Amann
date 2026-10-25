@@ -1,0 +1,296 @@
+// PORT: 2D texture filtering (stage F2), sharp mode: the k-times copies and the draw that uses them. See
+// include/port/image2d.h for what it does and why.
+
+#include "port/image2d.h"
+
+#include <cmath>
+#include <cstring>
+#include <vector>
+#include "borg/borg8.h"
+#include "engine/graphics.h"
+#include "port/port_log.h"
+#include "port/tex_cache.h"
+
+extern float sImageHScale, sImageVScale;   // src/borg/Image.cpp: screen size / 320x240
+
+namespace {
+
+struct Copy {
+    const void* src;        // the source's pixels (the key)
+    const u16* srcPalette;  // and palette (CI)
+    u16 srcFormat;          // BORG8_*
+    u16 width, height;      // the source's size
+    u8 kx, ky;
+    Port_Image2DCopy out;
+    std::vector<u8> pixels;
+    std::vector<u16> palette;   // CI4: the 16 colours in a 256-entry palette
+    u32 lastUsed;               // retrace
+    size_t srcBytes;            // the source's pixel bytes (for the hooks)
+};
+
+std::vector<Copy*> sCopies;
+float sFrameScaleX = 4.5f, sFrameScaleY = 4.5f;   // 1080p-like until the program says (the Linux harness)
+u32 sRetrace = 0;
+Port_Image2DSharpStats sStats = {};
+bool sDropping = false;   // reentry guard: dropping a copy reports its memory to the texture cache, which calls us
+
+constexpr u32 kIdleRetraces = 600;   // a copy unused this long is dropped
+constexpr int kMaxK = 8;
+constexpr int kMaxWidth = 4096;      // the texture image command's width field (12 bits)
+constexpr int kBlock = 1016;         // texels per tile load, each axis (the tile fields are 12 bits of 10.2, and
+                                     // the tile's line field 9 bits of 8-byte words: 1016 x 4 bytes = 508 words)
+
+int BytesPerTexel8(u16 format) {   // of the source, times 2 (so 4-bit is 1)
+    switch (format) {
+        case BORG8_RBGA32: return 8;
+        case BORG8_RGBA16: case BORG8_IA16: return 4;
+        case BORG8_CI8: case BORG8_IA8: case BORG8_I8: return 2;
+        case BORG8_CI4: case BORG8_IA4: case BORG8_I4: return 1;
+    }
+    return 0;
+}
+
+// The copy's format and bytes per texel; false for an unknown source format.
+bool CopyFormat(u16 format, u8* fmt, u8* siz, int* bytes) {
+    switch (format) {
+        case BORG8_RBGA32: *fmt = G_IM_FMT_RGBA; *siz = G_IM_SIZ_32b; *bytes = 4; return true;
+        case BORG8_RGBA16: *fmt = G_IM_FMT_RGBA; *siz = G_IM_SIZ_16b; *bytes = 2; return true;
+        case BORG8_IA16: case BORG8_IA4: *fmt = G_IM_FMT_IA; *siz = G_IM_SIZ_16b; *bytes = 2; return true;
+        case BORG8_CI8: case BORG8_CI4: *fmt = G_IM_FMT_CI; *siz = G_IM_SIZ_8b; *bytes = 1; return true;
+        case BORG8_IA8: *fmt = G_IM_FMT_IA; *siz = G_IM_SIZ_8b; *bytes = 1; return true;
+        case BORG8_I8: case BORG8_I4: *fmt = G_IM_FMT_I; *siz = G_IM_SIZ_8b; *bytes = 1; return true;
+    }
+    return false;
+}
+
+// One source texel as the copy's bytes (N64 byte order kept; 4-bit widened as Fast3D would show it).
+void Texel(const u8* row, int x, u16 format, u8* out) {
+    switch (format) {
+        case BORG8_RBGA32: memcpy(out, row + x * 4, 4); break;
+        case BORG8_RGBA16: case BORG8_IA16: memcpy(out, row + x * 2, 2); break;
+        case BORG8_CI8: case BORG8_IA8: case BORG8_I8: out[0] = row[x]; break;
+        case BORG8_CI4: case BORG8_I4: {
+            u8 n = (row[x >> 1] >> ((x & 1) ? 0 : 4)) & 0xF;
+            out[0] = format == BORG8_I4 ? (u8)(n * 0x11) : n;
+            break;
+        }
+        case BORG8_IA4: {
+            u8 n = (row[x >> 1] >> ((x & 1) ? 0 : 4)) & 0xF;
+            out[0] = (u8)((n >> 1) * 0x24);   // intensity, 3 bits (as Fast3D scales it)
+            out[1] = (n & 1) ? 0xFF : 0;      // alpha, 1 bit
+            break;
+        }
+    }
+}
+
+void Drop(size_t i) {
+    Copy* c = sCopies[i];
+    sCopies[i] = sCopies.back();
+    sCopies.pop_back();
+    sStats.copies--;
+    sStats.bytes -= c->pixels.size();
+    sStats.dropped++;
+    sDropping = true;   // Fast3D must forget the copy's addresses too
+    Port_TexMemFreed(c->pixels.data(), c->pixels.size());
+    if (!c->palette.empty()) Port_TexMemFreed(c->palette.data(), c->palette.size() * 2);
+    sDropping = false;
+    delete c;
+}
+
+Copy* Find(Borg8Header* b, u8 kx, u8 ky) {
+    for (Copy* c : sCopies)
+        if (c->src == b->dat.offset && c->srcPalette == b->dat.palette && c->srcFormat == b->dat.format &&
+            c->width == b->dat.Width && c->height == b->dat.Height && c->kx == kx && c->ky == ky)
+            return c;
+    return nullptr;
+}
+
+Copy* Make(Borg8Header* b, u8 kx, u8 ky) {
+    u8 fmt, siz;
+    int bytes;
+    if (!CopyFormat(b->dat.format, &fmt, &siz, &bytes) || !b->dat.offset || b->dat.Width == 0 || b->dat.Height == 0)
+        return nullptr;
+    if ((b->dat.format == BORG8_CI8 || b->dat.format == BORG8_CI4) && !b->dat.palette) return nullptr;
+    Copy* c = new Copy;
+    c->src = b->dat.offset;
+    c->srcPalette = b->dat.palette;
+    c->srcFormat = b->dat.format;
+    c->width = b->dat.Width;
+    c->height = b->dat.Height;
+    c->kx = kx;
+    c->ky = ky;
+    c->lastUsed = sRetrace;
+    int srcStride = (b->dat.Width * BytesPerTexel8(b->dat.format) + 1) / 2;
+    c->srcBytes = (size_t)srcStride * b->dat.Height;
+    u32 w = (u32)b->dat.Width * kx, h = (u32)b->dat.Height * ky;
+    c->pixels.resize((size_t)w * h * bytes);
+    const u8* src = (const u8*)b->dat.offset;
+    u8 texel[4];
+    for (u32 y = 0; y < b->dat.Height; y++) {
+        const u8* row = src + (size_t)y * srcStride;
+        u8* out = c->pixels.data() + (size_t)y * ky * w * bytes;
+        for (u32 x = 0; x < b->dat.Width; x++) {
+            Texel(row, x, b->dat.format, texel);
+            for (int i = 0; i < kx; i++) memcpy(out + ((size_t)x * kx + i) * bytes, texel, bytes);
+        }
+        for (int j = 1; j < ky; j++) memcpy(out + (size_t)j * w * bytes, out, (size_t)w * bytes);
+    }
+    if (b->dat.format == BORG8_CI4) {
+        c->palette.assign(256, 0);
+        memcpy(c->palette.data(), b->dat.palette, 16 * 2);
+    }
+    c->out.fmt = fmt;
+    c->out.siz = siz;
+    c->out.width = (u16)w;
+    c->out.height = (u16)h;
+    c->out.kx = kx;
+    c->out.ky = ky;
+    c->out.pixels = c->pixels.data();
+    c->out.palette = fmt == G_IM_FMT_CI ? (c->palette.empty() ? b->dat.palette : c->palette.data()) : nullptr;
+    sCopies.push_back(c);
+    sStats.copies++;
+    sStats.bytes += c->pixels.size();
+    sStats.made++;
+    return c;
+}
+
+// k for a final scale (frame pixels per source texel): rounded, 1-8, and the copy no wider than the image command allows.
+int ChooseK(float scale, u16 size) {
+    int k = (int)(scale + 0.5f);
+    if (k > kMaxK) k = kMaxK;
+    while (k > 1 && (u32)size * k > (u32)kMaxWidth) k--;
+    return k < 1 ? 1 : k;
+}
+
+// An image's right or bottom edge (10.2) rounded up to a whole pixel, as Image.cpp's PortRectEnd.
+inline s32 RectEnd(float v) {
+    s32 end = (s32)v;
+    if ((float)end < v) end++;
+    return (end + 3) & ~3;
+}
+
+} // namespace
+
+void Port_Image2DSetFrameScale(float x, float y) {
+    if (x > 0 && y > 0) {
+        sFrameScaleX = x;
+        sFrameScaleY = y;
+    }
+}
+void Port_Image2DGetFrameScale(float* x, float* y) {
+    *x = sFrameScaleX;
+    *y = sFrameScaleY;
+}
+
+const Port_Image2DCopy* Port_Image2DGetCopy(Borg8Header* borg8, u8 kx, u8 ky) {
+    if (kx < 1 || ky < 1 || kx > kMaxK || ky > kMaxK) return nullptr;
+    Copy* c = Find(borg8, kx, ky);
+    if (!c) c = Make(borg8, kx, ky);
+    if (!c) return nullptr;
+    c->lastUsed = sRetrace;
+    return &c->out;
+}
+
+Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
+                           float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha) {
+    float sx = xScale * sImageHScale, sy = yScale * sImageVScale;   // game-screen pixels per source texel
+    if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff) return nullptr;
+    int kx = ChooseK(sx * sFrameScaleX, borg8->dat.Width), ky = ChooseK(sy * sFrameScaleY, borg8->dat.Height);
+    if (kx == 1 && ky == 1) return nullptr;   // the copy would be the image itself: the vanilla path
+    const Port_Image2DCopy* c = Port_Image2DGetCopy(borg8, (u8)kx, (u8)ky);
+    if (!c) return nullptr;
+    int bytes = c->siz == G_IM_SIZ_32b ? 4 : c->siz == G_IM_SIZ_16b ? 2 : 1;
+    gDPPipeSync(g++);
+    gDPSetPrimColor(g++, 0, 0, red, green, blue, alpha);
+    if (c->fmt == G_IM_FMT_CI) {
+        gDPSetTextureLUT(g++, G_TT_RGBA16);
+        gDPLoadTLUT_pal256(g++, c->palette);
+        gDPLoadSync(g++);
+    } else {
+        gDPSetTextureLUT(g++, G_TT_NONE);
+    }
+    // the screen rectangle, as the vanilla path places it (10.2, truncated at the top left; the far edges rounded
+    // up to whole pixels); the copy's texels are sx/kx screen pixels wide
+    float left = (float)(s16)(x * sImageHScale * 4.0f), top = (float)(s32)(y * sImageVScale * 4.0f);
+    float pxX = sx / kx, pxY = sy / ky;
+    s32 dsdx = (s32)(1024.0f / pxX + 0.5f), dtdy = (s32)(1024.0f / pxY + 0.5f);
+    if (dsdx > 0x7FFF) dsdx = 0x7FFF;
+    if (dtdy > 0x7FFF) dtdy = 0x7FFF;
+    int cx0 = xOff * kx, cx1 = h * kx, cy0 = yOff * ky, cy1 = v * ky;
+    for (int by = cy0; by < cy1; by += kBlock) {
+        int by1 = by + kBlock < cy1 ? by + kBlock : cy1;
+        float t0 = top + (float)(by - cy0) * pxY * 4.0f, t1 = top + (float)(by1 - cy0) * pxY * 4.0f;
+        s32 bottom = by1 == cy1 ? RectEnd(t1) : (s32)t1;
+        for (int bx = cx0; bx < cx1; bx += kBlock) {
+            int bx1 = bx + kBlock < cx1 ? bx + kBlock : cx1;
+            float l0 = left + (float)(bx - cx0) * pxX * 4.0f, l1 = left + (float)(bx1 - cx0) * pxX * 4.0f;
+            s32 right = bx1 == cx1 ? RectEnd(l1) : (s32)l1;
+            // the block is loaded from its own row, at most 8 texels before its first (an even address: a marked one
+            // would be read as a segment address; the tile's coordinates stay small), rows the copy's width apart
+            int uls = bx & 7;
+            const u8* block = c->pixels + ((size_t)by * c->width + (bx - uls)) * bytes;
+            if (c->siz == G_IM_SIZ_32b) {
+                gDPLoadTextureTile(g++, block, G_IM_FMT_RGBA, G_IM_SIZ_32b, c->width, 0, uls, 0, uls + bx1 - bx - 1,
+                                   by1 - by - 1, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
+                                   G_TX_NOLOD);
+            } else if (c->siz == G_IM_SIZ_16b) {
+                gDPLoadTextureTile(g++, block, c->fmt, G_IM_SIZ_16b, c->width, 0, uls, 0, uls + bx1 - bx - 1,
+                                   by1 - by - 1, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
+                                   G_TX_NOLOD);
+            } else {
+                gDPLoadTextureTile(g++, block, c->fmt, G_IM_SIZ_8b, c->width, 0, uls, 0, uls + bx1 - bx - 1,
+                                   by1 - by - 1, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
+                                   G_TX_NOLOD);
+            }
+            gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (bx1 - bx - 1) << G_TEXTURE_IMAGE_FRAC,
+                           (by1 - by - 1) << G_TEXTURE_IMAGE_FRAC);
+            gSPScisTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+            sStats.blocks++;
+        }
+    }
+    return g;
+}
+
+void Port_Image2DTexMemChanged(const void* p, size_t bytes) {
+    if (sDropping || sCopies.empty() || !p || !bytes) return;
+    uintptr_t start = (uintptr_t)p, end = start + bytes;
+    for (size_t i = 0; i < sCopies.size();) {
+        Copy* c = sCopies[i];
+        uintptr_t s0 = (uintptr_t)c->src, s1 = s0 + c->srcBytes;
+        bool hit = s0 < end && start < s1;
+        if (!hit && c->srcPalette) {
+            uintptr_t p0 = (uintptr_t)c->srcPalette, p1 = p0 + (c->srcFormat == BORG8_CI4 ? 32 : 512);
+            hit = p0 < end && start < p1;
+        }
+        if (hit) Drop(i);
+        else i++;
+    }
+}
+
+void Port_Image2DRetrace() {
+    sRetrace++;
+    for (size_t i = 0; i < sCopies.size();) {
+        if (sRetrace - sCopies[i]->lastUsed > kIdleRetraces) Drop(i);
+        else i++;
+    }
+}
+
+bool Port_Image2DOwns(uintptr_t addr) {
+    for (const Copy* c : sCopies) {
+        uintptr_t p = (uintptr_t)c->pixels.data();
+        if (addr >= p && addr < p + c->pixels.size()) return true;
+        if (!c->palette.empty()) {
+            p = (uintptr_t)c->palette.data();
+            if (addr >= p && addr < p + c->palette.size() * 2) return true;
+        }
+    }
+    return false;
+}
+
+void Port_Image2DDropCopies() {
+    while (!sCopies.empty()) Drop(sCopies.size() - 1);
+}
+
+Port_Image2DSharpStats Port_Image2DSharpGetStats() {
+    return sStats;
+}

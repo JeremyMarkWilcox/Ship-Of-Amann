@@ -182,19 +182,27 @@ class DebugWindow : public Ship::GuiWindow {
                 if (gCvars) gCvars->SetInteger("gAmann2DPictures", f);
                 Port_Log("debug window: 2D pictures filter %s", kFilters[f]);
             }
+            Port_Image2DSharpStats sh = Port_Image2DSharpGetStats();
+            ImGui::Text("Sharp copies %u (%llu KB); made %u, dropped %u", sh.copies, (unsigned long long)(sh.bytes / 1024),
+                        sh.made, sh.dropped);
             if (ImGui::TreeNode("2d kinds", "2D kinds (override, test)")) {
+                // (a widget's ImGui identity is its label: it must not carry the changing counts, or an open
+                // dropdown loses itself and ImGui asserts; the counts are plain text beside it)
                 for (int k = PORT_2D_TEXT; k < PORT_2D_KINDS; k++) {
                     int o = Port_Image2DGetOverride((Port_Image2DKind)k) + 1;
                     u32 draws = 0;
                     for (int i = 0; i < PORT_2D_FILTERS; i++)
                         draws += Port_Image2DDrawCount((Port_Image2DKind)k, (Port_Image2DFilter)i);
-                    char label[64];
-                    snprintf(label, sizeof label, "%s (%u draws)", Port_Image2DKindName((Port_Image2DKind)k), draws);
-                    if (ImGui::Combo(label, &o, kOverrides, 4)) {
+                    ImGui::PushID(k);
+                    ImGui::SetNextItemWidth(120);
+                    if (ImGui::Combo("##override", &o, kOverrides, 4)) {
                         Port_Image2DSetOverride((Port_Image2DKind)k, o - 1);
                         Port_Log("debug window: 2D kind %s override %s", Port_Image2DKindName((Port_Image2DKind)k),
                                  kOverrides[o]);
                     }
+                    ImGui::SameLine();
+                    ImGui::Text("%s (%u draws)", Port_Image2DKindName((Port_Image2DKind)k), draws);
+                    ImGui::PopID();
                 }
                 ImGui::TextDisabled("draws since the log's last 2D line; untagged (the sky) stays vanilla");
                 ImGui::TreePop();

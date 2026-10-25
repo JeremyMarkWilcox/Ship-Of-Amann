@@ -6,6 +6,8 @@
 //   G5: the texture cache's ranges (port/tex_cache.h): merging, lookups, a game-heap free reported; the switch.
 //   G6: what the game reads back (port/gfx_readback.h): getGfxLastFrame from a fake last frame; the depth default.
 //       And (found in G6, the first fight) the combat radar blips: set up free, as their fields say.
+//   F2: the sharp 2D copies (port/image2d.h): every format replicated k times, 4-bit widened, k from the scale, the
+//       draw's blocks and edges against the vanilla draw's, the copies dropped with their source and when idle.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -17,6 +19,8 @@
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
 #include "port/gfx_readback.h"
+#include "port/image2d.h"
+#include "borg/borg8.h"
 #include "globals.h"
 #include "combat/CombatGui.h"
 #include "ui/widgets/BaseWidget.h"
@@ -516,6 +520,213 @@ void CheckVideoModes() {
 
 } // namespace
 
+// ---- F2: the sharp 2D copies ----
+
+extern float sImageHScale, sImageVScale;   // src/borg/Image.cpp
+
+namespace {
+
+// A 6x4 picture of `format` whose texel (x, y) is made from its position (in N64 byte order); the palette for CI.
+struct TestImage {
+    Borg8Header header;
+    u8 pixels[6 * 4 * 4];
+    u16 palette[256];
+    TestImage(u16 format) {
+        memset(this, 0, sizeof *this);
+        header.head.index = -1;
+        header.dat.format = format;
+        header.dat.Width = 6;
+        header.dat.Height = 4;
+        header.dat.offset = pixels;
+        header.dat.palette = (format == BORG8_CI8 || format == BORG8_CI4) ? palette : nullptr;
+        for (int i = 0; i < 256; i++) palette[i] = (u16)(0x1234 + i * 7);
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 6; x++) {
+                u32 v = (u32)(x + y * 6);   // 0-23
+                switch (format) {
+                    case BORG8_RBGA32: for (int b = 0; b < 4; b++) pixels[(y * 6 + x) * 4 + b] = (u8)(v * 10 + b); break;
+                    case BORG8_RGBA16: case BORG8_IA16:
+                        pixels[(y * 6 + x) * 2] = (u8)(v * 9);
+                        pixels[(y * 6 + x) * 2 + 1] = (u8)(v * 9 + 1);
+                        break;
+                    case BORG8_CI8: case BORG8_IA8: case BORG8_I8: pixels[y * 6 + x] = (u8)(v * 10); break;
+                    default: {   // 4-bit: rows of 3 bytes, the first texel in the high nibble
+                        u8 n = (u8)(v & 15);
+                        pixels[y * 3 + x / 2] |= (x & 1) ? n : (n << 4);
+                    }
+                }
+            }
+    }
+    // The copy's bytes for source texel (x, y), as the widening rule says.
+    void Expected(int x, int y, u8* out, int* bytes) const {
+        u32 v = (u32)(x + y * 6);
+        u8 n = (u8)(v & 15);
+        switch (header.dat.format) {
+            case BORG8_RBGA32: *bytes = 4; for (int b = 0; b < 4; b++) out[b] = (u8)(v * 10 + b); break;
+            case BORG8_RGBA16: case BORG8_IA16: *bytes = 2; out[0] = (u8)(v * 9); out[1] = (u8)(v * 9 + 1); break;
+            case BORG8_CI8: case BORG8_IA8: case BORG8_I8: *bytes = 1; out[0] = (u8)(v * 10); break;
+            case BORG8_CI4: *bytes = 1; out[0] = n; break;
+            case BORG8_I4: *bytes = 1; out[0] = (u8)(n * 0x11); break;
+            case BORG8_IA4: *bytes = 2; out[0] = (u8)((n >> 1) * 0x24); out[1] = (n & 1) ? 0xFF : 0; break;
+        }
+    }
+};
+
+// The rectangles of a list: how many, the outer edges (10.2), the first one's dsdx/dtdy.
+struct Rects {
+    int count = 0;
+    s32 minX = 1 << 30, minY = 1 << 30, maxX = -1, maxY = -1;
+    u32 dsdx = 0, dtdy = 0;
+};
+Rects ScanRects(const Gfx* g, const Gfx* end) {
+    Rects r;
+    for (; g < end; g++) {
+        u32 w0 = (u32)g->words.w0;
+        if ((w0 >> 24) != G_TEXRECT) continue;
+        u32 w1 = (u32)g->words.w1;
+        s32 xh = (w0 >> 12) & 0xFFF, yh = w0 & 0xFFF, xl = (w1 >> 12) & 0xFFF, yl = w1 & 0xFFF;
+        if (xl < r.minX) r.minX = xl;
+        if (yl < r.minY) r.minY = yl;
+        if (xh > r.maxX) r.maxX = xh;
+        if (yh > r.maxY) r.maxY = yh;
+        if (r.count == 0) {
+            u32 half2 = (u32)g[2].words.w1;
+            r.dsdx = half2 >> 16;
+            r.dtdy = half2 & 0xFFFF;
+        }
+        r.count++;
+    }
+    return r;
+}
+
+void CheckSharpCopies() {
+    const u16 formats[] = {BORG8_RBGA32, BORG8_RGBA16, BORG8_IA16, BORG8_CI8, BORG8_IA8, BORG8_I8,
+                           BORG8_CI4, BORG8_IA4, BORG8_I4};
+    const char* names[] = {"RGBA32", "RGBA16", "IA16", "CI8", "IA8", "I8", "CI4", "IA4", "I4"};
+    Port_Image2DDropCopies();
+    // every format: a 3x2 copy of a 6x4 picture has every texel's bytes repeated 3 across and 2 down
+    for (int f = 0; f < 9; f++) {
+        TestImage img(formats[f]);
+        const Port_Image2DCopy* c = Port_Image2DGetCopy(&img.header, 3, 2);
+        bool ok = c && c->width == 18 && c->height == 8 && c->kx == 3 && c->ky == 2;
+        int bytes = 0;
+        u8 want[4];
+        if (ok) {
+            int cb = c->siz == G_IM_SIZ_32b ? 4 : c->siz == G_IM_SIZ_16b ? 2 : 1;
+            for (int y = 0; y < 8 && ok; y++)
+                for (int x = 0; x < 18 && ok; x++) {
+                    img.Expected(x / 3, y / 2, want, &bytes);
+                    ok = bytes == cb && memcmp(c->pixels + ((size_t)y * 18 + x) * cb, want, cb) == 0;
+                }
+        }
+        if (ok && formats[f] == BORG8_CI4) {
+            ok = c->fmt == G_IM_FMT_CI && c->siz == G_IM_SIZ_8b && c->palette != img.palette &&
+                 memcmp(c->palette, img.palette, 32) == 0 && c->palette[16] == 0 && c->palette[255] == 0;
+        }
+        if (ok && formats[f] == BORG8_CI8) ok = c->fmt == G_IM_FMT_CI && c->palette == img.palette;
+        if (ok && formats[f] == BORG8_IA4) ok = c->fmt == G_IM_FMT_IA && c->siz == G_IM_SIZ_16b;
+        if (ok && formats[f] == BORG8_I4) ok = c->fmt == G_IM_FMT_I && c->siz == G_IM_SIZ_8b;
+        Check(ok, "%s: a 3x2 copy of a 6x4 picture: 18x8, every texel repeated, the format %s", names[f],
+              formats[f] == BORG8_CI4 ? "CI8 with the 16 colours in a 256-colour palette"
+              : formats[f] == BORG8_IA4 ? "IA16 (intensity x 36, alpha 0 or 255)"
+              : formats[f] == BORG8_I4 ? "I8 (x 17)" : "kept");
+        Port_Image2DDropCopies();
+    }
+    Port_Image2DSharpStats st = Port_Image2DSharpGetStats();
+    Check(st.copies == 0 && st.made >= 9 && st.dropped >= 9, "the copies are dropped: 0 kept (%u), %u made, %u dropped",
+          st.copies, st.made, st.dropped);
+    // the draw: a 320x240 CI8 picture at scale 1 with the frame 4.5 times the screen -> k 5, a 1600x1200 copy, drawn
+    // as 2x2 blocks of at most 1016 texels; its outer edges are the vanilla draw's; dsdx is 1024 x 5 / 1
+    float fx, fy;
+    Port_Image2DGetFrameScale(&fx, &fy);
+    Port_Image2DSetFrameScale(4.5f, 4.5f);
+    float hs = sImageHScale, vs = sImageVScale;
+    sImageHScale = sImageVScale = 1.0f;
+    static Borg8Header big;
+    u8* bigPixels = (u8*)HALLOC(320 * 240, 1);   // in the game heap, as a real picture is (the walker knows the heap)
+    u16* bigPal = (u16*)HALLOC(512, 1);
+    memset(bigPixels, 0, 320 * 240);
+    memset(bigPal, 0, 512);
+    memset(&big, 0, sizeof big);
+    big.head.index = -1;
+    big.dat.format = BORG8_CI8;
+    big.dat.Width = 320;
+    big.dat.Height = 240;
+    big.dat.offset = bigPixels;
+    big.dat.palette = bigPal;
+    static Gfx sharpList[400], vanillaList[1200];   // (vanilla: 48 strips of 11 commands)
+    Gfx* end = Port_Image2DDrawSharp(sharpList, &big, 10.25f, 5.5f, 3, 1, 320, 240, 1.0f, 1.0f, 255, 255, 255, 255);
+    Rects sr = end ? ScanRects(sharpList, end) : Rects();
+    u32 findings = 99;
+    if (end) {
+        gSPEndDisplayList(end);   // (the draw ends no list; the walker needs an end)
+        Walk(sharpList, (u32)((end + 1 - sharpList) * sizeof(Gfx)));
+        findings = Port_GfxWalkFindingCount();
+    }
+    Check(end && sr.count == 4 && findings == 0, "a 320x240 CI8 picture at 4.5x: drawn from a 5x copy as 4 blocks (%d), "
+          "the list walks clean (%u findings)", sr.count, findings);
+    Gfx* vend = N64BorgImageDraw(vanillaList, &big, 10.25f, 5.5f, 3, 1, 320, 240, 1.0f, 1.0f, 255, 255, 255, 255);
+    Rects vr = ScanRects(vanillaList, vend);
+    bool edges = sr.minX == vr.minX && sr.minY == vr.minY && sr.maxX == vr.maxX && sr.maxY == vr.maxY;
+    Check(edges && vr.count > 1 && sr.dsdx == 5120 && sr.dtdy == 5120,
+          "its outer edges are the vanilla draw's (%d,%d-%d,%d vs %d,%d-%d,%d; vanilla %d strips); dsdx %u dtdy %u (5120)",
+          sr.minX, sr.minY, sr.maxX, sr.maxY, vr.minX, vr.minY, vr.maxX, vr.maxY, vr.count, sr.dsdx, sr.dtdy);
+    // k: rounded (4.5 x 0.3 = 1.35 -> 1 on both axes: the vanilla path draws it), capped at 8 (frame 9: 9 -> 8),
+    // and kept inside the image command's width (a 1000-wide picture at 6x: 4)
+    bool fallback = Port_Image2DDrawSharp(sharpList, &big, 0, 0, 0, 0, 320, 240, 0.3f, 0.3f, 255, 255, 255, 255) == nullptr;
+    Port_Image2DSetFrameScale(9.0f, 9.0f);
+    end = Port_Image2DDrawSharp(sharpList, &big, 0, 0, 0, 0, 320, 240, 1.0f, 1.0f, 255, 255, 255, 255);
+    Rects r9 = end ? ScanRects(sharpList, end) : Rects();
+    static Borg8Header wide;
+    static u8 widePixels[1000 * 2];
+    wide = big;
+    wide.dat.format = BORG8_I8;
+    wide.dat.palette = nullptr;
+    wide.dat.Width = 1000;
+    wide.dat.Height = 2;
+    wide.dat.offset = widePixels;
+    Port_Image2DSetFrameScale(6.0f, 6.0f);
+    end = Port_Image2DDrawSharp(sharpList, &wide, 0, 0, 0, 0, 1000, 2, 1.0f, 1.0f, 255, 255, 255, 255);
+    Rects rw = end ? ScanRects(sharpList, end) : Rects();
+    Check(fallback && r9.dsdx == 8192 && rw.dsdx == 4096 && rw.dtdy == 6144,
+          "k: 1.35 -> the vanilla path (%s); 9 -> 8 (dsdx %u, 8192); a 1000-wide picture at 6x -> 4 across, 6 down (%u, %u)",
+          fallback ? "yes" : "no", r9.dsdx, rw.dsdx, rw.dtdy);
+    // the hooks: the source rewritten in place drops its copies, and the texture cache is told the copies' memory
+    Port_TexSetTaken(true);
+    Port_TexTakeRanges();
+    const Port_Image2DCopy* kept = Port_Image2DGetCopy(&big, 5, 5);
+    const u8* copyPixels = kept ? kept->pixels : nullptr;
+    st = Port_Image2DSharpGetStats();
+    u32 before = st.copies;
+    Port_TexMemChanged(bigPixels + 100, 1);
+    st = Port_Image2DSharpGetStats();
+    std::vector<Port_TexRange> ranges = Port_TexTakeRanges();
+    bool told = copyPixels && Port_TexInRanges(ranges, (uintptr_t)copyPixels) &&
+                Port_TexInRanges(ranges, (uintptr_t)copyPixels + 1600 * 1200 - 1);
+    Check(before >= 1 && st.copies == before - 2 && told,
+          "the source changed in place: its two copies (5x and 8x) dropped (%u -> %u), the texture cache told their "
+          "memory (%s)", before, st.copies, told ? "yes" : "no");
+    // idle: a copy unused for 600 retraces is dropped
+    Port_Image2DDropCopies();
+    kept = Port_Image2DGetCopy(&big, 2, 2);
+    for (int i = 0; i < 600; i++) Port_Image2DRetrace();
+    u32 still = Port_Image2DSharpGetStats().copies;
+    Port_Image2DRetrace();
+    u32 after = Port_Image2DSharpGetStats().copies;
+    Check(kept && still >= 1 && after == still - 1, "a copy unused for 600 retraces is dropped at the 601st (%u -> %u)",
+          still, after);
+    Port_Image2DDropCopies();
+    HFREE(bigPixels, 3);
+    HFREE(bigPal, 3);
+    Port_TexTakeRanges();
+    Port_TexSetTaken(false);
+    Port_Image2DSetFrameScale(fx, fy);
+    sImageHScale = hs;
+    sImageVScale = vs;
+}
+
+} // namespace
+
 void CheckGfxWithAssets() {
     Section("A5 G6 combat radar blips");
     Guarded("the combat radar blips", CheckRadarBlips);
@@ -537,4 +748,6 @@ void CheckGfx(const std::string& dir) {
     Guarded("the read-backs", CheckReadback);
     Section("A5 G7 video modes");
     Guarded("the video modes", CheckVideoModes);
+    Section("F2 sharp 2D copies");
+    Guarded("the sharp copies", CheckSharpCopies);
 }

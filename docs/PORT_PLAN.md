@@ -889,12 +889,12 @@ three-point) stays the default.
 
 ### Tasks
 
-- [ ] **F1. Kinds, settings, pixel mode.** `port/image2d.h`: the kinds and the scope, the two settings, the per-kind
+- [x] **F1. Kinds, settings, pixel mode.** `port/image2d.h`: the kinds and the scope, the two settings, the per-kind
   override, counts; the tags at the call sites (Font, WidgetBorg8, the HUD, combat widgets, TitleSplash, PauseMenu);
   pixel mode in `N64BorgImageDraw`; the CVars read in `port/main.cpp`; F2 dropdowns; script commands
   `filter-2d <vanilla|sharp|pixel> [<kind>|pictures|2d]` and `render <height>`. *Check:* vanilla screenshots
   identical to A6's; pixel mode visibly crisp; the six scripts pass.
-- [ ] **F2. Sharp mode.** The prescaler (nine formats, k per axis, the cache tied to the texture hooks) and the sharp
+- [x] **F2. Sharp mode.** The prescaler (nine formats, k per axis, the cache tied to the texture hooks) and the sharp
   draw path; a check-mode section. *Check:* Linux scripts pass with sharp forced on, walker clean; Windows likewise.
 - [ ] **F3. The looking pass.** `filter-2d.txt`; contact sheets; Jeremy judges; the per-kind defaults settled.
 - [ ] **F4. Wrap-up.** Docs; "F result: what later stages inherit".

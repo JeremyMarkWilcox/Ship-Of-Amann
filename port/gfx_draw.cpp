@@ -12,6 +12,7 @@
 #include "port/sched.h"
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
+#include "port/image2d.h"
 
 #include <algorithm>
 
@@ -92,6 +93,22 @@ void FollowVideoMode() {
     }
 }
 
+// The frame's size over the game's screen's (stage F2: the sharp 2D copies pick their k from it); logged when it
+// changes (the window resized, a script's `render`).
+void FollowFrameScale() {
+    auto gfx = sWindow->GetInterpreterWeak().lock();
+    if (!gfx || sNativeW == 0 || sNativeH == 0) return;
+    static u32 lastW = 0, lastH = 0, lastNativeW = 0, lastNativeH = 0;
+    u32 w = gfx->mCurDimensions.width, h = gfx->mCurDimensions.height;
+    if (w == lastW && h == lastH && sNativeW == lastNativeW && sNativeH == lastNativeH) return;
+    lastW = w;
+    lastH = h;
+    lastNativeW = sNativeW;
+    lastNativeH = sNativeH;
+    Port_Image2DSetFrameScale((float)w / sNativeW, (float)h / sNativeH);
+    Port_Log("draw: the frame is %ux%u, %.3f x %.3f of the game's screen", w, h, (float)w / sNativeW, (float)h / sNativeH);
+}
+
 } // namespace
 
 void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
@@ -125,6 +142,7 @@ void Port_DrawTask(OSScTask* task) {
     if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
         sCounts.drawn++;
         sDrawnFb = sLastFrameFbs[buffer];
+        FollowFrameScale();
         Port_GfxReadbackNewFrame();   // the kept last frame is out of date (port/gfx_readback.h)
         Port_SetPhase("taking a screenshot");
         if (Port_ScreenshotPending()) TakeScreenshot();

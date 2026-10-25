@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include "port/port_log.h"
+#include "port/image2d.h"   // the sharp copies of changed images are dropped too (stage F2)
 
 namespace {
 std::vector<Port_TexRange> sQueue;
@@ -20,11 +21,13 @@ void Queue(const void* p, size_t bytes) {
 void Port_TexMemFreed(const void* p, size_t bytes) {
     sCounts.freed++;
     Queue(p, bytes);
+    Port_Image2DTexMemChanged(p, bytes);
 }
 
 void Port_TexMemChanged(const void* p, size_t bytes) {
     sCounts.changed++;
     Queue(p, bytes);
+    Port_Image2DTexMemChanged(p, bytes);
 }
 
 void Port_TexSetTaken(bool taken) {

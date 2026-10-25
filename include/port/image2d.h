@@ -15,8 +15,9 @@
 
 #pragma once
 
+#include <cstddef>
 #include <string>
-#include "typedefs.h"
+#include "typedefs.h"   // (Gfx: typedefs.h brings gbi.h)
 
 enum Port_Image2DKind : u8 {
     PORT_2D_OTHER = 0,   // untagged: the sky (Clouds, Skyobjects) and anything new; always vanilla
@@ -56,6 +57,40 @@ bool Port_Image2DParseKind(const std::string& word, Port_Image2DKind* kind);
 void Port_Image2DCountDraw(Port_Image2DKind kind, Port_Image2DFilter filter);
 u32 Port_Image2DDrawCount(Port_Image2DKind kind, Port_Image2DFilter filter);
 void Port_Image2DReport();
+
+// ---- Sharp mode (F2; src/port/image2d_sharp.cpp) ----
+// A copy of the image with every texel repeated kx by ky times (k = the final scale rounded, 1-8; 4-bit pictures
+// widen to 8 or 16 bits so a copy's texel is addressable: I4 -> I8, IA4 -> IA16, CI4 -> CI8 with a 256-colour
+// palette), drawn by the game's own bilinear rectangle path with the tile coordinates times k and dsdx/dtdy divided
+// by k: Fast3D then samples a texel's body unblended and blends only at its edge. Copies are kept by source (pixels,
+// palette, format, size) and k, dropped when the texture cache is told the source was freed or rewritten
+// (Port_TexMemFreed/Changed call Port_Image2DTexMemChanged) and when unused for 600 retraces; a dropped copy is
+// reported to the texture cache like freed game memory.
+struct Borg8Header;
+void Port_Image2DSetFrameScale(float x, float y);   // frame pixels per game-screen pixel (the program, each frame)
+void Port_Image2DGetFrameScale(float* x, float* y);
+// The whole draw, as N64BorgImageDraw would do it (the same arguments; xScale/yScale before sImageHScale). Returns
+// nullptr, nothing written, when the vanilla path should draw it instead (k would be 1, or an unknown format).
+Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
+                           float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha);
+void Port_Image2DTexMemChanged(const void* p, size_t bytes);   // from the texture cache's hooks
+void Port_Image2DRetrace();                                    // once a retrace (Port_SchedRetrace)
+void Port_Image2DDropCopies();                                 // all of them (a setting change, the checks)
+bool Port_Image2DOwns(uintptr_t addr);                         // inside a copy (the walker: not a segment address)
+struct Port_Image2DCopy {   // (the checks)
+    u8 fmt, siz;            // G_IM_FMT_*, G_IM_SIZ_* of the copy
+    u16 width, height;      // texels
+    u8 kx, ky;
+    const u8* pixels;
+    const u16* palette;     // CI: 256 entries (the source's own for CI8, a widened one for CI4)
+};
+const Port_Image2DCopy* Port_Image2DGetCopy(Borg8Header* borg8, u8 kx, u8 ky);   // made if needed; nullptr if it can't be
+struct Port_Image2DSharpStats {
+    u32 copies;     // kept now
+    u64 bytes;      // their pixels
+    u32 made, dropped, blocks;   // copies made and dropped, tile blocks drawn, since the start
+};
+Port_Image2DSharpStats Port_Image2DSharpGetStats();
 
 // `render <height>` (port/script.h): the frame height a script asked for, for screenshots at several sizes (0: the
 // window's own); the program takes it before the next frame and sets libultraship's "advanced resolution" CVars.

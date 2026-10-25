@@ -141,6 +141,10 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     // sky) are vanilla. Pixel mode: point sampling for this image's rectangles, then borg8DlistInit's bilinear back.
     Port_Image2DFilter portFilter = Port_Image2DFilterFor(Port_Image2DCurrentKind());
     Port_Image2DCountDraw(Port_Image2DCurrentKind(), portFilter);
+    if (portFilter == PORT_2D_SHARP) {   // F2: drawn from a k-times copy (nullptr: this way after all)
+        Gfx* sharp = Port_Image2DDrawSharp(g, borg8, x, y, xOff, yOff, h, v, xScale, yScale, red, green, blue, alpha);
+        if (sharp) return sharp;
+    }
     if (portFilter == PORT_2D_PIXEL) gDPSetTextureFilter(g++, G_TF_POINT);
     xScale *= sImageHScale;
     bitmap = borg8->dat.offset;

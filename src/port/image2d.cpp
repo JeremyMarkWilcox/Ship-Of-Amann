@@ -83,12 +83,15 @@ void Port_Image2DReport() {
         for (int f = 0; f < PORT_2D_FILTERS; f++) {
             if (!sCounts[k][f]) continue;
             total += sCounts[k][f];
-            n += snprintf(line + n, sizeof line - n, " %s %u %s,", kKindNames[k], sCounts[k][f], kFilterNames[f]);
+            if (n < (int)sizeof line - 40)   // (room for an entry; the line is long enough for all 21)
+                n += snprintf(line + n, sizeof line - n, " %s %u %s,", kKindNames[k], sCounts[k][f], kFilterNames[f]);
             sCounts[k][f] = 0;
-            if (n >= (int)sizeof line) break;
         }
     }
-    if (total) Port_Log("%.*s", n - 1, line);
+    Port_Image2DSharpStats sh = Port_Image2DSharpGetStats();
+    if (total)
+        Port_Log("%.*s; sharp copies %u (%llu KB), made %u, dropped %u, blocks %u", n - 1, line, sh.copies,
+                 (unsigned long long)(sh.bytes / 1024), sh.made, sh.dropped, sh.blocks);
 }
 
 void Port_Image2DRequestRenderHeight(int height) {

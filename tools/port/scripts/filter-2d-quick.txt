@@ -1,17 +1,20 @@
-# Stage F1: a quick look at the 2D filter (include/port/script.h: filter-2d, render). The title's "press Start"
-# menu and the first map's pause menu (options page: text, frames, portraits, the snapshot behind it), each shot
-# with the setting at vanilla and at pixel, at the window's size (build/dev44/screens/f2d-quick-*.png). About 2 min.
-# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\filter-2d-quick.txt
-# (Sharp comes in F2; this script sets the settings for its run only: the saved ones are not changed.)
+# Stage F1/F2: a quick look at the 2D filter (include/port/script.h: filter-2d, render). The title's "press Start"
+# menu, the first map (the HUD) and its pause menu (options page: text, frames, portraits, the snapshot behind it),
+# each shot with the setting at vanilla, sharp and pixel, at the window's size (build/dev44/screens/f2d-quick-*.png).
+# About 2 min. Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\filter-2d-quick.txt
+# (The settings are changed for this run only: the saved ones stay.)
 
 wait-until game 15 timeout 1800      # the title, after the intro
 wait-until title 0 timeout 600
 wait 180
 filter-2d vanilla
 screenshot f2d-quick-1-title-vanilla
+filter-2d sharp
+wait 2
+screenshot f2d-quick-1-title-sharp
 filter-2d pixel
 wait 2
-screenshot f2d-quick-2-title-pixel
+screenshot f2d-quick-1-title-pixel
 filter-2d vanilla
 press Start
 wait-until title 1 timeout 300
@@ -29,20 +32,27 @@ press Start
 wait-until game 12 timeout 1200
 press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
 wait 300
-screenshot f2d-quick-3-map-vanilla   # the HUD
+screenshot f2d-quick-2-map-vanilla   # the HUD
+filter-2d sharp
+wait 2
+screenshot f2d-quick-2-map-sharp
 filter-2d pixel
 wait 2
-screenshot f2d-quick-4-map-pixel
+screenshot f2d-quick-2-map-pixel
 filter-2d vanilla
 press Start                          # the pause menu, options page
 wait-until game 8 timeout 300
 wait-until pause 0 timeout 120
 wait 120
-screenshot f2d-quick-5-pause-vanilla
+screenshot f2d-quick-3-pause-vanilla
+filter-2d sharp
+filter-2d sharp pictures
+wait 2
+screenshot f2d-quick-3-pause-sharp
 filter-2d pixel
 filter-2d pixel pictures
 wait 2
-screenshot f2d-quick-6-pause-pixel
+screenshot f2d-quick-3-pause-pixel
 filter-2d vanilla
 filter-2d vanilla pictures
 quit

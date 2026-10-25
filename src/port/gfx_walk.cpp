@@ -11,6 +11,7 @@
 #include "port/game_heap.h"
 #include "port/gfx_frame.h"
 #include "port/port_log.h"
+#include "port/image2d.h"   // the sharp copies live in the program's heap (stage F2)
 
 extern gfxManager gGfxManager;   // src/engine/Gfx.cpp (the list buffer's size)
 
@@ -101,7 +102,7 @@ struct Walker {
             }
             return (const void*)(seg[s] + (a & 0x00FFFFFE));
         }
-        if (a >= 0x01000000 && a < 0x10000000 && !(a >= heapStart && a < heapEnd)) {
+        if (a >= 0x01000000 && a < 0x10000000 && !(a >= heapStart && a < heapEnd) && !Port_Image2DOwns(a)) {
             snprintf(what, sizeof(what), "%s in segment 0x%X", op, (u32)(a >> 24));
             Find(kGfxUnmarked, at, what);
             return nullptr;
