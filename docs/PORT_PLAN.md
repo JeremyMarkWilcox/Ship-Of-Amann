@@ -630,7 +630,9 @@ synthesizer. The sound can be checked without ears: logged levels, WAV dumps and
    player timing).
 5. A script's WAV dump is the same, bit for bit, on Linux and Windows.
 
-**Status: S1-S4 done** (on Windows the sound reaches the speakers; scripts record and check it).
+**Status: done** (2026-10-25). The game's music and sounds play on Windows through libultraship's player; to Jeremy
+they sound as he remembers them. 313 checks; the six scripts each record their sound and check it is heard; Linux
+and Windows make the same sound, bit for bit. What later stages inherit is under "A6 result" below.
 
 ### What the code does now (found while planning)
 
@@ -748,6 +750,50 @@ Offsets are libultra's records as this ROM lays them out. "Time" is in output sa
   (Windows):* the title music is heard; the buffer steady, 0 underruns.
 - [x] **S4. WAV dumps and audio in scripts.** `audio-dump <name>`; `expect audio loud|silent`; the fixed script clock.
   *Check:* Linux and Windows dumps of `new-game.txt` identical; Claude's analysis of them.
-- [ ] **S5. Listening pass and fixes.** Audio checks in the six scripts (title music, menu sounds, footsteps, the
+- [x] **S5. Listening pass and fixes.** Audio checks in the six scripts (title music, menu sounds, footsteps, the
   traders, hits), the options' volumes; 64-bit traps in DCM / Borg12 if any. *Check:* Jeremy listens.
-- [ ] **S6. Wrap-up.** Docs; "A6 result: what later stages inherit".
+- [x] **S6. Wrap-up.** Docs; "A6 result: what later stages inherit".
+
+### A6 result: what later stages inherit
+
+- **The sound path, per retrace:** the audio thread's `CreateAudioList` calls `alAudioFrame`, and the native
+  synthesizer (`src/port/audio_synth.cpp`, shared code) calls the two players by sample time, applies their timed
+  changes and writes the frame straight into the game's buffer; the one-command list still goes out as an
+  `M_AUDTASK`, checked and counted by `Port_AudioTask`. The next retrace hands the buffer to `Port_AiSetNextBuffer`
+  (`src/port/audio_out.cpp`), which plays it through libultraship's player (`port/main.cpp`, WASAPI) and keeps the
+  game's own `osAiGetLength` feedback loop in balance. The game's audio code (Audio, DCM, Sfx, AudioKey) is unchanged
+  but for three `// PORT:` lines in `Audio.cpp` (the two DAC calls, the 720 minimum per frame).
+- **The synthesizer follows the ROM's** (written up above, "The ROM's synthesizer"): its changes from stock libultra
+  (8-bit samples; the start position kept), player timing (44 samples, ties to the list's head), 32-sample ramps, the
+  squared volume and equal-power pan, the loader's loop and end rules, the 4-tap resampler with the ROM's table. Both
+  tables are read from the ROM and checked by SHA-1 (`include/port/audio_tables.h`). No reverb unit: the game's voices
+  send nothing to it.
+- **Rules that must hold** (each broke something once):
+  - the game is never told more than 816 samples queued (`kAudioOutMaxQueued`): more wraps its 16-bit length and its
+    buffers overflow (the intro crash on the first Windows play);
+  - the model clock reports what is left of the buffer playing, as the N64's register did, not everything queued;
+  - a sample is read only inside the game's arena (`SampleInMemory`): a stale pointer reads as silence (counted,
+    logged) instead of crashing, as the RSP's 24-bit DMA never crashed.
+- **Pacing:** with an output, what it holds beyond a target (CVar `gAmannAudioLatency`, 1600 frames, about 36 ms);
+  in a script, with no output or one that stops answering, the model of the N64's audio interface (735 samples a
+  retrace). In play: buffers 720-768 samples, 0 underruns in steady play (one or two over loads). In scripts the
+  output runs about 0.1 s behind (scripts only).
+- **Testing tools for every later stage:**
+  - Check mode: 313 checks; the audio sections (`port/check_audio.cpp`) test the tables, the synthesizer on
+    constructed samples, the pacing and the levels.
+  - Scripts: `audio-dump <name>` (a WAV in `build/dev44/audio/`, logged with its SHA-1: the same on Linux and
+    Windows), `expect audio loud|heard|silent [last N]`, and the `music` / `effects` volumes (0-100) for `expect` and
+    `wait-until`. All six scripts record their sound; `menus.txt` tests the options' volumes.
+  - `tools/port/audio_report.py <wav>` (numpy): levels over time, silences, clicks, DC, bands, times in retraces.
+  - The log's line every 600 retraces and F2's sound lines (levels, the queue, the output, underruns, refused reads).
+- **Known and left open:**
+  - A DC offset of about -7 (-73 dBFS, inaudible), most likely the mix's truncating shifts; to compare some time with
+    a recording from an accurate emulator (ares), which would also confirm the microcode side (the envelope ramps and
+    the resampler's rounding are from its documented behaviour, not the ROM's RSP code).
+  - Not yet heard in a script: spells, other regions' area music (the first map has none: its music is an audio
+    bubble's), the credits. Spells and effects get their own test pass with graphics.
+- **Next (agreed with Jeremy, 2026-10-25): a pass of its own for 2D texture filtering** (icons, text and portraits
+  look soft beside the sharp 3D at window resolution): a quality-of-life toggle, vanilla the default; options
+  nearest-neighbour or sharp bilinear for 2D draws, perhaps per kind of 2D. Fast3D already honours the game's per-draw
+  filter mode (`G_TF_POINT`), and libultraship's global choice is the CVar `gTextureFilter` (0 three-point, 1 linear,
+  2 none). To be planned with Jeremy first.

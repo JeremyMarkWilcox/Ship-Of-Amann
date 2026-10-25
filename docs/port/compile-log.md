@@ -1889,3 +1889,14 @@ player for output.
   `4e97a01443f1fb426f8f7bdfa723546fc94da70e`, late-skip `20787b36fbf2e84330693e9ef6f088a0f93bd48a`, video-modes
   `ae97823a2cc445716862850c2b10408c7f2d1c7f`, menus `cef178ba3a99ed0849e9be49da1b19b6039e2663`, fight
   `97ee76f122bf9f3a84b7dbb42d3f8a671cbce2ad`.
+- **Result on Windows:** 313 checks passed; all six scripts passed; **all six dumps have the Linux SHA-1s** (hashed
+  from `build/dev44/audio/*.wav`). Jeremy listened through them: "everything sounded as the old IP as much as I can
+  possibly remember. crisp and good."
+
+## S6: wrap-up
+
+- `docs/PORT_PLAN.md`: stage A6 marked done; "A6 result: what later stages inherit" written (the sound path, the rules
+  that must hold, pacing, the testing tools, what is left open, and the next pass: 2D texture filtering, a toggle,
+  agreed with Jeremy).
+- Stage A6 done: 313 checks; six scripts that record their sound, the same on Linux and Windows bit for bit; to
+  Jeremy's ears the music and sounds are as he remembers them.
