@@ -25,7 +25,10 @@ bool sDrewThisRetrace = false;
 u16 sNativeW = 0, sNativeH = 0;   // the size Fast3D was last given
 Port_DrawCounts sCounts = {};
 Gfx sEmptyFrame[] = { gsSPEndDisplayList() };
-int sLastFrameFb = -1;   // the drawn frame is copied here (port/gfx_frame.h), at the render resolution
+// The drawn frames are copied here (port/gfx_frame.h), at the render resolution: one buffer for each of the game's
+// two frame buffers, as the game reads the one it draws next (port/gfx_readback.h). sDrawnFb: the last frame drawn.
+int sLastFrameFbs[2] = {-1, -1};
+int sDrawnFb = -1;
 
 // Drop every cached texture whose pixels or palette lie in memory the game freed or changed since the last frame
 // (port/tex_cache.h), before the frame that may use that memory again is drawn.
@@ -55,32 +58,12 @@ u16 PixelDepth(float x, float y) {
     return gfx ? gfx->GetPixelDepth(x, y) : 0xFFFC;
 }
 
-// How much of a read-back picture is black (A5 G8: the game's reads came back all black on Windows; diagnosis).
-double BlackPercent(const u16* p, size_t n) {
-    size_t black = 0;
-    for (size_t i = 0; i < n; i++) black += (p[i] >> 1) == 0;
-    return n ? 100.0 * black / n : 0.0;
-}
-
-// The last frame drawn (the last-frame buffer), scaled to width x height.
-bool LastFrame(u16* rgba5551, u32 width, u32 height) {
+// A copy of one of the game's frame buffers (the frame last drawn into it), scaled to width x height.
+bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     auto gfx = sWindow->GetInterpreterWeak().lock();
-    if (!gfx) {
-        Port_Log("read-back: no Fast3D interpreter");
-        return false;
-    }
-    auto it = gfx->mFrameBuffers.find(sLastFrameFb);
-    if (it == gfx->mFrameBuffers.end()) {
-        Port_Log("read-back: no last-frame buffer %d", sLastFrameFb);
-        return false;
-    }
-    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, width, height, rgba5551);
-    // (diagnosis, A5 G8) the same buffer read at its own size, as a screenshot reads it
-    u32 w = it->second.applied_width, h = it->second.applied_height;
-    std::vector<u16> full((size_t)w * h);
-    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, w, h, full.data());
-    Port_Log("read-back: buffer %d, %ux%u: at %ux%u %.1f%% black, at its own size %.1f%% black", sLastFrameFb, w, h,
-             width, height, BlackPercent(rgba5551, (size_t)width * height), BlackPercent(full.data(), full.size()));
+    int fb = sLastFrameFbs[buffer & 1];
+    if (!gfx || gfx->mFrameBuffers.find(fb) == gfx->mFrameBuffers.end()) return false;
+    gfx->mRapi->ReadFramebufferToCPU(fb, width, height, rgba5551);
     return true;
 }
 
@@ -88,15 +71,11 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height) {
 void TakeScreenshot() {
     auto gfx = sWindow->GetInterpreterWeak().lock();
     if (!gfx) return;
-    auto it = gfx->mFrameBuffers.find(sLastFrameFb);
+    auto it = gfx->mFrameBuffers.find(sDrawnFb);
     if (it == gfx->mFrameBuffers.end()) return;
     u32 w = it->second.applied_width, h = it->second.applied_height;
     std::vector<u16> pixels((size_t)w * h);
-    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, w, h, pixels.data());
-    std::vector<u16> small(320 * 240);   // (diagnosis, A5 G8) a game-sized read right after drawing
-    gfx->mRapi->ReadFramebufferToCPU(sLastFrameFb, 320, 240, small.data());
-    Port_Log("read-back at a screenshot: buffer %d, %ux%u %.1f%% black, at 320x240 %.1f%% black", sLastFrameFb, w, h,
-             BlackPercent(pixels.data(), pixels.size()), BlackPercent(small.data(), small.size()));
+    gfx->mRapi->ReadFramebufferToCPU(sDrawnFb, w, h, pixels.data());
     Port_ScreenshotSave(pixels.data(), w, h);
 }
 
@@ -118,18 +97,22 @@ void FollowVideoMode() {
 void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
     sWindow = std::move(window);
     sWalk = walk;
-    // the "last frame" buffer: 320x240 scaled with the render resolution (resize), as the game's picture is
+    // the "last frame" buffers: 320x240 scaled with the render resolution (resize), as the game's picture is
     if (auto gfx = sWindow->GetInterpreterWeak().lock()) {
-        sLastFrameFb = gfx->CreateFrameBuffer(320, 240, 320, 240, true);
-        Port_GfxSetLastFrameBuffer(sLastFrameFb);
+        sLastFrameFbs[0] = gfx->CreateFrameBuffer(320, 240, 320, 240, true);
+        sLastFrameFbs[1] = gfx->CreateFrameBuffer(320, 240, 320, 240, true);
+        Port_GfxSetLastFrameBuffer(sLastFrameFbs[0]);
         Port_ScreenshotSetAvailable(true);
         Port_TexSetTaken(true);   // freed and changed texture memory is dropped from the cache each frame
         Port_GfxSetReadback(PixelDepth, LastFrame);
-        Port_Log("draw: the last frame is copied to frame buffer %d", sLastFrameFb);
+        Port_Log("draw: the frames are copied to frame buffers %d and %d", sLastFrameFbs[0], sLastFrameFbs[1]);
     }
 }
 
 void Port_DrawTask(OSScTask* task) {
+    // the copy goes to the buffer that stands for the game's frame buffer this frame draws into
+    int buffer = task->framebuffer == Graphics::GetFrameBuffer(1) ? 1 : 0;
+    if (sLastFrameFbs[buffer] >= 0) Port_GfxSetLastFrameBuffer(sLastFrameFbs[buffer]);
     Gfx* frame = Port_GfxWrapFrame((Gfx*)task->list.t.data_ptr);
     if (sWalk) Port_GfxWalkFrame(task, frame);
     if (sDrewThisRetrace) {
@@ -141,6 +124,7 @@ void Port_DrawTask(OSScTask* task) {
     Port_SetPhase("drawing a game frame (Fast3D)");
     if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
         sCounts.drawn++;
+        sDrawnFb = sLastFrameFbs[buffer];
         Port_GfxReadbackNewFrame();   // the kept last frame is out of date (port/gfx_readback.h)
         Port_SetPhase("taking a screenshot");
         if (Port_ScreenshotPending()) TakeScreenshot();

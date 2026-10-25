@@ -8,10 +8,13 @@
 namespace {
 Port_PixelDepthFn sDepth = nullptr;
 Port_LastFrameFn sLastFrame = nullptr;
-// the last frame as read, kept until the next frame is drawn (A5 G8)
-std::vector<u16> sKept;
-u32 sKeptWidth = 0, sKeptHeight = 0;
-bool sKeptValid = false;
+// each frame buffer as read, kept until the next frame is drawn (A5 G8)
+struct Kept {
+    std::vector<u16> pixels;
+    u32 width = 0, height = 0;
+    bool valid = false;
+};
+Kept sKept[2];
 }
 
 void Port_GfxSetReadback(Port_PixelDepthFn depth, Port_LastFrameFn lastFrame) {
@@ -23,17 +26,18 @@ u16 Port_GfxPixelDepth(float x, float y) {
     return sDepth ? sDepth(x, y) : 0xFFFC;
 }
 
-bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height) {
+bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     size_t count = (size_t)width * height;
-    if (sKeptValid && width == sKeptWidth && height == sKeptHeight) {
-        memcpy(rgba5551, sKept.data(), count * sizeof(u16));
+    Kept& kept = sKept[buffer & 1];
+    if (kept.valid && width == kept.width && height == kept.height) {
+        memcpy(rgba5551, kept.pixels.data(), count * sizeof(u16));
         return true;
     }
-    if (sLastFrame && sLastFrame(rgba5551, width, height)) {
-        sKept.assign(rgba5551, rgba5551 + count);
-        sKeptWidth = width;
-        sKeptHeight = height;
-        sKeptValid = true;
+    if (sLastFrame && sLastFrame(rgba5551, width, height, buffer & 1)) {
+        kept.pixels.assign(rgba5551, rgba5551 + count);
+        kept.width = width;
+        kept.height = height;
+        kept.valid = true;
         return true;
     }
     memset(rgba5551, 0, (size_t)width * height * sizeof(u16));
@@ -41,5 +45,5 @@ bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height) {
 }
 
 void Port_GfxReadbackNewFrame() {
-    sKeptValid = false;
+    sKept[0].valid = sKept[1].valid = false;
 }

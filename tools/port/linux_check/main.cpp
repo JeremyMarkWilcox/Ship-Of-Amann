@@ -1,5 +1,5 @@
 // Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
-//   check <exeDir> [rom]               the same RunCheckData as `gwernia-reborn --check-data`
+//   check <exeDir> [rom]               the same RunCheckData as `ship-of-amann --check-data`
 //   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each
 //                                      frame's display list is walked, port/gfx_walk.h, then dropped)
 //   check --script <file> <exeDir>     a scripted run (port/script.h), walking the display lists the same way
@@ -27,13 +27,13 @@
 static void OnCrash(int sig) {
     void* frames[64];
     int n = backtrace(frames, 64);
-    fprintf(stderr, "\n[gwernia] signal %d, backtrace:\n", sig);
+    fprintf(stderr, "\n[amann] signal %d, backtrace:\n", sig);
     backtrace_symbols_fd(frames, n, 2);
     _exit(128 + sig);
 }
 
 static int Boot(int frames, const std::string& exeDir, const char* script) {
-    Port_OpenLog((exeDir + "/logs/gwernia-port.txt").c_str());
+    Port_OpenLog((exeDir + "/logs/ship-of-amann-port.txt").c_str());
     std::string error;
     if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
         Port_Log("%s", error.c_str());

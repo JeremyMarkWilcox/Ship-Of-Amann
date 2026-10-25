@@ -2,8 +2,8 @@
 # conversation, then east to a Giant Rat in the field; the fight is played by pressing A, A, Z in turn (attack when
 # the rat is in reach, else end the turn: it comes to Alaron); then the results, the loot and the map again. The
 # route is found with `walk-to` (whole-map positions; the debug panel shows the player's). About 4 minutes.
-# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\fight.txt
-# It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\fight.txt
+# It closes by itself; the result is printed and logged (build/dev44/logs/ship-of-amann-port.txt).
 
 wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
 wait-until title 0 timeout 600

@@ -1,8 +1,8 @@
 # A5 G7's check: the three video modes (Normal Resolution, High Resolution, 32 Bit Color) on the first map and in
 # the pause menu, with a screenshot of each (build/dev44/screens/video-*.png). The options menu offers only Normal
 # and High (its Right stops at High), so the script switches as the menu does (the `video` command).
-# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\video-modes.txt
-# It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\video-modes.txt
+# It closes by itself; the result is printed and logged (build/dev44/logs/ship-of-amann-port.txt).
 
 wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
 wait-until title 0 timeout 600

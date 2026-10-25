@@ -364,21 +364,24 @@ void CheckTexCache() {
 
 // A fake last frame: each pixel's red is x / 10 and green y / 10 (both 0-31), blue 7, alpha 1.
 u16 FakePixel(u32 x, u32 y) { return (u16)(((x / 10) & 31) << 11 | ((y / 10) & 31) << 6 | 7 << 1 | 1); }
-bool FakeLastFrame(u16* out, u32 w, u32 h) {
+int sFakeBuffer = -1;   // the buffer last asked for
+bool FakeLastFrame(u16* out, u32 w, u32 h, int buffer) {
+    sFakeBuffer = buffer;
     for (u32 y = 0; y < h; y++)
         for (u32 x = 0; x < w; x++) out[y * w + x] = FakePixel(x, y);
     return true;
 }
 u16 FakeDepth(float, float) { return 0x1234; }
 int sFakeReads = 0;
-bool CountedLastFrame(u16* out, u32 w, u32 h) {
+bool CountedLastFrame(u16* out, u32 w, u32 h, int buffer) {
     sFakeReads++;
-    return FakeLastFrame(out, w, h);
+    return FakeLastFrame(out, w, h, buffer);
 }
 
 void CheckReadback() {
     u16 depthAlone = Port_GfxPixelDepth(10, 10);
     Check(depthAlone == 0xFFFC, "the depth without a program that draws: 0xFFFC, nothing in front (%04X)", depthAlone);
+    Port_GfxReadbackNewFrame();
     Port_GfxSetReadback(FakeDepth, FakeLastFrame);
     u16 depth = Port_GfxPixelDepth(10, 10);
     gfxManager saved = gGfxManager;
@@ -405,8 +408,20 @@ void CheckReadback() {
                 if (got != want) right[mode] = false;
             }
     }
+    // the game reads the frame buffer it draws next (bufferChoice): the frame from two frames back
+    gGfxManager.FrameBuffers[1] = frameBuffer;
+    gGfxManager.bufferChoice = 1;
+    gGfxManager.colordepth[1] = 16;
+    sFakeBuffer = -1;
+    {
+        u8 dest[4 * 3 * 2];
+        Graphics::passto_GetGfxLastFrame(dest, 4, 3, 16);
+    }
+    int asked = sFakeBuffer;
     gGfxManager = saved;
+    Port_GfxReadbackNewFrame();
     Port_GfxSetReadback(nullptr, nullptr);
+    Check(asked == 1, "with the game about to draw into frame buffer 1, the copy of buffer 1 is read (%d)", asked);
     Check(depth == 0x1234, "the lens flare's depth comes from the program (%04X)", depth);
     Check(right[0] && right[1], "getGfxLastFrame: a 4x3 picture of the last frame, sampled at the right pixels, in N64 "
           "byte order, from a 16-bit (%s) and a 32-bit (%s) game screen", right[0] ? "right" : "wrong",
@@ -418,12 +433,12 @@ void CheckReadback() {
     Port_GfxSetReadback(nullptr, CountedLastFrame);
     sFakeReads = 0;
     std::vector<u16> a(320 * 240), b(320 * 240);
-    Port_GfxLastFrame(a.data(), 320, 240);
-    Port_GfxLastFrame(b.data(), 320, 240);
+    Port_GfxLastFrame(a.data(), 320, 240, 0);
+    Port_GfxLastFrame(b.data(), 320, 240, 0);
     int sameFrame = sFakeReads;
     bool same = a == b && a[81 * 320 + 95] == FakePixel(95, 81);
     Port_GfxReadbackNewFrame();
-    Port_GfxLastFrame(a.data(), 320, 240);
+    Port_GfxLastFrame(a.data(), 320, 240, 0);
     int afterNew = sFakeReads;
     Port_GfxReadbackNewFrame();
     Port_GfxSetReadback(nullptr, nullptr);

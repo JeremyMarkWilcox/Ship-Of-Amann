@@ -35,7 +35,7 @@ void Port_Log(const char* fmt, ...) {
     va_start(args, fmt);
     vsnprintf(line, sizeof(line), fmt, args);
     va_end(args);
-    fprintf(stderr, "[gwernia] %s\n", line);
+    fprintf(stderr, "[amann] %s\n", line);
     fflush(stderr);
     if (gFile) {
         fprintf(gFile, "%s\n", line);

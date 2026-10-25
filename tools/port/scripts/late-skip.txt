@@ -1,8 +1,8 @@
 # new-game.txt with the opening cinematic watched for almost two minutes, then skipped (A5 G5: Jeremy's path to
 # a crash on Windows, skipping 6954 retraces into the cinematic). Then the first conversation, the first map and a
 # save round trip, as new-game.txt (the commands: include/port/script.h). Screenshots: screens/late-skip-*.png.
-# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\late-skip.txt (about 3 minutes; it closes
-# by itself; the result is printed and logged in build/dev44/logs/gwernia-port.txt).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\late-skip.txt (about 3 minutes; it closes
+# by itself; the result is printed and logged in build/dev44/logs/ship-of-amann-port.txt).
 
 wait-until game 15 timeout 1800      # the title, after the intro
 wait-until title 0 timeout 600       # its menu, at "press Start"

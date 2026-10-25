@@ -9,10 +9,10 @@
 # only rewritten when something changed, so builds stay incremental. `ignore = dirty` in .gitmodules keeps the
 # patched submodule out of `git status`.
 
-set(GWERNIA_LUS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libultraship")
+set(AMANN_LUS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libultraship")
 
 # Count the occurrences of `needle` in `haystack` into `out`.
-function(gwernia_count out haystack needle)
+function(amann_count out haystack needle)
     string(LENGTH "${haystack}" before)
     string(REPLACE "${needle}" "" stripped "${haystack}")
     string(LENGTH "${stripped}" after)
@@ -22,13 +22,13 @@ function(gwernia_count out haystack needle)
 endfunction()
 
 # Replace `old` with `new` (expected `count` times) in libultraship's `file`. `fix` names the fix for messages.
-function(gwernia_lus_replace fix file old new count)
-    set(path "${GWERNIA_LUS_DIR}/${file}")
+function(amann_lus_replace fix file old new count)
+    set(path "${AMANN_LUS_DIR}/${file}")
     file(READ "${path}" content)
     string(REPLACE "\r" "" content "${content}")
-    gwernia_count(done "${content}" "${new}")
+    amann_count(done "${content}" "${new}")
     if(NOT done EQUAL count)
-        gwernia_count(found "${content}" "${old}")
+        amann_count(found "${content}" "${old}")
         if(NOT found EQUAL count OR NOT done EQUAL 0)
             message(FATAL_ERROR "libultraship fix \"${fix}\": ${file} doesn't have the code it changes (found ${found} "
                                 "of ${count}, ${done} already changed). libultraship has changed: redo or drop the fix "
@@ -61,24 +61,24 @@ endfunction()
 # its image's row size (a 4x9 IA8 glyph from a 36-pixel-wide font sheet: 36 bytes) was read with the wrong stride:
 # its first row right, the rest from further along the first row. Fast3D now records which kind of load it was.
 set(fix "tile loads read as block loads")
-gwernia_lus_replace("${fix}" "include/fast/interpreter.h"
+amann_lus_replace("${fix}" "include/fast/interpreter.h"
     [=[        bool blended;]=]
-    [=[        bool blended; bool from_block; /* gwernia-reborn fix: loaded by GfxDpLoadBlock */]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[        bool blended; bool from_block; /* ship-of-amann fix: loaded by GfxDpLoadBlock */]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[tmem_index].full_image_line_size_bytes = actual_line_bytes;]=]
-    [=[tmem_index].full_image_line_size_bytes = actual_line_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = true; /* gwernia-reborn fix */]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[tmem_index].full_image_line_size_bytes = actual_line_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = true; /* ship-of-amann fix */]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[tmem_index].full_image_line_size_bytes = full_image_line_size_bytes;]=]
-    [=[tmem_index].full_image_line_size_bytes = full_image_line_size_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = false; /* gwernia-reborn fix */]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[tmem_index].full_image_line_size_bytes = full_image_line_size_bytes; mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block = false; /* ship-of-amann fix */]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[    loadtex.size_bytes = loadtex.orig_size_bytes = loadtex.line_size_bytes * h;]=]
-    [=[    loadtex.size_bytes = loadtex.orig_size_bytes = loadtex.line_size_bytes * h; loadtex.from_block = false; /* gwernia-reborn fix */]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    loadtex.size_bytes = loadtex.orig_size_bytes = loadtex.line_size_bytes * h; loadtex.from_block = false; /* ship-of-amann fix */]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[    if (fullImageLineSizeBytes == sizeBytes) {]=]
-    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && fullImageLineSizeBytes == sizeBytes) { /* gwernia-reborn fix */]=] 6)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && fullImageLineSizeBytes == sizeBytes) { /* ship-of-amann fix */]=] 6)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[    if (full_image_line_size_bytes == size_bytes) {]=]
-    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && full_image_line_size_bytes == size_bytes) { /* gwernia-reborn fix */]=] 2)
+    [=[    if (mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block && full_image_line_size_bytes == size_bytes) { /* ship-of-amann fix */]=] 2)
 
 # ---- Fix 2: one-row tile loads read with the texture memory's line width (found in A5 G5: the dialogue box) ----
 # The texture imports choose a row width with GetEffectiveLineSize, which also takes "row size == loaded size" to
@@ -87,16 +87,16 @@ gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
 # taken as 8 bytes, its height as 1 / 8 = 0 rows, and Fast3D skipped the empty texture, so the boxes were never
 # drawn. For a tile load (fix 1's from_block) the row is the loaded width.
 set(fix "one-row tile loads read with the TMEM line width")
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[static uint32_t GetEffectiveLineSize(uint32_t lineSizeBytes, uint32_t fullImageLineSizeBytes, uint32_t sizeBytes,]=]
-    [=[static uint32_t GetEffectiveLineSize(bool tileLoad /* gwernia-reborn fix */, uint32_t lineSizeBytes, uint32_t fullImageLineSizeBytes, uint32_t sizeBytes,]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[static uint32_t GetEffectiveLineSize(bool tileLoad /* ship-of-amann fix */, uint32_t lineSizeBytes, uint32_t fullImageLineSizeBytes, uint32_t sizeBytes,]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[    if ((lineSizeBytes != sizeBytes || fullImageLineSizeBytes != sizeBytes) && lineSizeBytes > 0) {]=]
-    [=[    if ((tileLoad || lineSizeBytes != sizeBytes || fullImageLineSizeBytes != sizeBytes) && lineSizeBytes > 0) { /* gwernia-reborn fix */]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    if ((tileLoad || lineSizeBytes != sizeBytes || fullImageLineSizeBytes != sizeBytes) && lineSizeBytes > 0) { /* ship-of-amann fix */]=] 1)
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[GetEffectiveLineSize(line_size_bytes,]=]
     [=[GetEffectiveLineSize(!mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block, line_size_bytes,]=] 3)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[GetEffectiveLineSize(lineSizeBytes,]=]
     [=[GetEffectiveLineSize(!mRdp->loaded_texture[mRdp->texture_tile[tile].tmem_index].from_block, lineSizeBytes,]=] 6)
 
@@ -108,20 +108,20 @@ gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
 # shape: bands of the party page's background repeated and shifted. The key now has the row length of the load and
 # of the image it was loaded from.
 set(fix "texture cache keys without the texture's shape")
-gwernia_lus_replace("${fix}" "include/fast/interpreter.h"
+amann_lus_replace("${fix}" "include/fast/interpreter.h"
     [=[    uint32_t size_bytes;
 
     bool operator==(const TextureCacheKey&) const noexcept = default;]=]
     [=[    uint32_t size_bytes;
-    uint32_t line_size_bytes = 0, image_line_size_bytes = 0; /* gwernia-reborn fix: the texture's shape */
+    uint32_t line_size_bytes = 0, image_line_size_bytes = 0; /* ship-of-amann fix: the texture's shape */
 
     bool operator==(const TextureCacheKey&) const noexcept = default;]=] 1)
-gwernia_lus_replace("${fix}" "src/fast/interpreter.cpp"
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     [=[        key = { origAddr, {}, fmt, siz, paletteIndex, origSizeBytes };
     }
 ]=]
     [=[        key = { origAddr, {}, fmt, siz, paletteIndex, origSizeBytes };
     }
-    key.line_size_bytes = mRdp->loaded_texture[tmemIdex].line_size_bytes; /* gwernia-reborn fix */
-    key.image_line_size_bytes = mRdp->loaded_texture[tmemIdex].full_image_line_size_bytes; /* gwernia-reborn fix */
+    key.line_size_bytes = mRdp->loaded_texture[tmemIdex].line_size_bytes; /* ship-of-amann fix */
+    key.image_line_size_bytes = mRdp->loaded_texture[tmemIdex].full_image_line_size_bytes; /* ship-of-amann fix */
 ]=] 1)

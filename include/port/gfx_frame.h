@@ -16,5 +16,6 @@
 
 // The wrapper for this frame's game list. Valid until the next call (one frame is drawn at a time).
 Gfx* Port_GfxWrapFrame(Gfx* gameList);
-// The Fast3D frame buffer the drawn frame is copied to (made by the program); -1 (the start): no copy.
+// The Fast3D frame buffer the drawn frame is copied to (made by the program); -1 (the start): no copy. The program
+// sets it before each frame: one buffer for each of the game's two frame buffers (port/gfx_readback.h).
 void Port_GfxSetLastFrameBuffer(int fb);

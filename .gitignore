@@ -10,7 +10,7 @@
 /out/
 /x64/
 # libultraship's settings, window layout and logs (written where the exe is started)
-gwernia-reborn.cfg.json
+ship-of-amann.cfg.json
 imgui.ini
 logs/
 __pycache__/

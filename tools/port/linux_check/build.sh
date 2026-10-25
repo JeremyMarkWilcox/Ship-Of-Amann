@@ -4,7 +4,7 @@
 #   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
 #   tools/port/linux_check/build.sh --syntax      syntax-check the Windows-only program files (main, debug window, draw)
 #   then: cd $HOME/lt && ./check --boot <frames> .  boot the game and run <frames> retraces (log: stderr and
-#                                                    $HOME/lt/logs/gwernia-port.txt; a crash prints a backtrace:
+#                                                    $HOME/lt/logs/ship-of-amann-port.txt; a crash prints a backtrace:
 #                                                    pipe it through c++filt). PRESS="120:8000,300:1000" presses
 #                                                    port 1's buttons (hex N64 bits: A 8000, Start 1000) for 5 reads.
 #   then: cd $HOME/lt && ./check --script <file> .   a scripted run (include/port/script.h), e.g.

@@ -1,11 +1,11 @@
-# Gwernia Reborn: a native PC port of Aidyn Chronicles: The First Mage, built on libultraship.
+# Ship Of Amann: a native PC port of Aidyn Chronicles: The First Mage, built on libultraship.
 # Modelled on the HarbourMasters ports (Ghostship, Starship, SpaghettiKart): libultraship is a git
 # submodule added with add_subdirectory, and on Windows its dependencies come from vcpkg.
 
 # libultraship needs 3.24
 cmake_minimum_required(VERSION 3.24)
 
-project(gwernia-reborn LANGUAGES C CXX)
+project(ship-of-amann LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,7 +14,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 # x64 only for now.
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "Gwernia Reborn builds for 64-bit (x64) only.")
+    message(FATAL_ERROR "Ship Of Amann builds for 64-bit (x64) only.")
 endif()
 
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libultraship/CMakeLists.txt")
@@ -86,7 +86,7 @@ endif()
 # CMake configures again if a patched file changes (e.g. the submodule was reset), so the fixes are put back.
 include(cmake/patch-libultraship.cmake)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${GWERNIA_LUS_DIR}/include/fast/interpreter.h ${GWERNIA_LUS_DIR}/src/fast/interpreter.cpp)
+    ${AMANN_LUS_DIR}/include/fast/interpreter.h ${AMANN_LUS_DIR}/src/fast/interpreter.cpp)
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
 # ---- the game's code (src/), as a static library ----

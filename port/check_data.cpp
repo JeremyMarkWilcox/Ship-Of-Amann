@@ -901,7 +901,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
     gReport = fopen(reportPath.string().c_str(), "w");
     Port_SetCrashHandler(ThrowingCrashHandler);
 
-    Line("Gwernia Reborn data check");
+    Line("Ship Of Amann data check");
     auto start = std::chrono::steady_clock::now();
 
     CheckSchedAndThreads();   // A4: doesn't need the ROM

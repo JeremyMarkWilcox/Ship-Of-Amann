@@ -1,6 +1,6 @@
 # The pause menu (A5 G6): new-game.txt to the first map, then Start: the pause menu shows the last frame as its
 # background (Graphics::getGfxLastFrame). Screenshots: screens/pause-1-map.png, screens/pause-2-menu.png.
-# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\pause.txt (about 80 s; it closes by itself).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\pause.txt (about 80 s; it closes by itself).
 
 wait-until game 15 timeout 1800      # the title, after the intro
 wait-until title 0 timeout 600       # its menu, at "press Start"

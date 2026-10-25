@@ -1,4 +1,4 @@
-// Gwernia Reborn: load the ROM, start libultraship, boot the game, then run it one retrace per frame until
+// Ship Of Amann: load the ROM, start libultraship, boot the game, then run it one retrace per frame until
 // the window is closed. Each retrace the game builds a frame, which is drawn right away (port/gfx_draw.h; stage A5).
 // Nothing is heard yet (A6). --check-data: port/check_data.cpp.
 //
@@ -57,8 +57,8 @@
 namespace {
 
 // The window title is the Context's short name.
-const std::string kAppName = "Gwernia Reborn";
-const std::string kConfigFile = "gwernia-reborn.cfg.json";
+const std::string kAppName = "Ship Of Amann";
+const std::string kConfigFile = "ship-of-amann.cfg.json";
 
 // The picture is 4:3, as on a TV (vanilla): libultraship's "advanced resolution" with a 4:3 aspect renders the game at
 // 4:3 and pillarboxes it in a wider window. Without it Fast3D draws the 3D scene past 4:3 to fill the window, around
@@ -89,7 +89,7 @@ void OnTerminate() {
     OSSched* sched = Port_GameBooted() ? Port_GameScheduler() : nullptr;
     Port_Log("CRASH: an uncaught exception at retrace %u, while %s: %s", sched ? sched->retraceCount : 0,
              Port_Phase(), what.c_str());
-    std::cerr << "Gwernia Reborn: crashed (logs/gwernia-port.txt): " << what << std::endl;
+    std::cerr << "Ship Of Amann: crashed (logs/ship-of-amann-port.txt): " << what << std::endl;
     std::abort();
 }
 
@@ -190,16 +190,16 @@ int main(int argc, char** argv) {
         return RunCheckData(romPath, exeDir);
     }
 
-    // The port's own log (stub calls, CRASH, progress): logs/gwernia-port.txt next to the exe.
+    // The port's own log (stub calls, CRASH, progress): logs/ship-of-amann-port.txt next to the exe.
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(exeDir) / "logs", ec);
-    Port_OpenLog((std::filesystem::path(exeDir) / "logs" / "gwernia-port.txt").string().c_str());
+    Port_OpenLog((std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string().c_str());
 
     // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;
     if (!Rom::Load(romPath, exeDir, &romError)) {
         Port_Log("%s", romError.c_str());
-        std::cerr << "Gwernia Reborn: " << romError << std::endl;
+        std::cerr << "Ship Of Amann: " << romError << std::endl;
         return 1;
     }
     if (Port_FillData(&romError) < 0) {   // the game's global tables, from the ROM
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
     try {
         context = StartLibultraship(exeDir);
     } catch (const std::exception& e) {
-        std::cerr << "Gwernia Reborn: libultraship failed to start: " << e.what() << std::endl;
+        std::cerr << "Ship Of Amann: libultraship failed to start: " << e.what() << std::endl;
         return 1;
     }
     auto window = std::dynamic_pointer_cast<Fast::Fast3dWindow>(context->GetChildren().GetFirst<Ship::Window>());
@@ -233,7 +233,7 @@ int main(int argc, char** argv) {
         std::string why;
         if (!Port_ScriptLoad(scriptPath, &why)) {
             Port_Log("%s", why.c_str());
-            std::cerr << "Gwernia Reborn: " << why << std::endl;
+            std::cerr << "Ship Of Amann: " << why << std::endl;
             return 1;
         }
     }
@@ -313,7 +313,7 @@ int main(int argc, char** argv) {
     if (!scriptPath.empty()) {
         exitCode = (Port_ScriptActive() || Port_ScriptFailures()) ? 1 : 0;   // still running: closed early
         Port_Log("script %s", exitCode ? "FAILED" : "passed");
-        printf("Gwernia Reborn: script %s (log: logs/gwernia-port.txt)\n", exitCode ? "FAILED" : "passed");
+        printf("Ship Of Amann: script %s (log: logs/ship-of-amann-port.txt)\n", exitCode ? "FAILED" : "passed");
     }
     Port_CloseLog();
 

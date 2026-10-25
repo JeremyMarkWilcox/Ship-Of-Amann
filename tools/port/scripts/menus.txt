@@ -2,8 +2,8 @@
 # the Controller Pak load and save pages (a save made through the menu, then loaded back), the settings, the
 # theatre, the party menu's four lists and an item's details, and the calendar. A script uses an empty Controller
 # Pak of its own (saves/script-pak-1.mpk, made new each run), so the player's saves are never touched.
-# Windows: build\dev44\gwernia-reborn.exe --script tools\port\scripts\menus.txt
-# It closes by itself; the result is printed and logged (build/dev44/logs/gwernia-port.txt).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\menus.txt
+# It closes by itself; the result is printed and logged (build/dev44/logs/ship-of-amann-port.txt).
 
 wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
 wait-until title 0 timeout 600

@@ -145,6 +145,6 @@ void Port_DebugSetFrame(const PortDebugFrame& frame) { gFrame = frame; }
 
 std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::ConsoleVariable> cvars,
                                                       std::shared_ptr<Ship::Window> window) {
-    return std::make_shared<DebugWindow>(cvars, window, "gWindows.GwerniaDebug", true, "Gwernia Reborn",
+    return std::make_shared<DebugWindow>(cvars, window, "gWindows.AmannDebug", true, "Ship Of Amann",
                                          ImVec2(340, 300), 0);
 }

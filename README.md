@@ -1,4 +1,4 @@
-# Gwernia Reborn
+# Ship Of Amann
 
 A native PC port of *Aidyn Chronicles: The First Mage* (N64, 2001, US Rev 1), built from its
 decompilation on [libultraship](https://github.com/Kenix3/libultraship). Bugs are fixed;
@@ -16,7 +16,7 @@ Early. The project is in stage A2: getting the code to compile on PC. See
 
 ## Building
 
-So far this builds an empty libultraship window titled "Gwernia Reborn"; the game code joins in the
+So far this builds an empty libultraship window titled "Ship Of Amann"; the game code joins in the
 next tasks ([docs/PORT_PLAN.md](docs/PORT_PLAN.md)). libultraship is a git submodule, pinned to its
 release tag `2.0.0.0`.
 
@@ -37,7 +37,7 @@ environment sets it to Visual Studio's own read-only vcpkg. To use your own vcpk
 ### Getting the code
 
 ```
-git clone --recursive https://github.com/JeremyMarkWilcox/gwernia-reborn.git
+git clone --recursive https://github.com/JeremyMarkWilcox/ship-of-amann.git
 ```
 
 If you already cloned without `--recursive`:
@@ -48,12 +48,12 @@ git submodule update --init --recursive
 
 ### CLion
 
-1. Open the `gwernia-reborn` folder.
+1. Open the `ship-of-amann` folder.
 2. *Settings > Build, Execution, Deployment > Toolchains*: add a **Visual Studio** toolchain (pointing at
    Visual Studio 2022) with architecture **amd64**, and move it to the top.
 3. *Settings > Build, Execution, Deployment > CMake*: make sure the profile uses that toolchain, then let
    CMake load (the first time is the long dependency build described above).
-4. Pick the **gwernia-reborn** configuration and build or run it.
+4. Pick the **ship-of-amann** configuration and build or run it.
 
 ### Command line
 
@@ -61,10 +61,10 @@ From an "x64 Native Tools Command Prompt for VS 2022":
 
 ```
 cmake -S . -B build/x64 -G "Visual Studio 17 2022" -T v143 -A x64
-cmake --build build/x64 --config Debug --target gwernia-reborn
+cmake --build build/x64 --config Debug --target ship-of-amann
 ```
 
-The program is `build\x64\Debug\gwernia-reborn.exe`. vcpkg builds the dependencies with the newest MSVC
+The program is `build\x64\Debug\ship-of-amann.exe`. vcpkg builds the dependencies with the newest MSVC
 installed, and the game must use the same version or linking fails (for example `unresolved external symbol
 __std_find_first_of_trivial_pos_1` in spdlog). If you have more than one v143 toolset installed and
 Visual Studio's v143 default is an older one, use the Ninja build below, which takes the compiler
@@ -74,10 +74,10 @@ Or, with Ninja (what CLion uses):
 
 ```
 cmake -S . -B build/ninja-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build/ninja-debug --target gwernia-reborn
+cmake --build build/ninja-debug --target ship-of-amann
 ```
 
-It writes its settings (`gwernia-reborn.cfg.json`) and `logs/` next to the executable.
+It writes its settings (`ship-of-amann.cfg.json`) and `logs/` next to the executable.
 
 ## Credits
 

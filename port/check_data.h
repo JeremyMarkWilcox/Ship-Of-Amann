@@ -1,4 +1,4 @@
-// The data check mode (gwernia-reborn --check-data): loads and converts the game's data without opening a
+// The data check mode (ship-of-amann --check-data): loads and converts the game's data without opening a
 // window, writes logs/check-data.txt next to the exe, and returns 0 if every check passed.
 
 #pragma once

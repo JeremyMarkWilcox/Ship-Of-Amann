@@ -21,7 +21,7 @@ std::vector<Filler>& Fillers() {
 
 inline size_t Index(u32 a, size_t n) {
     if (a < kDataBlockStart || a + n > kDataBlockEnd) {
-        fprintf(stderr, "[gwernia] data block read outside the block: 0x%08X (%zu bytes)\n", a, n);
+        fprintf(stderr, "[amann] data block read outside the block: 0x%08X (%zu bytes)\n", a, n);
         abort();
     }
     return a - kDataBlockStart;

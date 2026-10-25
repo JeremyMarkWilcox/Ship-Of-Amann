@@ -1,4 +1,4 @@
-# Gwernia Reborn: port plan, stage A2
+# Ship Of Amann: port plan, stage A2
 
 Stage A2 turns the decomp into a 64-bit Windows program that **compiles, links and opens a window**
 on [libultraship](https://github.com/Kenix3/libultraship). It doesn't play yet: assets (A3), the main
@@ -100,13 +100,13 @@ diff only removes tricks, never changes logic.
 **Do:**
 - Add libultraship as a git submodule at `libultraship/`, pinned to its latest tagged release.
 - Write a top-level `CMakeLists.txt` (C++20, C17, x64) that builds libultraship and an executable
-  `gwernia-reborn` from `port/main.cpp`. Use the CMake of a libultraship port as the model:
+  `ship-of-amann` from `port/main.cpp`. Use the CMake of a libultraship port as the model:
   [Starship](https://github.com/HarbourMasters/Starship) or
   [SpaghettiKart](https://github.com/HarbourMasters/SpaghettiKart).
-- `port/main.cpp`: start libultraship with a window titled "Gwernia Reborn", run an empty frame loop,
+- `port/main.cpp`: start libultraship with a window titled "Ship Of Amann", run an empty frame loop,
   shut down cleanly.
 - Add a short "Building" section to `README.md`: prerequisites (above), open the folder in CLion, pick the
-  Visual Studio (MSVC v143) x64 toolchain, build `gwernia-reborn`.
+  Visual Studio (MSVC v143) x64 toolchain, build `ship-of-amann`.
 
 **Done when:** it builds on Windows and opens an empty libultraship window that closes cleanly.
 
@@ -125,7 +125,7 @@ libultra headers and an F3DEX2 GBI with 64-bit-safe display-list commands.
   libultraship's scheduler types differ, add a small `include/port/sched_compat.h` with the game's version.
 - Add a CMake target `aidyn` (static library) and start it with a few files that need little:
   `src/lib/CRC.cpp`, `CRCTable.cpp`, `Quicksort.cpp`, `String.cpp`, `StringDecrypt.cpp`, `LZ01.cpp`, `LZB.cpp`,
-  `src/engine/Random.cpp`, `src/engine/Math.cpp`. Link it into `gwernia-reborn`.
+  `src/engine/Random.cpp`, `src/engine/Math.cpp`. Link it into `ship-of-amann`.
 - Start `docs/port/compile-log.md`.
 
 **Done when:** those files compile with no errors, and the window from T3 still opens.
@@ -184,7 +184,7 @@ came from the ROM as assembly. Each needs libultraship's version or a stub.
 - Keep `main.cpp` as in T3: the game doesn't run yet. Optionally call one pure function (for example a CRC)
   to prove the game library is linked.
 
-**Done when:** `gwernia-reborn` links with the whole game library, opens the window, and the stub list
+**Done when:** `ship-of-amann` links with the whole game library, opens the window, and the stub list
 in the compile log shows which stage replaces each one. **That's the end of A2.**
 
 ---
@@ -193,7 +193,7 @@ in the compile log shows which stage replaces each one. **That's the end of A2.*
 
 **Goal:** every piece of game data comes out of the player's ROM in the shape the PC code expects: the
 14,585 asset files (Borg), the database and string tables, and the ~220 global tables the N64 kept in its
-data block. **Done when** a check mode (`gwernia-reborn --check-data`) loads and converts all of it without an
+data block. **Done when** a check mode (`ship-of-amann --check-data`) loads and converts all of it without an
 error and its spot checks match the real game. Nothing is drawn or played yet: that's A4 (main loop), A5
 (graphics) and A6 (audio).
 
@@ -240,7 +240,7 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
   at once on PC (no worker thread). *Check:* the report shows the ROM's internal name.
 - [x] **D2. The game heap.** Start-up sets up the game's heap on a 256 MB arena with its own init code.
   *Check:* HALLOC and HFREE round-trip in the report; the memory monitor shows the arena.
-- [x] **D3. The check mode.** `gwernia-reborn --check-data`: no window; runs every check, writes
+- [x] **D3. The check mode.** `ship-of-amann --check-data`: no window; runs every check, writes
   `logs/check-data.txt`, prints a summary, exits non-zero on failure. Later tasks add their checks to it.
 - [x] **D4. The data block.** A script (`tools/port/gen_data_table.py`) lists every `TODO(A3)` global with its
   N64 address and type; start-up fills them from the data-block image. Per-type converters for the ~70 types
@@ -313,7 +313,7 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 saves to a Controller Pak file. Nothing is drawn or heard yet: the game builds its display lists and A5 draws them.
 
 **Done when:**
-1. `gwernia-reborn` runs `InitProc` to the end on PC, then the app, controller and audio code every retrace; none of
+1. `ship-of-amann` runs `InitProc` to the end on PC, then the app, controller and audio code every retrace; none of
    the A4-group stubs (console, threads, scheduler, controllers, Controller Pak) prints any more.
 2. A scripted run (M8) goes region check → Controller Pak check → title → new game → the first map (app state 1),
    and keeps running for a few thousand frames with no CRASH and the heap level steady.
@@ -430,7 +430,7 @@ and the ControlDeck).
   output buffers are A6's. Sample wave data keeps N64 byte order (A3).
 - **Saves:** `saves/controller-pak-1.mpk` next to the exe (`include/port/contpak.h`); a save is N64 bytes on the pak
   (`include/port/save_order.h`). The load menu's screenshot needs A5 (above).
-- **Testing:** `--check-data` (247 checks), `--script` (exit code 0/1), the port log (`logs/gwernia-port.txt`), the
+- **Testing:** `--check-data` (247 checks), `--script` (exit code 0/1), the port log (`logs/ship-of-amann-port.txt`), the
   debug window (F2). On Linux: `tools/port/linux_check/build.sh` (`--link`, `--syntax`), `./check --boot`, `--script`.
 - **Port fixes in A4** (64-bit and layout traps; look for more of the same in A5/A6): an unchecked font table lookup
   below ' ' (M3); four sky tables never filled (M5; `tools/port/find_unfilled_globals.py`); N64 struct sizes in offset
@@ -553,10 +553,11 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   Normal and High (vanilla), so 32 Bit Color is reached by the debug window's "Video mode (test)" and the script
   command `video`. *Check:* fill colours in both depths (check mode); `video-modes.txt`, screenshots in all three
   modes, the map and the pause menu.
-- [ ] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.
+- [x] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.
   Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks. *Done so far:*
   `menus.txt` (the pause menu's pages, a save and a load through the menu; scripts get their own empty pak);
-  `fight.txt` (a fight with a Giant Rat); libultraship fix 3 (texture cache keys with the shape); the save picture.
+  `fight.txt` (a fight with a Giant Rat); libultraship fix 3 (texture cache keys with the shape); the pause background
+  and the save picture (the game reads the frame buffer it draws next).
 - [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
 
 Order: G1, G2, G3, G3a, G3b, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.

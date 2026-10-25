@@ -77,7 +77,7 @@ expressions or macros, handled by hand (below).
 ## T3: libultraship and an empty window
 
 **libultraship:** submodule at `libultraship/`, pinned to tag **`2.0.0.0`** (commit `c6ecfdb4`, 2026-08-15),
-the latest tag. `port/main.cpp` opens a window titled "Gwernia Reborn (DirectX 11)", runs empty frames and
+the latest tag. `port/main.cpp` opens a window titled "Ship Of Amann (DirectX 11)", runs empty frames and
 exits with code 0 when the window is closed (checked with a WM_CLOSE: it exits in about 0.1 s and saves its config).
 
 **Surprises:**
@@ -96,11 +96,11 @@ exits with code 0 when the window is closed (checked with a WM_CLOSE: it exits i
   Worth remembering when a later task breaks startup: catch and print around the failing `Init()` to see it.
 - **No asset archive is needed to start.** With no `.o2r`/`.otr` next to the executable, libultraship opens
   the executable's folder itself as a folder archive. (It indexes every file in that folder at startup.)
-- **The window title gets the renderer's name appended** ("Gwernia Reborn (DirectX 11)"): libultraship's
+- **The window title gets the renderer's name appended** ("Ship Of Amann (DirectX 11)"): libultraship's
   DXGI backend builds it as `"<name> (<API>)"`. Changing that needs a libultraship change.
 - **Debug builds on Windows open a separate console window**: libultraship's Logger frees the program's
   console and allocates a new one, so stdout/stderr go there, not to a pipe or CLion's run window. The log
-  file is `logs/Gwernia Reborn.log` next to the executable.
+  file is `logs/Ship Of Amann.log` next to the executable.
 - **vcpkg location.** libultraship's auto-vcpkg uses `$VCPKG_ROOT` if set and runs `git pull` there. The
   Visual Studio developer environment (also CLion's Visual Studio toolchain) sets `VCPKG_ROOT` to Visual
   Studio's bundled, read-only vcpkg. `CMakeLists.txt` therefore defaults `VCPKG_ROOT` to `build/vcpkg`
@@ -131,7 +131,7 @@ exits with code 0 when the window is closed (checked with a WM_CLOSE: it exits i
 **Headers.** `include/typedefs.h` now includes `libultraship/libultra.h` (libultraship's umbrella for its
 libultra headers: `types.h`, `os.h`, `message.h`, `thread.h`, `time.h`, `vi.h`, `sptask.h`, `gbi.h`, `gu.h`,
 `abi.h`, `pfs.h`, ...; not the C++ engine headers in `libultraship/libultraship.h`). It errors out if
-`F3DEX_GBI_2` isn't defined; the `aidyn` target defines it (PUBLIC, so `gwernia-reborn` gets it too), with
+`F3DEX_GBI_2` isn't defined; the `aidyn` target defines it (PUBLIC, so `ship-of-amann` gets it too), with
 `GAME_VERSION=VER_01_02_16` (US Rev 1, as the N64 build passed it) and `NOMINMAX`. Nintendo's `ultra64.h` used
 to bring in the scheduler and audio library too, so `typedefs.h` includes the port stand-ins below the same
 way. No `#include` in `src/` or `include/` refers to `../ultra/` or `<PR/...>` any more.
@@ -155,7 +155,7 @@ way. No `#include` in `src/` or `include/` refers to `../ultra/` or `<PR/...>` a
 `src/engine/crashInfo.cpp` includes `port/os_internal.h`.
 
 **The `aidyn` library:** `src/lib/` CRC, CRCTable, Quicksort, String, StringDecrypt, LZ01, LZB and
-`src/engine/` Random, Math. They compile with MSVC x64 (Ninja) with no errors; `gwernia-reborn` links it
+`src/engine/` Random, Math. They compile with MSVC x64 (Ninja) with no errors; `ship-of-amann` links it
 and still opens and closes its window. (Nothing calls into it yet, so no `aidyn` code is linked in.)
 
 **Errors fixed, by kind** (113 errors in the first build, all from shared headers but two):
@@ -230,7 +230,7 @@ new errors will appear as each kind is fixed.
 ### Batch 1: conforming preprocessor
 
 `/Zc:preprocessor` (MSVC's standard-conforming preprocessor) on the `aidyn` target only (PRIVATE;
-libultraship and `gwernia-reborn` keep the default). No code changed.
+libultraship and `ship-of-amann` keep the default). No code changed.
 - Fixed: the 14 `SET_COLOR(c, COLOR_X)` errors (`Party.cpp`): a macro argument that expands to several
   is now passed on as several, as GCC did. 759 errors -> 748.
 - Same kinds, new error codes: `CSprintf`'s `args...` is now C2608; multi-line strings inside a macro call
@@ -442,7 +442,7 @@ definitions (or a replacement) on PC.
 ### Batch 8: final build and warnings
 
 Clean rebuild of `aidyn` (object files deleted first): **232 of 232 files compile, 0 errors**;
-`gwernia-reborn` links. No code changed in this batch.
+`ship-of-amann` links. No code changed in this batch.
 
 Warnings left in the game's code (unique source lines; MSVC repeats a header's warning for every file that
 includes it, which is why the raw counts were in the hundreds):
@@ -494,10 +494,10 @@ Notes collected from the batches:
 
 ### Batch 0: link every game object
 
-`gwernia-reborn` now links `aidyn` as a whole archive: `$<LINK_LIBRARY:WHOLE_ARCHIVE,aidyn>` (CMake),
+`ship-of-amann` now links `aidyn` as a whole archive: `$<LINK_LIBRARY:WHOLE_ARCHIVE,aidyn>` (CMake),
 which is `/WHOLEARCHIVE:aidyn.lib` with MSVC and `--whole-archive` with GNU ld, so every game object is
 linked, not only those `main.cpp` reaches (none). `aidyn` stays a static library, so its include paths,
-definitions and libultraship still reach `gwernia-reborn`. No code changed.
+definitions and libultraship still reach `ship-of-amann`. No code changed.
 
 Link: **600 unresolved symbols: 533 data (T6), 67 functions (T7)**
 (classified by MSVC's mangled names, where `@@3`/`@@2` marks a variable; libultra's `extern "C"` names by
@@ -604,7 +604,7 @@ the program (the C++ runtime's and libultraship's too, some before `main`). The 
 `new` uses the system allocator, HALLOC/HFREE still use the game heap. TODO(A4): decide whether HALLOC/HFREE move
 to the system allocator too, and check nothing frees with one what the other allocated.
 
-**Result:** `gwernia-reborn.exe` links with the whole game and opens its window; closing it exits cleanly.
+**Result:** `ship-of-amann.exe` links with the whole game and opens its window; closing it exits cleanly.
 A2 is done.
 
 # Stage A3: data
@@ -624,7 +624,7 @@ A2 is done.
   a crash thread that doesn't run on PC, so the game would have carried on). Six `#if DEBUGVER` message
   blocks in Particles.cpp and Physics.cpp are now built so those crashes say what happened.
 - **Linux:** `stringN64.h` defines `bzero` only on Windows (glibc has it).
-- **Check mode** (`gwernia-reborn --check-data`, `port/check_data.cpp`): report in `logs/check-data.txt` next to
+- **Check mode** (`ship-of-amann --check-data`, `port/check_data.cpp`): report in `logs/check-data.txt` next to
   the exe. 14 checks: ROM size, SHA-1 and name; RomCopy (header, Borg listing count 14,585, cartridge
   addresses, type 0, out-of-range read); heap (4,000 blocks, alignment, no overlaps, merge safety, everything
   freed); CRASH. All pass on Windows (0.6 s).
@@ -1081,7 +1081,7 @@ Linux, see below). `port/main.cpp` can only be compiled on Windows (libultraship
   check mode still uses). `InitProc` then runs `HeapInit` on it as on the N64.
 - `osGetMemSize` (8 MB), `osInitialize`, `osUnmapTLBAll`: plain functions now, no stub message.
 - **The port's log** (`include/port/port_log.h`): stub calls, CRASH and progress lines go to stderr and to
-  `logs/gwernia-port.txt` next to the exe (flushed per line, so a crash keeps them). Stub calls and the default
+  `logs/ship-of-amann-port.txt` next to the exe (flushed per line, so a crash keeps them). Stub calls and the default
   crash handler used plain stderr before.
 - **main.cpp:** the ROM is required now (missing or wrong: logged, exit 1). Then the data block, libultraship,
   `SetTargetFps(60)`, `bootproc()`, and per frame: events, `Tick`, `Port_SchedRetrace`, draw an empty frame. The
@@ -1160,7 +1160,7 @@ CRASH, the heap flat at 3,166 KB on the map (3.7 MB at the most, while loading).
    no other generated file changed). New tool `tools/port/find_unfilled_globals.py` lists every data-block global
    with non-zero ROM bytes and no fill: these four were the only ones defined without a value (the other 53 are
    defined with their values in the source). `tools/port/layouts.py` keeps its fake 32-bit header under
-   `~/.cache/gwernia-fake32` (a `/tmp/fake32` from an earlier session belonged to another user). pip worked this
+   `~/.cache/amann-fake32` (a `/tmp/fake32` from an earlier session belonged to another user). pip worked this
    session, so libclang is installable here again.
 2. **Voxel scene slots by N64 size** (`ZoneEngine.cpp`, `RenderVoxelScenes`; crash: `Scene::MatrixASetPos`): each
    detail level's model slot was found as `level * 12` bytes from `borgArray` (12: the N64 size of a
@@ -1264,7 +1264,7 @@ Checked with g++ here (check: 247 passed; the script passes on Linux). `port/mai
 - **Input:** while a script runs, `Controller::ReadInput` replaces port 1's pad with the script's
   (`Port_ScriptPads`, right after `osContGetReadData`), so a run goes the same way every time (the real controller is
   ignored).
-- **`gwernia-reborn --script <file>`** (main.cpp): loads the script before the boot, runs it with the window, closes
+- **`ship-of-amann --script <file>`** (main.cpp): loads the script before the boot, runs it with the window, closes
   the window when it ends, prints and logs "script passed/FAILED", and exits 0 or 1 (1 too if the window is closed
   before the script ends). The Linux test program: `./check --script <file> .` (at most an hour of retraces).
 - **`tools/port/scripts/new-game.txt`** (A4's done test): the title, Start, New Game, the name entry (Start to the
@@ -1280,9 +1280,9 @@ Checked with g++ here (check: 247 passed; the script passes on Linux). `port/mai
 Done after M8 (agreed: a small read-only panel). Checked with g++ here: the game files compile, check 247 passed,
 the script passes; `port/main.cpp` and `port/debug_window.cpp` syntax-checked here for the first time (see below).
 
-- **`port/debug_window.cpp`** (`debug_window.h`; in `add_executable`): a libultraship `Ship::GuiWindow` ("Gwernia
-  Reborn"), added to the GUI after the window starts. **F2** shows and hides it (`UpdateElement` runs every frame
-  even while it's hidden); its visibility is saved in the CVar `gWindows.GwerniaDebug` (shown the first time). It
+- **`port/debug_window.cpp`** (`debug_window.h`; in `add_executable`): a libultraship `Ship::GuiWindow` ("Ship Of
+  Amann"), added to the GUI after the window starts. **F2** shows and hides it (`UpdateElement` runs every frame
+  even while it's hidden); its visibility is saved in the CVar `gWindows.AmannDebug` (shown the first time). It
   shows: the retrace and the rate; the app state, game state and title menu, with names; ticker, delta, tasks; heap
   used and free; port 1's buttons by name; the Controller Pak (in or not, writes); the script (its line, failures);
   the stubs reached (a fold-out list). main.cpp hands it each frame's numbers (`Port_DebugSetFrame`).
@@ -1434,7 +1434,7 @@ the session), the patched Fast3D syntax-checked with g++, check 261 passed, `new
   (`Graphics::EndList`: 18 and 12 pixels in 320x240 units) inside the 4:3 picture, with Fast3D drawing the 3D scene
   past 4:3 to fill the window. Vanilla is a 4:3 picture: libultraship's "advanced resolution" with a 4:3 aspect
   (CVars `gAdvancedResolution.Enabled` 1, `.AspectRatioX` 4, `.AspectRatioY` 3) renders 4:3 and pillarboxes it.
-  Set in Jeremy's `gwernia-reborn.cfg.json` to try: Jeremy confirmed, no box. The port's own default for it comes
+  Set in Jeremy's `ship-of-amann.cfg.json` to try: Jeremy confirmed, no box. The port's own default for it comes
   next (G3b).
 - **Result on Windows:** the third build worked: the libultraship files have their CRLF line endings back with the
   fix in all 12 places, the submodule stays out of `git status`. Jeremy: **the name entry's i, l, t, I are whole**.
@@ -1450,7 +1450,7 @@ Checked here: `--syntax` ok. Windows: Jeremy.
   game renders 4:3 and is pillarboxed in a wider window, with the N64's overscan borders framing it as on a TV
   (G3a's "black box"). A setting saved in the config wins (widescreen: a toggle later). The names are written out:
   `CVAR_PREFIX_ADVANCED_RESOLUTION` is defined for libultraship's own code only.
-- Jeremy's `gwernia-reborn.cfg.json`: the G3a test setting taken out again, so the port's default is what shows.
+- Jeremy's `ship-of-amann.cfg.json`: the G3a test setting taken out again, so the port's default is what shows.
 - **Result on Windows:** no box in a wide window: the 4:3 picture pillarboxed, with the overscan borders framing it
   (Jeremy's screenshot; the picture inside the borders measures 1266x964, 284:216 = 320x240 less the borders).
 
@@ -1691,3 +1691,28 @@ Checked here: check 275 passed, `--syntax` ok; `new-game.txt`, `late-skip.txt` a
   Windows all along (hard to see: it is darkened, and the menu covers most of it). Screenshots, which read the same
   buffer right after a frame is drawn, are right. Next: a diagnosis run (`port/gfx_draw.cpp` logs each read at the
   game's size and at the buffer's own size, and a 320x240 read at each screenshot).
+- **The diagnosis run** (Jeremy's own play, loading his save and pausing): the read was black at the game's size and
+  at the buffer's own size alike, so it isn't the read. On Linux the walker showed why: **the frame drawn just before
+  a pause is nearly empty** (80 commands, a black screen; the map's frames have ~12,400). The port kept only the last
+  frame drawn. The game, though, reads `FrameBuffers[bufferChoice]`: the buffer it is about to draw into, which on
+  the N64 still held the frame from two frames back, the map.
+- **Fixed by keeping both:** two last-frame buffers (`port/gfx_draw.cpp`), one for each of the game's frame buffers;
+  each frame is copied into the one standing for the buffer it was drawn into (`task->framebuffer`), and the game's
+  read takes the copy of `bufferChoice` (`Port_GfxLastFrame(..., buffer)`, `PortReadLastFrame`), as on the N64.
+  Screenshots read the frame just drawn. The diagnosis reads are gone; each game read is still logged ("read-back:
+  frame buffer N, 320x240, N% black"). Check mode: with the game about to draw into buffer 1, buffer 1's copy is
+  read. Check 285 passed.
+- **The faint menu behind the Options and Theatre pages:** Jeremy checked in play: nothing shows through. The
+  screenshots were taken during the pages' cross-fade (not a bug).
+- **Result on Windows:** 285 passed; each game read now has the picture (20.6% black: the map), and the save's picture
+  on the load page shows the map (`menus-07-load.png`). G8 done.
+
+# The project's new name: Ship Of Amann (2026-10-24)
+
+Jeremy renamed the project from Gwernia Reborn to **Ship Of Amann** (the repository too). Every reference to the old
+name changed with it: the program is `ship-of-amann.exe` (CMake project and target `ship-of-amann`), its settings
+`ship-of-amann.cfg.json`, the port's log `logs/ship-of-amann-port.txt` (lines start `[amann]`), libultraship's own log
+`logs/Ship Of Amann.log`, the debug panel's CVar `gWindows.AmannDebug`, and in `cmake/patch-libultraship.cmake` the
+helpers `amann_lus_replace` / `amann_count` / `AMANN_LUS_DIR` and the marker comments in the patched code
+(`/* ship-of-amann fix */`). "Gwernia" in the game's own names (the castle, maps, flags, Borg files) is the game's
+kingdom and stays. Earlier sections of this log were updated to the new names too.

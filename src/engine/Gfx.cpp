@@ -397,12 +397,14 @@ u32 Graphics::GetColorDepth() { return gGfxManager.colordepth[1]; }
 // and 16-bit pictures are then written in N64 byte order (the pause background and the load menu's picture are drawn
 // as textures, which Fast3D reads big-endian; the save picture is stored on the pak as it is, A4 M7), and the texture
 // cache is told their memory changed (port/tex_cache.h: the pause background is rewritten at each pause).
-static void PortReadLastFrame(void* frame, u16 width, u16 height, u8 depth) {
+static void PortReadLastFrame(void* frame, u16 width, u16 height, u8 depth, u8 buffer) {
     std::vector<u16> pixels((size_t)width * height);
-    Port_GfxLastFrame(pixels.data(), width, height);   // black without a program that draws (Linux, check mode)
+    // the frame buffer the game reads (A5 G8: the one it draws next, two frames back); black without a program that
+    // draws (Linux, check mode)
+    Port_GfxLastFrame(pixels.data(), width, height, buffer);
     size_t black = 0;
     for (u16 p : pixels) black += (p >> 1) == 0;
-    Port_Log("read-back: the last frame, %ux%u, %.1f%% black", width, height,   // (A5 G8: the save picture was black)
+    Port_Log("read-back: frame buffer %u, %ux%u, %.1f%% black", buffer, width, height,   // (A5 G8: was always black)
              pixels.empty() ? 0.0 : 100.0 * black / pixels.size());
     if (depth == 32) {
         u32* out = (u32*)frame;
@@ -425,7 +427,7 @@ void Graphics::getGfxLastFrame(void *dest, u16 width, u16 height, u8 depth, u16 
     void *frame = gGfxManager.FrameBuffers[gGfxManager.bufferChoice];
     u16 frameWidth = gGfxManager.Hres[1];
     u8 frameDepth = gGfxManager.colordepth[1];
-    PortReadLastFrame(frame, frameWidth, gGfxManager.Vres[1], frameDepth);   // PORT (see above)
+    PortReadLastFrame(frame, frameWidth, gGfxManager.Vres[1], frameDepth, gGfxManager.bufferChoice);   // PORT (see above)
     u32 passes;
     if (depth == 8 || depth == 4) {
         passes = 2;

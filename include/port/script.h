@@ -1,5 +1,5 @@
 // PORT: scripted runs (stage A4 M8): timed controller input from a text file, for testing the game without
-// looking at it. Code: src/port/script.cpp. `gwernia-reborn --script <file>` (and the Linux boot test) runs one.
+// looking at it. Code: src/port/script.cpp. `ship-of-amann --script <file>` (and the Linux boot test) runs one.
 //
 // One command per line ('#' starts a comment). Waits count retraces (60 a second); the pad is port 1.
 //   wait N                                   do nothing for N retraces
