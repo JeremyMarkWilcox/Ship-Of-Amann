@@ -276,14 +276,11 @@ int main(int argc, char** argv) {
                  player && player->IsInitialized() ? "libultraship's player, ready" : "not ready (paced by the clock)",
                  player ? player->GetSampleRate() : 0, latency);
     }
-    // The 2D texture filter (stage F; port/image2d.h): the two settings from the config (0 vanilla, 1 sharp, 2 pixel).
+    // The 2D texture filter (stage F; port/image2d.h): the setting from the config (0 smooth, 1 sharp, 2 crisp: the
+    // default).
     auto cvars2d = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
-    if (cvars2d) {
-        Port_Image2DSetSetting(false, (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_VANILLA));
-        Port_Image2DSetSetting(true, (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DPictures", PORT_2D_VANILLA));
-    }
-    Port_Log("2D filter: %s, pictures %s", Port_Image2DFilterName(Port_Image2DGetSetting(false)),
-             Port_Image2DFilterName(Port_Image2DGetSetting(true)));
+    if (cvars2d) Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_CRISP));
+    Port_Log("2D filter: %s", Port_Image2DFilterName(Port_Image2DGetSetting()));
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,

@@ -165,22 +165,18 @@ class DebugWindow : public Ship::GuiWindow {
             selectResMode((u8)mode);
             Port_Log("debug window: video mode %d, %s", mode, res_mode_string[mode]);
         }
-        // the 2D texture filter (stage F; port/image2d.h): the two saved settings, and a per-kind override (not
-        // saved) for judging each kind by eye
+        // the 2D texture filter (stage F; port/image2d.h): the saved setting (crisp or smooth; sharp only shows while
+        // the config has it), and a per-kind override (not saved) for judging each kind by eye
         {
-            static const char* const kFilters[] = {"vanilla", "sharp", "pixel"};
-            static const char* const kOverrides[] = {"(the setting)", "vanilla", "sharp", "pixel"};
-            int f = Port_Image2DGetSetting(false);
-            if (ImGui::Combo("2D filter", &f, kFilters, 3)) {
-                Port_Image2DSetSetting(false, (Port_Image2DFilter)f);
-                if (gCvars) gCvars->SetInteger("gAmann2DFilter", f);
-                Port_Log("debug window: 2D filter %s", kFilters[f]);
-            }
-            f = Port_Image2DGetSetting(true);
-            if (ImGui::Combo("Pictures", &f, kFilters, 3)) {
-                Port_Image2DSetSetting(true, (Port_Image2DFilter)f);
-                if (gCvars) gCvars->SetInteger("gAmann2DPictures", f);
-                Port_Log("debug window: 2D pictures filter %s", kFilters[f]);
+            static const char* const kChoices[] = {"Crisp (pixel art)", "Smooth (the N64 filter stretched)", "Sharp (CVar only)"};
+            static const Port_Image2DFilter kChoiceFilters[] = {PORT_2D_CRISP, PORT_2D_SMOOTH, PORT_2D_SHARP};
+            static const char* const kOverrides[] = {"(the setting)", "smooth", "sharp", "crisp"};
+            Port_Image2DFilter cur = Port_Image2DGetSetting();
+            int choice = cur == PORT_2D_CRISP ? 0 : cur == PORT_2D_SMOOTH ? 1 : 2;
+            if (ImGui::Combo("2D filter", &choice, kChoices, cur == PORT_2D_SHARP ? 3 : 2)) {
+                Port_Image2DSetSetting(kChoiceFilters[choice]);
+                if (gCvars) gCvars->SetInteger("gAmann2DFilter", kChoiceFilters[choice]);
+                Port_Log("debug window: 2D filter %s", Port_Image2DFilterName(kChoiceFilters[choice]));
             }
             Port_Image2DSharpStats sh = Port_Image2DSharpGetStats();
             ImGui::Text("Sharp copies %u (%llu KB); made %u, dropped %u", sh.copies, (unsigned long long)(sh.bytes / 1024),

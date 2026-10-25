@@ -1995,3 +1995,20 @@ most of the 2D draws (continuous scales 0.2-1.1), which decided that untagged dr
   the kinds and the tagging rule for new 2D code, the rules that hold, the tools, what is left).
 - Stage F done: 328 checks; the six scripts pass with the setting off and with sharp or pixel forced; vanilla
   pixel-identical to A6; Jeremy plays with pixel.
+
+## F5: crisp and smooth (the names and the default)
+
+- Jeremy, after F3: the smoothed 2D is not how the game looked on a console (the blur was one pixel there), so the
+  choice is **crisp** (F1's pixel) or **smooth** (F1's vanilla), crisp the default, one setting (the pictures too).
+  Decided and written up in PORT_PLAN.md ("Decided after the looking pass").
+- `include/port/image2d.h`: `PORT_2D_SMOOTH` (0), `PORT_2D_SHARP` (1), `PORT_2D_CRISP` (2); one setting,
+  `Port_Image2DSetSetting(filter)`, crisp until set; the names "smooth", "sharp", "crisp" (the old words vanilla and
+  pixel still parse, so F1-era scripts and `FILTER2D` values work). `gAmann2DPictures` is gone; `port/main.cpp` reads
+  `gAmann2DFilter` with default crisp. `filter-2d <filter> [<kind>]` (the words `2d` and `pictures` still accepted,
+  both meaning the setting). The F2 panel's combo shows "Crisp (pixel art)" and "Smooth (the N64 filter stretched)",
+  and "Sharp (CVar only)" only while the config has it. The log's 2D line: "setting crisp; other N smooth, ...".
+- `filter-2d-quick.txt` shoots smooth, sharp and crisp (file names `-smooth`, `-sharp`, `-crisp`).
+- **Linux:** 328 checks; new-game, menus, fight and the quick script pass at the default (crisp), the walker clean;
+  pause passes with `FILTER2D=smooth` and `=sharp`.
+- **Consequence for the regression check:** the six scripts' screenshots are crisp by default now; a pixel diff
+  against `build/dev44/screens-a6/` needs `filter-2d smooth` at the script's top (or the CVar at 0).

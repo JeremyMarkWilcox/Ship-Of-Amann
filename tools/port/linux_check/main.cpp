@@ -47,14 +47,10 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         Port_Log("%s", why.c_str());
         return 1;
     }
-    if (const char* f = getenv("FILTER2D")) {   // FILTER2D=sharp|pixel: both 2D filter settings (stage F)
+    if (const char* f = getenv("FILTER2D")) {   // FILTER2D=crisp|smooth|sharp: the 2D filter setting (stage F)
         Port_Image2DFilter filter;
-        if (Port_Image2DParseFilter(f, &filter)) {
-            Port_Image2DSetSetting(false, filter);
-            Port_Image2DSetSetting(true, filter);
-        }
-        Port_Log("2D filter: %s, pictures %s", Port_Image2DFilterName(Port_Image2DGetSetting(false)),
-                 Port_Image2DFilterName(Port_Image2DGetSetting(true)));
+        if (Port_Image2DParseFilter(f, &filter)) Port_Image2DSetSetting(filter);
+        Port_Log("2D filter: %s", Port_Image2DFilterName(Port_Image2DGetSetting()));
     }
     Port_Log("boot: starting");
     bootproc();

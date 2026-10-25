@@ -804,8 +804,9 @@ Offsets are libultra's records as this ROM lays them out. "Time" is in output sa
 logos) crisp beside the 3D at window resolution, without changing what is drawn. Vanilla (the N64's bilinear, Fast3D's
 three-point) stays the default.
 
-**Status: done** (2026-10-25). One setting with three values (vanilla, sharp, pixel) plus one for the pictures,
-vanilla the default; Jeremy plays with pixel. What later stages inherit is under "F result" below.
+**Status: done** (2026-10-25). One setting, `gAmann2DFilter`: **crisp** (nearest-neighbour; the default) or
+**smooth** (the N64 filter stretched to the window), with sharp bilinear kept as a CVar-only value. What later
+stages inherit is under "F result" below.
 
 **Done when:**
 1. With the toggle off the picture is pixel-identical to A6's (screenshot diff on Windows).
@@ -877,6 +878,19 @@ vanilla the default; Jeremy plays with pixel. What later stages inherit is under
 - **Not in F:** HD texture packs; a sharper pause and save picture (captured at window resolution); the options menu
   entry (settings are CVars and the F2 panel for now, like the audio latency).
 
+### Decided after the looking pass (Jeremy, 2026-10-25)
+
+- **Two choices, crisp the default.** On the N64 the 2D's bilinear blur was one pixel wide (a texel was a screen
+  pixel) and invisible; stretched to a window it is a smear that nobody saw on a console. So the faithful *look* is
+  the crisp one, and for a filter (nothing in the game changes) the look wins over the display list's letter: the
+  default is **crisp** (what F1 called pixel), the other choice **smooth** (what F1 called vanilla: the N64 filter
+  as Fast3D stretches it). Jeremy, comparing every kind: "everything looks much better crisp; the portraits look
+  way better as pixel art than abstract art."
+- **One setting:** the pictures (the pause snapshot, painted backgrounds) looked better crisp too, so
+  `gAmann2DPictures` went; the kinds stay tagged for the panel's override and the log.
+- **Sharp** (the k-times copies) stays in the code and as CVar value 1 and the script word, not in the panel: tested,
+  cheap, and the answer if uneven texels at a fractional scale ever bother anyone.
+
 ### How we check
 
 - **Vanilla unchanged:** the screenshots of the six scripts, with the setting off, pixel-identical to the ones before
@@ -907,21 +921,22 @@ vanilla the default; Jeremy plays with pixel. What later stages inherit is under
 
 ### F result: what later stages inherit
 
-- **The toggle:** CVars `gAmann2DFilter` and `gAmann2DPictures` (0 vanilla, the default; 1 sharp; 2 pixel), set from
-  the F2 panel (saved) or a script (`filter-2d`, for the run). **Jeremy's choice is pixel for both**: crisp, and the
-  portraits read as pixel art. Sharp (a k-times copy drawn bilinear, `src/port/image2d_sharp.cpp`) stays as the
-  option for anyone who minds uneven texels at a fractional scale; it is tested (15 checks, the six scripts).
+- **The setting:** CVar `gAmann2DFilter`: 2 **crisp** (nearest-neighbour; the default), 0 **smooth** (the N64
+  filter stretched), 1 sharp (CVar and scripts only: a k-times copy drawn bilinear, `src/port/image2d_sharp.cpp`,
+  tested by 15 checks and the six scripts). Set from the F2 panel (saved) or a script (`filter-2d crisp|smooth|sharp`,
+  for the run; the old words vanilla and pixel still parse). The sky is always smooth.
 - **The kinds** (`include/port/image2d.h`): text, menu, HUD, combat, logo, picture, tagged in the game code with
-  `Port_Image2DScope`; untagged draws (the sky's clouds, Skyobjects) are always vanilla. **New 2D code must tag
-  itself** or it draws vanilla. `WidgetBorg8` calls an image of at least 128x128 a picture (the pause background, the
+  `Port_Image2DScope`; untagged draws (the sky's clouds, Skyobjects) are always smooth. **New 2D code must tag
+  itself** or it draws smooth (soft). `WidgetBorg8` calls an image of at least 128x128 a picture (the pause background, the
   intro and item pictures; also a page image with text baked in, which is why "Pictures" fixes some menu text).
-- **The rules that hold:** the pixel-art kinds and the pictures are the only two saved settings; the per-kind override
-  is the F2 panel's and not saved; the sharp copies live in the program's heap and are reported to the texture cache
+- **The rules that hold:** one saved setting; the per-kind override is the F2 panel's and not saved; the sharp copies live in the program's heap and are reported to the texture cache
   when dropped (`Port_TexMemFreed`), the walker knows them (`Port_Image2DOwns`); a block pointer must be even (an odd
   one is a marked segment address to Fast3D).
 - **Testing tools:** script commands `filter-2d` and `render <height>` (frames of a given height, for screenshots at
   several sizes); the log's 2D line every 600 retraces and at a script's end (draws per kind and filter, the copies);
-  `FILTER2D=sharp|pixel` for the Linux harness; `filter-2d-quick.txt` (title, map, pause menu at the three values).
+  `FILTER2D=crisp|smooth|sharp` for the Linux harness; `filter-2d-quick.txt` (title, map, pause menu at the three
+  values). The screenshots of the six scripts are now crisp by default: a pixel diff against `screens-a6` needs
+  `filter-2d smooth` (or the CVar at 0) first.
 - **Not done, for later:** screenshots at 720/1080/1440/2160 compared by Claude (needs a session with file staging);
   an options-menu entry for the setting; a sharper pause and save picture (captured at window resolution); HD texture
   packs (the sharp copy path is where a replacement would be substituted).

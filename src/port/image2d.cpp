@@ -7,13 +7,14 @@
 namespace {
 
 Port_Image2DKind sKind = PORT_2D_OTHER;
-Port_Image2DFilter sSetting[2] = {PORT_2D_VANILLA, PORT_2D_VANILLA};   // [0] the pixel-art kinds, [1] pictures
+Port_Image2DFilter sSetting = PORT_2D_CRISP;
 int sOverride[PORT_2D_KINDS] = {-1, -1, -1, -1, -1, -1, -1};
 u32 sCounts[PORT_2D_KINDS][PORT_2D_FILTERS];
 int sRenderHeight = -1;   // -1: nothing asked
 
 const char* const kKindNames[PORT_2D_KINDS] = {"other", "text", "menu", "hud", "combat", "logo", "picture"};
-const char* const kFilterNames[PORT_2D_FILTERS] = {"vanilla", "sharp", "pixel"};
+const char* const kFilterNames[PORT_2D_FILTERS] = {"smooth", "sharp", "crisp"};
+const char* const kOldFilterNames[PORT_2D_FILTERS] = {"vanilla", "sharp", "pixel"};   // F1/F2's words
 
 } // namespace
 
@@ -27,11 +28,11 @@ Port_Image2DKind Port_Image2DCurrentKind() {
     return sKind;
 }
 
-void Port_Image2DSetSetting(bool pictures, Port_Image2DFilter filter) {
-    sSetting[pictures ? 1 : 0] = filter < PORT_2D_FILTERS ? filter : PORT_2D_VANILLA;
+void Port_Image2DSetSetting(Port_Image2DFilter filter) {
+    sSetting = filter < PORT_2D_FILTERS ? filter : PORT_2D_CRISP;
 }
-Port_Image2DFilter Port_Image2DGetSetting(bool pictures) {
-    return sSetting[pictures ? 1 : 0];
+Port_Image2DFilter Port_Image2DGetSetting() {
+    return sSetting;
 }
 void Port_Image2DSetOverride(Port_Image2DKind kind, int filter) {
     if (kind < PORT_2D_KINDS) sOverride[kind] = (filter >= 0 && filter < PORT_2D_FILTERS) ? filter : -1;
@@ -40,9 +41,9 @@ int Port_Image2DGetOverride(Port_Image2DKind kind) {
     return kind < PORT_2D_KINDS ? sOverride[kind] : -1;
 }
 Port_Image2DFilter Port_Image2DFilterFor(Port_Image2DKind kind) {
-    if (kind == PORT_2D_OTHER || kind >= PORT_2D_KINDS) return PORT_2D_VANILLA;
+    if (kind == PORT_2D_OTHER || kind >= PORT_2D_KINDS) return PORT_2D_SMOOTH;
     if (sOverride[kind] >= 0) return (Port_Image2DFilter)sOverride[kind];
-    return sSetting[kind == PORT_2D_PICTURE ? 1 : 0];
+    return sSetting;
 }
 
 const char* Port_Image2DKindName(Port_Image2DKind kind) {
@@ -53,7 +54,7 @@ const char* Port_Image2DFilterName(Port_Image2DFilter filter) {
 }
 bool Port_Image2DParseFilter(const std::string& word, Port_Image2DFilter* filter) {
     for (int i = 0; i < PORT_2D_FILTERS; i++)
-        if (word == kFilterNames[i]) {
+        if (word == kFilterNames[i] || word == kOldFilterNames[i]) {
             *filter = (Port_Image2DFilter)i;
             return true;
         }
@@ -76,8 +77,7 @@ u32 Port_Image2DDrawCount(Port_Image2DKind kind, Port_Image2DFilter filter) {
 }
 void Port_Image2DReport() {
     char line[512];
-    int n = snprintf(line, sizeof line, "2D draws: settings %s, pictures %s;", kFilterNames[sSetting[0]],
-                     kFilterNames[sSetting[1]]);
+    int n = snprintf(line, sizeof line, "2D draws: setting %s;", kFilterNames[sSetting]);
     u32 total = 0;
     for (int k = 0; k < PORT_2D_KINDS; k++) {
         for (int f = 0; f < PORT_2D_FILTERS; f++) {

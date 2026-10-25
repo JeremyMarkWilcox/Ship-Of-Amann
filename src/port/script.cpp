@@ -210,16 +210,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "video") {
         c->op = Op::Video;
         ok = (in >> c->value) && c->value >= 0 && c->value <= 2 && !(in >> a);
-    } else if (op == "filter-2d") {   // filter-2d <vanilla|sharp|pixel> [2d|pictures|<kind>] (stage F)
+    } else if (op == "filter-2d") {   // filter-2d <crisp|smooth|sharp> [<kind>] (stage F)
         c->op = Op::Filter2D;
         Port_Image2DFilter filter;
         Port_Image2DKind kind;
         ok = (in >> a) && Port_Image2DParseFilter(a, &filter);
         c->value = filter;
-        c->count = -1;   // the pixel-art setting
+        c->count = -1;   // the setting
         if (ok && (in >> c->name)) {
-            if (c->name == "2d") c->count = -1;
-            else if (c->name == "pictures") c->count = -2;
+            if (c->name == "2d" || c->name == "pictures") c->count = -1;   // (F1's words: the one setting now)
             else if (Port_Image2DParseKind(c->name, &kind) && kind != PORT_2D_OTHER) c->count = kind;
             else ok = false;
             ok = ok && !(in >> a);
@@ -440,10 +439,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Filter2D:   // (stage F; port/image2d.h)
-            if (c.count < 0) Port_Image2DSetSetting(c.count == -2, (Port_Image2DFilter)c.value);
+            if (c.count < 0) Port_Image2DSetSetting((Port_Image2DFilter)c.value);
             else Port_Image2DSetOverride((Port_Image2DKind)c.count, c.value);
             Port_Log("script line %d: 2D filter %s for %s", c.line, Port_Image2DFilterName((Port_Image2DFilter)c.value),
-                     c.count == -1 ? "the 2D setting" : c.count == -2 ? "the pictures setting" : c.name.c_str());
+                     c.count == -1 ? "the setting" : c.name.c_str());
             done = true;
             break;
         case Op::Render:   // (stage F): the program applies it before the next frame
