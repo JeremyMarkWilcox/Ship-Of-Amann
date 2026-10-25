@@ -26,6 +26,7 @@
 #include "world/sky.h"
 #include "audio/SFX.h"
 #include "game/game.h"
+#include "port/image2d.h"   // PORT (stage F)
 
 // Globals of this file (their data is still in the ROM's data block):
 u8 gPauseNextMenuState;   // the pause state to go to when the menu closes  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC70)
@@ -89,6 +90,7 @@ bool set_screenshot_tint() {
 // Draw the paused picture behind the menu (only its top and bottom when the menu covers the rest).
 // (The ROM masks the width again, as if it went through a signed short: hence the casts.)
 Gfx* draw_screenshot_background(Gfx* g, u8 state) {
+    Port_Image2DScope port2d(PORT_2D_PICTURE);   // PORT (stage F): the 2D filter's kind
     PauseVars* pause = &gGlobals.pause;
     if (gGlobals.pause.screenshot) {
         if (pause->BigAssMenu && pause->BigAssMenu == WHANDLE->GetTail() && state == 3) {

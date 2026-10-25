@@ -22,6 +22,7 @@
 #include "port/script.h"
 #include "port/gfx_walk.h"
 #include "port/tex_cache.h"
+#include "port/image2d.h"
 #include "port/sched.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
@@ -45,6 +46,15 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     if (script && !Port_ScriptLoad(script, &why)) {
         Port_Log("%s", why.c_str());
         return 1;
+    }
+    if (const char* f = getenv("FILTER2D")) {   // FILTER2D=sharp|pixel: both 2D filter settings (stage F)
+        Port_Image2DFilter filter;
+        if (Port_Image2DParseFilter(f, &filter)) {
+            Port_Image2DSetSetting(false, filter);
+            Port_Image2DSetSetting(true, filter);
+        }
+        Port_Log("2D filter: %s, pictures %s", Port_Image2DFilterName(Port_Image2DGetSetting(false)),
+                 Port_Image2DFilterName(Port_Image2DGetSetting(true)));
     }
     Port_Log("boot: starting");
     bootproc();
@@ -78,15 +88,18 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
             Port_Log("retrace %u: title menu %d -> %d", sched->retraceCount, lastTitleMenu, s.titleMenu);
             lastTitleMenu = s.titleMenu;
         }
-        if (sched->retraceCount % 600 == 0)
+        if (sched->retraceCount % 600 == 0) {
             Port_Log("retrace %u: app state %d, ticker %u, tasks %u, heap used %u KB", sched->retraceCount,
                      s.appState, s.ticker, sched->taskCount, s.heapUsed / 1024);
+            Port_Image2DReport();
+        }
         if (scriptEnded) break;
     }
     Port_Log("ran %u retraces", sched->retraceCount);
     if (!script) {   // (a script reports these itself, at its end)
         Port_GfxWalkReport();
         Port_TexReport();
+        Port_Image2DReport();
     }
     if (getenv("SAVETEST")) {   // SAVETEST=1: a save round trip at the end (port/save_order.h)
         std::string report;

@@ -797,3 +797,104 @@ Offsets are libultra's records as this ROM lays them out. "Time" is in output sa
   nearest-neighbour or sharp bilinear for 2D draws, perhaps per kind of 2D. Fast3D already honours the game's per-draw
   filter mode (`G_TF_POINT`), and libultraship's global choice is the CVar `gTextureFilter` (0 three-point, 1 linear,
   2 none). To be planned with Jeremy first.
+
+## Stage F: 2D texture filtering
+
+**Goal:** a quality-of-life toggle that makes the game's pixel-art 2D (text, icons, portraits, menu frames, the HUD,
+logos) crisp beside the 3D at window resolution, without changing what is drawn. Vanilla (the N64's bilinear, Fast3D's
+three-point) stays the default.
+
+**Done when:**
+1. With the toggle off the picture is pixel-identical to A6's (screenshot diff on Windows).
+2. With it on, 2D is crisp at 720p, 1080p, 1440p and 2160p, with no uneven texels or shimmer on animated or
+   fractionally scaled 2D (combat portraits, the HUD's 0.8 and 0.75, item icons at 0.3); the sky is untouched.
+3. All six scripts pass on Linux and Windows, the walker clean; `--check-data` passes with the prescaler's tests.
+4. Docs: this section ticked, compile-log sections, HANDOFF, "F result".
+
+### What the code does now (found while planning, 2026-10-25)
+
+- **Every textured 2D draw goes through one function**, `N64BorgImageDraw` (`src/borg/Image.cpp`): scissored
+  texture rectangles, 1-cycle, `G_TP_NONE`, the filter set once by `borg8DlistInit` to `G_TF_BILERP` and never
+  changed. No 2D is drawn with triangles. The 3D materials choose point or bilinear per material (`Anim.cpp`,
+  `B2S_TextFilt`): untouched. `DrawRectangle` (plain fills) stretches an 8x8 white or a 1x1 texture: the filter
+  makes no difference there.
+- **The kinds, by caller** (a throwaway trace of every draw over new-game, pause, menus and fight):
+  text (`Font::PrintMain/printSimple/PrintChara`: 36x414 IA8 font sheets, glyphs as sub-rectangles, scale 1.0);
+  menu images (`WidgetBorg8::Render`: portraits 40x40 CI8 / 52x52 IA8, buttons 114x24 RGBA32, frame pieces 16x16
+  stretched up to 20x1, item icons 16x16 at 0.75 and 40x40 at 0.3, calendar and world-map pieces, 1x1 fills);
+  the field HUD (`Compass::Draw`, `Sundial::Draw`, `Portraits::DrawParty`: 16-60 px, scales 1.0, 0.8, 0.75);
+  combat (`WidgetBorg8Combat`, `WidgetCombatRadar`: 28x26, 40x40 CI8 animated 0.57-0.97, 60x60); logos
+  (`TitleSplash`: 188x51, 149x72, 207x44, 102x9); pictures (`draw_screenshot_background`: the pause snapshot
+  320x240 RGBA16; `PauseWidget`'s 320x240 CI8 painted background; `IntroMenu`'s 213x180; the 160x160 item and
+  doll pictures); **the sky** (`Clouds::Render`: 133x50, 164x48, 173x72 IA8 at continuous scales 0.2-1.1;
+  `Skyobjects::Render`: 32x32, 64x64), which must stay soft. The display list alone can't tell a cloud from an icon
+  (both bilinear rectangles); the game code can.
+- **Fast3D's filtering:** per draw, point if the mode is `G_TF_POINT`, else "linear" (`interpreter.cpp` ~1958;
+  copy-mode rectangles forced to point, ~2717; no 0.5 texel offset for rectangles, ~2038). The global CVar
+  `gTextureFilter` (`FILTER_THREE_POINT` the default, `LINEAR`, `NONE`) only decides what a *linear* draw becomes:
+  three-point in the shader (`tex2D3PointFilter`, in the DX11, GL and Metal shaders), plain bilinear, or point. **A
+  `G_TF_POINT` draw is nearest in every global mode.** No backend has a sharp-bilinear path. Fast3D doesn't enforce
+  the 4 KB TMEM limit (the assert is commented out). Its replacement textures (`RawTexMetadata.h_byte_scale` /
+  `v_pixel_scale`) only work for textures that come through its resource manager by name; ours are raw pointers.
+- **Scales at the window** (4:3, 320x240 mode; the frame is drawn at the window's size): 720p 3.0, 1080p 4.5,
+  1440p 6.0, 2160p 9.0; in the 512x240 mode the horizontal is 1.875 / 2.8125 / 3.75 / 5.625; times the game's own
+  scales above. Whole numbers only at 720p, 1440p and 2160p and only for 1.0-scale draws: at 4.5x nearest-neighbour
+  makes texels alternately 4 and 5 pixels wide, and animated portraits would shimmer.
+- **Other libultraship ports** (Ship of Harkinian, 2S2H) offer only the global three-point / linear / none;
+  sharpness there comes from HD texture packs (OoT Reloaded: replacement textures by name, through the resource
+  system). Not applicable to raw pointers without a per-image naming layer (a possible later pass).
+- **libultraship's "advanced resolution"**: `gAdvancedResolution.VerticalResolutionToggle` 1 with
+  `VerticalPixelCount` N draws the frame N high (4:3) whatever the window, and our screenshots read that frame: a
+  script can take 720/1080/1440/2160 screenshots without resizing the window. The window then resamples the frame
+  once more (ImGui, linear), so in play sharpness wants the frame at the window's size (the default) or an integer
+  scale.
+
+### Decisions (agreed with Jeremy, 2026-10-25)
+
+- **One setting with three values**, `gAmann2DFilter`: 0 vanilla (the default), 1 **sharp** (sharp bilinear:
+  nearest in a texel's body, a one-pixel soft edge; the same as nearest at whole scales, even texels at 4.5x or
+  0.8x), 2 **pixel** (pure nearest-neighbour: `G_TF_POINT` before the image's rectangles).
+- **Sharp by CPU prescale, no libultraship patch.** Sharp bilinear is "nearest-upscale by a whole k, then bilinear",
+  and the port does exactly that in game-side code: a cached k-times-replicated copy of the image (k = the final
+  scale rounded, per axis, at most 8), drawn by the vanilla bilinear path with the tile coordinates times k and
+  dsdx/dtdy divided by k. The copy keeps the source's format (CI stays CI with its palette; 4-bit packing handled),
+  so Fast3D sees ordinary loads. The copies hang off the texture-cache hooks (`Port_TexMemFreed/Changed`): a freed
+  or rewritten image (the pause snapshot) drops its copy. Rejected: a libultraship patch adding a sharp mode
+  (interpreter, API header, three backends, three shaders: fragile across updates, and a feature, not a bug fix). The
+  prescale path is where an HD-pack hook would go later.
+- **Kinds tagged in code; one saved setting for the pixel-art kinds, one for the pictures.** A port-side "current 2D
+  kind" set by the callers (`Port_Image2DScope`): text, menu, HUD, combat, logo, picture; untagged draws (the sky)
+  are always vanilla. `gAmann2DFilter` covers text, menu, HUD, combat and logos; `gAmann2DPictures` (default
+  vanilla) the full-screen and painted pictures, which may look better smoothed. The F2 panel has a per-kind override
+  (not saved) for judging each kind by eye; whether the saved settings are merged or split is decided after the
+  looking pass (F3), not before.
+- **Where the code lives:** `include/port/image2d.h`, `src/port/image2d.cpp` (kinds, settings, the prescaler, the
+  sharp draw path: portable, so Linux runs it and the walker checks it); short `// PORT:` hooks in `Image.cpp`; the
+  kind tags at the call sites; dropdowns in `port/debug_window.cpp`; script commands.
+- **Not in F:** HD texture packs; a sharper pause and save picture (captured at window resolution); the options menu
+  entry (settings are CVars and the F2 panel for now, like the audio latency).
+
+### How we check
+
+- **Vanilla unchanged:** the screenshots of the six scripts, with the setting off, pixel-identical to the ones before
+  this stage (PIL diff on Windows).
+- **The looking pass (F3):** a script `filter-2d.txt` (the title and logos, the intro pictures, the first map's HUD
+  and dialogue text, the pause pages with the snapshot, a fight) taking screenshots at 720, 1080, 1440 and 2160
+  high, each at vanilla, sharp and pixel (`filter-2d` and `render` commands). Claude makes contact sheets of 1:1
+  crops (text, a portrait, a frame corner, an icon at 0.3, a cloud) and checks what can be measured (the sky
+  unchanged, vanilla unchanged, texel runs even); Jeremy judges the look.
+- **Check mode:** the prescaler on constructed images (every format, 4-bit packing, palettes, k per axis, the
+  strips).
+- **Every script:** the walker (the sharp path's lists), the log's 2D line (draws per kind and filter).
+
+### Tasks
+
+- [ ] **F1. Kinds, settings, pixel mode.** `port/image2d.h`: the kinds and the scope, the two settings, the per-kind
+  override, counts; the tags at the call sites (Font, WidgetBorg8, the HUD, combat widgets, TitleSplash, PauseMenu);
+  pixel mode in `N64BorgImageDraw`; the CVars read in `port/main.cpp`; F2 dropdowns; script commands
+  `filter-2d <vanilla|sharp|pixel> [<kind>|pictures|2d]` and `render <height>`. *Check:* vanilla screenshots
+  identical to A6's; pixel mode visibly crisp; the six scripts pass.
+- [ ] **F2. Sharp mode.** The prescaler (nine formats, k per axis, the cache tied to the texture hooks) and the sharp
+  draw path; a check-mode section. *Check:* Linux scripts pass with sharp forced on, walker clean; Windows likewise.
+- [ ] **F3. The looking pass.** `filter-2d.txt`; contact sheets; Jeremy judges; the per-kind defaults settled.
+- [ ] **F4. Wrap-up.** Docs; "F result: what later stages inherit".

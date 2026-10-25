@@ -16,6 +16,7 @@
 
 #include "globals.h"
 #include "ui/widgets/WidgetBorg8.h"
+#include "port/image2d.h"   // PORT: the 2D filter toggle's kinds (stage F)
 
 // Show the image `b8` (NULL: an empty 32x32 widget), centered on the screen.
 WidgetBorg8::WidgetBorg8(Borg8Header* b8) : BaseWidget() {
@@ -75,6 +76,11 @@ Gfx* WidgetBorg8::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         }
         if (bottom < endY) imageH -= (int)((endY - bottom) / scaleY);
         if (skipX < imageW && skipY < imageH && 0.0f < col.A * fadeFloatMirror) {
+            // PORT (stage F): a menu image, or a picture when big (the pause background, the intro and item
+            // pictures), unless an outer scope said what it is (combat, the splash logos)
+            Port_Image2DScope port2d(Port_Image2DCurrentKind() != PORT_2D_OTHER ? Port_Image2DCurrentKind()
+                                     : (borg8->dat.Width >= 128 && borg8->dat.Height >= 128) ? PORT_2D_PICTURE
+                                                                                            : PORT_2D_MENU);
             g = N64BorgImageDraw(g, borg8, x, y, skipX, skipY, imageW, imageH, scaleX, scaleY,
                                  col.R * fadeFloatMirror, col.G * fadeFloatMirror,
                                  col.B * fadeFloatMirror, col.A * fadeFloatMirror);

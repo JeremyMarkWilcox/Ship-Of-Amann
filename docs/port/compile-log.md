@@ -1900,3 +1900,35 @@ player for output.
   agreed with Jeremy).
 - Stage A6 done: 313 checks; six scripts that record their sound, the same on Linux and Windows bit for bit; to
   Jeremy's ears the music and sounds are as he remembers them.
+
+# Stage F: 2D texture filtering
+
+Planned with Jeremy on 2026-10-25 (PORT_PLAN.md, "Stage F": what the code does now, the decisions, how we check). The
+study used a throwaway copy of `src/borg/Image.cpp` that logged every `N64BorgImageDraw` with its callers
+(`backtrace` + `addr2line`) over four scripts: it is what the kinds table in PORT_PLAN.md comes from. Clouds alone made
+most of the 2D draws (continuous scales 0.2-1.1), which decided that untagged draws stay vanilla.
+
+## F1: kinds, settings, pixel mode
+
+- **`include/port/image2d.h`, `src/port/image2d.cpp`** (portable): the kinds (`PORT_2D_OTHER` untagged, `TEXT`, `MENU`,
+  `HUD`, `COMBAT`, `LOGO`, `PICTURE`), `Port_Image2DScope` (an RAII tag; nested scopes restore the outer kind), the two
+  settings (`Port_Image2DSetSetting(pictures, filter)`), the per-kind override, `Port_Image2DFilterFor(kind)` (OTHER is
+  always vanilla), names and parsing, draw counts per kind and filter with a log line (`Port_Image2DReport`: in the
+  600-retrace summary and at a script's end), and the `render` request.
+- **The tags** (each one `// PORT (stage F)` line): `Font.cpp` (the three glyph draws: text), `WidgetBorg8::Render`
+  (menu, or picture when the image is at least 128x128: the pause background, the intro and item pictures; keeps an
+  outer tag), `WidgetBorg8Combat::Render` and `WidgetCombatRadar::Render` (combat), `draw_hud_elements` (HUD),
+  `draw_screenshot_background` (picture), `TitleSplash::Borg8` (logo). The splash licence line (a 102x9 widget) counts
+  as menu. Clouds and Skyobjects stay untagged.
+- **`N64BorgImageDraw`**: five `// PORT` lines: the filter for the current kind, the count, `G_TF_POINT` before the
+  image's rectangles in pixel mode and `G_TF_BILERP` back after them (borg8DlistInit's state). Sharp mode comes in F2.
+- **Settings:** CVars `gAmann2DFilter` and `gAmann2DPictures` (0 vanilla, 1 sharp, 2 pixel), read at start by
+  `port/main.cpp` and logged ("2D filter: ..."). The F2 panel: "2D filter" and "Pictures" combos (saved to the CVars) and
+  a "2D kinds (override, test)" tree with a combo per kind and its draw count.
+- **Scripts:** `filter-2d <vanilla|sharp|pixel> [2d|pictures|<kind>]` and `render <height>|window` (the frame drawn that
+  high through libultraship's advanced-resolution CVars, applied by `port/main.cpp` before the retrace; Linux logs it).
+  The Linux harness takes `FILTER2D=sharp|pixel` for both settings.
+- **Linux:** 313 checks; the six scripts pass with the setting off, and new-game, pause, menus and fight pass with
+  `FILTER2D=pixel` (the walker clean: the two extra commands per image are ordinary other-mode changes). The log's 2D
+  line shows the tags working: e.g. menus' settings page "text 15864, menu 5796, hud 1680, picture 979", the fight
+  "combat 3000", the title "logo 216"; "other" (the clouds) stays vanilla in every run.

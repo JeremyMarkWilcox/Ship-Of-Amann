@@ -12,6 +12,8 @@
 #include "port/tex_cache.h"
 #include "port/audio_out.h"
 #include "port/libaudio.h"
+#include "port/image2d.h"
+#include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
 #include "globals.h"
 
@@ -20,6 +22,7 @@ void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp
 namespace {
 
 PortDebugFrame gFrame = {};
+std::shared_ptr<Ship::ConsoleVariable> gCvars;   // for the 2D filter settings (stage F)
 
 const char* AppStateName(int s) {
     switch (s) {
@@ -162,6 +165,41 @@ class DebugWindow : public Ship::GuiWindow {
             selectResMode((u8)mode);
             Port_Log("debug window: video mode %d, %s", mode, res_mode_string[mode]);
         }
+        // the 2D texture filter (stage F; port/image2d.h): the two saved settings, and a per-kind override (not
+        // saved) for judging each kind by eye
+        {
+            static const char* const kFilters[] = {"vanilla", "sharp", "pixel"};
+            static const char* const kOverrides[] = {"(the setting)", "vanilla", "sharp", "pixel"};
+            int f = Port_Image2DGetSetting(false);
+            if (ImGui::Combo("2D filter", &f, kFilters, 3)) {
+                Port_Image2DSetSetting(false, (Port_Image2DFilter)f);
+                if (gCvars) gCvars->SetInteger("gAmann2DFilter", f);
+                Port_Log("debug window: 2D filter %s", kFilters[f]);
+            }
+            f = Port_Image2DGetSetting(true);
+            if (ImGui::Combo("Pictures", &f, kFilters, 3)) {
+                Port_Image2DSetSetting(true, (Port_Image2DFilter)f);
+                if (gCvars) gCvars->SetInteger("gAmann2DPictures", f);
+                Port_Log("debug window: 2D pictures filter %s", kFilters[f]);
+            }
+            if (ImGui::TreeNode("2d kinds", "2D kinds (override, test)")) {
+                for (int k = PORT_2D_TEXT; k < PORT_2D_KINDS; k++) {
+                    int o = Port_Image2DGetOverride((Port_Image2DKind)k) + 1;
+                    u32 draws = 0;
+                    for (int i = 0; i < PORT_2D_FILTERS; i++)
+                        draws += Port_Image2DDrawCount((Port_Image2DKind)k, (Port_Image2DFilter)i);
+                    char label[64];
+                    snprintf(label, sizeof label, "%s (%u draws)", Port_Image2DKindName((Port_Image2DKind)k), draws);
+                    if (ImGui::Combo(label, &o, kOverrides, 4)) {
+                        Port_Image2DSetOverride((Port_Image2DKind)k, o - 1);
+                        Port_Log("debug window: 2D kind %s override %s", Port_Image2DKindName((Port_Image2DKind)k),
+                                 kOverrides[o]);
+                    }
+                }
+                ImGui::TextDisabled("draws since the log's last 2D line; untagged (the sky) stays vanilla");
+                ImGui::TreePop();
+            }
+        }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
@@ -177,6 +215,7 @@ void Port_DebugSetFrame(const PortDebugFrame& frame) { gFrame = frame; }
 
 std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::ConsoleVariable> cvars,
                                                       std::shared_ptr<Ship::Window> window) {
+    gCvars = cvars;
     return std::make_shared<DebugWindow>(cvars, window, "gWindows.AmannDebug", true, "Ship Of Amann",
                                          ImVec2(340, 300), 0);
 }

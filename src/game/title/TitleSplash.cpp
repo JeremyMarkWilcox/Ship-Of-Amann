@@ -20,6 +20,7 @@
 #include "game/title/titlesplash.h"
 #include "game/romstring.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/image2d.h"      // PORT: the 2D filter's kinds (stage F)
 
 // how fast a screen fades in and out (alpha change per controller tick)
 #define FADE_STEP 15
@@ -166,6 +167,7 @@ u8 TitleSplash::Show(Gfx** gfx) {
 
 // Draw a Borg 8 image in the middle of the screen (if it isn't invisible).
 void TitleSplash::Borg8(Gfx** gfx, u8 alpha, Borg8Header* borg8) {
+    Port_Image2DScope port2d(PORT_2D_LOGO);   // PORT (stage F): the 2D filter's kind
     if (alpha) {
         float x = (float)(SCREEN_WIDTH - borg8->dat.Width) * 0.5f;
         float y = (float)(SCREEN_HEIGHT - borg8->dat.Height) * 0.5f;

@@ -16,6 +16,7 @@
 #include "port/screenshot.h"
 #include "port/audio_out.h"
 #include "port/tex_cache.h"
+#include "port/image2d.h"
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -23,7 +24,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Quit
+    Release, WalkTo, Filter2D, Render, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects };
 
@@ -209,6 +210,28 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "video") {
         c->op = Op::Video;
         ok = (in >> c->value) && c->value >= 0 && c->value <= 2 && !(in >> a);
+    } else if (op == "filter-2d") {   // filter-2d <vanilla|sharp|pixel> [2d|pictures|<kind>] (stage F)
+        c->op = Op::Filter2D;
+        Port_Image2DFilter filter;
+        Port_Image2DKind kind;
+        ok = (in >> a) && Port_Image2DParseFilter(a, &filter);
+        c->value = filter;
+        c->count = -1;   // the pixel-art setting
+        if (ok && (in >> c->name)) {
+            if (c->name == "2d") c->count = -1;
+            else if (c->name == "pictures") c->count = -2;
+            else if (Port_Image2DParseKind(c->name, &kind) && kind != PORT_2D_OTHER) c->count = kind;
+            else ok = false;
+            ok = ok && !(in >> a);
+        }
+    } else if (op == "render") {   // render <height>|window (stage F)
+        c->op = Op::Render;
+        ok = (bool)(in >> a) && !(in >> c->name);
+        if (ok && a == "window") c->value = 0;
+        else {
+            c->value = atoi(a.c_str());
+            ok = ok && c->value >= 240 && c->value <= 4320;
+        }
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -416,6 +439,18 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_Log("script line %d: video mode %d", c.line, c.value);
             done = true;
             break;
+        case Op::Filter2D:   // (stage F; port/image2d.h)
+            if (c.count < 0) Port_Image2DSetSetting(c.count == -2, (Port_Image2DFilter)c.value);
+            else Port_Image2DSetOverride((Port_Image2DKind)c.count, c.value);
+            Port_Log("script line %d: 2D filter %s for %s", c.line, Port_Image2DFilterName((Port_Image2DFilter)c.value),
+                     c.count == -1 ? "the 2D setting" : c.count == -2 ? "the pictures setting" : c.name.c_str());
+            done = true;
+            break;
+        case Op::Render:   // (stage F): the program applies it before the next frame
+            Port_Image2DRequestRenderHeight(c.value);
+            Port_Log("script line %d: frame height %s", c.line, c.value ? std::to_string(c.value).c_str() : "the window's");
+            done = true;
+            break;
         case Op::Quit:
             gRun.next = gRun.commands.size();
             done = true;
@@ -431,6 +466,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     // the display lists of the run (A5 G1: the walker is the graphics handler during a script): any finding fails it
     Port_GfxWalkReport();
     Port_TexReport();
+    Port_Image2DReport();
     if (Port_GfxWalkFindingCount()) {
         Port_Log("script: the display lists have %u finding(s) (see \"gfx walk\" above; port/gfx_walk.h)",
                  Port_GfxWalkFindingCount());

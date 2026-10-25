@@ -7,6 +7,7 @@
 #                                                    $HOME/lt/logs/ship-of-amann-port.txt; a crash prints a backtrace:
 #                                                    pipe it through c++filt). PRESS="120:8000,300:1000" presses
 #                                                    port 1's buttons (hex N64 bits: A 8000, Start 1000) for 5 reads.
+#                                                    FILTER2D=sharp|pixel sets both 2D filter settings (stage F).
 #   then: cd $HOME/lt && ./check --script <file> .   a scripted run (include/port/script.h), e.g.
 #                                                    tools/port/scripts/new-game.txt; exit code 0 if it passed.
 # Objects go to $HOME/objs (the session home; it is recreated each session). Compiling stops starting new files

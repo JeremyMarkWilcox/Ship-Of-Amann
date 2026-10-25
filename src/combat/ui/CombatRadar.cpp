@@ -17,6 +17,7 @@
 #include "globals.h"
 #include "ui/widgets/CombatRadar.h"
 #include "combat/CombatStruct.h"
+#include "port/image2d.h"   // PORT (stage F)
 
 #define RADAR_RADIUS 20.0f   // dots further out stay on the edge
 #define DOT_BRIGHT 150
@@ -69,6 +70,7 @@ int IsChosenSpellTarget(playerData *actor) {
 
 // Draw the compass ring, then one dot per fighter.
 Gfx *WidgetCombatRadar::Render(Gfx *g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    Port_Image2DScope port2d(PORT_2D_COMBAT);   // PORT (stage F): the 2D filter's kind (the radar's picture)
     Gfx *gfx = RenderChildren(g, x0, y0, x1, y1);
     Camera_struct *camera = &gCamera;   // (a pointer, as in the ROM)
     vec3f centre = PHANDLE.combatActors[PHANDLE.cameraFocus].collision.pos;

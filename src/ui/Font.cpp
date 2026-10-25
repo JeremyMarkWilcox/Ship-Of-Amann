@@ -21,6 +21,7 @@
 #include "ui/font.h"
 #include "engine/heapN64.h"
 #include "unkStructs.h"
+#include "port/image2d.h"   // PORT: text is a kind of 2D for the filter toggle (stage F)
 
 #define FILENAME "./src/fontengine.cpp"
 
@@ -162,6 +163,7 @@ int Font::printSimple(FontStruct* font, Gfx** gg, char* txt, int x, int y, float
                 if (txt[i] > '~') GetButtonColor(txt[i] - 0x7F, &red, &green, &blue);
                 int u = column * charW;
                 int v = row * charH;
+                Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
                 *gg = N64BorgImageDraw(*gg, font->currFont, x, y, u, v, font->kerning[index] + u,
                                        v + charH, scalex, scaley, red, green, blue, font->col.A);
                 x += GetCharWidthScaled(font, txt[i], scalex);
@@ -269,6 +271,7 @@ int Font::PrintMain(FontStruct* font, Gfx** gg, char* txt, int x, int y, s16 wra
                     if (txt[i] > '~') GetButtonColor(txt[i] - 0x7F, &red, &green, &blue);
                     int u = col * charW;
                     int v = row * charH;
+                    Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
                     *gg = N64BorgImageDraw(*gg, font->currFont, x + cutLeft, y + cutTop,
                                            u + cutLeft, v + cutTop,
                                            (font->kerning[index] + u) - cutRight,
@@ -323,6 +326,7 @@ int Font::PrintChara(FontStruct* font, Gfx** gg, u8 chara, s32 x, int y, s16 cli
         if (chara > '~') GetButtonColor(chara - 0x7F, &red, &green, &blue);
         int u = column * charW;
         int v = row * charH;
+        Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
         *gg = N64BorgImageDraw(*gg, font->currFont, x + cutLeft, y + cutTop, u + cutLeft, v + cutTop,
                                (font->kerning[index] + u) - cutRight, (v + charH) - cutBottom,
                                scaleX, scaleY, red, green, blue, font->col.A);

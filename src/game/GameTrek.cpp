@@ -38,6 +38,7 @@
 #include "borg/Borgindecies.h"
 #include "borg/allocQueue.h"
 #include "borg/freeQueue.h"
+#include "port/image2d.h"   // PORT (stage F)
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -388,6 +389,7 @@ void Flycam_UpdateCamera(flycamStruct* fly, Camera_struct* cam, vec3f* pos, vec3
 
 // Draw the sundial, portraits and the minimap (or the compass outdoors). (`delta` is unused.)
 Gfx* draw_hud_elements(Gfx* g, u8 delta) {
+    Port_Image2DScope port2d(PORT_2D_HUD);   // PORT (stage F): the 2D filter's kind
     if (gGlobals.scene.diaClass->menu == NULL) {
         player_char_struct* pc = &gGlobals.playerCharStruct;
         g = Portraits::Draw(Sundial::Draw(g), pc->show_portaits);

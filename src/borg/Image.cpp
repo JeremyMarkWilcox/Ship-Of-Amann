@@ -19,6 +19,7 @@
 // BUILD: n64borg/Image 9b300
 
 #include "globals.h"
+#include "port/image2d.h"   // PORT: the 2D texture filter toggle (stage F)
 
 // PORT: libultraship's gbi.h has the F3DEX2 commands, so the game's own encodings are gone: its
 // F3DEX2 gSPSetOtherMode (which this file used to redefine) is the same layout, and the three
@@ -136,6 +137,11 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     // written this way to match the original: the scale parameters are scaled in place (a variable that
     // is assigned twice is not "launched" by the scheduler, so its load stays early), and top is computed
     // last, which moves the xOff load early enough for xOff to live in $fp
+    // PORT (stage F): the 2D texture filter (port/image2d.h) for the kind the caller tagged; untagged draws (the
+    // sky) are vanilla. Pixel mode: point sampling for this image's rectangles, then borg8DlistInit's bilinear back.
+    Port_Image2DFilter portFilter = Port_Image2DFilterFor(Port_Image2DCurrentKind());
+    Port_Image2DCountDraw(Port_Image2DCurrentKind(), portFilter);
+    if (portFilter == PORT_2D_PIXEL) gDPSetTextureFilter(g++, G_TF_POINT);
     xScale *= sImageHScale;
     bitmap = borg8->dat.offset;
     width = borg8->dat.Width;
@@ -345,6 +351,7 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
             CRASH("N64BorgImage.cpp N64BorgImageDraw", "Image type was  not recognized.");
             break;
     }
+    if (portFilter == PORT_2D_PIXEL) gDPSetTextureFilter(g++, G_TF_BILERP);   // PORT (stage F)
     return g;
 }
 

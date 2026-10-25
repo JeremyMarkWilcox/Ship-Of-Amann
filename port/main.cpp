@@ -49,6 +49,7 @@
 #include "port/gfx_walk.h"
 #include "port/screenshot.h"
 #include "port/audio_out.h"
+#include "port/image2d.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -275,6 +276,14 @@ int main(int argc, char** argv) {
                  player && player->IsInitialized() ? "libultraship's player, ready" : "not ready (paced by the clock)",
                  player ? player->GetSampleRate() : 0, latency);
     }
+    // The 2D texture filter (stage F; port/image2d.h): the two settings from the config (0 vanilla, 1 sharp, 2 pixel).
+    auto cvars2d = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
+    if (cvars2d) {
+        Port_Image2DSetSetting(false, (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_VANILLA));
+        Port_Image2DSetSetting(true, (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DPictures", PORT_2D_VANILLA));
+    }
+    Port_Log("2D filter: %s, pictures %s", Port_Image2DFilterName(Port_Image2DGetSetting(false)),
+             Port_Image2DFilterName(Port_Image2DGetSetting(true)));
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,
@@ -295,6 +304,14 @@ int main(int argc, char** argv) {
         // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
         // runs (its last commands may have asked for something of this frame: a screenshot).
         bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);
+        // a script's `render <height>` (stage F): the frame drawn that high (4:3) whatever the window, through
+        // libultraship's "advanced resolution" CVars (Fast3dGui applies them each frame); 0 is the window's size
+        int renderHeight;
+        if (cvars2d && Port_Image2DTakeRenderHeight(&renderHeight)) {
+            cvars2d->SetInteger("gAdvancedResolution.VerticalResolutionToggle", renderHeight ? 1 : 0);
+            if (renderHeight) cvars2d->SetInteger("gAdvancedResolution.VerticalPixelCount", renderHeight);
+            Port_Log("draw: frames %s", renderHeight ? (std::to_string(renderHeight) + " high").c_str() : "at the window's size");
+        }
         Port_SetPhase("the game's retrace");
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
@@ -328,6 +345,7 @@ int main(int argc, char** argv) {
                      "frames drawn %u, dropped %u, GUI only %u",
                      sched->retraceCount, secs, sched->retraceCount / secs, status.appState, status.ticker,
                      sched->taskCount, status.heapUsed / 1024, draws.drawn, draws.dropped, draws.guiOnly);
+            Port_Image2DReport();
         }
         if (scriptEnded) break;
     }

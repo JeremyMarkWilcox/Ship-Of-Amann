@@ -26,6 +26,12 @@
 //                                            fixed clock makes it the same on every machine; port/audio_out.h, A6 S4)
 //   video <0|1|2>                            the video mode, as the options menu sets it: 0 Normal Resolution,
 //                                            1 High Resolution (512x240), 2 32 Bit Color (A5 G7)
+//   filter-2d <vanilla|sharp|pixel> [<for>]  the 2D texture filter (port/image2d.h, stage F): the pixel-art
+//                                            setting (<for> 2d, the default), the pictures setting (pictures), or
+//                                            the override of one kind (text menu hud combat logo picture)
+//   render <height>|window                   draw the frames <height> pixels high (4:3) whatever the window's
+//                                            size, for screenshots at several sizes (240-4320); `window` goes
+//                                            back to the window's size. Windows only (Linux draws nothing)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
