@@ -460,6 +460,13 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
 4. The three video modes work from the options menu (Normal, High Resolution 512x240, 32 Bit Color).
 5. `--check-data` passes with the A5 checks; `new-game.txt` passes on both, the same to the retrace.
 
+**Status: done** (2026-10-24), one item open: the lens flare (no sun met yet on screen; its depth read is in and
+checked in check mode). On Windows the game is drawn by Fast3D at 60 a second, 4:3: the title, name entry, cinematic,
+dialogue, the first map, the pause menu with all its pages, saving and loading through the menus (with the save's
+picture), a fight with its results and loot, and all three video modes look right to Jeremy. Six scripts pass on
+Linux and Windows with the walker clean; `--check-data` runs 285 checks. Along the way the project was renamed from
+Gwernia Reborn to Ship Of Amann. What later stages inherit is under "A5 result" below.
+
 ### What the code does now (found while planning)
 
 - **The frame:** `appProc` builds one list per retrace: `StartGfxList` (segment 0 = 0, colour and depth image,
@@ -518,7 +525,7 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   and reports unmarked segment addresses, unresolved lists, bad segments, lists past their buffer, commands per frame,
   colour images other than the frame and depth buffers, texture invalidations. It runs in every `--script` run, on
   Linux and Windows; a finding fails the script.
-- **Script screenshots** (G4): `screenshot <name>` writes the game frame to `build\dev44\screens\<name>.bmp` (Linux:
+- **Script screenshots** (G4): `screenshot <name>` writes the game frame to `build\dev44\screens\<name>.png` (Linux:
   logged only). Claude converts and looks at them; Jeremy looks at what stills can't show (motion, the flare, the rate).
 - **`--check-data`**: the walker on constructed lists; the wrapper list; a marked texture load; the snapshot's byte
   order from a constructed frame; a moving texture invalidated before it's drawn.
@@ -537,7 +544,7 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   loads an unpatched Fast3D would misread. *Check:* the script passes; on Windows the name entry's letters whole.
 - [x] **G3b. A 4:3 picture by default.** libultraship's advanced resolution at 4:3 (pillarboxed) unless the config
   says otherwise: vanilla, and the overscan borders frame the picture as on the N64. *Check:* no box in a wide window.
-- [ ] **G4. Screenshots.** The `screenshot <name>` script command and F12 during play: the game's picture (no menus
+- [x] **G4. Screenshots.** The `screenshot <name>` script command and F12 during play: the game's picture (no menus
   or debug panel) as `screens/<name>.png` next to the exe, logged with numbers about it (size, mean colour, how much
   is black, how much changed from the last shot). `new-game.txt` takes five: the title, the name entry, the
   cinematic, the dialogue, the map. *Check:* Jeremy looks at them and pastes any that look wrong; Claude reads the
@@ -554,10 +561,57 @@ pause background and the save's screenshot. Nothing is heard yet (A6).
   command `video`. *Check:* fill colours in both depths (check mode); `video-modes.txt`, screenshots in all three
   modes, the map and the pause menu.
 - [x] **G8. Wider coverage.** Scripts for the pause menu, the save menu and one fight; walker clean; screenshots.
-  Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks. *Done so far:*
+  Confirms A3's notes on screen (odd texture rows, palettes, byte order). Fix what breaks. *Done:*
   `menus.txt` (the pause menu's pages, a save and a load through the menu; scripts get their own empty pak);
   `fight.txt` (a fight with a Giant Rat); libultraship fix 3 (texture cache keys with the shape); the pause background
   and the save picture (the game reads the frame buffer it draws next).
-- [ ] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
+- [x] **G9. Wrap-up.** Docs; "A5 result: what later stages inherit".
 
 Order: G1, G2, G3, G3a, G3b, G4, then G5–G8 as the screenshots show the need, then G9. One commit per task, by Jeremy.
+
+### A5 result: what later stages inherit
+
+- **Each game frame is drawn inside the retrace.** The app thread's `M_GFXTASK` goes to `Port_DrawTask`
+  (`port/gfx_draw.cpp`, Windows; set with `Port_SchedSetHandlers(sched, Port_DrawTask, nullptr)` in `port/main.cpp`):
+  it wraps the game's list (`src/port/gfx_frame.cpp`), gives Fast3D the mode's size, drops changed textures, draws the
+  whole window frame (`DrawAndRunGraphicsCommands`), takes a pending screenshot, and only then does the task's done
+  message go back, as on the N64. A retrace without a game frame draws the GUI alone (none seen). 60 a second, one
+  retrace per frame; 4:3 by default (`gAdvancedResolution`, set when unset).
+- **Fast3D and the game's memory:**
+  - Segment addresses are marked with bit 0 (`| 1`): converted lists and Anim.cpp's `SEGMENT_ADDR`. New code that
+    builds lists with segments must do the same; the walker reports any it misses.
+  - Fast3D caches textures by address: every game-heap free and in-place pixel write is reported
+    (`Port_TexMemFreed`, `Port_TexMemChanged`, `include/port/tex_cache.h`) and dropped before the next frame. New code
+    that writes pixels in place must report them. The F2 switch "clear the texture cache every frame" finds a missing
+    report.
+  - Fill colours are RGBA5551 in every mode (`PORT_FILL_RGBA5551`).
+  - Read-backs: the lens flare's depth (`Port_GfxPixelDepth`), and `getGfxLastFrame` from a copy of
+    `FrameBuffers[bufferChoice]`: two copies are kept, one per game frame buffer, as the game reads the buffer it is
+    about to draw into (two frames back; `include/port/gfx_readback.h`).
+- **libultraship is patched, not forked** (`cmake/patch-libultraship.cmake`, applied at configure, marker
+  `/* ship-of-amann fix */`): fix 1 tile loads read as block loads, fix 2 one-row tile loads, fix 3 the texture cache
+  key without the texture's shape. All three are worth offering upstream (Kenix3/libultraship). A libultraship update
+  that changes the patched code stops the configure and names the fix.
+- **For A6 (audio):** the audio side of the same hook is still `nullptr`: the audio thread builds its lists with the
+  `al*` stubs (`src/port/ultra_stubs.cpp`: `alInit`, `alSynAddPlayer`, `alAudioFrame`... `osAiSetFrequency`), so no
+  `M_AUDTASK` is sent yet. A6 gives `Port_SchedSetHandlers` an audio handler and real `al*` / `osAi*`. Sample data
+  keeps N64 byte order (A3). Music and sound can be checked in the same scripts (`fight.txt` has hit sounds, the
+  traders' conversation, footsteps, the title music).
+- **Testing tools for every later stage:**
+  - `--check-data` (285 checks, `port/check_*.cpp`); scripts (`include/port/script.h`): wait, press (sequences like
+    `A,A,Z`), hold/release, stick, `walk-to <x> <z>` (steers by the camera), expect and wait-until on app, game, title,
+    pause, options, widgets and combat states, screenshot, video, save-test. Scripts use their own empty Controller Pak.
+  - Six scripts: `new-game`, `late-skip`, `pause`, `video-modes`, `menus`, `fight` (the first map's route to a Giant
+    Rat, through the traders).
+  - The display-list walker runs in every script; any finding fails it.
+  - Screenshots: `screens/<name>.png` and F12; Claude can view them itself (a contact sheet in
+    `build/dev44/claude-view/`, staged and read). The F2 panel: states, player position, combat state, test switches.
+  - Linux: `tools/port/linux_check/build.sh` (`--link`, `--syntax`), `./check --boot` / `--script`.
+- **Port fixes in A5** (64-bit traps): combat radar blips written as N64 word offsets (`Gui.cpp`), `combatActors`
+  read at an N64 offset (`Turn.cpp`). Expect more of the kind in code not run yet (spells, shops, camp, the journal,
+  more maps): crash, traceback, fix. **Original bugs fixed:** the damage numbers' bitmap said two mip levels
+  (`StatIndicator.cpp`). 2D picture edges rounded to whole N64 pixels (`N64BorgImageDraw`), as the RDP drew them.
+- **Not done in A5 (on purpose, or not reached):** the lens flare seen on screen; spells and their effects (their own
+  pass); quality-of-life toggles (widescreen, interpolation, texture filter choice, no overscan borders, sharper pause
+  and save pictures); the options menu never offering 32 Bit Color and the save keeping the mode as one bit (vanilla:
+  for the bug-fix stage).

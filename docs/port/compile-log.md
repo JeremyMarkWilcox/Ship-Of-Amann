@@ -1716,3 +1716,11 @@ name changed with it: the program is `ship-of-amann.exe` (CMake project and targ
 helpers `amann_lus_replace` / `amann_count` / `AMANN_LUS_DIR` and the marker comments in the patched code
 (`/* ship-of-amann fix */`). "Gwernia" in the game's own names (the castle, maps, flags, Borg files) is the game's
 kingdom and stays. Earlier sections of this log were updated to the new names too.
+
+## G9: wrap-up
+
+- `docs/PORT_PLAN.md`: stage A5's status (done, the lens flare not yet seen), G4 and G9 ticked (G4 had been done and
+  committed but not ticked), the screenshot format corrected (PNG), and "A5 result: what later stages inherit".
+- The HANDOFF note (in the claude.ai project) brought up to date for the next stage.
+- The project folder on Jeremy's PC was renamed to `Ship Of Amann` after the last build: the build folder
+  (`build/dev44`) still holds the old folder's absolute paths (CMake cache, vcpkg), so it is configured afresh once.
