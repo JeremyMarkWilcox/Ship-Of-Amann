@@ -80,9 +80,10 @@ s32 osGbpakInit(OSMesgQueue* siMessegeQ, OSPfs* pfs, int channel) { return PFS_E
 
 // ---- the Controller Pak: real (A4 M6), src/port/contpak.cpp ----
 
-// ---- audio (A6: a native 32-voice mixer replaces the synthesizer) ----
+// ---- audio (A6): the heap helpers here; the synthesizer is src/port/audio_synth.cpp ----
+// The rate the synthesizer runs at. The N64 returned what its clock divider gave (44095 for 44100); the game divides
+// voice pitches by the result, so what is heard is the same; on PC the output runs at exactly the rate asked for.
 s32 osAiSetFrequency(u32 freq) {
-    PORT_STUB();
     return (s32)freq;
 }
 void alHeapInit(ALHeap* heap, u8* base, s32 len) {
@@ -98,24 +99,4 @@ void* alHeapAlloc(ALHeap* heap, s32 count, s32 size) {
     heap->cur += bytes;
     return p;
 }
-void alInit(ALGlobals* glob, ALSynConfig* config) { PORT_STUB(); }
-void alClose(ALGlobals* glob) { PORT_STUB(); }
-void alSynAddPlayer(ALSynth* synth, ALPlayer* player) { PORT_STUB(); }
-void alSynRemovePlayer(ALSynth* synth, ALPlayer* player) { PORT_STUB(); }
-s32 alSynAllocVoice(ALSynth* synth, ALVoice* voice, ALVoiceConfig* config) {
-    PORT_STUB();
-    return 0;   // no voice
-}
-void alSynStopVoice(ALSynth* synth, ALVoice* voice) { PORT_STUB(); }
-void alSynStartVoiceParams(ALSynth* synth, ALVoice* voice, ALWaveTable* wave, f32 pitch, s16 vol, ALPan pan,
-                           u8 fxMix, ALMicroTime t) {
-    PORT_STUB();
-}
-void alSynSetPitch(ALSynth* synth, ALVoice* voice, f32 pitch) { PORT_STUB(); }
-void alSynSetVol(ALSynth* synth, ALVoice* voice, s16 vol, ALMicroTime t) { PORT_STUB(); }
-void alSynSetPan(ALSynth* synth, ALVoice* voice, ALPan pan) { PORT_STUB(); }
-Acmd* alAudioFrame(Acmd* cmdList, s32* cmdLen, s16* outBuf, s32 outLen) {
-    PORT_STUB();
-    *cmdLen = 0;
-    return cmdList;
-}
+// alInit ... alAudioFrame: the native synthesizer, src/port/audio_synth.cpp (A6 S2).

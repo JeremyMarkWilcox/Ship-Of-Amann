@@ -1724,3 +1724,117 @@ kingdom and stays. Earlier sections of this log were updated to the new names to
 - The HANDOFF note (in the claude.ai project) brought up to date for the next stage.
 - The project folder on Jeremy's PC was renamed to `Ship Of Amann` after the last build: the build folder
   (`build/dev44`) still holds the old folder's absolute paths (CMake cache, vcpkg), so it is configured afresh once.
+
+# Stage A6: audio
+
+Planned with Jeremy on 2026-10-24 (the plan is stage A6 in `docs/PORT_PLAN.md`): a native synthesizer doing what the
+ROM's libultra synthesizer and the RSP's audio microcode did, mixing inside `alAudioFrame`, libultraship's audio
+player for output.
+
+## S1: reference notes from the ROM
+
+- **How:** no MIPS disassembler on the PC and no network for pip there, so a small one was written for the session
+  (Python, outside the repo), labelled with `docs/reference/symbol_addrs.rev1.txt`, run over the ROM's audio library
+  (ROM 0xC4210-0xC8490: 57 functions, synthesizer to `alSynAllocFX`). What it showed is written up in PORT_PLAN.md
+  ("The ROM's synthesizer"), as behaviour; no code was copied.
+- **What differs from stock libultra:** the loader has a third type, 8-bit raw (its own pull at 0x800C4A24, addressing
+  bytes), and hands the type to the game's sample loader as its state (that's how `dmaProc` tells 8-bit from 16-bit);
+  setting a raw wavetable keeps the voice's sample position (the read pointer starts at `base + sample`), which DCM's
+  sample-position command relies on. The rest (players, events, the envelope mixer, the resampler, the buses) is
+  libultra's.
+- **Settled by it:** the reverb gets nothing (the pan table's last entry is 0, and every voice has fxMix 0), so A6
+  needs no reverb unit; the game's 1000 us is 44 samples between player calls but a 32-sample ramp; the game's volume
+  is squared by the envelope mixer.
+- **Tables from the ROM** (`include/port/audio_tables.h`, `src/port/audio_tables.cpp`): the resampler's 64 x 4
+  coefficients in the microcode's data (ROM 0xD7F10) and libultra's `eqpower` (ROM 0xE5C50), read when first needed
+  and checked by SHA-1 (`Rom::Sha1Of`, new in `include/port/rom.h`).
+- **Check mode** (`port/check_audio.cpp`, section "A6 S1 synthesizer tables", 6 checks): both tables read and match;
+  `eqpower[0]` 32767, `eqpower[127]` 0, `eqpower[64]` 23026; resampler rows sum to 32753..32784; phase p is phase
+  63 - p reversed; phase 0 is (3129, 26285, ...). On Linux: 291 passed, 0 failed.
+
+## S2: the synthesizer
+
+- **`src/port/audio_synth.cpp`** replaces the `al*` stubs (`src/port/ultra_stubs.cpp` keeps `alHeapInit`,
+  `alHeapAlloc` and `osAiSetFrequency`). One synthesizer, its records in the file (not the game's audio heap): 32
+  voices, a pool of 96 updates (`maxUpdates`; changes beyond it are dropped, as libultra drops them).
+  - CPU side, from the ROM's code: players called by time before the frame is made (ties to the list's head), times
+    rounded down to 16, `_timeToSamplesNoRound` / `_timeToSamples`; events queued per voice and applied by the
+    envelope mixer when the frame reaches them, in pieces of 160 samples; `_getRate` and `_getVol` transcribed with
+    the ROM's constants; the raw loader with its loop, end and kept-start rules (16-bit big-endian, 8-bit signed);
+    the resampler's ratio cap, 1/32768 steps and carried fraction.
+  - Microcode side, from its documented behaviour: the 4-tap resampler over the ROM's table, keeping 4 samples and
+    the position fraction; the envelope mixer's exponential ramps (a multiplier per 8 samples, linear steps inside,
+    stopping at the target), gains rounded `(vol * dry + 0x4000) >> 15`, each voice added to the left and right
+    buses with saturation. The effect bus is not made (always silent here).
+  - `alAudioFrame` writes the frame straight into the game's buffer (interleaved left/right, host byte order) and
+    returns one marker command, so `CreateAudioList` still sends its task.
+  - Numbers for logs and the panel: `Port_AudioGetStats` (frames, samples, player calls, dropped changes, reads
+    outside a sample, unsupported types, clipped samples, voices playing, peaks).
+- **`include/port/libaudio.h`**: `PVoice_s` moved here from `include/audio/SFX.h` (the game's two reads and its one
+  write keep their names: `decoder.sample`, `decoder.loop.count`); `ALPlayer` gains `samplesLeft`; `ALVoice` keeps
+  its config; `AL_ADPCM_WAVE` (counted as unsupported); the stats. Header change: everything recompiled.
+- **Check mode** (`port/check_audio.cpp`, "A6 S2 the synthesizer", 16 checks), changes made inside a test player's
+  handler as the game makes them: 1004 player calls per player over 44,160 samples, the later-added player first;
+  a 1 kHz tone at 1000.0 Hz with left 2851 / right 2887 (computed 2855 / 2891 from the squared volume and the pan
+  table), click-free start (first 8 samples peak 2); pitch 0.5 at 500.0 Hz; pan 0: right exactly 0; an 8-bit tone
+  at the same level; a 1000-sample one-shot stopping at 1056 (the 160-sample piece rule) with silence after; a loop
+  of count 2 ending at exactly 5000 samples, count 0; a start at sample 500 kept (1236 a frame later); stop: silence
+  and a frozen position; volume 0: silence; 32 voices clip at full scale with their signs kept; 100 changes at once:
+  4 dropped. On Linux: 307 passed, 0 failed.
+- **In the game (Linux, a throwaway harness writing what `osAiSetNextBuffer` gets):** over `new-game.txt` the title
+  music comes out around -31 dBFS RMS (peaks about -18 dBFS), the first map quieter (-40 to -50); most energy under
+  1 kHz; no clicks (the largest step between samples 2,255); no DC to speak of. 77 s of sound for 70 s of play: until
+  S3, `osAiGetLength` is 0, so the game makes 816 samples a frame. `new-game.txt` passes.
+
+## S3: output
+
+- **`src/port/audio_out.cpp`** (`include/port/audio_out.h`, shared): the game's `osAiSetNextBuffer` and
+  `osAiGetLength` now call `Port_AiSetNextBuffer` / `Port_AiGetLength` (`// PORT:` in `src/audio/Audio.cpp`;
+  libultraship defines both as empty functions, so they can't be replaced by name). The samples go to an output
+  (`Port_AudioSink`: frames held, play), set by `port/main.cpp` to libultraship's player through its bridge
+  (`AudioPlayerBuffered`, `AudioPlayerPlayFrame`; WASAPI on Windows, 44100 Hz stereo). What the game is told:
+  - with an output: what it holds beyond a latency target (CVar `gAmannAudioLatency`, 1600 frames by default, about
+    36 ms; the output then holds about 70 frames over it);
+  - in a scripted run, with no output, or with one that holds nothing for 120 retraces (logged once): a model of the
+    N64's audio interface, ticked by `Port_SchedRetrace` (`Port_AudioOutRetrace`): buffers played in turn, 735
+    samples a retrace, and **what is left of the buffer playing now**, as the N64's register reported. (A first try
+    counted every buffer waiting, the one just handed over too: the game then always saw more than its 80 samples of
+    slack and made the minimum, 720, every frame. Simulated before the fix: with the N64's rule it balances at
+    exactly 735.)
+  - Underruns are counted (the output empty after it had started). A line every 600 retraces: peak and RMS dBFS,
+    buffer lengths, the pacing, the output's range, underruns, voices playing, player calls, tasks, clipped
+    samples, dropped changes, bad reads.
+- **The minimum per frame:** `audioLengthMin` is `samplesPerFrame - 16` (720; `// PORT:` in `AudioProcInit`). The
+  N64's 59.83 retraces a second used about 737 samples a frame, so its 736 let the queue drain; at 60.00 a frame uses
+  735, and without this the game could only make more.
+- **The audio task:** `Port_AudioTask` is the scheduler's audio handler (`port/main.cpp` and the Linux harness): it
+  checks the task's list is the synthesizer's marker and counts it. `osAiSetFrequency` returns the rate asked for (no
+  longer a stub).
+- **F2 panel:** a sound section (last 10 s's peak and RMS, voices playing, the queue and pacing, what the output
+  holds, the last buffer's length, underruns, clipped samples, dropped changes, bad reads, the options' music and
+  effect volumes).
+- **Check mode** ("A6 S3 pacing", 2 checks): the game's own formula against the model clock (buffers 720-752 samples,
+  735.00 on average) and against a fake output playing 735 a retrace (735.00 on average, the output holding
+  1666-1681 frames for a target of 1600, no underruns). On Linux: 309 passed, 0 failed; `new-game.txt` passes, its
+  buffers 720-752 samples after start-up, no underruns.
+- **First Windows play: a crash at the intro's end** (retrace 786, the title appearing): an access violation reading
+  a sample (`ReadSample`, from `alAudioFrame`). Reproduced on Linux with a throwaway harness whose fake output drains
+  like Jeremy's PC (59.7 retraces a second, with jitter): voices' wavetables full of sample data. The cause was S3's
+  pacing: with a real output, `Port_AiGetLength` could report more than 816 samples queued (the output holding more
+  than its target, here over a load hitch), and the game's `(736 - queued + 80) & ~0xF`, stored in 16 bits, wrapped to
+  about 65,000; `alAudioFrame` then wrote that many samples into an 816-sample buffer and over the game's audio
+  records. The N64's register counted only the buffer playing, so it never reported more than one buffer. **Fixed:**
+  the game is never told more than 816 (`kAudioOutMaxQueued`). With it the same harness plays 3,000 retraces through
+  the intro's end clean.
+- **A guard as well** (`SampleInMemory`, `src/port/audio_synth.cpp`): a sample is read only if it lies in the game's
+  arena; otherwise silence, counted (`badSamples`, in the 600-retrace line) and the first 8 logged. On the N64 the RSP
+  read samples by DMA with 24-bit addresses, so a stale pointer read other RAM and never crashed; on PC it could.
+- Check mode, two more: an output holding 9000 frames tells the game 816; a sample outside the game's memory plays
+  as silence, its reads refused. On Linux: 311 passed, 0 failed; `new-game.txt` passes.
+- **Result on Windows** (Jeremy's play, about 10.7 minutes: the intro to the title by itself, a new game, the first
+  map, cutscenes, a battle, a chest): no crash; to Jeremy it **sounds as he remembers it, at a good volume**. The log:
+  buffers 720-768 samples (816 just after loads), the output 1636-1975 frames for its 1600 target, 0 clipped, 0
+  dropped changes, 0 samples outside memory, all tasks the synthesizer's; 2 underruns, both in windows where the
+  output dipped to its minimum (loads), none in steady play. 311 checks passed.
+- **F2's sound lines** flickered (the queue moves 200-300 samples a frame as the output drains): they are now made
+  twice a second, the queue and the output shown as their ranges over that half second.

@@ -48,6 +48,8 @@
 #include "port/script.h"
 #include "port/gfx_walk.h"
 #include "port/screenshot.h"
+#include "port/audio_out.h"
+#include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -153,6 +155,14 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     return context;
 }
 
+// The game's sound goes to libultraship's audio player (WASAPI on Windows), through the bridge (A6 S3).
+int32_t SinkBuffered() {
+    return AudioPlayerBuffered();
+}
+void SinkPlay(const uint8_t* buf, size_t len) {
+    AudioPlayerPlayFrame(buf, len);
+}
+
 // The folder the exe is in (logs and the ROM are looked for there).
 std::string ExeDir(const char* argv0) {
 #ifdef _WIN32
@@ -247,9 +257,23 @@ int main(int argc, char** argv) {
     }
     OSSched* sched = Port_GameScheduler();
     // The game's frames are drawn by the graphics handler, inside the retrace (port/gfx_draw.h). A scripted run also
-    // walks every frame's display list (A5 G1; checked at the script's end). Audio tasks: A6.
+    // walks every frame's display list (A5 G1; checked at the script's end). Audio tasks: port/audio_out.h (A6).
     Port_DrawStart(window, !scriptPath.empty());
-    Port_SchedSetHandlers(sched, Port_DrawTask, nullptr);
+    Port_SchedSetHandlers(sched, Port_DrawTask, Port_AudioTask);
+    // Sound (A6 S3): to libultraship's audio player; the latency target from the config (CVar gAmannAudioLatency,
+    // frames at 44100 Hz; port/audio_out.h). A scripted run paces the game's sound by its own clock.
+    {
+        static const Port_AudioSink sink = {SinkBuffered, SinkPlay};
+        Port_AudioOutSetSink(&sink);
+        auto vars = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
+        int32_t latency = vars ? vars->GetInteger("gAmannAudioLatency", kAudioOutTarget) : kAudioOutTarget;
+        Port_AudioOutSetTarget(latency);
+        auto audio = context->GetChildren().GetFirst<Ship::Audio>();
+        auto player = audio ? audio->GetAudioPlayer() : nullptr;
+        Port_Log("audio: output %s, %d Hz, latency target %d frames",
+                 player && player->IsInitialized() ? "libultraship's player, ready" : "not ready (paced by the clock)",
+                 player ? player->GetSampleRate() : 0, latency);
+    }
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,

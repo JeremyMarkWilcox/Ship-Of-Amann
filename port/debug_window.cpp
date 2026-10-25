@@ -3,12 +3,15 @@
 #include "debug_window.h"
 
 #include <imgui.h>
+#include <cstdio>
 #include "ship/window/gui/GuiWindow.h"
 #include "port/contpak.h"
 #include "port/port_log.h"
 #include "port/script.h"
 #include "port/screenshot.h"
 #include "port/tex_cache.h"
+#include "port/audio_out.h"
+#include "port/libaudio.h"
 #include "engine/graphics.h"
 #include "globals.h"
 
@@ -112,6 +115,35 @@ class DebugWindow : public Ship::GuiWindow {
         if (Port_ContPakPresent()) ImGui::Text("Controller Pak: in (%d writes)", Port_ContPakWrites());
         else ImGui::Text("Controller Pak: none");
         if (Port_ScriptActive()) ImGui::Text("Script: line %d, %d failure(s)", Port_ScriptLine(), Port_ScriptFailures());
+        ImGui::Separator();
+        // sound (A6 S3, port/audio_out.h): the queue and the output change every frame, so the lines are made twice
+        // a second, with the queue's and the output's ranges over that half second
+        {
+            static char lines[4][160];
+            static double nextAt = 0;
+            static int32_t qMin = 1 << 30, qMax = -1, bMin = 1 << 30, bMax = -1;
+            const Port_AudioOutStats* ao = Port_AudioOutGetStats();
+            const Port_AudioStats* syn = Port_AudioGetStats();
+            qMin = ao->queued < qMin ? ao->queued : qMin;
+            qMax = ao->queued > qMax ? ao->queued : qMax;
+            bMin = ao->buffered < bMin ? ao->buffered : bMin;
+            bMax = ao->buffered > bMax ? ao->buffered : bMax;
+            double now = ImGui::GetTime();
+            if (now >= nextAt) {
+                nextAt = now + 0.5;
+                snprintf(lines[0], sizeof lines[0], "Sound: peak %.1f, RMS %.1f dBFS (last 10 s); voices playing %d",
+                         ao->peakDb, ao->rmsDb, syn->voicesPlaying);
+                snprintf(lines[1], sizeof lines[1], "Queue %d-%d samples (%s), output holds %d-%d", qMin, qMax,
+                         ao->fixedClock ? "fixed clock" : "paced by the output", bMin, bMax);
+                snprintf(lines[2], sizeof lines[2], "Underruns %u, clipped %u, dropped changes %u, refused %u",
+                         ao->underruns, syn->clipped, syn->eventsDropped, syn->badSamples + syn->badReads);
+                snprintf(lines[3], sizeof lines[3], "Music %.2f, effects %.2f (the options' volumes)", gGlobals.VolBGM,
+                         gGlobals.VolSFX);
+                qMin = bMin = 1 << 30;
+                qMax = bMax = -1;
+            }
+            for (auto& l : lines) ImGui::TextUnformatted(l);
+        }
         ImGui::Separator();
         // the texture cache (port/tex_cache.h): what Fast3D was told to forget, and the test switch
         Port_TexCounts tex = Port_TexGetCounts();

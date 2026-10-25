@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <string>
 #include "check_data.h"
+#include "port/audio_out.h"
 #include "port/boot.h"
 #include "port/data_image.h"
 #include "port/port_log.h"
@@ -55,7 +56,8 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_GameStatus s;
     Port_GetGameStatus(&s);
     Port_Log("boot: done (app state %d, heap used %u KB)", s.appState, s.heapUsed / 1024);
-    Port_SchedSetHandlers(sched, Port_GfxWalkTask, nullptr);   // nothing is drawn here: the lists are walked (A5 G1)
+    // nothing is drawn here: the lists are walked (A5 G1); no sound output: the fixed clock paces it (A6 S3)
+    Port_SchedSetHandlers(sched, Port_GfxWalkTask, Port_AudioTask);
     int lastState = s.appState;
     int lastGame = -1;
     int lastTitleMenu = -1;

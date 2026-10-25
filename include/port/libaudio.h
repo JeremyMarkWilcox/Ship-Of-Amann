@@ -1,7 +1,8 @@
-// PORT: minimal PC-port stand-in for the N64 audio library interface (libultraship has none).
-// Written from how the game uses it (src/audio/Audio.cpp, src/audio/DCM.cpp, include/audio/SFX.h),
-// not from Nintendo's or libreultra's headers: only the types, fields, constants and calls the
-// game touches. It only has to let the game compile; the audio itself is replaced in stage A6.
+// PORT: the N64 audio library's interface as the game uses it (libultraship has none), served on PC by the native
+// synthesizer (src/port/audio_synth.cpp, stage A6). Written from how the game uses it (src/audio/Audio.cpp,
+// src/audio/DCM.cpp, include/audio/SFX.h) and from the ROM's own synthesizer (docs/PORT_PLAN.md, "The ROM's
+// synthesizer"), not from Nintendo's or libreultra's headers: only the types, fields, constants and calls the game
+// touches, plus what the synthesizer keeps in them.
 
 #pragma once
 
@@ -11,21 +12,22 @@
 typedef s32 ALMicroTime; // microseconds (a player's handler returns when to call it next)
 typedef u8 ALPan;        // 0 (left) .. 0x7F (right)
 
-// Sample formats (ALWaveTable::type). AL_RAW8_WAVE is the game's own 8-bit PCM, widened to
-// 16 bits by its sample loader (dmaProc); include/audio/SFX.h has the same value.
+// Sample formats (ALWaveTable::type). AL_RAW8_WAVE is the game's own 8-bit PCM (the ROM's libultra was changed for
+// it); include/audio/SFX.h has the same value. AL_ADPCM_WAVE is libultra's; the game has none (not supported).
+#define AL_ADPCM_WAVE 0
 #define AL_RAW16_WAVE 1
 #define AL_RAW8_WAVE 2
 
 // Effect types (ALSynConfig::fxType).
 #define AL_FX_SMALLROOM 1
 
-// A link in a doubly linked list (start of the synthesizer's voice records, see PVoice_s).
+// A link in a doubly linked list.
 typedef struct ALLink {
     struct ALLink* next;
     struct ALLink* prev;
 } ALLink;
 
-// Loop points of a raw sample, in samples; count: times to loop.
+// Loop points of a raw sample, in samples; count: times to loop (0xFFFFFFFF: forever).
 typedef struct ALRawLoop {
     u32 start;
     u32 end;
@@ -34,7 +36,7 @@ typedef struct ALRawLoop {
 
 // One sample.
 typedef struct ALWaveTable {
-    u8* base; // the samples
+    u8* base; // the samples (16-bit ones big-endian, as in the ROM)
     s32 len;  // in bytes
     u8 type;  // AL_RAW16_WAVE / AL_RAW8_WAVE
     u8 flags;
@@ -45,10 +47,26 @@ typedef struct ALWaveTable {
     } waveInfo;
 } ALWaveTable;
 
-// A voice the game allocated. pvoice is the synthesizer's record for it (PVoice_s in
-// include/audio/SFX.h: the game reads the sample position and loop count there).
+// The synthesizer's record of a voice (libultra's PVoice). The game reads decoder.sample (how far into its sample
+// the voice is) and decoder.loop.count, and writes decoder.sample before a start (src/audio/Audio.cpp,
+// soundVoiceHandler); the synthesizer's loader works on these same fields. `synth` is the rest of its state.
+// (On the N64 these sat at libultra's offsets; on PC only the names matter. Was in include/audio/SFX.h.)
+struct PVoice_s {
+    struct {
+        ALRawLoop loop;
+        struct ALWaveTable* table;
+        s32 sample;
+    } decoder;
+    struct ALVoice* vvoice;
+    void* synth;
+};
+
+// A voice the game allocated. pvoice is the synthesizer's record for it.
 typedef struct ALVoice {
     struct PVoice_s* pvoice;
+    s16 priority;
+    s16 fxBus;
+    s16 unityPitch;
 } ALVoice;
 
 typedef struct ALVoiceConfig {
@@ -57,12 +75,13 @@ typedef struct ALVoiceConfig {
     u8 unityPitch;
 } ALVoiceConfig;
 
-// A client of the synthesizer: handler is called back with clientData; it returns the time
-// until the next call.
+// A client of the synthesizer: handler is called with the player; it returns the time until the next call.
+// samplesLeft: when the next call is due, in output samples (the synthesizer's).
 typedef struct ALPlayer {
     struct ALPlayer* next;
     void* clientData;
     ALMicroTime (*handler)(void*);
+    s32 samplesLeft;
 } ALPlayer;
 
 // The memory the audio library allocates from (alHeapInit / alHeapAlloc).
@@ -85,7 +104,7 @@ typedef struct ALSynConfig {
     s32 maxVVoices;
     s32 maxPVoices;
     s32 maxUpdates;
-    void* dmaproc; // the game sets it to (void*)_amDmaNew, which returns its sample loader
+    void* dmaproc; // the game sets it to (void*)_amDmaNew, which returns its sample loader (not used on PC)
     ALHeap* heap;
     s32 outputRate;
     s32 fxType; // AL_FX_*
@@ -106,6 +125,25 @@ void alSynSetPitch(ALSynth* synth, ALVoice* voice, f32 pitch);
 void alSynSetVol(ALSynth* synth, ALVoice* voice, s16 vol, ALMicroTime t);
 void alSynSetPan(ALSynth* synth, ALVoice* voice, ALPan pan);
 
-// Make the audio command list for one frame of outLen samples into outBuf; *cmdLen gets the
-// number of commands. Returns the end of the list.
+// Make one frame of outLen samples into outBuf (interleaved left/right s16, host byte order) and the frame's command
+// list; *cmdLen gets the number of commands. Returns the end of the list. On PC the samples are made here (the list
+// holds one marker command, so the game still sends its audio task).
 Acmd* alAudioFrame(Acmd* cmdList, s32* cmdLen, s16* outBuf, s32 outLen);
+
+// ---- PORT: the native synthesizer's numbers (logs, the debug panel, check mode) ----
+typedef struct Port_AudioStats {
+    u32 frames;          // alAudioFrame calls that made samples
+    u64 samples;         // output samples made
+    u32 playerCalls;     // player handler calls
+    u32 eventsDropped;   // changes lost because the update pool was empty (libultra drops them too)
+    u32 badReads;        // sample reads outside a sample's data (read as 0; the N64 read whatever was there)
+    u32 unsupported;     // starts with a sample type the game shouldn't have (ADPCM)
+    u32 badSamples;      // reads of a sample lying outside the game's memory (read as silence)
+    u32 clipped;         // output samples at full scale
+    s32 voicesPlaying;   // voices whose envelope is playing, at the last frame's end
+    s16 peakL, peakR;    // the last frame's peaks
+} Port_AudioStats;
+const Port_AudioStats* Port_AudioGetStats(void);
+void Port_AudioResetStats(void);
+// Whether samples must lie in the game's memory (on by default; check mode turns it off for its own samples).
+void Port_AudioCheckSampleMemory(bool on);

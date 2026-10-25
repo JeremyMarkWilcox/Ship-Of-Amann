@@ -53,24 +53,7 @@ struct SFX_Struct {
     u16 active;
 };
 
-// libultra's private synthesizer voice (ultra/src/audio/synthInternals.h, PVoice), only the
-// part the game reads: the sample loader's position and loop count.
-struct PVoice_s {
-    ALLink node;
-    struct ALVoice_s *vvoice;
-    void *channelKnob;
-    struct {                    // ALLoadFilter decoder
-        u8 filter[0x14];        // ALFilter
-        void *state;
-        void *lstate;
-        ALRawLoop loop;
-        ALWaveTable *table;
-        s32 bookSize;
-        void *dma;
-        void *dmaState;
-        s32 sample;
-    } decoder;
-};
+// (PVoice_s, libultra's record of a voice, is in include/port/libaudio.h on PC: the native synthesizer keeps it.)
 
 struct Voice_Aidyn {
     ALVoice voice;

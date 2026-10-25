@@ -6,6 +6,7 @@
 #include "check_sched.h"
 #include "check_contpak.h"
 #include "check_gfx.h"
+#include "check_audio.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -919,6 +920,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckCrash();
         CheckDataBlock();
         CheckSkyTables();
+        CheckAudio();
         CheckHeapGuard();
         CheckGfx((std::filesystem::path(exeDir) / "logs").string());
         CheckContPak((std::filesystem::path(exeDir) / "logs").string());

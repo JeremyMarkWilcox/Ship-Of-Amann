@@ -35,4 +35,7 @@ bool Read(void* dest, uintptr_t romOffset, size_t len);
 uint16_t Be16(uintptr_t romOffset);
 uint32_t Be32(uintptr_t romOffset);
 
+// SHA-1 of any bytes (lowercase hex): the check mode uses it on tables read from the ROM.
+std::string Sha1Of(const void* data, size_t len);
+
 } // namespace Rom

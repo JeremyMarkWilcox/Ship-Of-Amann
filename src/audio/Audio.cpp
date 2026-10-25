@@ -23,6 +23,7 @@
 #include "port/sched.h" // PORT: was <PR/sched.h>
 #include "port/ucode.h" // PORT: was <PR/ucode.h>
 #include "port/threads.h"   // PORT: the audio thread as a step (A4 M1)
+#include "port/audio_out.h"   // PORT: where the samples go (A6 S3)
 
 #define FILENAME "./src/audio.cpp"
 
@@ -289,7 +290,10 @@ void AudioProcInit(void) {
     // round up to a multiple of 16
     if (gAudioManager.samplesPerFrame & 0xF)
         gAudioManager.samplesPerFrame = (gAudioManager.samplesPerFrame & 0xFFF0) + 0x10;
-    gAudioManager.audioLengthMin = gAudioManager.samplesPerFrame;
+    // PORT: 16 fewer than a frame's samples (was samplesPerFrame). On the N64 a retrace came 59.83 times a second, so
+    // a frame used about 737 samples and the minimum of 736 let the queue drain; at 60.00 a frame uses 735, and the
+    // game could only ever make more than that. With 720 its own feedback loop balances (A6 S3).
+    gAudioManager.audioLengthMin = gAudioManager.samplesPerFrame - 16;
     gAudioManager.bufferSize = gAudioManager.samplesPerFrame + 0x50;
     for (i = 0; i < 3; i++) {
         gAudioManager.buffer_pointers[i] =
@@ -405,12 +409,12 @@ ALMicroTime soundVoiceHandler(void *arg) {
 // list. Returns the end of the list.
 Acmd *CreateAudioList(void) {
     if (gAudioManager.buffer_choice != 0xFF) {
-        osAiSetNextBuffer(gAudioManager.buffer_pointers[gAudioManager.buffer_choice],
+        Port_AiSetNextBuffer(gAudioManager.buffer_pointers[gAudioManager.buffer_choice],   // PORT: was osAiSetNextBuffer
                           gAudioManager.audioLength << 2);
     }
     gAudioManager.scaleBufferB = gAudioManager.scaleBufferA;
     // make enough samples to fill up the DAC's queue again
-    u16 queued = osAiGetLength() >> 2;  // samples still waiting in the DAC
+    u16 queued = Port_AiGetLength() >> 2;  // samples still waiting in the DAC   (PORT: was osAiGetLength)
     gAudioManager.audioLength = (gAudioManager.samplesPerFrame - queued + 0x50) & ~0xF;
     if (gAudioManager.audioLength < gAudioManager.audioLengthMin)
         gAudioManager.audioLength = gAudioManager.audioLengthMin;

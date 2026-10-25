@@ -12,6 +12,7 @@
 #include "port/sched.h"
 #include "port/threads.h"
 #include "port/os_extra.h"
+#include "port/audio_out.h"
 
 #define FILENAME "src/port/sched.cpp"
 
@@ -80,6 +81,7 @@ void Port_SchedRun(OSSched* sc) {
 
 void Port_SchedRetrace(OSSched* sc) {
     sc->retraceCount++;
+    Port_AudioOutRetrace();   // the model DAC uses a retrace of samples (A6 S3)
     if (sc->retraceCount % sc->numFields == 0) Broadcast(sc, &sc->retraceMsg);
     Port_SchedRun(sc);
 }

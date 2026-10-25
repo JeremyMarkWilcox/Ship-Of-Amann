@@ -615,3 +615,139 @@ Order: G1, G2, G3, G3a, G3b, G4, then G5–G8 as the screenshots show the need, 
   pass); quality-of-life toggles (widescreen, interpolation, texture filter choice, no overscan borders, sharper pause
   and save pictures); the options menu never offering 32 Bit Color and the save keeping the mode as one bit (vanilla:
   for the bug-fix stage).
+
+## Stage A6: audio
+
+**Goal:** the game's music and sound effects play on PC as on the N64, made by the game's own audio code (Audio,
+DCM, Sfx, AudioKey, unchanged), with libultra's synthesizer and the RSP's audio microcode replaced by a native
+synthesizer. The sound can be checked without ears: logged levels, WAV dumps and check-mode tests.
+
+**Done when:**
+1. Music and sounds play in the six scripts and in Jeremy's play, at the right pitch and tempo (Jeremy's ears).
+2. No crackle or dropouts in steady play: the log shows 0 underruns after start-up.
+3. The options' music and effect volumes work.
+4. `--check-data` passes with the synthesizer tests (constructed samples: pitch, level, pan, loops, ends, ramps,
+   player timing).
+5. A script's WAV dump is the same, bit for bit, on Linux and Windows.
+
+**Status: S1, S2 and S3 done** (on Windows the sound reaches the speakers through libultraship's player).
+
+### What the code does now (found while planning)
+
+- **The game uses libultra's synthesizer directly**, not its sequence or sound players: `Sfx.cpp` (audio bubbles)
+  -> `DCM.cpp` (songs) -> `Audio.cpp` (32 voices) -> `alSyn*`. The calls: `alInit`, `alClose`, `alHeapInit`,
+  `alHeapAlloc`, `alSynAddPlayer`, `alSynRemovePlayer`, `alSynAllocVoice`, `alSynStartVoiceParams`,
+  `alSynStopVoice`, `alSynSetPitch`, `alSynSetVol`, `alSynSetPan`, `alAudioFrame`; `osAiSetFrequency`,
+  `osAiSetNextBuffer`, `osAiGetLength`. Never `alSynSetFxMix`; every voice starts with fxMix 0.
+- **Raw PCM only** (no ADPCM): 16-bit samples big-endian, and the game's own 8-bit type (`AL_RAW8_WAVE`; `dmaProc`
+  widens it). The synthesizer in the ROM is a libultra modified for it (ROM 0xC4210-0xC8490, asm).
+- **Two players**, `DCM::VoiceHandler` and `soundVoiceHandler`, each returning 1000 us: called about every 44
+  samples. **DCM's tempo is counted in these calls** (`tickLength = 125000 / (t * 50) - 1`).
+- The game reads the synthesizer's voice record (`PVoice_s`: `decoder.sample`, `decoder.loop.count`) to notice an
+  ended sample, and writes `decoder.sample` before a start (DCM's sample-position command).
+- **Output pacing:** each frame the game makes `(736 - queued + 80) & ~15` samples, at least 736, from
+  `osAiGetLength`. On the N64 that balanced at 59.83 retraces a second (about 737 samples a frame); at 60.00 Hz a
+  frame uses 735, so 736 always overproduces.
+- **On PC so far:** every `al*` is a stub (no voice), libultraship's `osAiGetLength` / `osAiSetNextBuffer` are
+  empty, no `M_AUDTASK` is sent; the audio handler is `nullptr`.
+- **libultraship 2.0:** an `Audio` component (already made in `port/main.cpp`) with WASAPI, SDL and Null players;
+  `AudioPlayerPlayFrame(buf, len)` (interleaved s16 stereo), `AudioPlayerBuffered()` (frames queued). WASAPI
+  resamples any rate, starts once more than 1500 frames are queued, and drops what doesn't fit. No synthesizer.
+
+### Decisions (agreed with Jeremy, 2026-10-24)
+
+- **A native synthesizer** for the calls above, doing what the ROM's synthesizer and the microcode did (behaviour
+  read from the ROM's code, below; nothing copied), with the microcode's resampler table and libultra's pan table
+  read from the ROM at run time (`include/port/audio_tables.h`). Not decompiled libultra plus an RSP interpreter
+  (large, 32-bit addresses, without this game's changes, Nintendo-derived code), not an emulated RSP.
+- **The mixing runs in `alAudioFrame`** (shared code, so the Linux harness makes sound too): players called by
+  sample time, their changes queued with timestamps, the frame rendered into the game's buffer. It returns a
+  one-command list, so the `M_AUDTASK` goes out as on the N64; the audio handler checks it and answers.
+- **Rate and pacing:** `osAiSetFrequency` returns 44100 (the N64's 44095.8 was divided out by the pitch maths, so
+  what is heard is the same). `osAiSetNextBuffer` -> `AudioPlayerPlayFrame`; `osAiGetLength` reports what's queued
+  beyond a target latency (a setting, about 1600 frames to start). **`// PORT:` the minimum per frame drops from 736
+  to 720**, so the game's own feedback loop balances at 60.00 Hz (no resampling of the output).
+- **Scripts use a fixed clock:** `osAiGetLength` follows a model of the N64's audio interface (its buffers played in
+  turn, exactly 44100 / 60 samples a retrace; it reports what is left of the buffer playing now, as the N64's did),
+  so Linux and Windows make the same samples. Sound still plays during Windows scripts.
+- **8-bit samples** are read by the synthesizer itself (signed byte << 8); `dmaProc` stays, not called
+  (`GetScaleBufferUsed`, which nothing calls, reads 0).
+- **No reverb unit:** the game's voices send nothing to it (S1: `eqpower[127]` is 0).
+- **Vanilla first.** Master volume, a higher rate, a sharper resampler: quality-of-life toggles later.
+
+### The ROM's synthesizer (S1: read from its code, for S2)
+
+Offsets are libultra's records as this ROM lays them out. "Time" is in output samples.
+
+- **Players (`alAudioFrame`):** first every player due inside the frame is called, earliest first (ties: the one
+  nearer the list's head; `alSynAddPlayer` puts a new player at the head, so DCM's player, added after the voice
+  handler, goes first); before each call the synthesizer's time (`paramSamples`) is rounded down to 16. A call's
+  return adds `trunc((float)(us * rate) / 1e6 + 0.5)` samples to that player's next time (1000 us -> 44 at 44100).
+  A player starts at the synthesizer's time when added. Then the frame is rendered in pieces of at most 160
+  samples (`maxOutSamples`).
+- **Changes are events** at `paramSamples` (+ the voice's offset, 0 here), applied inside the envelope mixer's pull
+  when the rendering reaches their time (an event exactly at the end of a piece is applied in it). Their ramp
+  lengths use `_timeToSamples`: the same conversion rounded down to 16, so the game's 1000 us is **32 samples**.
+  Event kinds: 0 free voice, 7 pitch (to the resampler), 11 volume, 12 pan, 13 start (`alSynStartVoiceParams`), 14
+  start (plain), 15 stop, 16 effect send.
+- **Because all calls come before the rendering,** a voice the game restarts while it plays (a stolen voice) keeps
+  playing until the start's time and moves `decoder.sample` on from the value the game wrote: it starts that far
+  into its sample (vanilla; a faithful synthesizer does the same). The game's reads of `decoder.sample` see the
+  frame's start.
+- **Start (13):** the source gets the wavetable, then "start"; the envelope: playing, volume `vol * vol >> 15` (the
+  game's volume is squared: its 255 -> 0x3FC0 -> 8128), pan, dry send `eqpower[fxMix]`, effect send
+  `eqpower[127 - fxMix]`; with a ramp length, both channels start from 1 and ramp to their targets, else jump there.
+  Then pitch (7) to the resampler.
+- **Volume (11) / pan (12):** pull up to the event, take the channels' current values (`_getVol`), set the new
+  target (volume squared as above), ramp over the event's length. **Stop (15):** pull up to the event, then reset:
+  the envelope stops (silent, and its source isn't pulled any more, so `decoder.sample` stops moving), the loader's
+  read pointer goes back to the sample's start, its loop count is reloaded.
+- **Gains:** left `volume * eqpower[pan] >> 15`, right `volume * eqpower[127 - pan] >> 15`, then times the dry send
+  (32767 at fxMix 0). Ramps are exponential: the CPU's `_getRate` picks a multiplier the microcode applies every 8
+  samples so the gain reaches its target at the ramp's end (from 1 that is near-silent until the last steps).
+- **Loader (raw):** **setting the wavetable keeps `decoder.sample`**: the read pointer is `base + sample * 2` (16-bit)
+  or `base + sample` (8-bit) (stock libultra resets it; only the ADPCM branch here does). Each pull of n samples:
+  - if `sample + n > loop.end` and `loop.count != 0`: read to `loop.end`, jump to `loop.start` and go on, taking 1
+    off the count at each wrap unless it is -1 (forever); the game's s8 loop count -1 becomes 0xFFFFFFFF;
+  - else read on to the end of the data (`len`) and give zeros after it; `sample` goes up by n while any real data
+    was read, and stops once a pull is all past the end.
+  - The game's sample loader is called with the type as its state (1 = 16-bit, 2 = 8-bit): that is how `dmaProc`
+    knows to widen.
+- **Resampler:** pitch 1.0 with unity set copies; otherwise the ratio is capped at 1.99996 and kept as
+  `trunc(ratio * 32768) / 32768`; it asks the loader for `trunc(ratio * n + frac)` samples, keeping the fraction
+  (float) for the next pull. The microcode interpolates 4 taps with the ROM's 64-phase table (row from the top 6
+  bits of the 16-bit position fraction), keeping its last input samples and position between frames; a stop (its
+  reset) clears that history, a start doesn't (the game always stops a voice before it starts it). The output lags
+  the input by 3 samples (4 history taps, phase 0 weighting the second).
+- **Output:** the voices' dry signals are summed into left and right (the microcode adds with saturation), the
+  effect bus (silent) added, and the frame stored as interleaved left/right s16.
+- **Tables:** the resampler's in the microcode data at ROM 0xD7F10 (aspMain data 0xD7E50 + 0xC0; 64 rows of 4 Q15
+  taps, rows sum to 1.0, phase p mirrors phase 63 - p); `eqpower` at ROM 0xE5C50 (32767 down to 0; 23026 at 64).
+
+### How we check
+
+- **Check mode:** the tables' checksums (S1); the synthesizer on constructed samples (S2): a 1 kHz tone at 1 kHz,
+  at pitch 0.5 at 500 Hz; levels as computed; hard pan; click-free starts; a one-shot sample's voice freed after
+  its length; loop counts; player calls per 44100 samples.
+- **Every script:** levels logged (peak and RMS in dBFS, clipped samples, voices and songs playing, player calls,
+  buffered frames, underruns) and audio expectations that fail the script.
+- **WAV dumps** (`build/dev44/audio/`, git-ignored): Claude analyses them on Linux (events, tempo, clicks, DC);
+  Linux and Windows dumps of a script must match bit for bit.
+- **Jeremy's ears:** tone, the mix, anything off; optionally a recording of the same moment from an accurate
+  emulator (ares) for Claude to compare.
+
+### Tasks
+
+- [x] **S1. Reference notes from the ROM.** The synthesizer's behaviour read from the ROM's code (above); the two
+  tables read from the ROM (`src/port/audio_tables.cpp`). *Check:* check mode reads them; checksums and shape.
+- [x] **S2. The synthesizer** (`src/port/audio_synth.cpp`, `include/port/libaudio.h` widened): voices on the game's
+  `PVoice_s`, events with times, player calls, the raw loader with loops, the resampler, ramps and pan, mixing.
+  *Check:* check mode on constructed samples (above).
+- [x] **S3. Output.** `osAi*` through a small port output hook (libultraship's player on Windows; null or WAV in the
+  harness); the audio task handler; the 720 minimum; logs every 600 retraces; an F2 panel section. *Check
+  (Windows):* the title music is heard; the buffer steady, 0 underruns.
+- [ ] **S4. WAV dumps and audio in scripts.** `audio-dump <name>`; `expect audio loud|silent`; the fixed script clock.
+  *Check:* Linux and Windows dumps of `new-game.txt` identical; Claude's analysis of them.
+- [ ] **S5. Listening pass and fixes.** Audio checks in the six scripts (title music, menu sounds, footsteps, the
+  traders, hits), the options' volumes; 64-bit traps in DCM / Borg12 if any. *Check:* Jeremy listens.
+- [ ] **S6. Wrap-up.** Docs; "A6 result: what later stages inherit".

@@ -180,6 +180,10 @@ const char* ByteOrderName() {
     return gByteOrder;
 }
 
+std::string Sha1Of(const void* data, size_t len) {
+    return Sha1Hex((const uint8_t*)data, len);
+}
+
 std::string Sha1() {
     return gImage.empty() ? std::string() : Sha1Hex(gImage.data(), gImage.size());
 }
