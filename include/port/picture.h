@@ -22,6 +22,10 @@ void Port_PictureSetFrame(u32 width, u32 height);
 float Port_PictureFrameAspect();   // width / height of the frame (4/3 until told)
 // What the camera's 4:3 aspect is multiplied by: the frame's aspect over 4/3 when wide, else 1.
 float Port_PictureAspectFactor();
+// How far the window reaches past each side of the 320-wide screen, in the game's screen pixels (0 unless wide): a
+// rectangle meant to cover the screen is drawn from -extra to 320 + extra with libultraship's wide rectangles
+// (Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges).
+float Port_PictureWideExtra();
 // The options menu's line: "Picture: 4:3" / "Picture: Wide"; Left/Right flip it; the saver writes the CVar and
 // switches libultraship's aspect CVars (port/main.cpp).
 const char* Port_PictureOptionText();

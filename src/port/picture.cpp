@@ -29,6 +29,10 @@ float Port_PictureAspectFactor() {
     if (sShape != PORT_PICTURE_WIDE) return 1.0f;
     return sFrameAspect / (4.0f / 3.0f);
 }
+float Port_PictureWideExtra() {
+    float f = Port_PictureAspectFactor();
+    return f > 1.0f ? 160.0f * (f - 1.0f) : 0.0f;
+}
 const char* Port_PictureOptionText() {
     return sShape == PORT_PICTURE_WIDE ? "Picture: Wide" : "Picture: 4:3";
 }

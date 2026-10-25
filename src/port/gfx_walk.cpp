@@ -59,7 +59,7 @@ const char* OpName(u8 op) {
 // 0xD3-0xFF are F3DEX2's own), and the libultraship extensions the port itself adds in A5.
 bool KnownOp(u8 op) {
     if (op <= 0x07 || op >= 0xD3 || op == 0xC0) return true;
-    return op == G_INVALTEXCACHE || op == G_COPYFB || op == G_READFB;
+    return op == G_INVALTEXCACHE || op == G_COPYFB || op == G_READFB || op == G_TEXRECT_WIDE || op == G_FILLWIDERECT;
 }
 
 struct Walker {
@@ -222,6 +222,8 @@ struct Walker {
                 break;
             }
             case G_INVALTEXCACHE: gStats.invalidations++; break;
+            case G_TEXRECT_WIDE: g += 2; break;    // libultraship's wide rectangles (stage H2): 3 and 2 words
+            case G_FILLWIDERECT: g += 1; break;
             default: break;
             }
             g++;

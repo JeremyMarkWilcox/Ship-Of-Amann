@@ -208,6 +208,12 @@ Gfx *Graphics::SomeOtherInit(Gfx *gfx, u16 x0, u16 y0, u16 x1, u16 y1, u8 r, u8 
     else {
         gDPSetFillColorRGBA32(gfx++, r, g, b, a);
     }
+    // PORT (stage H2): a fill spanning the screen's width spans a wide window (port/picture.h)
+    float extra = (x0 == 0 && x1 >= SCREEN_WIDTH) ? Port_PictureWideExtra() * scaleX : 0.0f;
+    if (extra > 0.0f) {
+        gDPFillWideRectangle(gfx++, (s32)(left - extra), top, (s32)(right + extra) - 1, bottom - 1);
+        return gfx;
+    }
     gDPScisFillRectangle(gfx++, left, top, right - 1, bottom - 1);
     return gfx;
 }

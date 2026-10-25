@@ -16,6 +16,7 @@
 #include "port/picture.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include <vector>
 
@@ -65,6 +66,17 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     auto gfx = sWindow->GetInterpreterWeak().lock();
     int fb = sLastFrameFbs[buffer & 1];
     if (!gfx || gfx->mFrameBuffers.find(fb) == gfx->mFrameBuffers.end()) return false;
+    // a wide frame (stage H2): the game's screen is the 4:3 centre of it, so the copy is read at its own shape and
+    // the centre cut out (read scaled to the game's size, it would be squeezed)
+    float factor = Port_PictureAspectFactor();
+    if (factor > 1.01f) {
+        u32 wideW = (u32)((float)width * factor + 0.5f);
+        std::vector<u16> wide((size_t)wideW * height);
+        gfx->mRapi->ReadFramebufferToCPU(fb, wideW, height, wide.data());
+        u32 x0 = (wideW - width) / 2;
+        for (u32 y = 0; y < height; y++) memcpy(rgba5551 + (size_t)y * width, wide.data() + (size_t)y * wideW + x0, width * 2);
+        return true;
+    }
     gfx->mRapi->ReadFramebufferToCPU(fb, width, height, rgba5551);
     return true;
 }

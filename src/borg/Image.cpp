@@ -20,6 +20,7 @@
 
 #include "globals.h"
 #include "port/image2d.h"   // PORT: the 2D texture filter toggle (stage F)
+#include "port/picture.h"   // PORT: full-width rectangles span a wide window (stage H2)
 
 // PORT: libultraship's gbi.h has the F3DEX2 commands, so the game's own encodings are gone: its
 // F3DEX2 gSPSetOtherMode (which this file used to redefine) is the same layout, and the three
@@ -399,6 +400,13 @@ Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 
     // stretch the 8x8 texture over the rectangle
     s16 dsdx = (8.0f / (float)(right - left)) * 1024.0f;
     s16 dtdy = (8.0f / (float)(bottom - top)) * 1024.0f;
+    // PORT (stage H2): a rectangle spanning the screen's width (fades, fills, the sky's rows) spans a wide window
+    float extra = (x == 0 && x1 >= SCREEN_WIDTH) ? Port_PictureWideExtra() * sImageHScale : 0.0f;
+    if (extra > 0.0f) {
+        s32 wl = (s32)((left - extra) * 4.0f), wr = (s32)((right + extra) * 4.0f);
+        gSPWideTextureRectangle(gfx++, wl, top << 2, wr, bottom << 2, 0, 0, 0, dsdx, dtdy);
+        return gfx;
+    }
     gSPScisTextureRectangle(gfx++, left << 2, top << 2, right << 2, bottom << 2, 0, 0, 0, dsdx, dtdy);
     return gfx;
 }

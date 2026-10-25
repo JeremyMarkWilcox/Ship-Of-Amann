@@ -2072,3 +2072,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
   start"); `TitleSplash::Show` goes to state 0 right after `Load` (so `Free` still runs), and the title comes at
   retrace 8 instead of ~783. Never in a script (their timing and sound dumps include the splash: new-game's dump is
   still `c6783eeb...`). Off by default: the logos stay for players.
+
+## H2: full-screen 2D in wide
+
+- `Port_PictureWideExtra()`: how far the window reaches past each side of the 320-wide screen, in the game's screen
+  pixels (160 x (aspect factor - 1); 0 unless wide). `DrawRectangle` (Image.cpp: fades, the sky's rows, the splash
+  and cinematic fills) and `Graphics::SomeOtherInit` (fill-mode fills) draw a rectangle that spans the screen's width
+  from -extra to 320 + extra with libultraship's `gSPWideTextureRectangle` / `gDPFillWideRectangle` (24-bit
+  coordinates; Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges). Other
+  rectangles are unchanged. The walker knows the two commands (3 and 2 words).
+- **The read-back in wide:** the last-frame copy is the whole wide frame; read scaled to 320x240 it was squeezed.
+  `port/gfx_draw.cpp` `LastFrame` now reads it at its own shape and cuts out the 4:3 centre, so the pause background
+  and the save picture show what the 4:3 middle of the window showed. (The pause background itself is still a
+  320x240 picture drawn 4:3-centred over a wide black fill: the sides are black while paused. A wide pause
+  background would need a wide copy of the frame on the port side: H3 decides whether it is worth it.)
+- The Linux harness takes `WIDE=1` (the setting wide, the frame 1920x1080). new-game, pause and fight pass wide, the
+  walker clean (so the wide commands' extra words are stepped over). 328 checks.

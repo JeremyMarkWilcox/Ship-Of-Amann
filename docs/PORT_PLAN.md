@@ -1034,10 +1034,10 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
 
 ### Tasks
 
-- [ ] **H1. The 3D and the setting.** The CVar, the Picture line, the perspective factor, borders off in wide,
+- [x] **H1. The 3D and the setting.** The CVar, the Picture line, the perspective factor, borders off in wide,
   the aspect CVars switched at run time; a script command `picture 0|1`; screenshots. *Check:* the first map fills
   the window with the 2D square and centred.
-- [ ] **H2. Full-screen 2D in wide.** Fades, fills, the sky gradient, the pause and painted backgrounds: wide
+- [x] **H2. Full-screen 2D in wide.** Fades, fills, the sky gradient, the pause and painted backgrounds: wide
   rectangles (a `// PORT:` helper in `Image.cpp`: a rectangle spanning the 320 width spans the window). *Check:* a
   fade covers the whole window; the sky has no bars.
 - [ ] **H3. Edges.** Culling at the wide edges (pop-in), cutscenes, the HUD corners; Jeremy's eyes at 16:9 and a

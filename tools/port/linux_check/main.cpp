@@ -23,6 +23,7 @@
 #include "port/gfx_walk.h"
 #include "port/tex_cache.h"
 #include "port/image2d.h"
+#include "port/picture.h"
 #include "port/sched.h"
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
@@ -51,6 +52,11 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         Port_Image2DFilter filter;
         if (Port_Image2DParseFilter(f, &filter)) Port_Image2DSetSetting(filter);
         Port_Log("2D filter: %s", Port_Image2DFilterName(Port_Image2DGetSetting()));
+    }
+    if (getenv("WIDE")) {   // WIDE=1: the picture wide, as for a 16:9 window (stage H; the lists get the wide commands)
+        Port_PictureSetSetting(PORT_PICTURE_WIDE);
+        Port_PictureSetFrame(1920, 1080);
+        Port_Log("picture: wide (16:9)");
     }
     Port_Log("boot: starting");
     bootproc();
