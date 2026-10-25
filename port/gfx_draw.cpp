@@ -68,7 +68,7 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     if (!gfx || gfx->mFrameBuffers.find(fb) == gfx->mFrameBuffers.end()) return false;
     // a wide frame (stage H2): the game's screen is the 4:3 centre of it, so the copy is read at its own shape and
     // the centre cut out (read scaled to the game's size, it would be squeezed)
-    float factor = Port_PictureAspectFactor();
+    float factor = Port_PictureWideFactor();
     if (factor > 1.01f) {
         u32 wideW = (u32)((float)width * factor + 0.5f);
         std::vector<u16> wide((size_t)wideW * height);
@@ -124,8 +124,10 @@ void FollowFrameScale() {
     if (w43 > (float)w) w43 = (float)w;
     Port_Image2DSetFrameScale(w43 / sNativeW, (float)h / sNativeH);
     Port_PictureSetFrame(w, h);
-    Port_Log("draw: the frame is %ux%u (%.3f:1), the 2D %.3f x %.3f of the game's screen", w, h, (float)w / h,
-             w43 / sNativeW, (float)h / sNativeH);
+    Port_Log("draw: the frame is %ux%u (%.3f:1), the 2D %.3f x %.3f of the game's screen; picture %s, the camera's "
+             "aspect x %.3f; window viewport %dx%d", w, h, (float)w / h, w43 / sNativeW, (float)h / sNativeH,
+             Port_PictureIsWide() ? "wide" : "4:3", Port_PictureAspectFactor(), gfx->mGameWindowViewport.width,
+             gfx->mGameWindowViewport.height);
 }
 
 } // namespace

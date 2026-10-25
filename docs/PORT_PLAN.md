@@ -1040,6 +1040,9 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
 - [x] **H2. Full-screen 2D in wide.** Fades, fills, the sky gradient, the pause and painted backgrounds: wide
   rectangles (a `// PORT:` helper in `Image.cpp`: a rectangle spanning the 320 width spans the window). *Check:* a
   fade covers the whole window; the sky has no bars.
+- **Noted for later (Jeremy, 2026-10-25): the settings page will outgrow one column.** When it does: an "Options"
+  entry that opens a page per group (Audio, Graphics, Controls, Game), side-scrolled with L and R, each group a
+  scrolling list. The controller stage (I3) is the likely moment, as it adds a page of its own.
 - [ ] **H3. Edges.** Culling at the wide edges (pop-in), cutscenes, the HUD corners; Jeremy's eyes at 16:9 and a
   21:9-sized window. *Check:* `render` plus a wide window; screenshots.
 - [ ] **H4. Wrap-up.** Docs; "H result".

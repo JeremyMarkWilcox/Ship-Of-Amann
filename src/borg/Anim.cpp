@@ -887,7 +887,8 @@ void ComputeModelMatrices(SceneData* scene, MtxF_t* mf) {
             // the flag read and the $a0 set-up come before the constant's register ($f4)
             t->flag = flag | 2;
             float farZ = b3->dat.farplane * 16.0f;
-            // PORT (stage H): the camera's 4:3 aspect times the window's, when the picture is wide (port/picture.h)
+            // PORT (stage H): the camera's aspect times the port's factor (1: Fast3D widens the field itself; a test
+            // switch can set another; port/picture.h)
             guPerspectiveF(perspArg, b3->perspnorm + scene->perspNormIndex, b3->dat.fovy,
                            b3->dat.aspect * Port_PictureAspectFactor(), nearZ, farZ, 2.0);
             MTXCPY(scene->matrixE, persp);

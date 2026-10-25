@@ -20,8 +20,13 @@ bool Port_PictureIsWide();   // the setting is wide (the frame may still be 4:3:
 // The frame Fast3D draws, in pixels (the program, after each frame); the harness leaves 4:3.
 void Port_PictureSetFrame(u32 width, u32 height);
 float Port_PictureFrameAspect();   // width / height of the frame (4/3 until told)
-// What the camera's 4:3 aspect is multiplied by: the frame's aspect over 4/3 when wide, else 1.
+// What the camera's 4:3 aspect is multiplied by: 1 (Fast3D shows the wider field by itself; measured in H2), unless
+// the test switch below sets a factor.
 float Port_PictureAspectFactor();
+// The frame's aspect over 4/3 when wide (how much wider than 4:3 the picture is), else 1.
+float Port_PictureWideFactor();
+// (a test: a fixed factor instead of the frame's, --wide-camera <f>; 0 for the frame's)
+void Port_PictureSetCameraOverride(float factor);
 // How far the window reaches past each side of the 320-wide screen, in the game's screen pixels (0 unless wide): a
 // rectangle meant to cover the screen is drawn from -extra to 320 + extra with libultraship's wide rectangles
 // (Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges).

@@ -2088,3 +2088,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   background would need a wide copy of the frame on the port side: H3 decides whether it is worth it.)
 - The Linux harness takes `WIDE=1` (the setting wide, the frame 1920x1080). new-game, pause and fight pass wide, the
   walker clean (so the wide commands' extra words are stepped over). 328 checks.
+- **Found on Windows (Jeremy, H1+H2 wide):** "widescreen really warps the look: the environment doesn't look awful
+  but the character is bad", and the pause scroll's 3D roll sits inward of the parchment's left edge. Measured on
+  his `picture-wide.txt` shots (the wide frame 2560x1369, the 4:3 one 1825): the wide frame's middle is the 4:3
+  picture at 0.71 of its width, i.e. squeezed by 1/1.4 (the aspect factor): the camera factor and Fast3D's own x
+  adjustment don't combine as the plan assumed. Note also the script's `wait 2` after a flip was too short for the
+  frame to change size (the "wide" title shot was 4:3): `wait 10` now. To pin the right factor: `--wide-camera <f>`
+  fixes it for a run (a test switch), and the frame line in the log now shows the factor and the window viewport.
+- **Measured with `--wide-camera`** (Jeremy's two runs, factor 1 and 2, the first map): **factor 1 is right**: the
+  3D fills the wide window at the right proportions with more of the world at the sides; factor 2 squeezes it. So
+  Fast3D, with its aspect CVar off, already shows the wider field through the game's unchanged 4:3 projection (the
+  viewport across the window, the x adjustment undoing the stretch, the projection's field clipped only by the
+  window). `Port_PictureAspectFactor()` is 1 (the test switch can still set one); `Port_PictureWideFactor()` (the
+  frame's aspect over 4/3) feeds the wide rectangles and the read-back crop. The pause scroll's roll goes back to
+  the parchment's edge with it.

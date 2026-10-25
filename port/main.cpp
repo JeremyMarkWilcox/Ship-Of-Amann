@@ -67,8 +67,8 @@ const std::string kConfigFile = "ship-of-amann.cfg.json";
 // The picture's shape (stage H; port/picture.h), from the CVar gAmannPicture (0 4:3, the default; 1 wide), applied
 // through libultraship's "advanced resolution": a 4:3 aspect renders the game at 4:3 and pillarboxes it in a wider
 // window (vanilla, with the N64's overscan borders); the aspect off (0) makes Fast3D draw the viewport across the
-// window, with every 2D rectangle narrowed back to a 4:3 centre, and the game widens its 3D by its perspective matrix
-// (Anim.cpp) and leaves the borders out. The CVar names are libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION,
+// window with the game's own projection, showing the wider field undistorted (measured in H2), every 2D rectangle
+// narrowed back to a 4:3 centre; the game leaves the borders out and draws its full-screen 2D wide. The CVar names are libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION,
 // libultraship/cmake/cvars.cmake: defined for its own code only).
 void ApplyPicture(Ship::ConsoleVariable& cvars, Port_PictureShape shape) {
     bool wide = shape == PORT_PICTURE_WIDE;
@@ -194,6 +194,7 @@ int main(int argc, char** argv) {
     // to the title; also the CVar gAmannSkipSplash and the F2 panel).
     std::string romPath, scriptPath;
     bool checkData = false, skipSplash = false;
+    float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--rom" && i + 1 < argc) {
@@ -204,6 +205,8 @@ int main(int argc, char** argv) {
             checkData = true;
         } else if (a == "--skip-splash") {
             skipSplash = true;
+        } else if (a == "--wide-camera" && i + 1 < argc) {
+            wideCamera = (float)atof(argv[++i]);
         }
     }
     std::string exeDir = ExeDir(argv[0]);
@@ -305,6 +308,10 @@ int main(int argc, char** argv) {
     // the splash skip: the switch, or the config; never in a script (its timing and sound dump include the splash)
     if (scriptPath.empty() && cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
     if (Port_SkipSplash()) Port_Log("splash screens skipped");
+    if (wideCamera > 0.0f) {
+        Port_PictureSetCameraOverride(wideCamera);
+        Port_Log("wide camera factor fixed at %.3f (test)", wideCamera);
+    }
     Port_GameStatus status;
     Port_GetGameStatus(&status);
     Port_Log("boot: done (app state %d, heap used %u KB, free %u KB)", status.appState, status.heapUsed / 1024,

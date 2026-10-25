@@ -6,6 +6,7 @@
 namespace {
 Port_PictureShape sShape = PORT_PICTURE_4_3;
 float sFrameAspect = 4.0f / 3.0f;
+float sCameraOverride = 0.0f;
 void (*sSaver)(Port_PictureShape) = nullptr;
 const char* const kNames[PORT_PICTURE_SHAPES] = {"4:3", "wide"};
 } // namespace
@@ -26,11 +27,21 @@ float Port_PictureFrameAspect() {
     return sFrameAspect;
 }
 float Port_PictureAspectFactor() {
+    // Measured (H2, Jeremy's screenshots): with its aspect CVar off, Fast3D already shows the wider field through the
+    // game's own 4:3 projection, undistorted; multiplying the camera's aspect by the frame's squeezed the picture by
+    // that much. So the factor is 1; the test switch stays for another look some day.
     if (sShape != PORT_PICTURE_WIDE) return 1.0f;
-    return sFrameAspect / (4.0f / 3.0f);
+    if (sCameraOverride > 0.0f) return sCameraOverride;
+    return 1.0f;
+}
+float Port_PictureWideFactor() {
+    return sShape == PORT_PICTURE_WIDE ? sFrameAspect / (4.0f / 3.0f) : 1.0f;
+}
+void Port_PictureSetCameraOverride(float factor) {
+    sCameraOverride = factor;
 }
 float Port_PictureWideExtra() {
-    float f = Port_PictureAspectFactor();
+    float f = Port_PictureWideFactor();
     return f > 1.0f ? 160.0f * (f - 1.0f) : 0.0f;
 }
 const char* Port_PictureOptionText() {
