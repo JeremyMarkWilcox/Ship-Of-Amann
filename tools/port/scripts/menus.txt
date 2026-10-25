@@ -5,6 +5,7 @@
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\menus.txt
 # It closes by itself; the result is printed and logged (build/dev44/logs/ship-of-amann-port.txt).
 
+audio-dump menus                     # the run's sound (build/dev44/audio/menus.wav; A6 S5)
 wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
 wait-until title 0 timeout 600
 wait 180
@@ -54,6 +55,35 @@ press A
 wait-until options 1 timeout 120
 wait 90
 screenshot menus-05-settings
+expect audio loud                    # the map's sounds go on under the pause menu
+expect effects 100                   # the options' volumes (A6 S5): effects first, then music
+expect music 65
+hold DLeft                           # effects to 0 (0.01 a step)
+wait 200
+release
+wait 30
+expect effects 0
+press DDown                          # music
+wait 30
+hold DLeft                           # music to 0
+wait 200
+release
+wait 120
+expect music 0
+expect audio silent                  # both at 0: nothing heard
+hold DRight                          # music to 100
+wait 200
+release
+wait 120
+expect music 100
+expect audio loud                    # heard again
+press DUp                            # effects back to 100
+wait 30
+hold DRight
+wait 200
+release
+wait 30
+expect effects 100
 press B
 wait-until options 0 timeout 120
 wait 30

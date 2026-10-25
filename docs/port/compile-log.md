@@ -1838,3 +1838,54 @@ player for output.
   output dipped to its minimum (loads), none in steady play. 311 checks passed.
 - **F2's sound lines** flickered (the queue moves 200-300 samples a frame as the output drains): they are now made
   twice a second, the queue and the output shown as their ranges over that half second.
+
+## S4: WAV dumps and audio in scripts
+
+- **Script commands** (`include/port/script.h`, `src/port/script.cpp`): `audio-dump <name>` records everything handed
+  to the DAC as `audio/<name>.wav` (`build/dev44/audio/` on Windows, git-ignored) until `audio-dump stop` or the
+  script's end, and logs its length, levels and the SHA-1 of its samples; `expect audio loud|silent [last N]` fails
+  unless the last N retraces' sound (default 60) has an RMS above -60 dBFS (loud) or a peak below -80 dBFS (silent).
+  Both in `src/port/audio_out.cpp` (`Port_AudioDumpStart/Stop`, `Port_AudioLevels`: a ring of the last 600 buffers'
+  levels).
+- **`new-game.txt`** records its sound from boot and expects it loud at the title, in the opening cinematic and on
+  the first map. On Linux: RMS -32.0, -33.7 and -37.1 dBFS there; the dump is 69.72 s (4,185 retraces x 735 samples,
+  the fixed clock exactly), SHA-1 `c6783eebf0f231caef69b856e22584904f94b28a`, the same on a second run, bit for bit.
+- **`tools/port/audio_report.py <wav> [window s] [--compare other.wav]`** (numpy; Claude's side): levels per window,
+  the longest silences, clicks (steps over 12000), DC, energy by band, a rough beat period, times in seconds and
+  retraces. On the `new-game` dump every feature matches the script's log: the title music about -31 dBFS RMS; the
+  largest step (3,826, no clicks) at retrace 1556, where the script skips the cinematic; short silences inside the
+  first conversation (retraces 2452-2593) and as it ends and the map loads (3487-3584); the map about -39 dBFS; 83% of
+  the energy under 250 Hz; DC -7 (about -73 dBFS; most likely the mix's truncating shifts: one to compare with an
+  emulator some time).
+- **Check mode** ("A6 S3 pacing", 2 more): the levels of a +-1000 square wave (-30.31 dBFS) and of silence. On Linux:
+  313 passed, 0 failed.
+- **Result on Windows:** 313 passed; `new-game.txt` passed with the same three levels, and its dump has **the same
+  SHA-1 as Linux's** (`c6783eeb...f94b28a`, 69.72 s): the two make the same sound, bit for bit. In a script the model
+  clock, not the output, paces the game, so the output ran about 0.1 s behind (4,558-4,894 frames queued) with one
+  underrun near the start; only scripts do this (Jeremy's play held 1,636-1,975).
+
+## S5: the listening pass
+
+- **Every script records its sound** (`audio-dump <script>` at the top) and checks it is heard where it should be:
+  `new-game` (the title, the opening, the first map), `pause` (the map, the pause menu: the map's sounds go on under
+  it), `late-skip` (the opening nearly two minutes in, the map), `video-modes` (after each video mode change),
+  `menus` (the settings page, and the volume test below), `fight` (the fight, the results, the map afterwards).
+- **The options' volumes** (`menus.txt`, the settings page): effects 100 and music 65 to start; hold Left on each to 0
+  -> `expect audio silent` passes (every sample 0); music to 100 -> loud again (-32.6 dBFS, louder than at 65);
+  effects back to 100. Scripts can wait for and expect the volumes: `music`, `effects` (0-100; `Port_GameStatus`).
+- **`expect audio heard`** (new): some sound in the window (peak above -50 dBFS), for places with sparse sounds. Found
+  with `fight.txt`: after the fight its "loud" checks failed with a whole silent second. Traced (throwaway logging of
+  the song player's adds and removes): the battle music (8 channels, looping) is removed by `clear_music_values` as the
+  fight ends; the results' sounds come in bursts with 3-second gaps; and **this part of the first map has no area
+  music at all**: nothing goes through `update_BGM_` there (that path adds the music at volume 165, until removed).
+  The music heard on the first map is an audio bubble's (the same 8-channel piece added at volume 1-3 and raised with
+  the distance, the traders' by its levels); the rest are one-channel ambient sounds. Before the fight the same field
+  measured -42 to -55 dBFS with silences up to 3.9 s, so the quiet after it is how that place sounds. (The results'
+  one-channel sounds that `playerdata_remove_dcm` removes before they play a frame are added and removed in the same
+  game frame: never heard on the N64 either, where the audio also ran once a retrace.) The results and the map
+  afterwards now use `heard` over 4 s and 10 s.
+- **On Linux all six pass**, each with 0 clipped samples, 0 dropped changes, 0 bad reads, 0 samples outside memory.
+  Their dumps' SHA-1s (what Windows must match): new-game `c6783eebf0f231caef69b856e22584904f94b28a`, pause
+  `4e97a01443f1fb426f8f7bdfa723546fc94da70e`, late-skip `20787b36fbf2e84330693e9ef6f088a0f93bd48a`, video-modes
+  `ae97823a2cc445716862850c2b10408c7f2d1c7f`, menus `cef178ba3a99ed0849e9be49da1b19b6039e2663`, fight
+  `97ee76f122bf9f3a84b7dbb42d3f8a671cbce2ad`.

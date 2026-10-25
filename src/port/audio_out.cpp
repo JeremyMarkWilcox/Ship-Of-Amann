@@ -4,6 +4,11 @@
 #include "port/libaudio.h"
 #include "port/port_log.h"
 #include "port/script.h"
+#include "port/rom.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <vector>
 
 #include <cmath>
 #include <cstring>
@@ -32,6 +37,23 @@ uint64_t sCount = 0;
 uint32_t sUnderrunsAtSummary = 0;
 int32_t sMinLen = 0x7FFFFFFF, sMaxLen = 0;
 int32_t sMinBuf = 0x7FFFFFFF, sMaxBuf = -1;
+
+// the last buffers' levels (for `expect audio`)
+constexpr int kLevelRing = 600;
+struct BufferLevel {
+    double sumSq;
+    int32_t count;
+    int32_t peak;
+};
+BufferLevel sLevels[kLevelRing];
+int sLevelNext = 0;
+uint32_t sLevelCount = 0;
+
+// the dump
+std::string sDumpFolder = "audio";
+std::string sDumpName;
+bool sDumping = false;
+std::vector<int16_t> sDump;
 
 bool FixedClock() {
     return !sHaveSink || sDeadOutput || Port_ScriptActive();
@@ -115,6 +137,20 @@ int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
         sSumSq += (double)s[i] * s[i];
     }
     sCount += (uint64_t)samples * 2;
+    {
+        BufferLevel& lv = sLevels[sLevelNext];
+        lv.sumSq = 0;
+        lv.peak = 0;
+        lv.count = samples * 2;
+        for (int32_t i = 0; i < samples * 2; i++) {
+            int32_t v = s[i] < 0 ? -(int32_t)s[i] : s[i];
+            if (v > lv.peak) lv.peak = v;
+            lv.sumSq += (double)s[i] * s[i];
+        }
+        sLevelNext = (sLevelNext + 1) % kLevelRing;
+        sLevelCount++;
+    }
+    if (sDumping) sDump.insert(sDump.end(), s, s + samples * 2);
 
     if (sModelCount == 8) {   // (never in balance; the oldest is dropped)
         for (int i = 1; i < 8; i++) sModelFifo[i - 1] = sModelFifo[i];
@@ -164,4 +200,97 @@ void Port_AudioTask(OSScTask* task) {
 
 const Port_AudioOutStats* Port_AudioOutGetStats() {
     return &sStats;
+}
+
+// ---- WAV dumps and levels (A6 S4) ----
+
+void Port_AudioDumpSetFolder(const std::string& folder) {
+    sDumpFolder = folder;
+}
+
+bool Port_AudioDumpActive() {
+    return sDumping;
+}
+
+bool Port_AudioDumpStart(const std::string& name) {
+    if (sDumping) Port_AudioDumpStop();
+    sDumpName = name;
+    sDump.clear();
+    sDump.reserve((size_t)kAudioOutRate * 2 * 120);
+    sDumping = true;
+    Port_Log("audio dump %s: started (buffer %u)", name.c_str(), sStats.buffers);
+    return true;
+}
+
+namespace {
+void Le16(FILE* f, uint32_t v) {
+    uint8_t b[2] = {(uint8_t)v, (uint8_t)(v >> 8)};
+    fwrite(b, 1, 2, f);
+}
+void Le32(FILE* f, uint32_t v) {
+    uint8_t b[4] = {(uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24)};
+    fwrite(b, 1, 4, f);
+}
+} // namespace
+
+void Port_AudioDumpStop() {
+    if (!sDumping) return;
+    sDumping = false;
+    // the samples as little-endian bytes (the WAV's order, and what the SHA-1 is taken over)
+    std::vector<uint8_t> bytes(sDump.size() * 2);
+    int32_t peak = 0;
+    double sumSq = 0;
+    for (size_t i = 0; i < sDump.size(); i++) {
+        uint16_t v = (uint16_t)sDump[i];
+        bytes[2 * i] = (uint8_t)v;
+        bytes[2 * i + 1] = (uint8_t)(v >> 8);
+        int32_t a = sDump[i] < 0 ? -(int32_t)sDump[i] : sDump[i];
+        if (a > peak) peak = a;
+        sumSq += (double)sDump[i] * sDump[i];
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(sDumpFolder, ec);
+    std::string path = (std::filesystem::path(sDumpFolder) / (sDumpName + ".wav")).string();
+    FILE* f = fopen(path.c_str(), "wb");
+    bool written = false;
+    if (f) {
+        uint32_t dataBytes = (uint32_t)bytes.size();
+        fwrite("RIFF", 1, 4, f);
+        Le32(f, 36 + dataBytes);
+        fwrite("WAVEfmt ", 1, 8, f);
+        Le32(f, 16);
+        Le16(f, 1);                       // PCM
+        Le16(f, 2);                       // stereo
+        Le32(f, kAudioOutRate);
+        Le32(f, kAudioOutRate * 4);
+        Le16(f, 4);
+        Le16(f, 16);
+        fwrite("data", 1, 4, f);
+        Le32(f, dataBytes);
+        written = fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
+        written = fclose(f) == 0 && written;
+    }
+    size_t frames = sDump.size() / 2;
+    float rms = sDump.empty() ? -99.0f : Db(std::sqrt(sumSq / (double)sDump.size()));
+    Port_Log("audio dump %s: %s, %zu samples (%.2f s), peak %.1f dBFS, RMS %.1f dBFS, SHA-1 %s", sDumpName.c_str(),
+             written ? path.c_str() : "NOT WRITTEN", frames, (double)frames / kAudioOutRate, Db(peak), rms,
+             Rom::Sha1Of(bytes.data(), bytes.size()).c_str());
+    sDump.clear();
+    sDump.shrink_to_fit();
+}
+
+bool Port_AudioLevels(int buffers, float* rmsDb, float* peakDb) {
+    if (buffers <= 0 || buffers > kLevelRing || sLevelCount < (uint32_t)buffers) return false;
+    double sumSq = 0;
+    int64_t count = 0;
+    int32_t peak = 0;
+    for (int i = 1; i <= buffers; i++) {
+        const BufferLevel& lv = sLevels[(sLevelNext - i + kLevelRing) % kLevelRing];
+        sumSq += lv.sumSq;
+        count += lv.count;
+        if (lv.peak > peak) peak = lv.peak;
+    }
+    *rmsDb = count ? Db(std::sqrt(sumSq / (double)count)) : -99.0f;
+    *peakDb = Db(peak);
+    return true;
 }

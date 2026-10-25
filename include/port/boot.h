@@ -32,6 +32,8 @@ struct Port_GameStatus {
     bool walking;       // walking on a map (game state 1, with a player): the next four are set (A5 G8)
     float playerX, playerZ;   // the player's position on the whole map
     float cameraX, cameraZ;   // the way the camera looks, on the ground (unit length): the stick's "up"
+    int musicVolume;    // the options' volumes, 0-100 (gGlobals.VolBGM, VolSFX x 100, rounded; A6 S5)
+    int effectsVolume;
     u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
 };
 void Port_GetGameStatus(Port_GameStatus* status);

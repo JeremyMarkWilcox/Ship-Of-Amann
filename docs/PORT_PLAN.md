@@ -630,7 +630,7 @@ synthesizer. The sound can be checked without ears: logged levels, WAV dumps and
    player timing).
 5. A script's WAV dump is the same, bit for bit, on Linux and Windows.
 
-**Status: S1, S2 and S3 done** (on Windows the sound reaches the speakers through libultraship's player).
+**Status: S1-S4 done** (on Windows the sound reaches the speakers; scripts record and check it).
 
 ### What the code does now (found while planning)
 
@@ -746,7 +746,7 @@ Offsets are libultra's records as this ROM lays them out. "Time" is in output sa
 - [x] **S3. Output.** `osAi*` through a small port output hook (libultraship's player on Windows; null or WAV in the
   harness); the audio task handler; the 720 minimum; logs every 600 retraces; an F2 panel section. *Check
   (Windows):* the title music is heard; the buffer steady, 0 underruns.
-- [ ] **S4. WAV dumps and audio in scripts.** `audio-dump <name>`; `expect audio loud|silent`; the fixed script clock.
+- [x] **S4. WAV dumps and audio in scripts.** `audio-dump <name>`; `expect audio loud|silent`; the fixed script clock.
   *Check:* Linux and Windows dumps of `new-game.txt` identical; Claude's analysis of them.
 - [ ] **S5. Listening pass and fixes.** Audio checks in the six scripts (title music, menu sounds, footsteps, the
   traders, hits), the options' volumes; 64-bit traps in DCM / Borg12 if any. *Check:* Jeremy listens.

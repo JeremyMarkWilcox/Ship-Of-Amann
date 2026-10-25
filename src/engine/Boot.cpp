@@ -148,5 +148,7 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->heapUsed = get_memUsed();
     status->heapFree = get_MemFree();
     extern u32 button_mirror[MAXCONTROLLERS];   // Controller.cpp: last read's buttons per port
+    status->musicVolume = (int)(gGlobals.VolBGM * 100.0f + 0.5f);
+    status->effectsVolume = (int)(gGlobals.VolSFX * 100.0f + 0.5f);
     status->buttons = button_mirror[0];
 }

@@ -14,14 +14,18 @@
 #include "port/port_log.h"
 #include "port/save_order.h"
 #include "port/screenshot.h"
+#include "port/audio_out.h"
 #include "port/tex_cache.h"
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
 namespace {
 
-enum class Op { Wait, WaitUntil, Press, PressUntil, Stick, Expect, SaveTest, Screenshot, Video, Hold, Release, WalkTo, Quit };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat };
+enum class Op {
+    Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
+    Release, WalkTo, Quit
+};
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects };
 
 struct Command {
     Op op;
@@ -85,6 +89,8 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "options") *w = What::Options;
     else if (s == "widgets") *w = What::Widgets;
     else if (s == "combat") *w = What::Combat;
+    else if (s == "music") *w = What::Music;
+    else if (s == "effects") *w = What::Effects;
     else return false;
     return true;
 }
@@ -98,11 +104,13 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Options: return st.optionsPage;
     case What::Widgets: return st.widgets;
     case What::Combat: return st.combatState;
+    case What::Music: return st.musicVolume;
+    case What::Effects: return st.effectsVolume;
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects"};
     return kNames[(int)w];
 }
 
@@ -160,7 +168,26 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->y = (s8)y;
     } else if (op == "expect") {
         c->op = Op::Expect;
-        ok = (in >> a >> c->value) && ParseWhat(a, &c->what);
+        ok = (bool)(in >> a);
+        if (ok && a == "audio") {
+            // expect audio loud|heard|silent [last N] (A6 S4, S5): value 1 loud, 2 heard, 0 silent; count: retraces
+            // (buffers) looked at
+            c->op = Op::ExpectAudio;
+            std::string level, word;
+            c->count = 60;
+            ok = (bool)(in >> level) && (level == "loud" || level == "heard" || level == "silent");
+            c->value = level == "loud" ? 1 : level == "heard" ? 2 : 0;
+            if (ok && (in >> word)) ok = word == "last" && (in >> c->count) && c->count > 0 && c->count <= 600 && !(in >> a);
+        } else {
+            ok = ok && (in >> c->value) && ParseWhat(a, &c->what);
+        }
+    } else if (op == "audio-dump") {
+        c->op = Op::AudioDump;
+        ok = (bool)(in >> c->name) && !(in >> a);   // a name, or "stop"
+        for (char ch : c->name)
+            if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' ||
+                  ch == '_'))
+                ok = false;
     } else if (op == "save-test") {
         c->op = Op::SaveTest;
     } else if (op == "screenshot") {
@@ -310,6 +337,30 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::ExpectAudio: {
+            // loud: RMS over the last N buffers above -60 dBFS; heard: their peak above -50 dBFS (sparse sounds);
+            // silent: their peak below -80 dBFS
+            float rms = -99, peak = -99;
+            bool have = Port_AudioLevels(c.count, &rms, &peak);
+            bool ok = have && (c.value == 1 ? rms > -60.0f : c.value == 2 ? peak > -50.0f : peak < -80.0f);
+            const char* level = c.value == 1 ? "loud" : c.value == 2 ? "heard" : "silent";
+            char got[96];
+            snprintf(got, sizeof(got), "RMS %.1f, peak %.1f dBFS over the last %d retraces%s", rms, peak, c.count,
+                     have ? "" : " (not that many yet)");
+            if (!ok) {
+                gRun.failures++;
+                Port_Log("script line %d FAILED: the sound isn't %s: %s (%s)", c.line, level, got, c.text.c_str());
+            } else {
+                Port_Log("script line %d: the sound is %s: %s", c.line, level, got);
+            }
+            done = true;
+            break;
+        }
+        case Op::AudioDump:
+            if (c.name == "stop") Port_AudioDumpStop();
+            else Port_AudioDumpStart(c.name);
+            done = true;
+            break;
         case Op::SaveTest: {
             std::string report;
             bool ok = Port_SaveRoundTrip(&report);
@@ -376,6 +427,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
     }
     gRun.active = false;
+    Port_AudioDumpStop();   // a dump still open ends with the script (A6 S4)
     // the display lists of the run (A5 G1: the walker is the graphics handler during a script): any finding fails it
     Port_GfxWalkReport();
     Port_TexReport();

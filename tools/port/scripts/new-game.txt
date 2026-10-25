@@ -3,11 +3,15 @@
 # takes five screenshots on the way (build/dev44/screens/new-game-*.png; logged with numbers about each picture).
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\new-game.txt
 # It closes by itself; the result is printed and logged (build/dev44/logs/ship-of-amann-port.txt).
+# Since A6 S4 it records its sound (build/dev44/audio/new-game.wav; the log has its SHA-1) and checks it is heard.
+
+audio-dump new-game                  # the sound from boot to the end
 
 wait-until game 15 timeout 1800      # the title, after the intro
 wait-until title 0 timeout 600       # its menu, at "press Start"
 wait 180                             # (the menu takes input once it has faded in)
 screenshot new-game-1-title
+expect audio loud                    # the title music
 press Start
 wait-until title 1 timeout 300       # the start menu (New Game is first)
 wait 180
@@ -22,12 +26,14 @@ wait-until title 6 timeout 600       # a new game
 wait-until game 14 timeout 600       # the opening cinematic
 wait 120
 screenshot new-game-3-cinematic
+expect audio loud                    # the opening's music
 press Start                          # skip it
 wait-until game 12 timeout 1200      # the first conversation
 screenshot new-game-4-dialogue       # (as it starts: no wait, so the run keeps its timing)
 press-until game 1 A every 120 timeout 7200   # through it, to the map
 wait 600                             # ten seconds on the first map
 screenshot new-game-5-map
+expect audio loud                    # the first map's sounds
 expect app 1
 expect game 1
 save-test

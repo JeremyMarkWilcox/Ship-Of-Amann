@@ -6,6 +6,7 @@
 //       a one-shot's end, loop counts, the kept start position, 8-bit samples, stop, volume, saturation, the pool.
 //   S3: the output's pacing (port/audio_out.h) with the game's own formula (Audio.cpp, CreateAudioList): by the
 //       model clock, and by a fake output that plays 735 samples a retrace.
+//   S4: the levels `expect audio` reads.
 
 #include "check_audio.h"
 #include "check_report.h"
@@ -414,6 +415,18 @@ void CheckPacing() {
     Check(told == (uint32_t)kAudioOutMaxQueued, "an output holding 9000 frames: the game is told %u (at most %d, or "
           "its next length wraps)", told, kAudioOutMaxQueued);
     Port_AudioOutSetSink(nullptr);
+
+    // the levels `expect audio` reads (A6 S4): 60 buffers of a square wave at +-1000, then 60 of silence
+    static int16_t square[735 * 2], quiet[735 * 2];
+    for (int i = 0; i < 735 * 2; i++) square[i] = (i / 2) % 50 < 25 ? 1000 : -1000;
+    for (int i = 0; i < 60; i++) Port_AiSetNextBuffer(square, sizeof square);
+    float rms = 0, peak = 0;
+    bool have = Port_AudioLevels(60, &rms, &peak);
+    Check(have && rms > -30.4f && rms < -30.2f && peak > -30.4f && peak < -30.2f,
+          "levels of a +-1000 square: RMS %.2f, peak %.2f dBFS (expected -30.31)", rms, peak);
+    for (int i = 0; i < 60; i++) Port_AiSetNextBuffer(quiet, sizeof quiet);
+    have = Port_AudioLevels(60, &rms, &peak);
+    Check(have && rms == -99.0f && peak == -99.0f, "and of silence: RMS %.0f, peak %.0f (-99: none)", rms, peak);
 }
 
 } // namespace

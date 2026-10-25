@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include "port/sched.h"
 
 // An output: frames it holds, and play (interleaved left/right s16, len in bytes).
@@ -37,6 +38,19 @@ uint32_t Port_AiGetLength();
 // The scheduler's handler for the game's audio task (Port_SchedSetHandlers): the samples were made by alAudioFrame
 // already (src/port/audio_synth.cpp); this checks the task's list and counts it.
 void Port_AudioTask(OSScTask* task);
+
+// WAV dumps (A6 S4): everything handed to the DAC from Start to Stop, as a 16-bit stereo WAV in the dump folder
+// (the exe's audio/, set by port/main.cpp; "audio" in the Linux harness). Stop writes it and logs its length, levels
+// and the SHA-1 of its samples (the same on every machine for the same script: the fixed clock). A script starts one
+// with `audio-dump <name>`; its end stops it.
+void Port_AudioDumpSetFolder(const std::string& folder);
+bool Port_AudioDumpStart(const std::string& name);
+void Port_AudioDumpStop();
+bool Port_AudioDumpActive();
+
+// The sound of the last `buffers` buffers handed over (one a retrace): RMS and peak in dBFS (-99 for silence).
+// False if fewer were handed over.
+bool Port_AudioLevels(int buffers, float* rmsDb, float* peakDb);
 
 struct Port_AudioOutStats {
     uint32_t buffers;      // buffers handed over

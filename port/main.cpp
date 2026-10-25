@@ -238,6 +238,7 @@ int main(int argc, char** argv) {
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
     Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
+    Port_AudioDumpSetFolder((std::filesystem::path(exeDir) / "audio").string());   // WAV dumps (A6 S4)
 
     if (!scriptPath.empty()) {
         std::string why;

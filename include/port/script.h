@@ -15,15 +15,22 @@
 //   release                                  let go of the held buttons
 //   stick <x> <y> [for N]                    hold the stick (-80..80 each) for N reads (default 30)
 //   expect <what> <value>                    fail (and go on) if the state isn't that now
+//   expect audio loud|heard|silent [last N]  fail if the sound of the last N retraces (default 60, at most 600)
+//                                            isn't loud (RMS above -60 dBFS), heard (some sound: peak above -50 dBFS,
+//                                            for places with only sparse sounds) or silent (peak below -80 dBFS)
 //   save-test                                the save round trip (port/save_order.h): save, pak, load, save
 //   screenshot <name>                        save this retrace's picture as screens/<name>.png (port/screenshot.h;
 //                                            A-Z a-z 0-9 - _; logged with numbers about the picture)
+//   audio-dump <name>|stop                   record the sound handed to the DAC as audio/<name>.wav until `audio-dump
+//                                            stop` or the script's end; logged with its length, levels and SHA-1 (the
+//                                            fixed clock makes it the same on every machine; port/audio_out.h, A6 S4)
 //   video <0|1|2>                            the video mode, as the options menu sets it: 0 Normal Resolution,
 //                                            1 High Resolution (512x240), 2 32 Bit Color (A5 G7)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
-// 3 Controller Pak), widgets (how many are open: a popup adds one) or combat (the fight's state, -1 outside one);
+// 3 Controller Pak), widgets (how many are open: a popup adds one), combat (the fight's state, -1 outside one), music
+// or effects (the options' volumes, 0-100; A6 S5);
 // see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight, joined with '+' (A+B).
 // While a script runs, the real controller is ignored, so a run goes the same way every time.
