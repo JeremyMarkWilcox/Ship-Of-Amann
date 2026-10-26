@@ -6,6 +6,7 @@
 #include "pad_bind.h"
 #include "ship/controller/controldeck/ControlDeck.h"
 #include "ship/config/Config.h"
+#include "ship/config/ConsoleVariable.h"
 #include "ship/controller/controldevice/controller/Controller.h"
 #include "ship/controller/controldevice/controller/ControllerButton.h"
 #include <cstdio>
@@ -14,11 +15,47 @@
 #include <set>
 #include <string>
 
+// (libultraship defines its CVar prefixes for its own code only: the default of cmake/cvars.cmake, as the config shows)
+#ifndef CVAR_PREFIX_CONTROLLERS
+#define CVAR_PREFIX_CONTROLLERS "gControllers"
+#endif
+
 static std::shared_ptr<Ship::ControlDeck> sDeck;
 static std::shared_ptr<Ship::Config> sConfig;
-void Port_PadBindSetDeck(std::shared_ptr<Ship::ControlDeck> deck, std::shared_ptr<Ship::Config> config) {
+static std::shared_ptr<Ship::ConsoleVariable> sCvars;
+void Port_PadBindSetDeck(std::shared_ptr<Ship::ControlDeck> deck, std::shared_ptr<Ship::Config> config,
+                         std::shared_ptr<Ship::ConsoleVariable> cvars) {
     sDeck = deck;
     sConfig = config;
+    sCvars = cvars;
+}
+
+// Give button `to` a copy of the mapping `id` (one of another button's): its saved CVars are copied under a new id
+// with the bitmask changed, loaded from there, and saved again under the mapping's own id (what the factory makes).
+static void CopyMappingTo(std::shared_ptr<Ship::ControllerButton> to, u16 toBit, const std::string& id) {
+    if (!sCvars) return;
+    static const char* const kKeys[] = { "ButtonMappingClass", "SDLControllerButton", "SDLControllerAxis", "AxisDirection",
+                                         "KeyboardScancode",   "MouseButton",         "WheelDirection" };
+    std::string from = std::string(CVAR_PREFIX_CONTROLLERS ".ButtonMappings.") + id;
+    std::string tmpId = "amann-swap";
+    std::string tmp = std::string(CVAR_PREFIX_CONTROLLERS ".ButtonMappings.") + tmpId;
+    std::string cls = sCvars->GetString((from + ".ButtonMappingClass").c_str(), "");
+    if (cls.empty()) return;
+    sCvars->SetString((tmp + ".ButtonMappingClass").c_str(), cls.c_str());
+    sCvars->SetInteger((tmp + ".Bitmask").c_str(), toBit);
+    for (int k = 1; k < 7; k++) {
+        std::string key = std::string(".") + kKeys[k];
+        if (sCvars->Get((from + key).c_str()) != nullptr)
+            sCvars->SetInteger((tmp + key).c_str(), sCvars->GetInteger((from + key).c_str(), 0));
+    }
+    std::set<std::string> before;
+    for (auto& [mid, mapping] : to->GetAllButtonMappings()) before.insert(mid);
+    to->LoadButtonMappingFromConfig(tmpId);
+    for (auto& [mid, mapping] : to->GetAllButtonMappings())
+        if (!before.count(mid)) mapping->SaveToConfig();
+    to->SaveButtonMappingIdsToConfig();
+    for (int k = 0; k < 7; k++) sCvars->ClearVariable((tmp + "." + kKeys[k]).c_str());
+    sCvars->ClearVariable((tmp + ".Bitmask").c_str());
 }
 static std::shared_ptr<Ship::Controller> PadController() {
     if (!sDeck) return nullptr;
@@ -74,14 +111,12 @@ void Port_PadBindKeep(u16 bit) {
     auto added = button->GetButtonMappingById(sAddedId);
     if (!added) return;
     if (sConfig) sConfig->HoldSaves();
-    std::vector<std::string> drop;
-    for (auto& [id, mapping] : button->GetAllButtonMappings())
-        if (id != sAddedId && mapping->GetPhysicalDeviceType() == added->GetPhysicalDeviceType()) drop.push_back(id);
-    for (auto& id : drop) button->ClearButtonMapping(id);
-    button->SaveButtonMappingIdsToConfig();
-    // one physical button per action: the same press on any other action goes (Jeremy: two actions on one button
-    // confirmed and backed out at once)
+    // the press was another action's on this device: that action gets this action's old mapping (a swap), so no
+    // action is left without a button (Jeremy was stranded with A and B on one button; stealing alone left holes)
     std::string pressName = added->GetPhysicalInputName();
+    std::vector<std::string> old;   // this button's other mappings on the device (the old binding)
+    for (auto& [id, mapping] : button->GetAllButtonMappings())
+        if (id != sAddedId && mapping->GetPhysicalDeviceType() == added->GetPhysicalDeviceType()) old.push_back(id);
     for (auto& [otherBit, other] : controller->GetAllButtons()) {
         if (otherBit == bit) continue;
         std::vector<std::string> same;
@@ -89,9 +124,13 @@ void Port_PadBindKeep(u16 bit) {
             if (mapping->GetPhysicalDeviceType() == added->GetPhysicalDeviceType() &&
                 mapping->GetPhysicalInputName() == pressName)
                 same.push_back(id);
+        if (same.empty()) continue;
         for (auto& id : same) other->ClearButtonMapping(id);
-        if (!same.empty()) other->SaveButtonMappingIdsToConfig();
+        if (!old.empty()) CopyMappingTo(other, otherBit, old[0]);
+        other->SaveButtonMappingIdsToConfig();
     }
+    for (auto& id : old) button->ClearButtonMapping(id);
+    button->SaveButtonMappingIdsToConfig();
     if (sConfig) sConfig->ReleaseSaves();
     sAddedId.clear();
 }

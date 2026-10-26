@@ -114,7 +114,7 @@ std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
 // Port 1's saved mapping predates this layout (a config from before stage I, with libultraship's defaults: the
 // right stick on the C buttons): replaced by the layout above once, remembered by the CVar.
 void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
-    const int kLayout = 1;
+    const int kLayout = 2;   // 2: one button per action (I4e); a config from before is reset once
     if (cvars.GetInteger("gAmannPadLayout", 0) >= kLayout) return;
     auto controller = deck.GetControllerByPort(0);
     if (controller) {
@@ -194,7 +194,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT },
                                                           MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
-    Port_PadBindSetDeck(controlDeck, config);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
+    Port_PadBindSetDeck(controlDeck, config, cvars);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
     children.Add(std::make_shared<Ship::CrashHandler>());
     auto console = std::make_shared<Ship::Console>();
     children.Add(console);

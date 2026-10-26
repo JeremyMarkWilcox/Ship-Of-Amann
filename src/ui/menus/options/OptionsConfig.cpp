@@ -234,23 +234,24 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
     s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
     sub->GroupTitle = WClipTXTSafe((char*)def->name());
-    sub->GroupTitle->SetCoords(OPTIONS_LEFT, y);
-    sub->GroupTitle->SetColor(150, 195, 240, sub->alpha0);   // (stage I4: light blue, Jeremy's pick; was the dim colour)
+    sub->GroupTitle->SetColor(180, 215, 245, sub->alpha0);   // (stage I4: light blue, Jeremy's pick; was the dim colour)
     ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.x = 1.3f;   // (stage I4: the header stands out)
     ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.y = 1.3f;
+    s16 headerX = SCREEN_CENTERW - sub->GroupTitle->GetWidth() / 2;   // (centred, as the title picture)
+    sub->GroupTitle->SetCoords(headerX, y);
     Link(sub->GroupTitle);
     // the arrows: the group before and the group after (none at the ends)
     s16 arrowY = y + (sub->GroupTitle->GetHeight() / 2) - 4;
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
-        sub->arrowL->SetCoords(OPTIONS_LEFT - sub->arrowL->GetWidth() - 6, arrowY);
-        sub->arrowL->SetColor(150, 195, 240, sub->alpha0);
+        sub->arrowL->SetCoords(headerX - sub->arrowL->GetWidth() - 8, arrowY);
+        sub->arrowL->SetColor(180, 215, 245, sub->alpha0);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
-        sub->arrowR->SetCoords(OPTIONS_LEFT + sub->GroupTitle->GetWidth() + 6, arrowY);
-        sub->arrowR->SetColor(150, 195, 240, sub->alpha0);
+        sub->arrowR->SetCoords(headerX + sub->GroupTitle->GetWidth() + 8, arrowY);
+        sub->arrowR->SetColor(180, 215, 245, sub->alpha0);
         Link(sub->arrowR);
     }
     y += sub->GroupTitle->GetHeight() + 4;
@@ -340,6 +341,10 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         g = slider->Render(g, x0, y0, x1, y1);
         slider->boundX1 = right;
     }
+    // PORT (stage I4): a rule above the help line, the page's width, in the help line's grey
+    if (sub->HelpText)
+        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, 185, 185, 185,
+                          (u8)(col.A * 3 / 4));
     // the highlighted line pulses from (red0, green0, blue0, alpha0) to
     // (red1, green1, blue1, alpha1) in blendSteps steps; blendStep is the step, blendDir the direction
     col.R = sub->red0 + ((sub->red1 - sub->red0) / sub->blendSteps) * sub->blendStep;

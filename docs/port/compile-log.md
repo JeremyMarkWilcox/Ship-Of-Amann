@@ -2322,3 +2322,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   clears the same press (device and input name) from every other action's button, under one held save; the action
   that lost it shows "-". Colours: the header and its arrows (150, 195, 240), the help line (185, 185, 185), on both
   the pause and the title screens.
+- **Jeremy: stranded (A and B on one button; "a button could be more than one input"); reset the bindings; a
+  lighter blue; "options for borders" to set the help line apart.** Binding now *swaps*: the action that had the
+  pressed button gets this action's old mapping (`CopyMappingTo`: the mapping's saved CVars copied under a scratch
+  id with the other bitmask, loaded, saved under its own id), so every action keeps a button and A <-> B is one
+  step. `MigratePadLayout`'s version is 2: a config from before is reset to the defaults once at the next start
+  (his rescue). The header (180, 215, 245); a one-pixel rule in the help line's grey above it, the page's width
+  (`DrawRectangle` in `Render`). `CVAR_PREFIX_CONTROLLERS` is libultraship's own define: pad_bind.cpp supplies the
+  default when absent. menus.txt passes.
