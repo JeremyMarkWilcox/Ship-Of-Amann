@@ -35,7 +35,8 @@ bool Port_PadBinding();                          // listening, or restoring the 
 bool Port_PadBindFinished();                     // the listening or the restoring ended since the last call
 void Port_PadBindDefaults();                     // start restoring (a step a frame: a save per mapping is slow on Windows)
 // (the program side)
-int Port_PadBindListen(u16 bit);                 // poll: 1 a press was bound to the bit (kept apart until Keep), 0 not yet
+int Port_PadBindListen(u16 bit);                 // poll: 1 a press was bound to the bit (kept apart until Keep), 0 not yet,
+                                                 // 2 cancelled (the pad's View button or Escape; never bound)
 void Port_PadBindKeep(u16 bit);                  // keep the press bound: the bit's other bindings on that device go
 void Port_PadBindUndo(u16 bit);                  // drop the press bound (a stale one)
 void Port_PadBindingText(u16 bit, char* out, int size);   // the bit's bindings as text

@@ -94,7 +94,14 @@ void Port_PadBindTick() {
         }
         return;
     }
-    if (Port_PadBindListen(bit)) {
+    int got = Port_PadBindListen(bit);
+    if (got == 2) {   // View or Escape: cancelled
+        sBinding = false;
+        sBindFinished = true;
+        Port_Log("pad: listening for %s cancelled", kActions[sBindAction].name);
+        return;
+    }
+    if (got == 1) {
         Port_PadBindKeep(bit);
         sBinding = false;
         sBindFinished = true;

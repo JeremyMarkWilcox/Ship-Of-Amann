@@ -100,6 +100,7 @@ BaseWidget* options_func_Up(BaseWidget* w0, BaseWidget* w1) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
         sub->selected--;
         ((WidgetOptionsConfig*)w1)->LayoutRows();   // PORT (stage I4): the rows scroll
+        ((WidgetOptionsConfig*)w1)->RefreshHelp();
     }
     return NULL;
 }
@@ -112,6 +113,7 @@ BaseWidget* options_func_Down(BaseWidget* w0, BaseWidget* w1) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
         sub->selected++;
         ((WidgetOptionsConfig*)w1)->LayoutRows();   // PORT (stage I4): the rows scroll
+        ((WidgetOptionsConfig*)w1)->RefreshHelp();
     }
     return NULL;
 }
@@ -165,6 +167,7 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
             sub->listening = 1;
             Port_PadBindBegin(line->action);
             ((WidgetOptionsConfig*)w1)->RefreshLine(sub->selected);
+            ((WidgetOptionsConfig*)w1)->RefreshHelp();
         }
     }
     return NULL;

@@ -2299,3 +2299,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   second, with the pad ignored meanwhile and the lines refreshed at the end). The page's `listening` covers both.
   Found on the way: the Linux run hung in the page after Defaults because nothing ticked the steps: the page's Tick
   now drives them. menus.txt passes.
+- **Jeremy (I4b): "B was triggering it to start to rebind. What cancels rebinding?"; Defaults still lags; "labels
+  for what each section does".** B started a rebind because he had bound the game's A to the pad's B: pad B *was*
+  A, and A selects a line (right, but confusing without a word). Now: the pad's View (Back) button and the keyboard's
+  Escape cancel listening and are never bound (`Port_PadBindListen` returns 2 and undoes the press); every line
+  carries a help text shown at the page's foot (`HelpText`, `OptionsLineDef::help`, `kBindHelp` for the actions;
+  while listening: "PRESS A BUTTON OR A KEY. VIEW OR ESC CANCELS"); libultraship's binding names carry icon glyphs
+  for the D-pad and stick directions (the game's font has none): `PlainName` turns them into words. The Defaults
+  lag: libultraship's `ConsoleVariable::Save` rewrites all 190 CVars and the file for every mapping it adds (about
+  60 times); a step a frame is still 2-4 of those a frame. The honest fix is a libultraship patch holding saves
+  (proposed to Jeremy; his rule: patches for libultraship's shortcomings).

@@ -34,9 +34,34 @@ int Port_PadBindListen(u16 bit) {
     for (auto& [id, mapping] : button->GetAllButtonMappings()) before.insert(id);
     if (!button->AddOrEditButtonMappingFromRawPress(bit, "")) return 0;
     sAddedId.clear();
+    std::shared_ptr<Ship::ControllerButtonMapping> added;
     for (auto& [id, mapping] : button->GetAllButtonMappings())
-        if (!before.count(id)) sAddedId = id;
+        if (!before.count(id)) { sAddedId = id; added = mapping; }
+    // the pad's View (Back) button and the keyboard's Escape cancel, and are never bound
+    if (added) {
+        std::string name = added->GetPhysicalInputName();
+        if (name == "View" || name == "Back" || name == "Escape") {
+            Port_PadBindUndo(bit);
+            return 2;
+        }
+    }
     return 1;
+}
+
+// A binding's name for the game's font: libultraship's names carry icon glyphs for the D-pad's and the sticks'
+// directions; those become words, anything else beyond ASCII is dropped, and the rest is upper case.
+static std::string PlainName(std::string name) {
+    static const struct { const char* icon; const char* word; } kIcons[] = {
+        { "\xef\x81\xa2", "UP" }, { "\xef\x81\xa3", "DOWN" }, { "\xef\x81\xa0", "LEFT" }, { "\xef\x81\xa1", "RIGHT" } };
+    for (auto& i : kIcons) {
+        size_t at;
+        while ((at = name.find(i.icon)) != std::string::npos) name.replace(at, strlen(i.icon), i.word);
+    }
+    std::string out;
+    for (unsigned char c : name)
+        if (c < 0x80) out += (char)toupper(c);
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
 }
 void Port_PadBindKeep(u16 bit) {
     auto controller = PadController();
@@ -71,8 +96,7 @@ void Port_PadBindingText(u16 bit, char* out, int size) {
         auto button = controller->GetButtonByBitmask(bit);
         if (button) {
             for (auto& [id, mapping] : button->GetAllButtonMappings()) {
-                std::string name = mapping->GetPhysicalInputName();
-                for (auto& c : name) c = (char)toupper((unsigned char)c);
+                std::string name = PlainName(mapping->GetPhysicalInputName());
                 std::string* into = mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::SDLGamepad ? &pad
                                     : mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::Keyboard  ? &key
                                                                                                                 : nullptr;

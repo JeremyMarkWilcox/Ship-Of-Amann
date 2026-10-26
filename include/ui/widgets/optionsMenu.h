@@ -68,6 +68,7 @@ struct OptionsLineDef {
     void (*flip)();             // a toggle: Left or Right
     float* volume;              // a slider: the volume it sets
     u8 action;                  // an action: Options_RenameAction, Options_DefaultsAction; a bind: the pad action
+    const char* help;           // a line about it, shown at the page's foot while selected (stage I4)
 };
 struct OptionsGroupDef {
     const char* (*name)();      // the header
@@ -80,6 +81,7 @@ WidgetClipText* GroupTitle;    // the group's header (was the Audio header; the 
 WidgetBorg8* arrowL;
 WidgetBorg8* arrowR;
 WidgetClipText* optionTitles[OPTIONS_MAX_LINES];   // the shown group's lines
+WidgetClipText* HelpText;      // the selected line's help, at the page's foot (stage I4)
 WidgetBorg8* TitleImage;
 u8 selected;                   // the line, within the group
 u8 group;                      // the group shown (an index into the groups the page offers)
@@ -112,6 +114,7 @@ class WidgetOptionsConfig : public WidgetMenu{
   void ShowGroup(u8 group);   // PORT (stage I3): build the group's header and lines
   void LayoutRows();          // PORT (stage I4): place the shown rows (the selection scrolls them)
   void RefreshLine(u8 line);  // PORT (stage I4): a line's text again (a binding changed)
+  void RefreshHelp();         // PORT (stage I4): the selected line's help
   Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
   u8 Tick();
   u32 GetNumber();

@@ -40,27 +40,40 @@ static const char* OptionsText_Game() { return gGlobals.CommonStrings[0xAA]; }
 static const char* OptionsText_Rename() { return gGlobals.CommonStrings[0xAB]; }
 static const char* OptionsText_Controls() { return "CONTROLS"; }
 static const OptionsLineDef kAudioLines[] = {
-    { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0 },
-    { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0 },
+    { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
+    { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
 };
 static const OptionsLineDef kGraphicsLines[] = {
-    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0 },
-    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0 },
+    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS ON THE N64, OR THE WHOLE WINDOW" },
+    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S SMOOTHING" },
 };
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
-    { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 6 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 7 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 8 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 9 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 10 }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 11 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12 }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13 },
-    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14 },
-    { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction },
+    { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON RUNS TWICE AS FAST" },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 6, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 7, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 8, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 9, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 10, NULL }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 11, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12, NULL }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13, NULL },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14, NULL },
+    { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction, "THE PAD AND THE KEYS AS SHIPPED" },
 };
+// What each action does (the bind lines' help), by pad action (port/pad.h's order).
+static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
+    "CONFIRM. TALK. ATTACK",            "BACK. CANCEL",                     "SNEAK (HOLD). COMBAT: END TURN",
+    "THE PAUSE MENU",                   "MENUS: THE PAGE BEFORE",           "MENUS: THE PAGE AFTER. TURN THE CAMERA",
+    "THE N64'S C-UP",                   "THE N64'S C-DOWN",                 "OPTIONS: THE GROUP BEFORE",
+    "OPTIONS: THE GROUP AFTER",         "THE N64'S D-PAD UP",               "THE N64'S D-PAD DOWN",
+    "THE N64'S D-PAD LEFT",             "THE N64'S D-PAD RIGHT",            "RUN TWICE AS FAST (PRESS AGAIN TO STOP)",
+};
+static const char* OptionsHelpFor(const OptionsLineDef* line, bool listening) {
+    if (listening) return "PRESS A BUTTON OR A KEY. VIEW OR ESC CANCELS";
+    if (line->kind == OptionsLine_Bind) return line->action < PORT_PAD_ACTIONS ? kBindHelp[line->action] : "";
+    return line->help ? line->help : "";
+}
 // A bind line's text: "A: SOUTH / X", or "A: PRESS A BUTTON" while listening.
 static char sBindLineText[96];
 static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
@@ -69,7 +82,7 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
     return sBindLineText;
 }
 static const OptionsLineDef kGameLines[] = {
-    { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction },
+    { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
 };
 static const OptionsGroupDef kGroups[] = {
     { OptionsText_Audio, kAudioLines, 2, 0 },
@@ -172,6 +185,7 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     sub->firstRow = 0;
     sub->listening = 0;
     sub->GroupTitle = NULL;
+    sub->HelpText = NULL;
     sub->arrowL = sub->arrowR = NULL;
     for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) sub->optionTitles[i] = NULL;
     sub->TitleImage = WidgetB8(BORG8_TitleOptions);
@@ -246,7 +260,23 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         Link(sub->optionTitles[i]);
     }
     LayoutRows();
+    if (!sub->HelpText) {   // the help line, at the page's foot (made once)
+        sub->HelpText = WClipTXTSafe((char*)"");
+        sub->HelpText->SetCoords(72, 214);
+        sub->HelpText->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        Link(sub->HelpText);
+    }
+    RefreshHelp();
     Utilities::SetAlpha(this, col.A);
+}
+
+// The selected line's help at the page's foot.
+void WidgetOptionsConfig::RefreshHelp() {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (!sub->HelpText) return;
+    const char* help = "";
+    if (sub->selected < sub->lineCount) help = OptionsHelpFor(&OptionsConfig_Group(sub)->lines[sub->selected], sub->listening);
+    Utilities::ChangeWidgetText(sub->HelpText, (char*)help, true);
 }
 
 // Place the rows shown (OPTIONS_ROWS from firstRow, which follows the selection); the others go above the screen,
@@ -324,6 +354,7 @@ u8 WidgetOptionsConfig::Tick() {
         if (Port_PadBindFinished()) {
             sub->listening = 0;
             for (u8 i = 0; i < sub->lineCount; i++) RefreshLine(i);
+            RefreshHelp();
             PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
         }
     }
