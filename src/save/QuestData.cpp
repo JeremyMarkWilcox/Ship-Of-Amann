@@ -25,6 +25,7 @@
 #include "world/voxelChart.h"
 #include "lib/CRC.h"
 #include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
+#include "port/save_layout.h"  // PORT: the save's layout version (K1, B01)
 #include "game/eventFlag.h"
 #include "world/MiniMap.h"
 #include "world/ZoneEngine.h"
@@ -168,6 +169,7 @@ void QuestData::CopyEngineZone(mapFloatDat* out, u32 copy) {
 
 // Write everything into the parts of a save file.
 void QuestData::SaveToFile(SaveDatPointers* p, u32 copy) {
+    Port_SaveLayoutBegin(p->datStart);   // PORT (K1): the version byte, and the newest widths
     SavePartyPlaytime(p->savePartyHead);
     CopyEngineZone(p->mapdata, copy);
     SaveGameState(gameStates, p->EventFlags);
@@ -226,7 +228,9 @@ void QuestData::LoadFile(SaveDatPointers* p, u32 teleport) {
     setEventFlag(FLAG_NewJournalEntry, false);
     Teleport(p->mapdata, teleport);
     MiniMap_Load(p->minimap);
+    Port_SaveLayoutRead(p->datStart);   // PORT (K1): the bit stream's widths follow the save's version
     Load(p->gamestate);
+    Port_SaveLayoutEnd();
     LoadVoxelChart(p->voxelChart);
     TerrainPointer->PlayTime = p->savePartyHead->time;
     if (teleport) {

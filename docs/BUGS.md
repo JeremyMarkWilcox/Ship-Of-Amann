@@ -20,7 +20,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
-| B01 | Sholeh's Intelligence drops to 3 after saving and reloading | bug | fixes | High | Sholeh, after she joins; any save/load | `FIX_STAT_SAVE_BITS` | Code found | script | `bug-b01.txt` |
+| B01 | Sholeh's Intelligence drops to 3 after saving and reloading | bug | fixes | High | Sholeh, after she joins; any save/load | `FIX_STAT_SAVE_BITS` | Code found | fixed K1 (`port/save_layout.h`: 6-bit stats, a save-layout version byte) | `bug-b01.txt` |
 | B02 | Controller Pak saves corrupted, or the whole pak erased | bug | fixes | Critical | Saving / loading; title-screen pak checks | `FIX_CONTPAK_SAFETY` | Researching | open |  |
 | B03 | Giant Rat battle crashes the game ('System Crash') | bug | fixes | Critical | Road from Talewok/Gwernia to Erromon: past the lake with 3 signposts, giant rat on a hill in the pines | `FIX_COMBAT_REFPOINT_NULL` | Code candidate | open |  |
 | B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Needs repro | open |  |

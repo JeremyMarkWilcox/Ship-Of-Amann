@@ -161,6 +161,7 @@ void Port_ToolsSaveTick() {
         Port_Log("tools: load '%s': no such save (%s)", name.c_str(), SavePath(name).c_str());
         return;
     }
+    CRCTable::Init();   // as the load menu does (K1: a load with no save before it in the run crashed in CRC.cpp)
     if (!QuestData::VerifyChecksum(&save)) {
         Port_Log("tools: load '%s': the save's checksum is bad", name.c_str());
         return;

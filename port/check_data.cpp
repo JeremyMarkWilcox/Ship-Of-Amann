@@ -434,6 +434,23 @@ u32 CheckDatabases() {
             for (u32 i = 0; i < db->total; i++)
                 Line("    entity %3u  %04X  %-22s level %u morale %u", i, db->entities[i].ID, db->entities[i].Name,
                      db->entities[i].Level, db->entities[i].morale);
+            // K1 (B01): the save keeps a party member's INT, WIL, DEX and STR in 6 bits now (the N64's 5 wrapped
+            // Sholeh's 35 to 3). Every starting value of the 14 recruitable characters (EntInd_Farris..EntInd_Sholeh;
+            // monsters are never saved) must fit, and the ones the N64 wrapped are listed.
+            {
+                static const char* const names[] = {"INT", "WIL", "DEX", "END", "STR"};   // entities[].stats order
+                u32 over31 = 0, over63 = 0;
+                for (u32 i = EntInd_Farris; i <= EntInd_Sholeh && i < db->total; i++)
+                    for (u32 k : {0u, 1u, 2u, 4u}) {
+                        u32 v = db->entities[i].stats[k];
+                        if (v > 63) over63++;
+                        if (v > 31) {
+                            over31++;
+                            Line("    6-bit stat: entity %3u %-22s %s %u (the N64 saved %u)", i, db->entities[i].Name, names[k], v, v & 31);
+                        }
+                    }
+                Check(over63 == 0, "party members' starting INT/WIL/DEX/STR fit the save's 6 bits (%u above 31, which the N64's 5 bits wrapped)", over31);
+            }
         }
         // loot
         {

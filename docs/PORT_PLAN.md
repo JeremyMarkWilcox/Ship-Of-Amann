@@ -1340,10 +1340,19 @@ and script names, and the sheet's Status column says the same.
   column back after each fix, through the Sheets connector; Jeremy's sheet stays the source).
   Done 2026-10-26: 57 rows (B01-B31, E01-E07, Q01-Q19; B07 and B18 are typed QoL, Q19 is a new blank row), three tables
   plus a Details section (repro, code location, sources verbatim); only B01 has a script so far.
-- [ ] **K1. B01 stats saved in 5 bits.** `SaveBits_StatOther` 5 -> 6 (max 63; `base_stat_cap` is 30, items push a
+- [x] **K1. B01 stats saved in 5 bits.** `SaveBits_StatOther` 5 -> 6 (max 63; `base_stat_cap` is 30, items push a
   few above 31, nothing near 64) with a save version byte; `CharStats::Save/Load` read the old layout for old saves.
   `bug-b01.txt` passes (INT 35 survives save and load). Check every other 5-bit field in `savefiles.h` for the same
   wrap while there.
+  Done 2026-10-26: `include/port/save_layout.h` + `src/port/save_layout.cpp` (the version byte in
+  `SaveDatStruct::unk0x20[0]`, 0 = the N64's layout, 1 = ours; `SaveToFile` writes it, `LoadFile` reads it around
+  `Load`); `SaveBits_StatOther` is `Port_SaveBitsStatOther()` (5 or 6), so every size built from it follows, and
+  `SaveParty` / `CharStats` are untouched. The stream is a fixed 14957 bits of 15872 (now 15029). Audit: END and LV
+  are 6 bits (caps 40), STAM 8 (cap 90/120), `SpellVarA` masked to 5 on purpose, skills and spell levels nibbles:
+  nothing else wraps. Data check 329: the 14 recruitable characters' starting INT/WIL/DEX/STR fit 6 bits; Sholeh's
+  INT 35 is the only one above 31. An old-layout save loads as the N64 would read it (its wrapped values are gone
+  for good; the flags and the rest are fine). Also fixed: a tool `load` with no `save-as` earlier in the run crashed
+  (the CRC table uninitialised).
 - [ ] **K2. B03 the Giant Rat battle crash.** `Combat_GetSpawnPoint`'s `get_refpoint_by_name` without a NULL check:
   reproduce by warping to the road's map near the signposts (the map and cell found from the tracker's description
   and the map list) and `encounter GiantRat GiantRat GiantRat`; if the crash is a missing reference point, a

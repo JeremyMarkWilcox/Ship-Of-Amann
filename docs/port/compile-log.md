@@ -2447,3 +2447,37 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: a fresh session home; `build.sh` rebuilt the 343 objects (no `.err`), `--link` 328 passed, `bug-b01.txt`
   still fails as it should (1 failure, INT 35 -> 3).
 
+## K1: B01, stats saved in 5 bits
+
+- **The bug:** `CharStats::Save` keeps WIL, INT, STR and DEX (Base and health) in 5 bits (`SaveBits_StatOther`);
+  Sholeh starts with INT 35 and reloads as 35 & 31 = 3. A buffed current stat (modded cap 40-50) wrapped the same way.
+- **Measured first** (a throwaway `QuestData.cpp` logging `sav.pos` after `Save`): the bit stream in
+  `gameState[1984]` is a fixed 14957 bits of 15872 (every party and inventory slot is written, present or not).
+  The fix adds 8 x 9 = 72 bits.
+- **The fix:** `include/port/save_layout.h`, `src/port/save_layout.cpp`. A layout version in
+  `SaveDatStruct::unk0x20[0]` (never written by the ROM, so 0 in every N64 and earlier port save): 0 the N64's
+  layout, 1 ours. `QuestData::SaveToFile` calls `Port_SaveLayoutBegin` (writes 1, selects the new widths),
+  `LoadFile` calls `Port_SaveLayoutRead` before `Load` and `Port_SaveLayoutEnd` after (logs "save: the N64's layout
+  (5-bit stats); read as such"; a version newer than known is read as the newest, logged). `savefiles.h`:
+  `#define SaveBits_StatOther (Port_SaveBitsStatOther())`, so `SaveBits_CharStats`, `_CharSheet` and
+  `_CharSheetEffects` (the `Advance` sizes for absent members) follow without touching `SaveParty.cpp` or
+  `Stats.cpp`. The MemoryMaker's record has the byte at the same offset (static_assert) and goes through the same
+  two functions. The checksum is taken after the byte is written (`InitSaveFile`); `save_order.cpp` leaves the byte
+  alone (a u8).
+- **Audit of the other widths:** END and LV 6 bits (base caps 40, modded 50/40), STAM 8 (90/120), `SpellVarA` is
+  masked `& 0x1F` on purpose, skills and spell levels fit a nibble, item charges 5 bits (B17's territory). Nothing
+  else wraps.
+- **Data check 329** (`port/check_data.cpp`, the characters section): the recruitable characters'
+  (`EntInd_Farris..EntInd_Sholeh`) starting INT/WIL/DEX/STR fit 6 bits, listing those above 31: only Sholeh's INT 35.
+  (The first draft checked all 221 entities: monsters go to STR 70, the Marquis and Pochanargat INT 40-50, but monsters
+  are never saved.)
+- **A T5 bug found on the way:** a script's `load` with no `save-as` earlier in the run aborted in CRC.cpp ("The crc
+  table was not initialized"): `Port_ToolsSaveTick`'s load path now calls `CRCTable::Init()` as the save path does.
+- **Linux:** `bug-b01.txt` passes (0 failures). An old-layout save made by a throwaway build that writes version 0
+  (`K1_OLD=1`) loads through the old widths: Sholeh's INT reads 3 (the wrap happened when that save was written:
+  nothing to recover), the flag survives, no crash. `late-skip.txt`'s save round trip: "the same bytes". 329 checks.
+  Sound SHA-1s unchanged: new-game `c6783eeb`, pause `4e97a014`, late-skip `20787b36`, video-modes `ae97823a`, fight
+  `97ee76f1`; **menus is `3e30186f0428c4c9154a9403835b90e1c7b7269a`** (twice, deterministic): the list in the A6
+  section predates I3/I4's rewrite of `menus.txt` (the option groups and the Controls page), not a K1 change.
+  Windows should match it.
+

@@ -146,7 +146,10 @@ struct SaveDatPointers {
 
 #define SaveBits_StatStam SaveBits_Byte
 #define SaveBits_StatEndLV 6
-#define SaveBits_StatOther 5
+// PORT (K1, B01): 5 in the N64's layout, 6 in ours (a stat above 31 wrapped); follows the save's version byte
+// (include/port/save_layout.h), so the sizes below that include it follow too.
+u32 Port_SaveBitsStatOther();
+#define SaveBits_StatOther (Port_SaveBitsStatOther())
 #define SaveBits_CharStats (SaveBits_StatStam+(SaveBits_StatEndLV*2)+(SaveBits_StatOther)*4)*2
 
 #define SaveBits_AlaronNameMagic (SaveBits_Byte*20)+(SaveBits_SpellSchools*3)
