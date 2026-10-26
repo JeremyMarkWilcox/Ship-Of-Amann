@@ -1335,9 +1335,11 @@ and script names, and the sheet's Status column says the same.
 
 ### Tasks
 
-- [ ] **K0. `docs/BUGS.md`**: the tracker mirrored (ID, title, type, preset, severity, where, repro, code location,
+- [x] **K0. `docs/BUGS.md`**: the tracker mirrored (ID, title, type, preset, severity, where, repro, code location,
   flag name, our status, script), one line per row, kept in step with the sheet (Claude writes the sheet's Status
   column back after each fix, through the Sheets connector; Jeremy's sheet stays the source).
+  Done 2026-10-26: 57 rows (B01-B31, E01-E07, Q01-Q19; B07 and B18 are typed QoL, Q19 is a new blank row), three tables
+  plus a Details section (repro, code location, sources verbatim); only B01 has a script so far.
 - [ ] **K1. B01 stats saved in 5 bits.** `SaveBits_StatOther` 5 -> 6 (max 63; `base_stat_cap` is 30, items push a
   few above 31, nothing near 64) with a save version byte; `CharStats::Save/Load` read the old layout for old saves.
   `bug-b01.txt` passes (INT 35 survives save and load). Check every other 5-bit field in `savefiles.h` for the same

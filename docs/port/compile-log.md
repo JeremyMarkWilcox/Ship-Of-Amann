@@ -2434,3 +2434,16 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **T11:** `CSPHERE_NoVoxels` skips the voxel pass of `ProcessCollisionSphere` (and so the triggers); the height is
   put back after the move and `hits` set so the fall logic and the walk animation behave. Only the player's sphere.
 - Linux: `tools-world.txt` runs through (5159 retraces, 0 failures; the screenshots are Windows-only); 328 checks.
+
+## K0: docs/BUGS.md mirrors the bug tracker
+
+- Read the sheet (`Tracker!A1:L70`) through the Sheets connector: 57 rows, B01-B31 (31; B07 and B18 typed QoL),
+  E01-E07, Q01-Q19 (Q19 new and mostly blank). The HANDOFF's "29 bugs, 20 QoL" was a miscount.
+- `docs/BUGS.md`: a head (the sheet, the stage K rule, the top-10 order, our status words), three tables (ID, title,
+  type, preset, severity, where, flag, sheet status, ours, script) and a Details section with the repro, code
+  location and source links verbatim. Generated from the sheet's JSON by a throwaway script (not in the repo);
+  the next mirror can be done the same way or by hand per row.
+- Nothing written back to the sheet (Status goes back after a fix lands).
+- Linux: a fresh session home; `build.sh` rebuilt the 343 objects (no `.err`), `--link` 328 passed, `bug-b01.txt`
+  still fails as it should (1 failure, INT 35 -> 3).
+

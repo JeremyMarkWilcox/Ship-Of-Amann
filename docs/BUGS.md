@@ -1,0 +1,435 @@
+# Bugs: the tracker mirrored
+
+A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
+`1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
+is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "script",
+and writes the sheet's Status column back after each fix. Last mirrored 2026-10-26: 57 rows.
+
+**The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
+`enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
+command so the harness can test both ways. A row is done when a script reaches the spot with the stage T tools and
+`expect`s the right outcome.
+
+**The order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by severity.
+
+**Our status words:** `open` (nothing done), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
+`toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
+a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
+
+## Bugs (31)
+
+| ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
+|---|---|---|---|---|---|---|---|---|---|
+| B01 | Sholeh's Intelligence drops to 3 after saving and reloading | bug | fixes | High | Sholeh, after she joins; any save/load | `FIX_STAT_SAVE_BITS` | Code found | script | `bug-b01.txt` |
+| B02 | Controller Pak saves corrupted, or the whole pak erased | bug | fixes | Critical | Saving / loading; title-screen pak checks | `FIX_CONTPAK_SAFETY` | Researching | open |  |
+| B03 | Giant Rat battle crashes the game ('System Crash') | bug | fixes | Critical | Road from Talewok/Gwernia to Erromon: past the lake with 3 signposts, giant rat on a hill in the pines | `FIX_COMBAT_REFPOINT_NULL` | Code candidate | open |  |
+| B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Needs repro | open |  |
+| B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open |  |
+| B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Code found | open |  |
+| B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
+| B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | open |  |
+| B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | open |  |
+| B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Needs repro | open |  |
+| B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | open |  |
+| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open |  |
+| B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Needs repro | open |  |
+| B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Not started | open |  |
+| B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | open |  |
+| B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
+| B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Code candidate | open |  |
+| B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
+| B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | open |  |
+| B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | open |  |
+| B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Researching | open |  |
+| B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
+| B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Needs repro | open |  |
+| B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Needs repro | open |  |
+| B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Needs repro | open |  |
+| B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |
+| B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |
+| B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Needs repro | open |  |
+| B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | open |  |
+| B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
+| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Not started | open |  |
+
+## Exploits (7)
+
+| ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
+|---|---|---|---|---|---|---|---|---|---|
+| E01 | Alchemy money exploit: potions sell for far more than their ingredients cost | exploit | enhanced | Medium | Any shop, with an Alchemist | `FIX_POTION_PRICES` | Code found | open |  |
+| E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Code found | open |  |
+| E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not started | open |  |
+| E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Code candidate | open (with B17) |  |
+| E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Not started | open |  |
+| E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
+| E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Code found | open |  |
+
+## Quality of life (19)
+
+| ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
+|---|---|---|---|---|---|---|---|---|---|
+| Q01 | Combat is very slow (10+ s per turn, big fights 30 min) | QoL | enhanced | High | Every battle | `QOL_FAST_COMBAT` | Not started | open |  |
+| Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Code found | open |  |
+| Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Not started | open |  |
+| Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Not started | open |  |
+| Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Code found | open |  |
+| Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
+| Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Code found | open |  |
+| Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Not started | open |  |
+| Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Not started | open |  |
+| Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Not started | open |  |
+| Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Not started | open |  |
+| Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
+| Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Code found | open |  |
+| Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Code found | open |  |
+| Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Not started | open |  |
+| Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
+| Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Not started | open |  |
+| Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
+| Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
+
+## Details
+
+The sheet's "How to reproduce", "Code location" and "Source link" columns, verbatim, one entry per row.
+
+### B01. Sholeh's Intelligence drops to 3 after saving and reloading
+
+- **Repro:** Recruit Sholeh, note her INT, save, reload: INT reads 3.
+- **Code:** src/gameclasses/Stats.cpp CharStats::Save / CharStats::Load + include/save/savefiles.h: SaveBits_StatOther = 5, so WIL, INT, STR and DEX are saved in 5 bits (max 31). A value of 35 reloads as 35 & 31 = 3. Likely cause; any of those stats above 31 wraps. Fix changes the save layout (SaveBits_CharStats). LoneSoldier's FAQ also notes some items push stats above the normal caps; check whether those can reach a saved value above 31. Trained stats cap at 30 (base_stat_cap: INT/WIL/DEX/STR 30), so only starting values above 31 from character data wrap; check src/data/EntityDB.cpp data for others.
+- **Sources:** <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### B02. Controller Pak saves corrupted, or the whole pak erased
+
+- **Repro:** Not reproducible on demand. Reports: a 100-hour save lost; corruption 'every playthrough'; third-party paks seem to fail more. Two players tie it to using Strength boosts to equip gear (see E07) and one to saving in glitchy spots (see B23). Workaround used: alternate two save files.
+- **Code:** Candidates: src/save/contpak/ContPakInit.cpp (check_controller_filestate, still parked as ROM bytes), Controller::RepairPak in src/engine/Controller.cpp (osPfsRepairId, offered from the error boxes), pak manager delete in src/save/contpak/ContPakWidget.cpp. Cause not found yet. A PC port that saves to files sidesteps it.
+- **Sources:** <https://retrogametalk.com/threads/post-underrated-retro-games-that-could-be-great-if-fixed.18346/>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/68914945>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/53800205>
+
+### B03. Giant Rat battle crashes the game ('System Crash')
+
+- **Repro:** Save near the signposts, walk up the hill and engage the rat party.
+- **Code:** Candidate: src/combat/Encounter.cpp Combat_GetSpawnPoint uses get_refpoint_by_name(...) without a NULL check; a battlefield missing one reference point would crash on battle start. FlyingOmelette's theory: the rat party respawned when it should stay beaten. Crash screen: src/engine/crashInfo.cpp.
+- **Sources:** <https://flyingomelette.com/glitches.html>; <https://www.moviemistakes.com/game6631/bug>
+
+### B04. Freeze on first entry to the bog
+
+- **Repro:** Enter the bog for the first time; game locks (reporter thinks a cutscene failed to load). Second visit worked.
+- **Code:** Unknown. Start with src/dialogue/Cinematic.cpp and region loading in src/world/BorgMaps.cpp.
+- **Sources:** <https://flyingomelette.com/glitches.html>
+
+### B05. Random lock-ups and crashes
+
+- **Repro:** Play for a while. Emulator report shows 'Crash - 02.02a - Lot-Check Release, map = 0, portal = -1'. Reported crash spots: Gwernia inn cellar after the goblin, wolves by the Oisin Forest pond. Several players say the Expansion Pak means far fewer crashes.
+- **Code:** Crash screen text: src/engine/CrashThread.cpp, src/engine/crashInfo.cpp. 'map/portal' are the LoadMap arguments in src/world/BorgMaps.cpp. Each crash needs its own entry once reproduced. Fewer crashes with the Expansion Pak points at running out of memory: src/engine/Heap.cpp, src/engine/MemCheck.cpp.
+- **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://www.emutalk.net/threads/aidyn-chronicles-the-first-mage-freezing.49750/>; <https://flyingomelette.com/glitches.html>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/48260367>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/41817278>
+
+### B06. Ending cinematic never unlocks in the Theatre menu
+
+- **Repro:** Beat the game, load a save, open Theatre: the 4th (ending) entry stays dashes.
+- **Code:** src/dialogue/Cinematic.cpp Cinematic::EndCase sets the cinematic's event flag in RAM, then goes straight to the credits (src/game/Game.cpp Credits_GameState). Nothing saves after the credits, so the flag never reaches a save. List: src/ui/menus/title/TheatreMenu.cpp AddAvailableCinematics. Hypothesis from code; confirm in play.
+- **Sources:** <https://flyingomelette.com/glitches.html>; <https://www.moviemistakes.com/game6631/bug>
+
+### B07. Dead party members cannot be revived (revival cut at the last minute)
+
+- **Repro:** Let a party member die in battle: they are removed for good. LoneSoldier's FAQ: Life Gems were cut late after a 'fatal' error that randomly killed party members while walking; only the Cheat Death spell prevents death. The Sapphire Gem (likely the leftover life crystal) does nothing.
+- **Code:** src/gameclasses/Party.cpp Party::BringOutYourDead (called after battle from src/combat/GameCombat.cpp) erases the dead member's saved record (SaveEntity::EraseEntityOfID) and removes them.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://flyingomelette.com/glitches.html>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/65743877?page=1>
+
+### B08. Farris stays after Shamsuk, or leaves without warning later
+
+- **Repro:** Beat Shamsuk and leave the forest by an indirect route: Farris stays. Walking through Oisin Wood later can make him leave.
+- **Code:** Story trigger in map/dialogue data, not engine code. Party changes run from dialogue commands (src/dialogue/DialogueFuncs.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/47544439>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/55910170>
+
+### B09. Sholeh acts as if you rescued her even when you skipped the desert scene
+
+- **Repro:** Reach Ugarit without meeting Sholeh in the desert, talk to her at the inn.
+- **Code:** Dialogue data and event flags (borg13 dialogue, src/game/globals/eventFlag.cpp).
+- **Sources:** <https://flyingomelette.com/glitches.html>
+
+### B10. Sholeh can't be recruited if the party is full on first meeting in Ugarit
+
+- **Repro:** Talk to Sholeh in Ugarit with four party members the first time. (Second-hand, from a guide quoted on the board.)
+- **Code:** Dialogue data (party-size check in her conversation).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80695003>
+
+### B11. Gate cutscene plays after you have already passed the gate
+
+- **Repro:** Pass the desert gate while skirting the beach trigger, then walk back into it: Alaron and Abrecan talk about the gate as if not yet through.
+- **Code:** Trigger in map data; the zone engine runs triggers (src/world/ZoneEngine.cpp).
+- **Sources:** <https://flyingomelette.com/glitches.html>
+
+### B12. Walk through walls / under the map
+
+- **Repro:** Run into the wall at either spot; you end up in empty space or under the map, and can get stuck.
+- **Code:** Map collision data; src/engine/collision/MapCollision.cpp.
+- **Sources:** <https://flyingomelette.com/glitches.html>; <https://www.moviemistakes.com/game6631/bug>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
+
+### B13. Falling through the ground, reset to start point
+
+- **Repro:** Gwernia throne room: after talking to the King, run toward the throne; Alaron drops through the floor, screen goes black, he reappears a few seconds later.
+- **Code:** src/engine/collision/ (Collide2.cpp, MapCollision.cpp, Physics.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+
+### B14. Floating palm tree
+
+- **Repro:** Walk to the spot; one palm hangs at head height.
+- **Code:** Map data (borg9), cosmetic.
+- **Sources:** <https://flyingomelette.com/glitches.html>; <https://davidwonn.kontek.net/n64.html>; <https://www.moviemistakes.com/game6631/bug>
+
+### B15. Shamsuk's Tower 'destroyed' after using its portal
+
+- **Repro:** Go through the portal in the tower; reporter found the tower destroyed and did not know why. May be intended.
+- **Code:** Unknown.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/71377917>
+
+### B16. Farris agrees to hand over the Necromancy staff, but it can't be obtained
+
+- **Repro:** Meet Farris there; he promises the staff 'tomorrow, if you can find him'. No known way to get it.
+- **Code:** Dialogue/quest data. Possibly cut content.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/78228266>
+
+### B17. Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0)
+
+- **Repro:** Equip a Wall of Bones wand before using it once: it shows no charges ('dummy wand'). LoneSoldier saw 0, 5 and 10 charges on unused wands.
+- **Code:** Candidate: inventory stacks share one ItemInstance. Party::MoveEquipToInventory (src/gameclasses/Party.cpp) adds the unequipped wand to the stack, then overwrites the stack's charges with the returned wand's; equip copies the stack's charges (itemtype_* / EquipGearWithCharges). Starting charges: ItemInstance::InitGear/InitArmor/InitWeapon (src/gameclasses/ItemInstance.cpp); note InitArmor passes spellLV as the count and SpellCharge as the rank, the reverse of the other two (field names may just be mislabelled). Use: Entity::DecSpellCharge (Entity.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79382394>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/78228266>
+
+### B18. NPCs who hold key items stop appearing (e.g. Terminor shop)
+
+- **Repro:** Most Terminor shopkeepers vanish at night; a player lost the Helm of Defense purchase. Some may be intended day/night behaviour.
+- **Code:** NPC schedules in map data; time of day in src/world/ (Weather/Sky).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80695003>
+
+### B19. Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory
+
+- **Repro:** Obtain the banner; it is not listed in the inventory. Players disagree: one says it is a party-wide +2 damage bonus with no inventory item, so this may be intended.
+- **Code:** Unknown: item list/sort or a quest-only item flag. Start with src/gameclasses/PartyInventory.cpp and src/ui/menus/party/DollMenuLists.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69709917>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/72137012>
+
+### B20. Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0
+
+- **Repro:** Check the scroll's requirement; use it by pressing A at the unlit lamp regardless.
+- **Code:** Spell/scroll data (src/data/SpellDB.cpp) and the item detail screen (src/ui/menus/party/ItemDetail.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>
+
+### B21. Tamberlain never appears in Terminor except in the inn cutscene
+
+- **Repro:** Trigger the inn cutscene before or after talking to the people by the well; Tamberlain is not in town. Reloading an earlier save didn't help.
+- **Code:** NPC spawn conditions in map data / event flags. Unknown.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80983201>
+
+### B22. Negative gold hangs any dialogue that checks money
+
+- **Repro:** Only reported with a GameShark 'max gold' code that wrapped gold negative; buying still worked, conversations with a gold check froze.
+- **Code:** Dialogue gold commands in src/dialogue/DialogNode.cpp (B13Com_CheckPartyGold..., B13Com_TakeGold). Gold changes: Barter.cpp, BarterConfirm.cpp, CheatCodes.cpp (!bingo adds 100000 with no cap).
+- **Sources:** <https://www.emutalk.net/threads/dont-use-this-cheat-on-aidyn.20155/>
+
+### B23. Saving in glitchy spots corrupts the save
+
+- **Repro:** Save at one of those spots, reload. One player reports problems, another none.
+- **Code:** Candidate: the save keeps the map position and camera (mapDat) and the voxel chart (src/save/QuestData.cpp); a position out of bounds may reload into an invalid cell (src/world/BorgMaps.cpp, ZoneEngine.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/68914945>
+
+### B24. Crash in Terminor when switching party members
+
+- **Repro:** Switch party members in Terminor; black screen with yellow text and green lines; only a power cycle recovers.
+- **Code:** Party changes in src/gameclasses/Party.cpp; the screen described is the crash screen (src/engine/crashInfo.cpp). Possibly memory (see B05).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/41817278>
+
+### B25. Sholeh still appears in the desert after joining
+
+- **Repro:** Beat the Chaos Major group, recruit Sholeh in the desert: she joins but can still be found and recruited there. One player saw it right after letting Rheda leave.
+- **Code:** NPC placement after recruitment: map/event data and src/gameclasses/Party.cpp (adding a member).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50780870>
+
+### B26. Chests found already open on a new game
+
+- **Repro:** Reported on later playthroughs; seen twice by LoneSoldier.
+- **Code:** Chest state flags: src/data/ChestDB.cpp; event flags in the save.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/44070212>
+
+### B27. Becan stays at the Erromon inn instead of returning to his shop
+
+- **Repro:** Talk to Becan at the inn before finding him at his shop (unconfirmed trigger).
+- **Code:** NPC schedule / event flags in map data.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/44070212>
+
+### B28. Cheat Death sometimes doesn't save the character
+
+- **Repro:** Cast Cheat Death; a character still died a few turns later as if it weren't active. Worked in another test.
+- **Code:** Spell effects in src/gameclasses/Entity.cpp (spell enchantments); death handling in src/combat/GameCombat.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/54303339>
+
+### B29. Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent
+
+- **Repro:** Cast Mirror; it blocked several rounds for one player; players disagree which area spells it stops.
+- **Code:** Spell effects in src/gameclasses/Entity.cpp; spell resolution in src/combat/CombatEntity.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/60767587>
+
+### B30. Escape spell soft-locks the game when used (unused spell)
+
+- **Repro:** Data-dump finding: casting Escape from the menu soft-locks; matters only if a mod restores it.
+- **Code:** Spell data src/data/SpellDB.cpp; combat flee code src/combat/Turn.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/77367004>
+
+### B31. Hole in the sky, and a texture wall that blocks the path
+
+- **Repro:** Face east from the spot in the bog; walk clockwise around the tree on Chaos Island.
+- **Code:** Map data (borg9) and sky rendering (src/world/Sky.cpp).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
+
+### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
+
+- **Repro:** Buy herbs/spices/gems, brew potions in camp, sell them.
+- **Code:** Recipes: src/ui/menus/crafting/PotionCraft.cpp (potionRecipies). Sell price: src/ui/menus/shops/InvShop.cpp WidgetInvShop::GetGoldPrice = price * (1 - barter) * 0.5. Fix is item price data.
+- **Sources:** <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+
+### E02. Buy/sell loop: some shops buy items back for more than they sell them
+
+- **Repro:** Port Saiid, house of the spell and herb seller: herbs sell for 4 and buy back for 5. Code predicts it whenever the party's best Merchant skill is 7+ above the shop's.
+- **Code:** src/gameclasses/Party.cpp Party::Barter returns (merchSkill - bestSkill) * 0.05 with no floor. Below -1/3 the sell price (0.5*(1-b)) beats the buy price (1+b) in InvShop.cpp GetGoldPrice.
+- **Sources:** <https://www.chaptercheats.com/cheats/n64/3015/aidyn-chronicles-the-first-mage-cheat-codes>; Code review (this tracker)
+
+### E03. Wall of Bones and stat-drain spells trivialise battles
+
+- **Repro:** Cast Wall of Bones; or max Stupidity/Weakness/Exhaustion etc. Enemies die when a stat hits 0.
+- **Code:** Death at 0 stat: src/combat/CombatEntity.cpp (INT/WIL/DEX/STR == 0 check, ~line 2285). Spell data: src/data/SpellDB.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/71377917>
+
+### E04. Keeping a wand equipped refills its charges at the start of every battle
+
+- **Repro:** After using the wand once, keep it equipped: each new battle starts with full charges.
+- **Code:** Same code as B17 (charge copy between inventory stack and equipped item).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79382394>
+
+### E05. Respawning enemies and regenerating gold allow unlimited farming
+
+- **Repro:** Leave and re-enter the building/area: the gold or the enemies are back.
+- **Code:** Map/encounter data (respawn and container flags); zone loading in src/world/ZoneEngine.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### E06. Reloading rerolls chest loot and resets enemy positions
+
+- **Repro:** Save before a chest, open, reload until the wanted item appears.
+- **Code:** Chest contents rolled at open time: src/data/ChestDB.cpp, src/world/ChestBoom.cpp. Probably leave in vanilla and fixes.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79407504>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80922251>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79382394>
+
+### E07. Strength potions and spells let you equip weapons you're too weak for
+
+- **Repro:** Drink a Strength potion or cast Strength, equip a weapon above your base Strength; it stays equipped after the buff ends. Players link this to crashes and corrupted saves.
+- **Code:** src/gameclasses/Entity.cpp Entity::canEquipWeapon and GearMinStatCheck test CharStats::getBase, which includes magic buffs (magicMod), not the trained Base value. Nothing unequips when the buff ends (RemoveStatBuff). Crash and save links unproven.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/68914945>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/48260367>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### Q01. Combat is very slow (10+ s per turn, big fights 30 min)
+
+- **Repro:** Any battle; spellcasting roughly doubles turn time.
+- **Code:** Turn flow src/combat/Turn.cpp, actions and animations src/combat/GameCombat.cpp, camera src/combat/CombatCamera.cpp.
+- **Sources:** <https://gamespot.com/reviews/aidyn-chronicles-the-first-mage-review/1900-2702700/>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+
+### Q02. Attacks miss far too often
+
+- **Repro:** Brenna 'still misses 90%' with max DEX and Thrown 8; party misses ~80% around level 7.
+- **Code:** src/combat/CombatEntity.cpp: melee CombatEntity::AttackCalc1, ranged formula (~line 1453: night x0.7, moving target x0.8, rain), thrown (~line 1962).
+- **Sources:** <https://gamespot.com/reviews/aidyn-chronicles-the-first-mage-review/1900-2702700/>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/71377917>; <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+
+### Q03. Walking speed too slow; too much back-and-forth travel
+
+- **Repro:** GameSpot: Alaron 'would do well to run twice as fast'.
+- **Code:** src/world/ActorMove.cpp (player movement).
+- **Sources:** <https://gamespot.com/reviews/aidyn-chronicles-the-first-mage-review/1900-2702700/>
+
+### Q04. Automatic camera can't be controlled and hides characters
+
+- **Repro:** Talk to NPCs near walls; camera blocks the speaker.
+- **Code:** src/engine/camera/Camera.cpp, CameraVoxel.cpp.
+- **Sources:** <https://www.gamebits.net/aidyn/>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+
+### Q05. Party placed randomly at battle start; no formations
+
+- **Repro:** Start any battle.
+- **Code:** src/combat/Encounter.cpp Combat_GetSpawnPoint (rand_range row choice).
+- **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+
+### Q06. Stamina and spell components not shown on screen
+
+- **Repro:** Only visible in the pause menu.
+- **Code:** Combat HUD src/combat/ui/Gui.cpp; party menu src/ui/menus/party/HealthGold.cpp.
+- **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+
+### Q07. Saves take 28 blocks and only the pak in controller 1 works
+
+- **Repro:** Put the pak in controller 2: not found.
+- **Code:** Port 0 is hard-coded in the src/save/contpak/ calls (e.g. Controller::RepairPak(0), GetPFSERR(0)). On PC, saves should go to files.
+- **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+
+### Q08. Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak)
+
+- **Repro:** Travel in open areas.
+- **Code:** src/engine/Gfx.cpp (video modes), src/world/Sky.cpp and Terrain.cpp. Mostly a port (A1) question.
+- **Sources:** <https://www.gamebits.net/aidyn/>
+
+### Q09. Shops are thin; Ugarit sells no reagents
+
+- **Repro:** Visit Ugarit's herb and gem shops.
+- **Code:** Shop stock data: src/data/ShopDB.cpp.
+- **Sources:** <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+
+### Q10. Four of 14 recruits can't learn magic; Elemental overrepresented
+
+- **Repro:** Compare recruits' schools.
+- **Code:** Character data: src/data/EntityDB.cpp.
+- **Sources:** <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+
+### Q11. Slow opening and easy to get lost (areas look alike, hours finding the King)
+
+- **Repro:** New game.
+- **Code:** Map screens: src/ui/menus/WorldMap.cpp, src/world/MiniMap.cpp.
+- **Sources:** <https://gamespot.com/reviews/aidyn-chronicles-the-first-mage-review/1900-2702700/>; <https://www.gamebits.net/aidyn/>; <https://www.honestgamers.com/1454/nintendo-64/aidyn-chronicles-the-first-mage/game.html>
+
+### Q12. Music often missing; sparse sound effects
+
+- **Repro:** Travel; long silent stretches.
+- **Code:** src/audio/ (Audio.cpp, Sfx.cpp).
+- **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://www.gamebits.net/aidyn/>
+
+### Q13. Merchant skill seems to do nothing; players can't see the discount
+
+- **Repro:** Buy with and without a Merchant; the only hint is C-Up 'appraise' text.
+- **Code:** Price factor: Party::Barter (src/gameclasses/Party.cpp, costs the haggler 15 - skill Stamina per shop visit); appraisal text Party::ApraisePrice; price shown in src/ui/menus/shops/Barter.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### Q14. Troubadour skill's effect is never explained
+
+- **Repro:** In-game text: 'improves party performance and lowers enemy performance'; players can't tell what it does.
+- **Code:** src/combat/CombatEntity.cpp CombatEntity::TroubadorMod: with a song level L, one side's hit chances are multiplied by 1.05 + L/100 and the other's by 0.95 - L/100 (applied in AttackCalc1 and the ranged/thrown formulas).
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79378692>
+
+### Q15. Fast travel between portals you have already found
+
+- **Repro:** Players want portals linked through a menu once visited.
+- **Code:** Portal handling in src/world/ZoneEngine.cpp; map region loading src/world/BorgMaps.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50292888>
+
+### Q16. Show why a spell was resisted
+
+- **Repro:** Spells fail with no reason given (magery, spell level, Intelligence).
+- **Code:** Resist roll in src/combat/CombatEntity.cpp (~line 1754); combat text src/combat/ui/CombatTextbox.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50292888>
+
+### Q17. Area spells hit unreliably; the edge of the movement area is unclear
+
+- **Repro:** Aim Dragon Flames and similar spells; targets are missed. Movement range hard to read.
+- **Code:** src/combat/grid/Targets.cpp, src/combat/grid/CombatGrid.cpp, markers in src/combat/visuals/Markers.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50292888>
+
+### Q18. No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower)
+
+- **Repro:** Enter without preparing; players get trapped with no way to retreat or level.
+- **Code:** Map triggers; a warning prompt could use src/ui/menus/MenuPrompt.cpp.
+- **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/48260367>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### Q19. Larger amount of party members
+
+- **Repro:** Every battle
+- **Code:** ????
+- **Sources:** ----
