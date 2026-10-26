@@ -41,6 +41,11 @@
 #include "check_data.h"
 #include "debug_window.h"
 #include "pad_bind.h"
+#include "port/report.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <crtdbg.h>
+#endif
 #include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
@@ -140,6 +145,8 @@ void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
     ApplyPicture(cvars, Port_PictureGetSetting());
 }
 
+void CrashMessage(const std::string& folder);
+
 // An exception nothing caught ends the program with "abort() has been called" and nothing in the logs: libultraship's
 // DirectX code throws on a failed call or a shader that doesn't compile. Log it first, with what was going on.
 void OnTerminate() {
@@ -157,8 +164,47 @@ void OnTerminate() {
     Port_Log("CRASH: an uncaught exception at retrace %u, while %s: %s", sched ? sched->retraceCount : 0,
              Port_Phase(), what.c_str());
     std::cerr << "Ship Of Amann: crashed (logs/ship-of-amann-port.txt): " << what << std::endl;
+    // the report (stage J, port/report.h) and a word about where it is
+    std::string folder = Port_ReportWrite("crash", ("an uncaught exception: " + what).c_str(), nullptr);
+    CrashMessage(folder);
     std::abort();
 }
+
+// Says where the report went (Windows: a box; the console otherwise).
+void CrashMessage(const std::string& folder) {
+    std::string text = folder.empty() ? "Ship Of Amann crashed (see logs/ship-of-amann-port.txt)."
+                                      : "Ship Of Amann crashed. The report is in\n" + folder;
+#ifdef _WIN32
+    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONERROR);
+#else
+    std::cerr << text << std::endl;
+#endif
+}
+
+// libultraship's crash handler (an access violation): its buffer holds the stack it printed; our report takes it
+// and the handler's log gets our state too.
+void OnLusCrash(char* buffer, size_t* size) {
+    std::string folder = Port_ReportWrite("crash", "an access violation (libultraship's handler: the stack below)", buffer);
+    std::string note = "\n[amann] the report: " + (folder.empty() ? std::string("(none)") : folder) + "\n";
+    size_t have = strlen(buffer);
+    if (have + note.size() + 1 < *size) {
+        strcpy(buffer + have, note.c_str());
+    }
+    CrashMessage(folder);
+}
+
+#ifdef _WIN32
+// A Debug-CRT assertion (ImGui's, the CRT's): logged and reported, then the debugger break (an access-violation-like
+// exception libultraship's handler catches: the stack lands in its log and in a second report).
+int OnCrtReport(int type, char* message, int* retVal) {
+    if (type != _CRT_ASSERT && type != _CRT_ERROR) return FALSE;
+    Port_Log("CRASH: a CRT %s: %s", type == _CRT_ASSERT ? "assertion" : "error", message ? message : "?");
+    std::string folder = Port_ReportWrite("crash", (std::string("a CRT assertion: ") + (message ? message : "?")).c_str(), nullptr);
+    CrashMessage(folder);
+    *retVal = 1;   // break
+    return TRUE;   // (no dialog)
+}
+#endif
 
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto context = Ship::Context::CreateInstance(kAppName, kAppName);
@@ -195,7 +241,9 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
                                                           MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
     Port_PadBindSetDeck(controlDeck, config, cvars);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
-    children.Add(std::make_shared<Ship::CrashHandler>());
+    auto crashHandler = std::make_shared<Ship::CrashHandler>();
+    crashHandler->RegisterCallback(OnLusCrash);   // (stage J: the report)
+    children.Add(crashHandler);
     auto console = std::make_shared<Ship::Console>();
     children.Add(console);
     children.Add(window);
@@ -281,6 +329,16 @@ int main(int argc, char** argv) {
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(exeDir) / "logs", ec);
     Port_OpenLog((std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string().c_str());
+    // bug and crash reports (stage J, port/report.h): crashes/ and reports/ next to the exe
+#ifndef AMANN_BUILD
+#define AMANN_BUILD "unknown"
+#endif
+    Port_ReportSetPaths(exeDir, (std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string(),
+                        Ship::Context::GetPathRelativeToAppDirectory("logs/" + kAppName + ".log"),
+                        Ship::Context::GetPathRelativeToAppDirectory(kConfigFile), AMANN_BUILD);
+#ifdef _WIN32
+    _CrtSetReportHook(OnCrtReport);
+#endif
 
     // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;

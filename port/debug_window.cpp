@@ -15,6 +15,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"
+#include "port/report.h"
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
 #include "globals.h"
@@ -99,6 +100,8 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) ToggleVisibility();
         // F12: a screenshot of the game's picture (port/screenshot.h), saved to screens/ next to the exe
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
+        // F11: a bug report with a screenshot (port/report.h, stage J)
+        if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) Port_ReportRequest();
     }
     void DrawElement() override {
         const Port_GameStatus& s = gFrame.status;
@@ -227,7 +230,7 @@ class DebugWindow : public Ship::GuiWindow {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
             ImGui::TreePop();
         }
-        ImGui::TextDisabled("F2: hide   F12: screenshot");
+        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report");
     }
 };
 

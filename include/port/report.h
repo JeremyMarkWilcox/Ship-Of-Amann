@@ -1,0 +1,24 @@
+// PORT: bug and crash reports (stage J). One folder per report, next to the exe:
+//     crashes/<date-time>/   a crash: the game's CRASH, an uncaught exception, or an access violation
+//     reports/<date-time>/   F11 while playing (port/debug_window.cpp): the same, with a screenshot
+// In it: report.txt (what happened, the stack when there is one, the game's state: app and game state, map and
+// player, combat, the pause page, the script line, retrace and phase, the settings, the build; then the last lines
+// of the port log), copies of the port log, the tail of libultraship's log and the config. Code: src/port/report.cpp.
+#pragma once
+
+#include <string>
+
+// The places (port/main.cpp, at start): the folder the report folders go in, the port's log, libultraship's log,
+// the config file, and the build's name (the commit).
+void Port_ReportSetPaths(const std::string& base, const std::string& portLog, const std::string& lusLog,
+                         const std::string& config, const std::string& build);
+// Every port log line, kept in a ring for the report (port_log.cpp calls it).
+void Port_ReportNote(const char* line);
+// Write a report: `kind` "crash" or "report", `what` the one-line cause, `stack` the stack text (or null). Returns
+// the folder (empty if it couldn't be made). Safe to call from a crash: no allocation it can avoid, no game code.
+std::string Port_ReportWrite(const char* kind, const char* what, const char* stack);
+// F11: a report with a screenshot, taken at the next frame.
+void Port_ReportRequest();
+bool Port_ReportPending();
+void Port_ReportTakePending();   // (the draw side, once the frame is there: writes the report and asks the screenshot)
+const std::string& Port_ReportLastFolder();

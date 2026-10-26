@@ -5,11 +5,15 @@
 #include "engine/crash.h"
 #include "port/crash_handler.h"
 #include "port/port_log.h"
+#include "port/report.h"   // (stage J)
 
 namespace {
 
 void DefaultHandler(const char* pos, const char* cause) {
     Port_Log("the game stopped: %s: %s", pos ? pos : "?", cause ? cause : "?");
+    char what[512];
+    snprintf(what, sizeof(what), "the game's CRASH at %s: %s", pos ? pos : "?", cause ? cause : "?");
+    Port_ReportWrite("crash", what, nullptr);
     abort();
 }
 

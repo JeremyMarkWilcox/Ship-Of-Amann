@@ -16,6 +16,7 @@
 #include "port/boot.h"
 #include "port/data_image.h"
 #include "port/port_log.h"
+#include "port/report.h"
 #include "port/rom.h"
 #include "port/contpak.h"
 #include "port/save_order.h"
@@ -37,6 +38,7 @@ static void OnCrash(int sig) {
 
 static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_OpenLog((exeDir + "/logs/ship-of-amann-port.txt").c_str());
+    Port_ReportSetPaths(exeDir, exeDir + "/logs/ship-of-amann-port.txt", "", "", "linux-check");   // (stage J)
     std::string error;
     if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
         Port_Log("%s", error.c_str());
@@ -77,6 +79,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         // a scripted run ends with its script; the retrace in which it ends still runs (as port/main.cpp)
         bool scriptEnded = script && !Port_ScriptStep(s, sched->retraceCount + 1);
         Port_SchedRetrace(sched);
+        Port_ReportTakePending();   // (stage J: a script's `report`; no screenshot here)
         Port_GetGameStatus(&s);
         if (s.appState != lastState) {
             Port_Log("retrace %u: app state %d -> %d", sched->retraceCount, lastState, s.appState);

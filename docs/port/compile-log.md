@@ -2347,3 +2347,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   sentences cut off); the real title style later from generated word pictures (his task).** The help line is a plain
   `WidgetClipText` in the gold at normal size; the page's left edge at 48; the long help texts shortened to fit.
   I4h (header pictures) noted in PORT_PLAN.md for when the art exists.
+
+## J1-J3: bug and crash reports
+
+- Planned and built in one go (Jeremy's OK on the three parts). `src/port/report.cpp` is game-side and portable
+  (std::filesystem, no game code in the crash path beyond `Port_GetGameStatus`); `Port_Log` feeds its ring of the
+  last 120 lines (`Port_ReportNote`). `port/main.cpp`: `Port_ReportSetPaths` (the exe's folder, the two logs, the
+  config, `AMANN_BUILD` from CMake's `git rev-parse`), `OnTerminate` writes a report and `CrashMessage` (a box on
+  Windows), `OnLusCrash` registered with libultraship's CrashHandler (its buffer, the stack, goes into our report and
+  our folder's path into its log; its own box still follows ours), `OnCrtReport` through `_CrtSetReportHook`. F11 in
+  the debug window asks for a report; `Port_ReportTakePending` on the draw side writes it and asks the screenshot
+  at a full path (`Port_ScreenshotRequestPath`). The Linux harness sets the paths and takes pending reports (no
+  screenshot there). Tested on Linux with a `report` line in a copy of new-game.txt: `reports/<time>/report.txt`
+  with the state (player at (16, 62), the settings, 68 log lines) and the port log copy. The Windows-only parts
+  (`MessageBoxA`, `_CrtSetReportHook`) are unchecked here: Jeremy's build tells.

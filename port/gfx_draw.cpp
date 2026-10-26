@@ -11,6 +11,7 @@
 #include "port/port_log.h"
 #include "port/sched.h"
 #include "port/screenshot.h"
+#include "port/report.h"
 #include "port/tex_cache.h"
 #include "port/image2d.h"
 #include "port/picture.h"
@@ -166,6 +167,7 @@ void Port_DrawTask(OSScTask* task) {
         FollowFrameScale();
         Port_GfxReadbackNewFrame();   // the kept last frame is out of date (port/gfx_readback.h)
         Port_SetPhase("taking a screenshot");
+        Port_ReportTakePending();   // (stage J: F11's report, its screenshot asked for here)
         if (Port_ScreenshotPending()) TakeScreenshot();
     } else {
         sCounts.dropped++;

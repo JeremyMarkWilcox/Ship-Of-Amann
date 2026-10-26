@@ -167,6 +167,17 @@ void Port_ScreenshotRequest(const std::string& name) {
     sPending = true;
 }
 
+static std::string sPath;   // (stage J): a full path for the next shot, instead of the folder and the name
+void Port_ScreenshotRequestPath(const std::string& path) {
+    if (!sAvailable) {
+        Port_Log("screenshot %s: not taken (nothing is drawn here)", path.c_str());
+        return;
+    }
+    sPath = path;
+    sName = "report";
+    sPending = true;
+}
+
 bool Port_ScreenshotPending() { return sPending; }
 
 bool Port_ScreenshotSave(const u16* pixels, u32 width, u32 height) {
@@ -183,6 +194,10 @@ bool Port_ScreenshotSave(const u16* pixels, u32 width, u32 height) {
     std::error_code ec;
     std::filesystem::create_directories(sFolder, ec);
     std::string path = (std::filesystem::path(sFolder) / (sName + ".png")).string();
+    if (!sPath.empty()) {   // (stage J): a report's shot
+        path = sPath;
+        sPath.clear();
+    }
     if (!Port_WritePng(path, rgb.data(), width, height)) {
         Port_Log("screenshot %s: couldn't write %s", sName.c_str(), path.c_str());
         return false;

@@ -123,6 +123,13 @@ target_link_libraries(aidyn PUBLIC libultraship)
 # ---- the program ----
 add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/check_audio.cpp port/debug_window.cpp port/gfx_draw.cpp port/pad_bind.cpp)
 target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
+# The build's name for the reports (port/report.h): the commit, when git answers (configure time)
+execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE AMANN_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE gitResult)
+if(NOT gitResult EQUAL 0)
+    set(AMANN_GIT_COMMIT "unknown")
+endif()
+target_compile_definitions(${PROJECT_NAME} PRIVATE AMANN_BUILD="${AMANN_GIT_COMMIT}")
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
 # Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,
 # not only the ones main.cpp reaches (none yet), so every missing symbol shows up.

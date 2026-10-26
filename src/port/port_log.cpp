@@ -1,6 +1,7 @@
 // PORT: the port's own log (see port/port_log.h).
 
 #include "port/port_log.h"
+#include "port/report.h"   // (stage J): the ring of last lines for a report
 
 #include <cstdarg>
 #include <cstdio>
@@ -37,6 +38,7 @@ void Port_Log(const char* fmt, ...) {
     va_end(args);
     fprintf(stderr, "[amann] %s\n", line);
     fflush(stderr);
+    Port_ReportNote(line);
     if (gFile) {
         fprintf(gFile, "%s\n", line);
         fflush(gFile);   // a crash must not lose the last lines

@@ -17,6 +17,7 @@ void Port_ScreenshotSetFolder(const std::string& folder);   // the exe's screens
 void Port_ScreenshotSetAvailable(bool available);           // the program can read frames back
 // Ask for a shot of the next frame drawn. An empty name: shot-<date>-<time>. Names keep A-Z a-z 0-9 - _.
 void Port_ScreenshotRequest(const std::string& name);
+void Port_ScreenshotRequestPath(const std::string& path);   // (stage J): saved at this path instead of screens/
 bool Port_ScreenshotPending();
 // Save the frame read back (RGBA5551 values, top row first) as the pending shot. False if it couldn't be written.
 bool Port_ScreenshotSave(const u16* pixels, u32 width, u32 height);

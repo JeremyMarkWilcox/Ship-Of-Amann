@@ -1,0 +1,142 @@
+// PORT: bug and crash reports (stage J): see port/report.h.
+#include "port/report.h"
+#include "port/port_log.h"
+#include "port/boot.h"
+#include "port/script.h"
+#include "port/sched.h"
+#include "port/picture.h"
+#include "port/image2d.h"
+#include "port/sprint.h"
+#include "port/screenshot.h"
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <vector>
+
+namespace {
+std::string sBase, sPortLog, sLusLog, sConfig, sBuild, sLast;
+constexpr int kRing = 120;
+char sRing[kRing][256];
+int sRingNext = 0, sRingCount = 0;
+bool sPending = false;
+
+std::string TimeName() {
+    time_t t = time(nullptr);
+    struct tm tmv;
+#ifdef _WIN32
+    localtime_s(&tmv, &t);
+#else
+    localtime_r(&t, &tmv);
+#endif
+    char buf[32];
+    strftime(buf, sizeof(buf), "%Y-%m-%d-%H%M%S", &tmv);
+    return buf;
+}
+
+// The last `lines` lines of a text file into `out` (the whole file when it is short).
+void Tail(const std::string& path, int lines, std::ofstream& out) {
+    std::ifstream in(path);
+    if (!in) {
+        out << "(not found: " << path << ")\n";
+        return;
+    }
+    std::vector<std::string> keep;
+    std::string line;
+    while (std::getline(in, line)) {
+        keep.push_back(line);
+        if ((int)keep.size() > lines) keep.erase(keep.begin());
+    }
+    for (auto& l : keep) out << l << "\n";
+}
+
+void WriteState(std::ofstream& out) {
+    OSSched* sched = Port_GameBooted() ? Port_GameScheduler() : nullptr;
+    out << "retrace " << (sched ? sched->retraceCount : 0) << ", while " << Port_Phase() << "\n";
+    if (!Port_GameBooted()) {
+        out << "the game had not booted\n";
+        return;
+    }
+    Port_GameStatus st;
+    Port_GetGameStatus(&st);
+    out << "app state " << st.appState << ", game state " << st.gameState << ", title menu " << st.titleMenu
+        << ", delta " << st.delta << ", ticker " << st.ticker << "\n";
+    out << "heap used " << st.heapUsed / 1024 << " KB, free " << st.heapFree / 1024 << " KB\n";
+    out << "pause page " << st.pauseSection << ", options page " << st.optionsPage << ", widgets " << st.widgets
+        << ", combat state " << st.combatState << "\n";
+    if (st.walking)
+        out << "player at (" << st.playerX << ", " << st.playerZ << "), camera looking (" << st.cameraX << ", "
+            << st.cameraZ << ")\n";
+    out << "volumes: music " << st.musicVolume << ", effects " << st.effectsVolume << "\n";
+    out << "settings: picture " << (Port_PictureIsWide() ? "wide" : "4:3") << ", 2D filter "
+        << Port_Image2DFilterName(Port_Image2DGetSetting()) << ", sprint "
+        << (Port_SprintAllowed() ? (Port_SprintOn() ? "on" : "allowed, off") : "disabled") << "\n";
+    if (Port_ScriptActive()) out << "script line " << Port_ScriptLine() << ", failures " << Port_ScriptFailures() << "\n";
+    int stubs = Port_StubCount();
+    if (stubs) {
+        out << "stubs reached:";
+        for (int i = 0; i < stubs; i++) out << " " << Port_StubName(i);
+        out << "\n";
+    }
+}
+} // namespace
+
+void Port_ReportSetPaths(const std::string& base, const std::string& portLog, const std::string& lusLog,
+                         const std::string& config, const std::string& build) {
+    sBase = base;
+    sPortLog = portLog;
+    sLusLog = lusLog;
+    sConfig = config;
+    sBuild = build;
+}
+
+void Port_ReportNote(const char* line) {
+    strncpy(sRing[sRingNext], line, sizeof(sRing[0]) - 1);
+    sRing[sRingNext][sizeof(sRing[0]) - 1] = 0;
+    sRingNext = (sRingNext + 1) % kRing;
+    if (sRingCount < kRing) sRingCount++;
+}
+
+std::string Port_ReportWrite(const char* kind, const char* what, const char* stack) {
+    if (sBase.empty()) return "";
+    std::error_code ec;
+    std::filesystem::path folder = std::filesystem::path(sBase) / (std::string(kind) + "es") / TimeName();
+    if (std::string(kind) == "report") folder = std::filesystem::path(sBase) / "reports" / TimeName();
+    std::filesystem::create_directories(folder, ec);
+    std::ofstream out(folder / "report.txt");
+    if (!out) return "";
+    out << "Ship Of Amann " << (std::string(kind) == "crash" ? "crash" : "bug") << " report\n";
+    out << "build " << (sBuild.empty() ? "?" : sBuild) << ", " << TimeName() << "\n\n";
+    out << "== what ==\n" << (what ? what : "?") << "\n\n";
+    out << "== the game ==\n";
+    WriteState(out);
+    out << "\n";
+    if (stack && *stack) out << "== the stack ==\n" << stack << "\n\n";
+    out << "== the port log, last " << sRingCount << " lines ==\n";
+    for (int i = 0; i < sRingCount; i++) out << sRing[(sRingNext - sRingCount + i + kRing) % kRing] << "\n";
+    out << "\n== libultraship's log, tail ==\n";
+    Tail(sLusLog, 200, out);
+    out.close();
+    if (!sPortLog.empty()) std::filesystem::copy_file(sPortLog, folder / "ship-of-amann-port.txt", std::filesystem::copy_options::overwrite_existing, ec);
+    if (!sConfig.empty()) std::filesystem::copy_file(sConfig, folder / "ship-of-amann.cfg.json", std::filesystem::copy_options::overwrite_existing, ec);
+    sLast = folder.string();
+    Port_Log("%s: %s", std::string(kind) == "crash" ? "crash report" : "bug report", sLast.c_str());
+    return sLast;
+}
+
+void Port_ReportRequest() {
+    sPending = true;
+}
+bool Port_ReportPending() {
+    return sPending;
+}
+void Port_ReportTakePending() {
+    if (!sPending) return;
+    sPending = false;
+    std::string folder = Port_ReportWrite("report", "F11: a report asked for while playing", nullptr);
+    if (!folder.empty()) Port_ScreenshotRequestPath((std::filesystem::path(folder) / "screen.png").string());
+}
+const std::string& Port_ReportLastFolder() {
+    return sLast;
+}

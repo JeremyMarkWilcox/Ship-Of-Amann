@@ -1176,5 +1176,60 @@ walks, **right stick turns the camera** while walking, D-pad = the C buttons, A/
   port into the game's 32-bit image format from `assets/port/` (our own art, so it belongs in the repo) and drawn
   as the old "Options" picture was. Until then the header is the font's imitation (a purple outline, gold over
   bronze).
-- [ ] **I5. Wrap-up.** Docs; "I result".
+- [x] **I5. Wrap-up.** Docs; "I result".
+
+### I result: what later stages inherit
+
+- **The pad:** libultraship's ControlDeck maps the keyboard and the gamepad to the N64 pad with the game's own
+  layout (`MakePadDefaults` in `port/main.cpp`: A/B, LB/RB = L/R, LT = Z, Start, D-pad = the C buttons, left-stick
+  click = Sprint; Shift = Sprint on the keyboard); `gAmannPadLayout` versions the layout (bumping it resets port 1
+  once). Beyond the N64's: `port/pad.h` reads the right stick (the camera stick, `ActorMove.cpp`) and the extra
+  button bit `PORT_BTN_SPRINT` each pad read, and masks the extra bits from what the game sees.
+- **Rebinding:** the Controls group of the settings page (`OptionsConfig.cpp`, table-driven: groups of lines of
+  kinds slider / toggle / action / bind). A on an action listens through libultraship's raw-press binding
+  (`port/pad_bind.cpp`): arms once every button is up, View / Escape cancel, five seconds' timeout; the press
+  *swaps* with whichever action had it (one physical button per action, nothing left empty); DEFAULTS restores the
+  layout under a held config save (libultraship fix 4: `Config::HoldSaves/ReleaseSaves`, the file written once).
+- **The options page:** one group a page (Audio, Graphics, Controls, Game), C-left/right between them (L/R too on
+  the title screen; in game L/R page the pause menu), rows scrolling past 8, a help line for every option at the
+  foot, the header in an imitation of the title style until I4h's word pictures. Adding an option is one table line
+  (text, flip, help). The port's option texts are upper case like the game's.
+- **Sprint (I0):** `port/sprint.h`; a toggle; the stride (the animation's step x the pace, ramped 1 -> 2) on the
+  player's walk or run in the world; CVar `gAmannSprint` (the Controls group's line) disables it.
+- **Scripts:** `sprint on|off`, `camera <x> <y> [for N]`; `sprint.txt`, `camera.txt`; `menus.txt` walks the groups
+  and the Controls page (listening times out on Linux; Defaults). The Linux harness has stand-ins for the pad's
+  program side (`lus_stubs.cpp`).
+- **Open:** I4h (the header pictures, Jeremy's art); the title screen's shadow box is sized for the tallest group;
+  a stick-mapping page (dead zones, sensitivity) if anyone asks; the pad in combat and dialogue got Jeremy's pass
+  with the new layout (fine).
+
+## Stage J: bug and crash reports
+
+**Goal (Jeremy, 2026-10-26, before the bug pass):** a crash tells us everything by itself: one folder per crash with
+what died, the stack, the game's state and the logs; and a key that makes the same report, with a screenshot,
+while playing, for the bugs he will file from the tracker.
+
+### What the code did before
+
+libultraship's `CrashHandler` wrote a symbolised stack for access violations into its own log (`logs/Ship Of
+Amann.log`, `CrashHandler.cpp:82`) and showed its own box; our `std::terminate` hook logged uncaught exceptions
+with the retrace and phase into the port log; the game's `CRASH()` went through `Port_GameCrash` to the port log
+and `abort()`. Debug-CRT and ImGui assertions showed a dialog and logged nothing. The port log is overwritten each
+run.
+
+### Tasks
+
+- [x] **J1. The crash report.** `include/port/report.h`, `src/port/report.cpp`: `Port_ReportWrite(kind, what,
+  stack)` makes `crashes/<date-time>/` (or `reports/`) next to the exe with `report.txt` (what, build commit, the
+  game's state from `Port_GetGameStatus` and the settings, the script line, the stack, the last 120 port-log lines
+  kept in a ring by `Port_Log`, the tail of libultraship's log) and copies of the port log and the config. All three
+  crash paths feed it: the game's CRASH (`src/port/crash.cpp`), an uncaught exception (`OnTerminate`), an access
+  violation (libultraship's handler callback `OnLusCrash`, which also writes the report's folder into its log). On
+  Windows a box says where the report is. The build's commit comes from CMake (`AMANN_BUILD`).
+- [x] **J2. F11, a bug report while playing.** The same folder under `reports/` plus `screen.png` (the frame drawn
+  next); the script command `report`.
+- [x] **J3. Assertions into the report.** `_CrtSetReportHook` (Windows, Debug CRT): a CRT or ImGui assertion is
+  logged and reported, then breaks (libultraship's handler takes the stack from there) instead of a dialog.
+- [ ] **J4. A hang watchdog** (if a hang ever needs it): a frame stuck for N seconds -> a report with the main
+  thread's stack.
 

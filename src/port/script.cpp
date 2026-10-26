@@ -19,6 +19,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"    // PORT (stage I0)
+#include "port/report.h"    // PORT (stage J)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -26,7 +27,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -253,6 +254,8 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "report") {   // report (stage J): a bug report, as F11
+        c->op = Op::Report;
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -481,6 +484,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 return true;
             }
             gRun.camX = gRun.camY = 0;
+            done = true;
+            break;
+        case Op::Report:   // (stage J): as F11; written at the next frame, with its screenshot
+            Port_ReportRequest();
             done = true;
             break;
         case Op::Sprint:   // (stage I0)
