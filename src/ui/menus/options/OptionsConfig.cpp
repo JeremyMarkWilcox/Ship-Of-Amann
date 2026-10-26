@@ -319,11 +319,11 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
 // is open the menu fades out and the box in, else the other way round.
 u8 WidgetOptionsConfig::Tick() {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
-    if (sub->listening) {   // PORT (stage I4): a bind line waits for a press
+    if (sub->listening) {   // PORT (stage I4): a bind line waits for a press, or the defaults are being restored
         Port_PadBindTick();
         if (Port_PadBindFinished()) {
             sub->listening = 0;
-            RefreshLine(sub->selected);
+            for (u8 i = 0; i < sub->lineCount; i++) RefreshLine(i);
             PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
         }
     }

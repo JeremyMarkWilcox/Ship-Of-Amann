@@ -29,12 +29,14 @@ u8 Port_PadActionCount();
 const char* Port_PadActionName(u8 action);       // "A", "B", "Z", ... "SPRINT"
 u16 Port_PadActionBit(u8 action);                // the button bit
 const char* Port_PadActionBinding(u8 action);    // "<pad button> / <key>" (a dash for none); a static string
-void Port_PadBindBegin(u8 action);
-void Port_PadBindTick();                         // each frame while listening (the options page's Tick)
-bool Port_PadBinding();                          // listening now
-bool Port_PadBindFinished();                     // the listening ended since the last call (bound, or timed out)
-void Port_PadBindDefaults();
+void Port_PadBindBegin(u8 action);               // listening starts once every button is up (the A that chose it)
+void Port_PadBindTick();                         // each frame while listening or restoring (the options page's Tick)
+bool Port_PadBinding();                          // listening, or restoring the defaults: the pad is not a command now
+bool Port_PadBindFinished();                     // the listening or the restoring ended since the last call
+void Port_PadBindDefaults();                     // start restoring (a step a frame: a save per mapping is slow on Windows)
 // (the program side)
-int Port_PadBindListen(u16 bit);                 // poll: 1 a press was bound to the bit, 0 not yet
+int Port_PadBindListen(u16 bit);                 // poll: 1 a press was bound to the bit (kept apart until Keep), 0 not yet
+void Port_PadBindKeep(u16 bit);                  // keep the press bound: the bit's other bindings on that device go
+void Port_PadBindUndo(u16 bit);                  // drop the press bound (a stale one)
 void Port_PadBindingText(u16 bit, char* out, int size);   // the bit's bindings as text
-void Port_PadLayoutDefaults();                   // port 1 back to the defaults
+int Port_PadLayoutDefaultsStep(int step);        // one step of port 1 back to the defaults: 1 more to do, 0 done

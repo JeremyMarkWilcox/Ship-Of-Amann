@@ -40,10 +40,12 @@ const PadAction kActions[PORT_PAD_ACTIONS] = {
     { "SPRINT", PORT_BTN_SPRINT },
 };
 bool sBinding = false;
+bool sBindArmed = false;    // every button up since the A that chose the line
 bool sBindFinished = false;
 u8 sBindAction = 0;
 int sBindFrames = 0;
 const int kBindTimeout = 300;   // five seconds
+int sDefaultsStep = -1;         // restoring the defaults: the next step, -1 none
 char sBindingText[64];
 } // namespace
 
@@ -63,18 +65,37 @@ const char* Port_PadActionBinding(u8 action) {
     return sBindingText;
 }
 void Port_PadBindBegin(u8 action) {
-    if (action >= PORT_PAD_ACTIONS) return;
+    if (action >= PORT_PAD_ACTIONS || sDefaultsStep >= 0) return;
     sBinding = true;
+    sBindArmed = false;
     sBindFinished = false;
     sBindAction = action;
     sBindFrames = 0;
-    // (a key pressed since an earlier listening ended would bind at once: taken and dropped)
-    if (Port_PadBindListen(kActions[action].bit)) Port_Log("pad: a stale press dropped before listening");
     Port_Log("pad: listening for %s", kActions[action].name);
 }
 void Port_PadBindTick() {
+    if (sDefaultsStep >= 0) {
+        if (!Port_PadLayoutDefaultsStep(sDefaultsStep++)) {
+            sDefaultsStep = -1;
+            sBindFinished = true;
+            Port_Log("pad: the layout back to the defaults");
+        }
+        return;
+    }
     if (!sBinding) return;
-    if (Port_PadBindListen(kActions[sBindAction].bit)) {
+    u16 bit = kActions[sBindAction].bit;
+    if (!sBindArmed) {
+        if (sButtons != 0) return;   // the press that chose the line is still down
+        sBindArmed = true;
+        // (a key pressed since an earlier listening ended binds at once: taken and dropped)
+        if (Port_PadBindListen(bit)) {
+            Port_PadBindUndo(bit);
+            Port_Log("pad: a stale press dropped before listening");
+        }
+        return;
+    }
+    if (Port_PadBindListen(bit)) {
+        Port_PadBindKeep(bit);
         sBinding = false;
         sBindFinished = true;
         Port_Log("pad: %s bound to %s", kActions[sBindAction].name, Port_PadActionBinding(sBindAction));
@@ -87,7 +108,7 @@ void Port_PadBindTick() {
     }
 }
 bool Port_PadBinding() {
-    return sBinding;
+    return sBinding || sDefaultsStep >= 0;
 }
 bool Port_PadBindFinished() {
     bool f = sBindFinished;
@@ -95,6 +116,8 @@ bool Port_PadBindFinished() {
     return f;
 }
 void Port_PadBindDefaults() {
-    Port_PadLayoutDefaults();
-    Port_Log("pad: the layout back to the defaults");
+    if (sBinding) return;
+    sDefaultsStep = 0;
+    sBindFinished = false;
+    Port_Log("pad: restoring the layout's defaults");
 }

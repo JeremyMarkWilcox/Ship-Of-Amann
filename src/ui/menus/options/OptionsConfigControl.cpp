@@ -158,9 +158,8 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
         const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
         if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
         else if (line->kind == OptionsLine_Action && line->action == Options_DefaultsAction) {   // (stage I4)
+            sub->listening = 1;   // (the page's Tick drives the steps and refreshes the lines when done)
             Port_PadBindDefaults();
-            for (u8 i = 0; i < sub->lineCount; i++) ((WidgetOptionsConfig*)w1)->RefreshLine(i);
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
         }
         else if (line->kind == OptionsLine_Bind) {   // (stage I4): listen for the press
             sub->listening = 1;

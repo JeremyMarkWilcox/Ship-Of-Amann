@@ -2289,3 +2289,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   clears and re-adds the three device types' defaults (the layout of main.cpp). Linux stand-ins in `lus_stubs.cpp`.
 - menus.txt: on the Controls group it listens on A (times out on Linux), scrolls to DEFAULTS and presses it; passes.
   Everything recompiled (the header changed); 328 checks.
+- **Jeremy (I4): "things only bind to A", and Defaults "lags hard for a second".** (1) The A press that chose the
+  line was still down when the first poll ran, so libultraship bound it. Now listening is *armed* only once every
+  mapped button is up (`sButtons == 0` in `Port_PadRead`), and a stale press taken at arming is undone: `Listen`
+  keeps the new mapping apart (its id) until `Port_PadBindKeep` drops the bit's other mappings on that device or
+  `Port_PadBindUndo` drops the press. (2) Defaults re-adds some 60 mappings and libultraship writes the config file
+  for each (the file is 12 KB; the cost is Windows' per-write work), so it is done a step a frame now
+  (`Port_PadLayoutDefaultsStep`: clear in memory, then one button and device type a step, then the sticks; about a
+  second, with the pad ignored meanwhile and the lines refreshed at the end). The page's `listening` covers both.
+  Found on the way: the Linux run hung in the page after Defaults because nothing ticked the steps: the page's Tick
+  now drives them. menus.txt passes.

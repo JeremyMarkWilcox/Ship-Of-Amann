@@ -94,5 +94,10 @@ int Port_PadBindListen(u16 bit) {
 void Port_PadBindingText(u16 bit, char* out, int size) {
     snprintf(out, size, "(no pad on Linux)");
 }
-void Port_PadLayoutDefaults() {
+void Port_PadBindKeep(u16 bit) {
+}
+void Port_PadBindUndo(u16 bit) {
+}
+int Port_PadLayoutDefaultsStep(int step) {
+    return step < 10;   // (ten frames, as a stand-in for the real steps)
 }
