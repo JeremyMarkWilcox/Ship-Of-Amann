@@ -1171,5 +1171,10 @@ walks, **right stick turns the camera** while walking, D-pad = the C buttons, A/
   side `port/pad_bind.cpp` (libultraship's raw-press binding, names, defaults); game side `src/port/pad.cpp`; the
   Linux harness never binds (stand-ins). *Check:* menus.txt (listen times out, Defaults); Jeremy: rebind, restart,
   still bound; the pad in menus, combat and dialogue.
+- [ ] **I4h. Header pictures** (later; Jeremy makes the art): the group headers as word pictures in the style of the
+  game's "Menu" title (transparent PNGs, about 256x64, one per group: AUDIO, GRAPHICS, CONTROLS, GAME), loaded by the
+  port into the game's 32-bit image format from `assets/port/` (our own art, so it belongs in the repo) and drawn
+  as the old "Options" picture was. Until then the header is the font's imitation (a purple outline, gold over
+  bronze).
 - [ ] **I5. Wrap-up.** Docs; "I result".
 

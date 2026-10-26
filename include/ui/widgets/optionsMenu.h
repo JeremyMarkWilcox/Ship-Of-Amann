@@ -2,6 +2,7 @@
 // Code: src/ui/menus/options/OptionsMenu.cpp, src/ui/menus/options/OptionsConfigControl.cpp, src/ui/menus/options/OptionsControl.cpp, src/ui/menus/options/OptionsConfig.cpp
 
 #pragma once
+#include "ui/widgets/ShadowText.h"
 
 #include "ui/widgets/Utilities.h"
 class InputMenu;
@@ -60,6 +61,7 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 // picture, the group's header (with arrows) and its lines below; the highlighted line pulses.
 #define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
 #define OPTIONS_ROWS 8             // the lines shown at once; the rest scroll (stage I4)
+#define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
 enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind };
 enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction };
 struct OptionsLineDef {
@@ -81,8 +83,13 @@ WidgetClipText* GroupTitle;    // the group's header (was the Audio header; the 
 WidgetBorg8* arrowL;
 WidgetBorg8* arrowR;
 WidgetClipText* optionTitles[OPTIONS_MAX_LINES];   // the shown group's lines
-WidgetClipText* HelpText;      // the selected line's help, at the page's foot (stage I4)
-WidgetBorg8* TitleImage;
+WidgetClipText* HelpText;      // the selected line's help, at the page's foot (stage I4): plain, in the title's gold
+// PORT (stage I4): the title style of the game's "Menu" picture, imitated with the font: a purple outline (the text
+// drawn eight times around itself), gold on the top half of the letters, bronze on the bottom (the widgets clip
+// vertically). parts[0] is the gold half (the one the page lays out and measures); the others follow it.
+#define OPTIONS_TITLE_PARTS 10
+WidgetClipText* TitleParts[OPTIONS_TITLE_PARTS];
+WidgetBorg8* TitleImage;       // (NULL since I4: the group's header is the page's title; the "Options" picture went)
 u8 selected;                   // the line, within the group
 u8 group;                      // the group shown (an index into the groups the page offers)
 u8 groupCount;
@@ -91,6 +98,7 @@ u8 firstRow;                   // the first line shown (the rows scroll with the
 u8 listening;                  // a bind line is listening for a press (stage I4)
 u8 fromTitle;
 s16 boxBottom;                 // the last line's bottom (the title screen's shadow box)
+s16 headerY;                   // the header's y (the page's title, stage I4)
 InputMenu* nameEntry;
 u8 renameOpen;
 u8 red0,green0,blue0,alpha0;

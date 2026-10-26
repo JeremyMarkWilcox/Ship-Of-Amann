@@ -41,6 +41,13 @@ BaseWidget* IntroMenu_CLeftFunc(BaseWidget* w0, BaseWidget* w1) {
 BaseWidget* IntroMenu_CRightFunc(BaseWidget* w0, BaseWidget* w1) {
     return IntroWSub->page ? IntroWSub->page->CRightFunc() : NULL;
 }
+// L / R (PORT, stage I4): the same, for the options page's groups.
+BaseWidget* IntroMenu_LFunc(BaseWidget* w0, BaseWidget* w1) {
+    return IntroWSub->page ? IntroWSub->page->LFunc() : NULL;
+}
+BaseWidget* IntroMenu_RFunc(BaseWidget* w0, BaseWidget* w1) {
+    return IntroWSub->page ? IntroWSub->page->RFunc() : NULL;
+}
 
 // Up: click, and pass it on.
 BaseWidget* IntroMenu_UpFunc(BaseWidget* w0, BaseWidget* w1) {

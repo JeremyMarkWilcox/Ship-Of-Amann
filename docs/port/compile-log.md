@@ -2330,3 +2330,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (his rescue). The header (180, 215, 245); a one-pixel rule in the help line's grey above it, the page's width
   (`DrawRectangle` in `Render`). `CVAR_PREFIX_CONTROLLERS` is libultraship's own define: pad_bind.cpp supplies the
   default when absent. menus.txt passes.
+- **Jeremy: centre the header; drop the "Options" picture ("you already hit the Options button; the header tells you
+  where you are"); the help line in the header's colour and style at normal size.** The settings page has no title
+  picture now (`TitleImage` NULL, `headerY`); the group's header is the page's title, centred, scaled 1.5, light
+  blue, the arrows 8 px either side; the help line is a `WidgetShadowText` (a 1 px dark drop shadow) in the same
+  blue at normal size, the rule above it in that blue. The title screen's shadow box starts at `OPTIONS_LEFT - 16`,
+  `headerY - 12` (the define moved to optionsMenu.h). menus.txt passes.
+- **Jeremy: the headers and the help line in the style of the game's "Menu" title; on the title screen L/R should
+  page the groups as in game.** The title pictures are paintings (no font in that style), so the style is imitated
+  with the font (`OptionsTitleMake/Place/Text` in OptionsConfig.cpp): ten `WidgetClipText` parts, eight drawn one
+  pixel around in purple (the glow), then the letters bronze on their bottom half and gold on their top half (the
+  widgets' vertical bounds split them); the arrows and the rule in the gold. The header at 1.5, the help line at 1.
+  From the title screen the page's L/R are the group functions too (in game L/R page the pause menu; `IntroMenu`
+  forwards them). menus and new-game pass.
+- **Jeremy: the help line plain in the title's gold (the outlined one was hard to read); the page wider still (long
+  sentences cut off); the real title style later from generated word pictures (his task).** The help line is a plain
+  `WidgetClipText` in the gold at normal size; the page's left edge at 48; the long help texts shortened to fit.
+  I4h (header pictures) noted in PORT_PLAN.md for when the art exists.

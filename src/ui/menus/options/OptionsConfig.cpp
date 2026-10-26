@@ -44,13 +44,13 @@ static const OptionsLineDef kAudioLines[] = {
     { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
 };
 static const OptionsLineDef kGraphicsLines[] = {
-    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS ON THE N64, OR THE WHOLE WINDOW" },
-    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S SMOOTHING" },
+    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS THE N64, OR FILL THE WINDOW" },
+    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S BLUR" },
 };
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
-    { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON RUNS TWICE AS FAST" },
+    { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON: TWICE AS FAST" },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5, NULL },
@@ -63,14 +63,14 @@ static const OptionsLineDef kControlsLines[] = {
 };
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
-    "CONFIRM. TALK. ATTACK",            "BACK. CANCEL",                     "SNEAK (HOLD). COMBAT: END TURN",
-    "THE PAUSE MENU",                   "MENUS: THE PAGE BEFORE",           "MENUS: THE PAGE AFTER. TURN THE CAMERA",
+    "CONFIRM. TALK. ATTACK",            "BACK. CANCEL",                     "SNEAK (HOLD). IN COMBAT: END TURN",
+    "THE PAUSE MENU",                   "MENUS: THE PAGE BEFORE",           "NEXT PAGE. HOLD: TURN THE CAMERA",
     "THE N64'S C-UP",                   "THE N64'S C-DOWN",                 "OPTIONS: THE GROUP BEFORE",
     "OPTIONS: THE GROUP AFTER",         "THE N64'S D-PAD UP",               "THE N64'S D-PAD DOWN",
-    "THE N64'S D-PAD LEFT",             "THE N64'S D-PAD RIGHT",            "RUN TWICE AS FAST (PRESS AGAIN TO STOP)",
+    "THE N64'S D-PAD LEFT",             "THE N64'S D-PAD RIGHT",            "SPRINT. PRESS AGAIN TO STOP",
 };
 static const char* OptionsHelpFor(const OptionsLineDef* line, bool listening) {
-    if (listening) return "PRESS A BUTTON OR A KEY. VIEW OR ESC CANCELS";
+    if (listening) return "PRESS A BUTTON. VIEW / ESC: CANCEL";
     if (line->kind == OptionsLine_Bind) return line->action < PORT_PAD_ACTIONS ? kBindHelp[line->action] : "";
     return line->help ? line->help : "";
 }
@@ -91,8 +91,50 @@ static const OptionsGroupDef kGroups[] = {
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
-#define OPTIONS_LEFT 56      // the header's x (the lines 16 further in); was 72 / 88
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the eighth row
+
+// The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
+// the page in drawing order: the outline first, then the two halves.
+static void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha) {
+    static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
+        parts[i] = WClipTXTSafe((char*)text);
+        ((WidgetSubstruct_ClipText*)parts[i]->substruct)->scale.x = scale;
+        ((WidgetSubstruct_ClipText*)parts[i]->substruct)->scale.y = scale;
+        parts[i]->boundX1 = SCREEN_WIDTH;
+    }
+    for (int i = 2; i < OPTIONS_TITLE_PARTS; i++) {   // the outline: purple
+        parts[i]->SetColor(110, 60, 190, alpha);
+        page->Link(parts[i]);
+    }
+    parts[1]->SetColor(140, 80, 30, alpha);    // the bottom half: bronze
+    parts[0]->SetColor(255, 225, 150, alpha);  // the top half: gold
+    page->Link(parts[1]);
+    page->Link(parts[0]);
+}
+// Place the parts at (x, y): the outline around, the halves split at the letters' middle.
+static void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
+    static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
+    s16 h = parts[0]->GetHeight();
+    s16 mid = y + h / 2;
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
+        s16 dx = i >= 2 ? kOutline[i - 2][0] : 0, dy = i >= 2 ? kOutline[i - 2][1] : 0;
+        parts[i]->SetCoords(x + dx, y + dy);
+        parts[i]->boundY0 = i == 1 ? mid : (s16)(y - 2);
+        parts[i]->boundY1 = i == 0 ? mid : (s16)(y + h + 2);
+    }
+}
+static void OptionsTitleText(WidgetClipText** parts, const char* text) {
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) Utilities::ChangeWidgetText(parts[i], (char*)text, true);
+}
+static void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts) {
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
+        if (!parts[i]) continue;
+        page->Unlink(parts[i]);
+        delete parts[i];
+        parts[i] = NULL;
+    }
+}
 
 // The groups the page offers (the Game group only from the pause menu), by index.
 static const OptionsGroupDef* OptionsGroupAt(const OptionsConfigSubstruct* sub, u8 index) {
@@ -188,11 +230,11 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     sub->listening = 0;
     sub->GroupTitle = NULL;
     sub->HelpText = NULL;
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) sub->TitleParts[i] = NULL;
     sub->arrowL = sub->arrowR = NULL;
     for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) sub->optionTitles[i] = NULL;
-    sub->TitleImage = WidgetB8(BORG8_TitleOptions);
-    sub->TitleImage->SetCoords(SCREEN_CENTERW - (sub->TitleImage->GetWidth() >> 1), y);
-    Link(sub->TitleImage);
+    sub->TitleImage = NULL;   // (stage I4: the group's header is the page's title: "Options" was said by the entry)
+    sub->headerY = y;
     SFXSlider = WidgetB8(BORG8_Spacer);
     BGMSlider = WidgetB8(BORG8_Spacer);
     BGMSlider->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
@@ -206,6 +248,10 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     StartButtonFunc = options_func_StartButton;
     CLeftButtonFunc = options_func_CLeft;
     CRightButtonFunc = options_func_CRight;
+    if (fromTitle) {   // (stage I4: on the title screen L and R page the groups too, as they page the pause menu in game)
+        LButtonFunc = options_func_CLeft;
+        RButtonFunc = options_func_CRight;
+    }
     ShowGroup(0);
     Controller::GetDelay(0);
 }
@@ -220,11 +266,8 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
             sub->optionTitles[i] = NULL;
         }
     }
-    if (sub->GroupTitle) {
-        Unlink(sub->GroupTitle);
-        delete sub->GroupTitle;
-        sub->GroupTitle = NULL;
-    }
+    OptionsTitleFree(this, sub->TitleParts);
+    sub->GroupTitle = NULL;
     if (sub->arrowL) { Unlink(sub->arrowL); delete sub->arrowL; sub->arrowL = NULL; }
     if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
     sub->group = group < sub->groupCount ? group : 0;
@@ -232,29 +275,26 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     sub->firstRow = 0;
     sub->listening = 0;
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
-    s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
-    sub->GroupTitle = WClipTXTSafe((char*)def->name());
-    sub->GroupTitle->SetColor(180, 215, 245, sub->alpha0);   // (stage I4: light blue, Jeremy's pick; was the dim colour)
-    ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.x = 1.3f;   // (stage I4: the header stands out)
-    ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.y = 1.3f;
-    s16 headerX = SCREEN_CENTERW - sub->GroupTitle->GetWidth() / 2;   // (centred, as the title picture)
-    sub->GroupTitle->SetCoords(headerX, y);
-    Link(sub->GroupTitle);
+    s16 y = sub->headerY;
+    OptionsTitleMake(this, sub->TitleParts, def->name(), 1.5f, sub->alpha0);   // (stage I4: the page's title, in the "Menu" style)
+    sub->GroupTitle = sub->TitleParts[0];
+    s16 headerX = SCREEN_CENTERW - sub->GroupTitle->GetWidth() / 2;   // (centred, as the title picture was)
+    OptionsTitlePlace(sub->TitleParts, headerX, y);
     // the arrows: the group before and the group after (none at the ends)
     s16 arrowY = y + (sub->GroupTitle->GetHeight() / 2) - 4;
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
         sub->arrowL->SetCoords(headerX - sub->arrowL->GetWidth() - 8, arrowY);
-        sub->arrowL->SetColor(180, 215, 245, sub->alpha0);
+        sub->arrowL->SetColor(255, 225, 150, sub->alpha0);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
         sub->arrowR->SetCoords(headerX + sub->GroupTitle->GetWidth() + 8, arrowY);
-        sub->arrowR->SetColor(180, 215, 245, sub->alpha0);
+        sub->arrowR->SetColor(255, 225, 150, sub->alpha0);
         Link(sub->arrowR);
     }
-    y += sub->GroupTitle->GetHeight() + 4;
+    y += sub->GroupTitle->GetHeight() + 10;
     sub->lineCount = def->count < OPTIONS_MAX_LINES ? def->count : OPTIONS_MAX_LINES;
     for (u8 i = 0; i < sub->lineCount; i++) {
         const OptionsLineDef* line = &def->lines[i];
@@ -267,12 +307,11 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     }
     LayoutRows();
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
+        // (stage I4: plain, in the title's gold: the outlined version was hard to read, Jeremy)
         sub->HelpText = WClipTXTSafe((char*)"");
-        sub->HelpText->SetCoords(OPTIONS_LEFT, OPTIONS_HELP_Y);
-        sub->HelpText->SetColor(185, 185, 185, sub->alpha0);   // (stage I4: grey, to catch the eye; Jeremy's pick)
+        sub->HelpText->SetCoords(OPTIONS_LEFT - 8, OPTIONS_HELP_Y);
+        sub->HelpText->SetColor(255, 225, 150, sub->alpha0);
         sub->HelpText->boundX1 = SCREEN_WIDTH - 8;
-        ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.x = 0.85f;
-        ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.y = 0.85f;
         Link(sub->HelpText);
     }
     RefreshHelp();
@@ -295,7 +334,7 @@ void WidgetOptionsConfig::LayoutRows() {
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
     if (sub->selected < sub->firstRow) sub->firstRow = sub->selected;
     if (sub->selected >= sub->firstRow + OPTIONS_ROWS) sub->firstRow = sub->selected - OPTIONS_ROWS + 1;
-    s16 y = sub->GroupTitle->posY + sub->GroupTitle->GetHeight() + 4;
+    s16 y = sub->GroupTitle->posY + sub->GroupTitle->GetHeight() + 10;
     for (u8 i = 0; i < sub->lineCount; i++) {
         bool shown = i >= sub->firstRow && i < sub->firstRow + OPTIONS_ROWS;
         sub->optionTitles[i]->SetCoords(OPTIONS_LEFT + 16, shown ? y : -100);
@@ -343,7 +382,7 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     }
     // PORT (stage I4): a rule above the help line, the page's width, in the help line's grey
     if (sub->HelpText)
-        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, 185, 185, 185,
+        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, 255, 225, 150,
                           (u8)(col.A * 3 / 4));
     // the highlighted line pulses from (red0, green0, blue0, alpha0) to
     // (red1, green1, blue1, alpha1) in blendSteps steps; blendStep is the step, blendDir the direction

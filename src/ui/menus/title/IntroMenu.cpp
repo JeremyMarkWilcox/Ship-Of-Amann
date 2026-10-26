@@ -105,6 +105,8 @@ void IntroMenu::InitMenu() {
     StartButtonFunc = IntroMenu_StartFunc;
     CLeftButtonFunc = IntroMenu_CLeftFunc;     // PORT (stage I3): the options page's groups
     CRightButtonFunc = IntroMenu_CRightFunc;
+    LButtonFunc = IntroMenu_LFunc;             // PORT (stage I4): L and R page the groups too
+    RButtonFunc = IntroMenu_RFunc;
     Tick();
 }
 
@@ -299,7 +301,7 @@ void IntroMenu::InitOptionsMenu() {
     BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3): the group's header; the box reaches its last line
     oldShadow = shadow;
     u16 x = audio->posX;
-    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
+    shadow = IntroMenu_ShadowBG(OPTIONS_LEFT - 16, configSub->headerY - 12, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
     sub->menuState = IntroM_ConfigMenu;
     sub->page = sub->config;
     Link(sub->config);
@@ -436,7 +438,7 @@ void IntroMenu::CloseConfig(BaseWidget* w) {
         } else {
             BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3)
             u16 x = audio->posX;
-            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
+            shadow = IntroMenu_ShadowBG(OPTIONS_LEFT - 16, configSub->headerY - 12, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
         }
     } else {
         ShowStartGameMenu();
