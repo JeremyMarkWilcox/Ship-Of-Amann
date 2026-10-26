@@ -1156,8 +1156,13 @@ walks, **right stick turns the camera** while walking, D-pad = the C buttons, A/
   buttons, left-stick click = Sprint, the right stick the camera) and `MigratePadLayout` replaces a config saved
   before stage I once (CVar `gAmannPadLayout`). Scripts: `camera <x> <y> [for N]`; `camera.txt`. *Check:* Jeremy's
   pad in the world.
-- [ ] **I3. The Options pages.** The entry, the groups, L/R scrolling, the existing lines moved; `menus.txt`
-  updated. *Check:* menus.txt; every existing option still works.
+- [x] **I3. The Options pages.** The settings page shows one group at a time (`OptionsConfig.cpp`: a table of
+  groups and lines; kinds slider / toggle / action), its header between the arrows to the groups beside it;
+  **C-left / C-right** switch groups (the D-pad on the pad, the arrow keys: L/R page the pause menu itself), Up/Down
+  move, Left/Right change, A acts, B leaves. Groups: Audio (Sound, Music), Graphics (Picture, 2D Filter), Controls
+  (Sprint: On/Off, CVar `gAmannSprint`; the bindings come in I4), Game (Rename Character, pause only). The port's
+  line texts are upper case like the game's. The title screen's version follows (its shadow box, C buttons).
+  `menus.txt` walks the groups. *Check:* menus.txt passes; Jeremy's eyes on both versions.
 - [ ] **I4. The Controls page.** The list, rebinding by pressing, Defaults, keyboard too, saved. *Check:* rebind,
   restart, still bound; the pad in menus, combat and dialogue.
 - [ ] **I5. Wrap-up.** Docs; "I result".

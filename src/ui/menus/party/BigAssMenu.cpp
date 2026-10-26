@@ -342,14 +342,14 @@ BaseWidget* PauseWidget::Control(controller_aidyn* input) {
         BaseWidget* config = options->optionsConfig;
         if (config) {
             OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
-            if (!configSub->renameOpen && configSub->selected < 2) return config->LeftFunc();
+            if (!configSub->renameOpen && OptionsConfig_SliderSelected(configSub)) return config->LeftFunc();   // PORT (stage I3)
         }
     }
     if (held & (ANA_RIGHT | D_RIGHT)) {
         BaseWidget* config = options->optionsConfig;
         if (config) {
             OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
-            if (!configSub->renameOpen && configSub->selected < 2) return config->RightFunc();
+            if (!configSub->renameOpen && OptionsConfig_SliderSelected(configSub)) return config->RightFunc();   // PORT (stage I3)
         }
     }
     return NULL;

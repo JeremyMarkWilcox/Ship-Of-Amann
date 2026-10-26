@@ -47,19 +47,45 @@ class WidgetOptionsMenu: public WidgetMenu{
 BaseWidget* WidgetOptions_Left(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Right(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Up(BaseWidget* w0,BaseWidget* w1);
+BaseWidget* WidgetOptions_CLeft(BaseWidget* w0,BaseWidget* w1);    // PORT (stage I3)
+BaseWidget* WidgetOptions_CRight(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Down(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_BButton(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* PauseMenuSelectCallback(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 
 
+// PORT (stage I3): the options page is a page per group (Audio, Graphics, Controls, Game), C-left/right switching the
+// group; each group's lines come from a table in OptionsConfig.cpp. The page keeps the game's look: the title
+// picture, the group's header (with arrows) and its lines below; the highlighted line pulses.
+#define OPTIONS_MAX_LINES 8
+enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action };
+enum OptionsAction : u8 { Options_RenameAction = 1 };
+struct OptionsLineDef {
+    OptionsLineKind kind;
+    const char* (*text)();      // the line's text (a toggle's shows its value)
+    void (*flip)();             // a toggle: Left or Right
+    float* volume;              // a slider: the volume it sets
+    u8 action;                  // an action: Options_RenameAction
+};
+struct OptionsGroupDef {
+    const char* (*name)();      // the header
+    const OptionsLineDef* lines;
+    u8 count;
+    u8 pauseOnly;               // only from the pause menu (the Game group: renaming needs a party)
+};
 struct OptionsConfigSubstruct{
-WidgetClipText* AudioTitle;
-WidgetClipText* GraphicsTitle;
-WidgetClipText* GameTitle;
-WidgetClipText* optionTitles[5];   // PORT (stage G): one more line, the 2D filter
+WidgetClipText* GroupTitle;    // the group's header (was the Audio header; the title screen's box follows it)
+WidgetBorg8* arrowL;
+WidgetBorg8* arrowR;
+WidgetClipText* optionTitles[OPTIONS_MAX_LINES];   // the shown group's lines
 WidgetBorg8* TitleImage;
-u8 selected;
+u8 selected;                   // the line, within the group
+u8 group;                      // the group shown (an index into the groups the page offers)
+u8 groupCount;
+u8 lineCount;
+u8 fromTitle;
+s16 boxBottom;                 // the last line's bottom (the title screen's shadow box)
 InputMenu* nameEntry;
 u8 renameOpen;
 u8 red0,green0,blue0,alpha0;
@@ -69,6 +95,8 @@ u8 blendStep;  // current step, 0..blendSteps
 s8 blendDir;   // +1 or -1
 u8 blendSteps; // steps from one colour to the other
 };
+const OptionsGroupDef* OptionsConfig_Group(const OptionsConfigSubstruct* sub);   // the group shown
+bool OptionsConfig_SliderSelected(const OptionsConfigSubstruct* sub);           // the selected line is a slider
 
 //the sound/resolution/Character Rename menu
 class WidgetOptionsConfig : public WidgetMenu{
@@ -78,12 +106,15 @@ class WidgetOptionsConfig : public WidgetMenu{
   WidgetOptionsConfig(u8 fromPause);
   ~WidgetOptionsConfig();
   void InitMenu(u8 fromPause);
+  void ShowGroup(u8 group);   // PORT (stage I3): build the group's header and lines
   Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
   u8 Tick();
   u32 GetNumber();
 };
 
 void selectResMode(u8 mode);
+BaseWidget* options_func_CLeft(BaseWidget* w0, BaseWidget* w1);    // PORT (stage I3): the group before
+BaseWidget* options_func_CRight(BaseWidget* w0, BaseWidget* w1);   // PORT (stage I3): the group after
 void OptionsConfig_NameEntryClosed(BaseWidget* w);
 u8 Options_RenameMenu(BaseWidget* w);
 BaseWidget* options_func_Left(BaseWidget* w0,BaseWidget* w1);

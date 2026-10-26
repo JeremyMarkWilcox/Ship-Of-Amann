@@ -25,6 +25,58 @@
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
 #include "port/picture.h"   // PORT (stage H): the picture line (in place of the resolution)
 
+#include "port/sprint.h"    // PORT (stage I3): the sprint line
+#include "audio/SFX.h"
+
+// PORT (stage I3): the groups and their lines. The texts are the game's strings where it has them (upper case, as
+// its font shows them); the port's lines carry their value in the text (ChangeWidgetText refreshes it).
+static const char* OptionsText_Audio() { return gGlobals.CommonStrings[0xA3]; }
+static const char* OptionsText_Sound() { return gGlobals.CommonStrings[0xA4]; }
+static const char* OptionsText_Music() { return gGlobals.CommonStrings[0xA5]; }
+static const char* OptionsText_Graphics() { return gGlobals.CommonStrings[0xA6]; }
+static const char* OptionsText_Game() { return gGlobals.CommonStrings[0xAA]; }
+static const char* OptionsText_Rename() { return gGlobals.CommonStrings[0xAB]; }
+static const char* OptionsText_Controls() { return "CONTROLS"; }
+static const OptionsLineDef kAudioLines[] = {
+    { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0 },
+    { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0 },
+};
+static const OptionsLineDef kGraphicsLines[] = {
+    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0 },
+    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0 },
+};
+static const OptionsLineDef kControlsLines[] = {
+    { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0 },
+};
+static const OptionsLineDef kGameLines[] = {
+    { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction },
+};
+static const OptionsGroupDef kGroups[] = {
+    { OptionsText_Audio, kAudioLines, 2, 0 },
+    { OptionsText_Graphics, kGraphicsLines, 2, 0 },
+    { OptionsText_Controls, kControlsLines, 1, 0 },
+    { OptionsText_Game, kGameLines, 1, 1 },
+};
+#define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
+
+// The groups the page offers (the Game group only from the pause menu), by index.
+static const OptionsGroupDef* OptionsGroupAt(const OptionsConfigSubstruct* sub, u8 index) {
+    u8 n = 0;
+    for (u8 g = 0; g < OPTIONS_GROUPS; g++) {
+        if (kGroups[g].pauseOnly && sub->fromTitle) continue;
+        if (n == index) return &kGroups[g];
+        n++;
+    }
+    return &kGroups[0];
+}
+const OptionsGroupDef* OptionsConfig_Group(const OptionsConfigSubstruct* sub) {
+    return OptionsGroupAt(sub, sub->group);
+}
+bool OptionsConfig_SliderSelected(const OptionsConfigSubstruct* sub) {
+    const OptionsGroupDef* g = OptionsConfig_Group(sub);
+    return sub->selected < g->count && g->lines[sub->selected].kind == OptionsLine_Slider;
+}
+
 // Make the screen (`fromPause`: opened from the pause menu, with its colours
 // and the rename line).
 WidgetOptionsConfig::WidgetOptionsConfig(u8 fromPause) : WidgetMenu() {
@@ -50,8 +102,8 @@ WidgetOptionsConfig::~WidgetOptionsConfig() {
     }
 }
 
-// Build the screen: the title picture, the section titles (audio, graphics,
-// game) and the option lines below them.
+// Build the screen: the title picture, then the first group (PORT, stage I3: a
+// page per group; the game laid its three sections out in one column).
 void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     OptionsConfigSubstruct* sub = new OptionsConfigSubstruct;
     bool fromTitle = !fromPause;
@@ -91,6 +143,15 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     sub->selected = 0;
     sub->nameEntry = NULL;
     sub->renameOpen = 0;
+    sub->fromTitle = fromTitle;
+    sub->group = 0;
+    sub->groupCount = 0;
+    for (u8 g = 0; g < OPTIONS_GROUPS; g++)
+        if (!(kGroups[g].pauseOnly && fromTitle)) sub->groupCount++;
+    sub->lineCount = 0;
+    sub->GroupTitle = NULL;
+    sub->arrowL = sub->arrowR = NULL;
+    for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) sub->optionTitles[i] = NULL;
     sub->TitleImage = WidgetB8(BORG8_TitleOptions);
     sub->TitleImage->SetCoords(SCREEN_CENTERW - (sub->TitleImage->GetWidth() >> 1), y);
     Link(sub->TitleImage);
@@ -98,48 +159,6 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     BGMSlider = WidgetB8(BORG8_Spacer);
     BGMSlider->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
     SFXSlider->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    y += sub->TitleImage->GetHeight() + 10;
-    sub->AudioTitle = WClipTXT(gGlobals.CommonStrings[0xA3]);
-    sub->AudioTitle->SetCoords(72, y);
-    sub->AudioTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-    y += sub->AudioTitle->GetHeight() + 4;
-    sub->optionTitles[0] = WClipTXT(gGlobals.CommonStrings[0xA4]);   // sound effects
-    sub->optionTitles[0]->SetCoords(88, y);
-    sub->optionTitles[0]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    y += 4 + (sub->optionTitles[0]->GetHeight() + SFXSlider->GetHeight());
-    sub->optionTitles[1] = WClipTXT(gGlobals.CommonStrings[0xA5]);   // music
-    sub->optionTitles[1]->SetCoords(88, y);
-    sub->optionTitles[1]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    y += 4 + (sub->optionTitles[1]->GetHeight() + BGMSlider->GetHeight());
-    sub->GraphicsTitle = WClipTXT(gGlobals.CommonStrings[0xA6]);
-    sub->GraphicsTitle->SetCoords(72, y);
-    sub->GraphicsTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-    y += sub->GraphicsTitle->GetHeight() + 2;
-    // PORT (stage H): the picture's shape (4:3 or wide) in place of the N64's resolution modes, which change nothing
-    // on PC (Fast3D draws every mode at the window's size in 32-bit colour; they stay reachable from F2 and scripts)
-    sub->optionTitles[2] = WClipTXTSafe((char*)Port_PictureOptionText());
-    sub->optionTitles[2]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    sub->optionTitles[2]->SetCoords(88, y);
-    y += sub->optionTitles[2]->GetHeight() + 4;
-    // PORT (stage G): the 2D texture filter, a PC setting saved to the config (port/image2d.h); its text is a
-    // copy (WClipTXTSafe), as ChangeWidgetText reallocates it
-    sub->optionTitles[3] = WClipTXTSafe((char*)Port_Image2DOptionText());
-    sub->optionTitles[3]->SetCoords(88, y);
-    sub->optionTitles[3]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    y += sub->optionTitles[3]->GetHeight() + 4;
-    if (!fromTitle) {   // from the pause menu: the game section, with renaming
-        sub->GameTitle = WClipTXT(gGlobals.CommonStrings[0xAA]);
-        sub->GameTitle->SetCoords(72, y);
-        sub->GameTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-        y += sub->GameTitle->GetHeight() + 2;
-        sub->optionTitles[4] = WClipTXT(gGlobals.CommonStrings[0xAB]);   // rename (PORT: index 4, after the filter)
-        sub->optionTitles[4]->SetCoords(88, y);
-        sub->optionTitles[4]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-    }
-    else {
-        sub->GameTitle = NULL;
-        sub->optionTitles[4] = NULL;
-    }
     LeftButtonFunc = options_func_Left;
     RightButtonFunc = options_func_Right;
     UpButtonFunc = options_func_Up;
@@ -147,46 +166,91 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     AButtonFunc = options_func_AButton;
     BButtonFunc = options_func_BButton;
     StartButtonFunc = options_func_StartButton;
-    Link(sub->AudioTitle);
-    if (sub->GameTitle) Link(sub->GameTitle);
-    Link(sub->GraphicsTitle);
-    for (u8 i = 0; i < 5; i++) {   // PORT (stage G): 5 lines
-        if (sub->optionTitles[i]) Link(sub->optionTitles[i]);
-    }
+    CLeftButtonFunc = options_func_CLeft;
+    CRightButtonFunc = options_func_CRight;
+    ShowGroup(0);
     Controller::GetDelay(0);
 }
 
-// Draw the name entry box (if open), the two volume sliders (a dim bar, then
-// the set part in colour), the pulsing highlight, and the lines.
+// Show a group: its header (with the arrows to the groups beside it) and its lines, in place of the last group's.
+void WidgetOptionsConfig::ShowGroup(u8 group) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) {
+        if (sub->optionTitles[i]) {
+            Unlink(sub->optionTitles[i]);
+            delete sub->optionTitles[i];
+            sub->optionTitles[i] = NULL;
+        }
+    }
+    if (sub->GroupTitle) {
+        Unlink(sub->GroupTitle);
+        delete sub->GroupTitle;
+        sub->GroupTitle = NULL;
+    }
+    if (sub->arrowL) { Unlink(sub->arrowL); delete sub->arrowL; sub->arrowL = NULL; }
+    if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
+    sub->group = group < sub->groupCount ? group : 0;
+    sub->selected = 0;
+    const OptionsGroupDef* def = OptionsConfig_Group(sub);
+    s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
+    sub->GroupTitle = WClipTXTSafe((char*)def->name());
+    sub->GroupTitle->SetCoords(72, y);
+    sub->GroupTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+    Link(sub->GroupTitle);
+    // the arrows: the group before and the group after (none at the ends)
+    s16 arrowY = y + (sub->GroupTitle->GetHeight() / 2) - 4;
+    if (sub->group > 0) {
+        sub->arrowL = WidgetB8(BORG8_SliderArrowL);
+        sub->arrowL->SetCoords(72 - sub->arrowL->GetWidth() - 6, arrowY);
+        sub->arrowL->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        Link(sub->arrowL);
+    }
+    if (sub->group + 1 < sub->groupCount) {
+        sub->arrowR = WidgetB8(BORG8_SliderArrowR);
+        sub->arrowR->SetCoords(72 + sub->GroupTitle->GetWidth() + 6, arrowY);
+        sub->arrowR->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        Link(sub->arrowR);
+    }
+    y += sub->GroupTitle->GetHeight() + 4;
+    sub->lineCount = def->count < OPTIONS_MAX_LINES ? def->count : OPTIONS_MAX_LINES;
+    for (u8 i = 0; i < sub->lineCount; i++) {
+        const OptionsLineDef* line = &def->lines[i];
+        sub->optionTitles[i] = WClipTXTSafe((char*)line->text());
+        sub->optionTitles[i]->SetCoords(88, y);
+        sub->optionTitles[i]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
+        Link(sub->optionTitles[i]);
+        y += 4 + sub->optionTitles[i]->GetHeight();
+        if (line->kind == OptionsLine_Slider) y += SFXSlider->GetHeight();
+    }
+    sub->boxBottom = y;
+    Utilities::SetAlpha(this, col.A);
+}
+
+// Draw the name entry box (if open), the volume sliders (a dim bar, then the
+// set part in colour), the pulsing highlight, and the lines.
 Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     if (sub->nameEntry) {
         Utilities::MoveWidget2(sub->nameEntry, posX, posY);
         g = sub->nameEntry->Render(g, x0, y0, x1, y1);
     }
-    // sound effects slider: a dim full bar, then the set part in colour
-    s16 x = sub->optionTitles[0]->posX;
-    s16 y = sub->optionTitles[0]->posY + sub->optionTitles[0]->GetHeight();
-    SFXSlider->col.A = col.A;
-    SFXSlider->SetCoords(x, y);
-    SFXSlider->SetColor(100, 100, 100, col.A >> 2);
-    g = SFXSlider->Render(g, x0, y0, x1, y1);
-    s16 right = SFXSlider->boundX1;
-    SFXSlider->boundX1 = SFXSlider->posX + (u32)(SFXSlider->GetWidth() * gGlobals.VolSFX);
-    SFXSlider->SetColor(sub->red0, sub->green0, sub->blue0, col.A);
-    g = SFXSlider->Render(g, x0, y0, x1, y1);
-    SFXSlider->boundX1 = right;
-    // music slider (at the same x as the first one)
-    s16 y2 = sub->optionTitles[1]->posY + sub->optionTitles[1]->GetHeight();
-    BGMSlider->col.A = col.A;
-    BGMSlider->SetCoords(x, y2);
-    BGMSlider->SetColor(100, 100, 100, col.A >> 2);
-    g = BGMSlider->Render(g, x0, y0, x1, y1);
-    right = BGMSlider->boundX1;
-    BGMSlider->boundX1 = BGMSlider->posX + (u32)(BGMSlider->GetWidth() * gGlobals.VolBGM);
-    BGMSlider->SetColor(sub->red0, sub->green0, sub->blue0, col.A);
-    g = BGMSlider->Render(g, x0, y0, x1, y1);
-    BGMSlider->boundX1 = right;
+    // PORT (stage I3): a slider under each slider line (the group's table): a dim full bar, then the set part in colour
+    const OptionsGroupDef* def = OptionsConfig_Group(sub);
+    for (u8 i = 0; i < sub->lineCount; i++) {
+        if (def->lines[i].kind != OptionsLine_Slider) continue;
+        WidgetBorg8* slider = i == 0 ? SFXSlider : BGMSlider;
+        s16 x = sub->optionTitles[i]->posX;
+        s16 y = sub->optionTitles[i]->posY + sub->optionTitles[i]->GetHeight();
+        slider->col.A = col.A;
+        slider->SetCoords(x, y);
+        slider->SetColor(100, 100, 100, col.A >> 2);
+        g = slider->Render(g, x0, y0, x1, y1);
+        s16 right = slider->boundX1;
+        slider->boundX1 = slider->posX + (u32)(slider->GetWidth() * *def->lines[i].volume);
+        slider->SetColor(sub->red0, sub->green0, sub->blue0, col.A);
+        g = slider->Render(g, x0, y0, x1, y1);
+        slider->boundX1 = right;
+    }
     // the highlighted line pulses from (red0, green0, blue0, alpha0) to
     // (red1, green1, blue1, alpha1) in blendSteps steps; blendStep is the step, blendDir the direction
     col.R = sub->red0 + ((sub->red1 - sub->red0) / sub->blendSteps) * sub->blendStep;
@@ -195,7 +259,8 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     u8 alpha = sub->alpha0 + ((sub->alpha1 - sub->alpha0) / sub->blendSteps) * sub->blendStep;
     sub->blendStep += sub->blendDir;
     if (sub->blendStep == 0 || sub->blendStep == sub->blendSteps) sub->blendDir = -sub->blendDir;
-    sub->optionTitles[sub->selected]->SetColor(col.R, col.G, col.B, alpha * (u8)(col.A / 255));
+    if (sub->selected < sub->lineCount)
+        sub->optionTitles[sub->selected]->SetColor(col.R, col.G, col.B, alpha * (u8)(col.A / 255));
     return RenderChildren(g, x0, y0, x1, y1);
 }
 

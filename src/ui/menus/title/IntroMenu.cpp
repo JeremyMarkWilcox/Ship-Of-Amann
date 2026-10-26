@@ -103,6 +103,8 @@ void IntroMenu::InitMenu() {
     AButtonFunc = IntroMenu_AFunc;
     BButtonFunc = IntroMenu_BFunc;
     StartButtonFunc = IntroMenu_StartFunc;
+    CLeftButtonFunc = IntroMenu_CLeftFunc;     // PORT (stage I3): the options page's groups
+    CRightButtonFunc = IntroMenu_CRightFunc;
     Tick();
 }
 
@@ -294,10 +296,10 @@ void IntroMenu::InitOptionsMenu() {
         ((OptionsConfigSubstruct*)sub->config->substruct)->blendSteps = 15;
     }
     OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)sub->config->substruct;
-    BaseWidget* audio = configSub->AudioTitle;
+    BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3): the group's header; the box reaches its last line
     oldShadow = shadow;
     u16 x = audio->posX;
-    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->optionTitles[2]->posY + 20);
+    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->boxBottom + 8);
     sub->menuState = IntroM_ConfigMenu;
     sub->page = sub->config;
     Link(sub->config);
@@ -432,9 +434,9 @@ void IntroMenu::CloseConfig(BaseWidget* w) {
             float width = (letters->boundX1 - letters->boundX0) + 8;
             shadow = IntroMenu_ShadowBG(letters->posX - 8, 43, (float)(letters->posX - 8) + width, 179);
         } else {
-            BaseWidget* audio = configSub->AudioTitle;
+            BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3)
             u16 x = audio->posX;
-            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->optionTitles[2]->posY + 20);
+            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->boxBottom + 8);
         }
     } else {
         ShowStartGameMenu();
@@ -459,7 +461,7 @@ BaseWidget* IntroMenu::Control(controller_aidyn* input) {
         WidgetOptionsConfig* config = sub->config;
         if (config) {
             OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
-            if (!configSub->renameOpen && configSub->selected < 2) return config->LeftFunc();
+            if (!configSub->renameOpen && OptionsConfig_SliderSelected(configSub)) return config->LeftFunc();   // PORT (stage I3): a slider line
         }
     }
     if (held & (ANA_RIGHT | D_RIGHT)) {
@@ -467,7 +469,7 @@ BaseWidget* IntroMenu::Control(controller_aidyn* input) {
         if (config == NULL) return NULL;
         OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
         if (configSub->renameOpen) return NULL;
-        if (configSub->selected < 2) return config->RightFunc();
+        if (OptionsConfig_SliderSelected(configSub)) return config->RightFunc();
         return NULL;
     }
     return NULL;

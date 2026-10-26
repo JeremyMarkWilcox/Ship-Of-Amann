@@ -104,7 +104,7 @@ float Port_PictureViewCos(float gameCos, float angleRadians) {
     return cosf(atanf(tanf(angleRadians) * f) + 0.122f);
 }
 const char* Port_PictureOptionText() {
-    return sShape == PORT_PICTURE_WIDE ? "Picture: Wide" : "Picture: 4:3";
+    return sShape == PORT_PICTURE_WIDE ? "PICTURE: WIDE" : "PICTURE: 4:3";
 }
 void Port_PictureOptionFlip() {
     sShape = sShape == PORT_PICTURE_WIDE ? PORT_PICTURE_4_3 : PORT_PICTURE_WIDE;

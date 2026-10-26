@@ -84,11 +84,10 @@ wait 200
 release
 wait 30
 expect effects 100
-press DDown                          # music
+press CRight                         # the Graphics group (stage I3: a page per group, C-left/right between them)
 wait 30
-press DDown                          # picture (stage H: it replaced the resolution line)
-wait 30
-press DDown                          # 2D Filter
+screenshot menus-05a-graphics
+press DDown                          # 2D Filter (under Picture)
 wait 30
 expect filter2d 2                    # crisp by default (a script starts with the setting's default)
 press DRight                         # flips to smooth
@@ -98,6 +97,18 @@ screenshot menus-05b-filter-smooth
 press DLeft                          # and back
 wait 30
 expect filter2d 2
+press CRight                         # the Controls group (Sprint)
+wait 30
+screenshot menus-05c-controls
+press CRight                         # the Game group (Rename Character)
+wait 30
+screenshot menus-05d-game
+press CRight                         # (no group after it: stays)
+wait 30
+press CLeft                          # back to Controls
+press CLeft                          # Graphics
+press CLeft                          # Audio
+wait 30
 press B
 wait-until options 0 timeout 120
 wait 30

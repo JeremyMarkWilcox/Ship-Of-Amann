@@ -90,6 +90,8 @@ u32 WidgetOptionsMenu::InitMenu(u8 sel) {
     this->AButtonFunc = PauseMenuSelectCallback;
     this->BButtonFunc = WidgetOptions_BButton;
     this->StartButtonFunc = WidgetOptions_StartButton;
+    this->CLeftButtonFunc = WidgetOptions_CLeft;     // PORT (stage I3): the settings page's groups
+    this->CRightButtonFunc = WidgetOptions_CRight;
     return Controller::GetDelay(0);
 }
 

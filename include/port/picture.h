@@ -65,7 +65,7 @@ float Port_PictureViewCos(float gameCos, float angleRadians);
 // one picture stretched across a wide window. Marked by the game code that draws it (draw_screenshot_background).
 void Port_PictureMarkSnapshot(const void* borg8Header);
 bool Port_PictureIsSnapshot(const void* borg8Header);
-// The options menu's line: "Picture: 4:3" / "Picture: Wide"; Left/Right flip it; the saver writes the CVar and
+// The options menu's line: "PICTURE: 4:3" / "PICTURE: WIDE"; Left/Right flip it; the saver writes the CVar and
 // switches libultraship's aspect CVars (port/main.cpp).
 const char* Port_PictureOptionText();
 void Port_PictureOptionFlip();

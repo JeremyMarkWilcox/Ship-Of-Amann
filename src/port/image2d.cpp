@@ -37,7 +37,7 @@ Port_Image2DFilter Port_Image2DGetSetting() {
 }
 void (*sSaver)(Port_Image2DFilter) = nullptr;
 const char* Port_Image2DOptionText() {
-    static const char* const kTexts[PORT_2D_FILTERS] = {"2D Filter: Smooth", "2D Filter: Sharp", "2D Filter: Crisp"};
+    static const char* const kTexts[PORT_2D_FILTERS] = {"2D FILTER: SMOOTH", "2D FILTER: SHARP", "2D FILTER: CRISP"};
     return kTexts[sSetting];
 }
 void Port_Image2DOptionFlip() {

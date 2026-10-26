@@ -28,6 +28,16 @@ BaseWidget* WidgetOptions_Right(BaseWidget* w0, BaseWidget* menu) {
     return ((WidgetOptionsSubstruct*)menu->substruct)->page->RightFunc();
 }
 
+// C-left / C-right (PORT, stage I3): pass on to the page shown (the settings page's groups).
+BaseWidget* WidgetOptions_CLeft(BaseWidget* w0, BaseWidget* menu) {
+    BaseWidget* page = ((WidgetOptionsSubstruct*)menu->substruct)->page;
+    return page ? page->CLeftFunc() : NULL;
+}
+BaseWidget* WidgetOptions_CRight(BaseWidget* w0, BaseWidget* menu) {
+    BaseWidget* page = ((WidgetOptionsSubstruct*)menu->substruct)->page;
+    return page ? page->CRightFunc() : NULL;
+}
+
 // Up: pass on to the page shown.
 BaseWidget* WidgetOptions_Up(BaseWidget* w0, BaseWidget* menu) {
     return ((WidgetOptionsSubstruct*)menu->substruct)->page->UpFunc();

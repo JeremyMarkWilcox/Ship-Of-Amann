@@ -70,6 +70,8 @@ BaseWidget* IntroMenu_DownFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_AFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_BFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_StartFunc(BaseWidget* w0, BaseWidget* w1);
+BaseWidget* IntroMenu_CLeftFunc(BaseWidget* w0, BaseWidget* w1);    // PORT (stage I3)
+BaseWidget* IntroMenu_CRightFunc(BaseWidget* w0, BaseWidget* w1);
 
 
 enum IntroMenuStates{

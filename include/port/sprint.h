@@ -18,3 +18,8 @@ float Port_SprintFactor();                  // the current pace, 1 (ramped) .. 2
 // Once per frame for the player's walk or run, for `delta` elapsed frames: ramps the pace and returns the factor the
 // animation's step is multiplied by (1 when off and ramped down).
 float Port_SprintStep(s16 delta);
+// The options menu's line (stage I3): "SPRINT: ON" / "SPRINT: OFF" (the feature allowed or not); Left/Right flip it;
+// the saver writes the CVar (port/main.cpp).
+const char* Port_SprintOptionText();
+void Port_SprintOptionFlip();
+void Port_SprintSetSaver(void (*saver)(bool allowed));

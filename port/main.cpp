@@ -374,11 +374,17 @@ int main(int argc, char** argv) {
             ApplyPicture(*sCvars2d, s);
             sCvars2d->Save();
         });
+        // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no (the options line, stage I3); off
+        // until the key
+        Port_SprintSetAllowed(sCvars2d->GetInteger("gAmannSprint", 1) != 0);
+        Port_SprintSetSaver([](bool allowed) {
+            sCvars2d->SetInteger("gAmannSprint", allowed ? 1 : 0);
+            sCvars2d->Save();
+        });
     }
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
              Port_PictureIsWide() ? "wide" : "4:3");
-    // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no; off until the key
-    if (cvars2d) Port_SprintSetAllowed(cvars2d->GetInteger("gAmannSprint", 1) != 0);
+
     // the splash skip: the switch, or the config; never in a script (its timing and sound dump include the splash)
     if (scriptPath.empty() && cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
     if (Port_SkipSplash()) Port_Log("splash screens skipped");

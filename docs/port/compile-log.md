@@ -2255,3 +2255,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
   writes the layout once (`gAmannPadLayout` 1). The F2 window's Shift reading is gone (Shift is a keyboard mapping of
   the Sprint button now). New script `camera.txt`. Linux: new-game, sprint and camera pass, 328 checks; `--syntax`
   ok. The camera's turning itself is for Jeremy's eyes (the harness takes no screenshots).
+
+## I3: the options pages
+
+- Jeremy's OK on one group per page with C-left/right switching (L/R page the pause menu). `OptionsConfig.cpp`
+  rebuilt around a table (`kGroups`: Audio, Graphics, Controls, Game; each a list of `OptionsLineDef`: slider,
+  toggle with its text and flip, or an action): `ShowGroup` builds the header (`GroupTitle`, the game's upper-case
+  strings or "CONTROLS"), the slider arrows (`BORG8_SliderArrowL/R`, only where a group lies that way) and the lines;
+  `Render` draws a slider under each slider line; the control file works from the selected line's kind
+  (`OptionsConfigControl.cpp`, `options_func_CLeft/CRight` added). The callers that reached into the old layout:
+  `IntroMenu.cpp` (its shadow box now spans `GroupTitle` to `boxBottom`; C buttons forwarded to the page),
+  `BigAssMenu::Control` and `IntroMenu::Control` (held Left/Right only on a slider line:
+  `OptionsConfig_SliderSelected`), `OptionsMenu/OptionsControl.cpp` (C buttons forwarded). Sprint gets its options
+  line (`Port_SprintOptionText/Flip`, saver -> `gAmannSprint`). The port's line texts are upper case now
+  ("PICTURE: WIDE", "2D FILTER: CRISP"). A link error on the way: `sSaver` defined in two port files at file scope
+  (static now). Linux: menus.txt walks all four groups and passes (the filter flips checked), pause and new-game
+  pass, 328 checks.

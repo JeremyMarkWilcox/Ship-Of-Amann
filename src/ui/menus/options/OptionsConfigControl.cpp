@@ -24,8 +24,8 @@
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
 
-// The options in the list, from the top.
-enum OptionsEntry { Options_Sound, Options_Music, Options_Picture, Options_Filter2D, Options_Name };   // PORT: Picture (H) in place of the resolution, Filter2D (G)
+// PORT (stage I3): the lines come from the shown group's table (optionsMenu.h); the selected line's kind says
+// what Left, Right and A do.
 
 // Change the screen resolution (the high ones need the Expansion Pak).
 void selectResMode(u8 mode) {
@@ -56,78 +56,79 @@ u8 Options_RenameMenu(BaseWidget* w) {
     return sub->nameEntry->Tick();
 }
 
-// Left: lower the chosen volume, or the resolution.
+// A toggle line flips and shows its new value (PORT, stage I3).
+static void OptionsFlipLine(OptionsConfigSubstruct* sub, const OptionsLineDef* line) {
+    line->flip();
+    Utilities::ChangeWidgetText(sub->optionTitles[sub->selected], (char*)line->text(), true);
+    PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
+}
+
+// Left: lower the chosen volume, or flip the chosen toggle.
 BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
     OptionsConfigSubstruct* sub = OptionsSub;
     if (sub->renameOpen) return sub->nameEntry->LeftFunc();
-    switch (sub->selected) {
-        case Options_Sound:
-            if (0.01f < gGlobals.VolSFX) gGlobals.VolSFX -= 0.01f;
-            else gGlobals.VolSFX = 0.0;
-            break;
-        case Options_Music:
-            if (0.01f < gGlobals.VolBGM) gGlobals.VolBGM -= 0.01f;
-            else gGlobals.VolBGM = 0.0;
-            break;
-        case Options_Picture:   // PORT (stage H): the same flip either way (the resolution's Left is below, unused)
-            Port_PictureOptionFlip();
-            Utilities::ChangeWidgetText(sub->optionTitles[Options_Picture], (char*)Port_PictureOptionText(), true);
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-            break;
-        case Options_Filter2D:   // PORT (stage G)
-            Port_Image2DOptionFlip();
-            Utilities::ChangeWidgetText(sub->optionTitles[Options_Filter2D], (char*)Port_Image2DOptionText(), true);
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-            break;
+    if (sub->selected >= sub->lineCount) return NULL;
+    const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
+    if (line->kind == OptionsLine_Slider) {
+        if (0.01f < *line->volume) *line->volume -= 0.01f;
+        else *line->volume = 0.0;
     }
+    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
     return NULL;
 }
 
-// Right: raise the chosen volume, or the resolution.
+// Right: raise the chosen volume, or flip the chosen toggle.
 BaseWidget* options_func_Right(BaseWidget* w0, BaseWidget* w1) {
     OptionsConfigSubstruct* sub = OptionsSub;
     if (sub->renameOpen) return sub->nameEntry->RightFunc();
-    switch (sub->selected) {
-        case Options_Sound:
-            if (0.99f > gGlobals.VolSFX) gGlobals.VolSFX += 0.01f;
-            else gGlobals.VolSFX = 1.0;
-            break;
-        case Options_Music:
-            if (0.99f > gGlobals.VolBGM) gGlobals.VolBGM += 0.01f;
-            else gGlobals.VolBGM = 1.0;
-            break;
-        case Options_Picture:   // PORT (stage H)
-            Port_PictureOptionFlip();
-            Utilities::ChangeWidgetText(sub->optionTitles[Options_Picture], (char*)Port_PictureOptionText(), true);
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-            break;
-        case Options_Filter2D:   // PORT (stage G): the same flip either way
-            Port_Image2DOptionFlip();
-            Utilities::ChangeWidgetText(sub->optionTitles[Options_Filter2D], (char*)Port_Image2DOptionText(), true);
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
-            break;
+    if (sub->selected >= sub->lineCount) return NULL;
+    const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
+    if (line->kind == OptionsLine_Slider) {
+        if (0.99f > *line->volume) *line->volume += 0.01f;
+        else *line->volume = 1.0;
     }
+    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
     return NULL;
 }
 
-// Up: move to the option above (skipping the resolution without an Expansion Pak).
+// Up: move to the line above.
 BaseWidget* options_func_Up(BaseWidget* w0, BaseWidget* w1) {
     OptionsConfigSubstruct* sub = OptionsSub;
     if (sub->renameOpen) return sub->nameEntry->UpFunc();
     if (sub->selected != 0) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
-        sub->selected--;   // (PORT: the resolution's Expansion-Pak skip is gone with its line, stage H)
+        sub->selected--;
     }
     return NULL;
 }
 
-// Down: move to the option below (skipping the resolution without an Expansion Pak).
+// Down: move to the line below.
 BaseWidget* options_func_Down(BaseWidget* w0, BaseWidget* w1) {
     OptionsConfigSubstruct* sub = OptionsSub;
     if (sub->renameOpen) return sub->nameEntry->DownFunc();
-    if (sub->selected < Options_Name) {
+    if (sub->selected + 1 < sub->lineCount) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
-        if (sub->optionTitles[sub->selected + 1]) sub->selected++;
+        sub->selected++;
+    }
+    return NULL;
+}
+
+// C-left / C-right (PORT, stage I3): the group before / after.
+BaseWidget* options_func_CLeft(BaseWidget* w0, BaseWidget* w1) {
+    OptionsConfigSubstruct* sub = OptionsSub;
+    if (sub->renameOpen) return NULL;
+    if (sub->group > 0) {
+        ((WidgetOptionsConfig*)w1)->ShowGroup(sub->group - 1);
+        PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
+    }
+    return NULL;
+}
+BaseWidget* options_func_CRight(BaseWidget* w0, BaseWidget* w1) {
+    OptionsConfigSubstruct* sub = OptionsSub;
+    if (sub->renameOpen) return NULL;
+    if (sub->group + 1 < sub->groupCount) {
+        ((WidgetOptionsConfig*)w1)->ShowGroup(sub->group + 1);
+        PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
     }
     return NULL;
 }
@@ -150,7 +151,10 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
         OptionsConfig_NameEntryClosed(w1);
         return NULL;
     }
-    if (sub->selected == Options_Name) Options_RenameMenu(w1);
+    if (sub->selected < sub->lineCount) {   // PORT (stage I3): the line's action
+        const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
+        if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
+    }
     return NULL;
 }
 

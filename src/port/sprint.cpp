@@ -17,6 +17,18 @@ void Port_SprintSetAllowed(bool allowed) {
 bool Port_SprintAllowed() {
     return sAllowed;
 }
+static void (*sSaver)(bool) = nullptr;
+const char* Port_SprintOptionText() {
+    return sAllowed ? "SPRINT: ON" : "SPRINT: OFF";
+}
+void Port_SprintOptionFlip() {
+    Port_SprintSetAllowed(!sAllowed);
+    if (sSaver) sSaver(sAllowed);
+    Port_Log("options: sprint %s", sAllowed ? "allowed" : "off");
+}
+void Port_SprintSetSaver(void (*saver)(bool)) {
+    sSaver = saver;
+}
 void Port_SprintToggle() {
     Port_SprintSet(!sOn);
 }
