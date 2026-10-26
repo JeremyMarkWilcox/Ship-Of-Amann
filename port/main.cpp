@@ -51,6 +51,7 @@
 #include "port/audio_out.h"
 #include "port/image2d.h"
 #include "port/picture.h"
+#include "port/sprint.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -315,6 +316,8 @@ int main(int argc, char** argv) {
     }
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
              Port_PictureIsWide() ? "wide" : "4:3");
+    // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no; off until the key
+    if (cvars2d) Port_SprintSetAllowed(cvars2d->GetInteger("gAmannSprint", 1) != 0);
     // the splash skip: the switch, or the config; never in a script (its timing and sound dump include the splash)
     if (scriptPath.empty() && cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
     if (Port_SkipSplash()) Port_Log("splash screens skipped");

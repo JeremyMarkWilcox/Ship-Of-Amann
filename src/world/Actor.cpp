@@ -20,6 +20,7 @@
 #include "combat/Visuals.h"
 #include "world/vobjects.h"
 #include "port/picture.h"   // PORT (stage H3)
+#include "port/sprint.h"    // PORT (stage I0): sprinting
 
 #define FILENAME "./src/player.cpp"
 
@@ -528,6 +529,11 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                gGlobals.gameVars.gamemodeType == GameMode_Combat) ||
               IsFrozen(p)) ||
             (Actor::IsFlyingModel(p) && !p->petrified)) {
+            // PORT (stage I0): sprinting: the player's walk or run in the world takes a longer step (port/sprint.h)
+            float portStep = 1.0f;
+            if ((p->flags & ACTOR_ISPLAYER) && p->isAlaron && gGlobals.gameVars.gamemodeType != GameMode_Combat &&
+                (p->ani_type == AniType_Walk || p->ani_type == AniType_Run))
+                portStep = Port_SprintStep(delta);
             for (s16 t = 0; t < delta; t++) {
                 if (p->flags & ACTOR_100) continue;
                 Borg7_SetAnimation(p->borg7P, p->ani_type);
@@ -555,7 +561,7 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                 if (-0.048 < p->collision.vel.y || !p->isAlaron) {
                     if (p->ani_type != 0 || p->finishedAniType != 0) {
                         // walk with the animation's own step
-                        overlap = -p->borg7P->moved.z * p->scale;
+                        overlap = -p->borg7P->moved.z * p->scale * portStep;   // PORT (stage I0): the sprint's stride
                         p->collision.pos.x += p->facing.x * overlap;
                         p->collision.pos.z += p->facing.y * overlap;
                     }

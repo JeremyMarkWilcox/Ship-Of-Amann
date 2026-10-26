@@ -1091,3 +1091,23 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
   snapshot. In wide every 2D rectangle is the wide kind (coordinates may lie past the 4:3 edges). The field HUD
   (sundial, compass) and the cinematic captions stay on the 4:3 frame (judged fine).
 - **Open:** a 21:9-sized window not yet looked at; the settings page's second column (see the note under H2).
+
+## Stage I0: sprinting
+
+**Goal (Jeremy, 2026-10-25):** a sprint, as most games have: "he moves very slow around the world". Off until the
+player turns it on; a toggle (the key turns it on, the key again off); the pace changes gradually, not as a switch.
+
+**How the game moves him (found while planning):** Alaron has no speed number. `Actor.cpp` ticks each actor's
+animation once per elapsed frame and moves him by the animation's own step (`borg7P->moved.z`): so a sprint is
+extra ticks of the walk or run animation, and movement, animation, footsteps and the time-of-day running counter
+stay in step.
+
+- [x] **I0. Sprint** (`include/port/sprint.h`, `src/port/sprint.cpp`): `Port_SprintFrame(delta, &step)` ramps the
+  pace 1 -> 2 over half a second and back, and the player's walk or run (in the world, not sneaking, not in combat)
+  multiplies the animation's step by it: a longer stride at the animation's own rate (Jeremy's choice over faster
+  legs; the extra-ticks way was tried and dropped). The key: Shift (read by the F2 window's update, with F2 and F12; a mappable action comes with
+  stage I). CVar `gAmannSprint` 0 disables the feature. Scripts: `sprint on|off`; `tools/port/scripts/sprint.txt`
+  walks the same two legs at pace and sprinting (Linux: 115 retraces vs 71 on the leg back; 2.2x on the open
+  stretch). F2 shows the toggle and the pace. *Open:* collision is checked once per frame, so at 2x he covers twice
+  the distance between checks: watch thin fences and slopes; the camera's follow.
+

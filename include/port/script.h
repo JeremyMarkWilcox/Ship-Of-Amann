@@ -29,6 +29,7 @@
 //   filter-2d <crisp|smooth|sharp> [<kind>]  the 2D texture filter (port/image2d.h, stage F): the setting, or the
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
+//   sprint on|off                            sprinting (port/sprint.h, stage I0), as the Shift key toggles it
 //   picture 4:3|wide                         the picture's shape (port/picture.h, stage H), as the options line
 //                                            sets it (saved to the config when a program runs the script)
 //   render <height>|window                   draw the frames <height> pixels high (4:3) whatever the window's

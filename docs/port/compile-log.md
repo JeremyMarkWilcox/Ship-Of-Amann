@@ -2218,3 +2218,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
   to the window's span (`Port_PictureWideX`), the pages' live widgets with the game's 0..320 clip. The parchment
   slides in from under the roll; its text appears as it crosses the 4:3 edge, 53 px inside the paper at 16:9.
   Linux: pause passes wide and 4:3 (dump `4e97a014...`).
+
+## I0: sprinting
+
+- Jeremy asked for a sprint before the controller stage ("most games have one; he moves very slow"): off by default,
+  a toggle key, the pace ramping on and off. The engine moves Alaron by his animation's own step per tick
+  (`Actor.cpp`, "walk with the animation's own step"), so the sprint is extra animation ticks for the player's walk
+  or run in the world: `Port_SprintExtraTicks` (`src/port/sprint.cpp`) ramps a pace factor 1..2 by 1/30 a frame and
+  carries the fractional extra ticks between frames. Shift toggles it (ImGui key in the debug window's update, next
+  to F2/F12); the F2 panel shows "Sprint (Shift)" and the pace; CVar `gAmannSprint` 0 disables it; scripts get
+  `sprint on|off`. New script `sprint.txt`: the same two legs on the first map at pace and sprinting; on Linux the
+  leg back takes 115 retraces at pace and 71 sprinting (the first sprint leg, from a standing start on open ground,
+  runs 2.2x the pace). new-game's dump is unaffected (the feature is off until the key). Jeremy's eyes: the ramp, the
+  camera's follow, fences and slopes at 2x.
+- **Jeremy: "he needs to move twice as far and the animation might look better":** stride, not tempo. The step
+  (`overlap`, the animation's own step) is multiplied by the pace factor instead of the animation being ticked more
+  often; the extra-ticks way stays as an F2 test checkbox ("Sprint by faster legs instead of a longer stride") for
+  comparing. sprint.txt: the same timings (the leg back 115 vs 74 retraces).
+- **Jeremy: the stride version is good.** The extra-ticks mode and its F2 checkbox are removed; `Port_SprintStep`
+  is the one call. sprint.txt passes; 328 checks.

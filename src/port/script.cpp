@@ -18,6 +18,7 @@
 #include "port/tex_cache.h"
 #include "port/image2d.h"
 #include "port/picture.h"
+#include "port/sprint.h"    // PORT (stage I0)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -25,7 +26,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -240,6 +241,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             c->value = atoi(a.c_str());
             ok = ok && c->value >= 240 && c->value <= 4320;
         }
+    } else if (op == "sprint") {   // sprint on|off (stage I0)
+        c->op = Op::Sprint;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on";
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -457,6 +462,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::Picture:   // (stage H): as the options line does, so the program applies it too
             if (Port_PictureGetSetting() != (Port_PictureShape)c.value) Port_PictureOptionFlip();
             Port_Log("script line %d: picture %s", c.line, c.value ? "wide" : "4:3");
+            done = true;
+            break;
+        case Op::Sprint:   // (stage I0)
+            Port_SprintSet(c.value != 0);
             done = true;
             break;
         case Op::Render:   // (stage F): the program applies it before the next frame

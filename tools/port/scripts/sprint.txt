@@ -1,0 +1,33 @@
+# Sprinting (stage I0; the commands: include/port/script.h): a new game to the first map, then the same walk
+# south-west and back twice: once at the game's pace, once sprinting (`sprint on`, as the Shift key does). The log shows
+# each walk-to's retraces: the sprint should take about half as long. About 90 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\sprint.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 60
+walk-to 5 75 timeout 600             # south-west, round the trees, at the game's pace
+walk-to 12 68 timeout 600            # and part of the way back (the direct way to the start is blocked by a tree)
+sprint on
+walk-to 5 75 timeout 600             # the same two legs, sprinting
+walk-to 12 68 timeout 600
+sprint off
+wait 60
+expect game 1
+quit
