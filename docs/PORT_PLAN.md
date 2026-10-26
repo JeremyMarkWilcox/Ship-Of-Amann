@@ -1048,6 +1048,12 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
   angles widened, the pause menu composed for wide, the snapshot a photo; the HUD's corners stay on the 4:3 frame.
   Still owed from Jeremy's eyes: a fade to black and the sky's sides in wide, and a 21:9-sized window.)
 - [x] **H4. Wrap-up.** Docs; "H result".
+- [x] **H5. Corners in wide** (Jeremy, after H4: "wide screen needs to adjust the icons in battle (lots of space)";
+  the dialogue portrait "inward as well"). The combat portraits, blips and health bars, the radar, and the caption
+  and dialogue boxes' portrait and text sit at the window's sides when wide; the boxes' bands span the window. Done
+  with a *side scope* (`Port_PictureSideScope`, `BaseWidget::portSide`): the positions stay the game's, the shift is
+  applied to the rectangles as they are drawn, so a Picture flip takes effect at once. *Check:* fight and new-game
+  pass wide and 4:3 on Linux (4:3 dumps unchanged); Jeremy's eyes on a battle, the caption box, a conversation.
 
 ### H result: what later stages inherit
 
@@ -1064,14 +1070,23 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
 - **Full-width 2D in wide:** `Graphics::EndList`'s borders are skipped; `SomeOtherInit`'s fills and
   `DrawRectangle`'s full-width rectangles use the wide variants (`gDPFillWideRectangle`, `gSPWideTextureRectangle`;
   pass `g++`: each evaluates `pkt` once per word); the walker knows both (`gfx_walk.cpp`).
-- **The pause menu in wide:** the pages stay 4:3, centred (they are painted pictures with their labels in: stretching
-  or tiling them failed, H3); the paused world (the snapshot, `Port_PictureMarkSnapshot`) is stretched across the
-  window, drawn whole, and is a photo (always smooth); the rolls' scene is drawn through the span scope so its rolls
-  sit at the page's edges. The last-frame read-back (`LastFrame`) takes the wide frame and crops the 4:3 middle.
+- **The pause menu in wide:** the pages stay 4:3, centred (they are painted pictures with their labels in; a
+  stretch of the whole widget tree was tried in H5 and dropped: Jeremy preferred the 4:3 pages); the rolls' scene is
+  drawn through the span scope (camera factor 0.88, tuned by eye at 16:9) so the rolls sit at the window's edges;
+  the paused world (the snapshot, `Port_PictureMarkSnapshot`) is stretched across the window, drawn whole, and is a
+  photo (always smooth). A page slides in from the 4:3 edge, so there is a dark gap between it and the roll during
+  the slide (known, minor). The last-frame read-back (`LastFrame`) takes the wide frame and crops the 4:3 middle.
 - **The splash skip (Jeremy's convenience):** `gAmannSkipSplash` / `--skip-splash` (default off, out of respect for
   the original developers), the F2 checkbox; `TitleSplash` jumps past its pictures after loading.
 - **Rules learned:** libultraship writes the config only on `ConsoleVariable::Save()` (every saver calls it); its
   mouse-capture shortcut defaulted to F2 (our panel key) and is set to Scroll Lock when unset; an ImGui widget's
   identity is its label (`PushID` for rows whose text changes).
-- **Open:** the HUD's corner pieces stay at the 4:3 frame's corners (judged fine at 16:9; look again at 21:9); the
-  settings page's second column (see the note under H2).
+- **The window's sides (H5):** a 2D piece that belongs at the screen's edge is drawn inside a side scope
+  (`Port_PictureSideScope`, -1 left / +1 right, or a fraction: `Port_PictureSideOf` for a combat portrait sliding
+  out from the centre), which shifts its rectangles by side x extra in wide; a widget's `portSide` sets the scope for
+  it and its children when drawn (the radar +1, the combat text box -1, the dialogue box's portrait, text and
+  answers -1; the combat blips and portraits by their position). A *band* (an image up to 16 wide drawn from x 0
+  across 300+ pixels: the boxes' pixel backgrounds and gradients) is stretched across the window instead, like the
+  snapshot. In wide every 2D rectangle is the wide kind (coordinates may lie past the 4:3 edges). The field HUD
+  (sundial, compass) and the cinematic captions stay on the 4:3 frame (judged fine).
+- **Open:** a 21:9-sized window not yet looked at; the settings page's second column (see the note under H2).

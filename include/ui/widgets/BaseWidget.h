@@ -46,6 +46,7 @@ public:
     u8 state;
     u16 height;
     u16 width;
+    s8 portSide;   // PORT (stage H5): the window side this widget (and its children) belongs at when wide: -1 left, +1 right, 0 none (port/picture.h)
     BaseWidget();
     // The virtual functions are in the ROM's vtable order (BaseWidget's vtable at
     // 0x800D5C10 in Rev 1); GetNumber, Tick and Render are pure (__pure_virtual).

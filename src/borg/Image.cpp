@@ -155,12 +155,19 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     // paused world behind them (a scroll held up in the middle of the view). The one picture stretched across the
     // window is that world: the pause snapshot (kind PICTURE, a photo-like read-back the game owns), as it is only a
     // dimmed backdrop. (Tiling or stretching the pages' margins showed as streaks or lines: tried and dropped.)
-    bool portWide = false;
-    if (Port_PictureIsSnapshot(borg8) && x == 0.0f && xOff == 0 && h == borg8->dat.Width &&
-        Port_PictureWideExtra() > 0.0f) {
-        portWide = true;
+    // H5: a band (a pixel or gradient image drawn from the left edge across the screen: the caption and dialogue
+    // boxes' backgrounds) is stretched across the window too; any other rectangle moves by the side scope's shift
+    // (the combat portraits, a box's portrait and text: port/picture.h). In wide every rectangle is the wide kind
+    // (its coordinates may lie past the 4:3 edges).
+    bool portWide = Port_PictureWideExtra() > 0.0f;
+    if (portWide && x == 0.0f && xOff == 0 &&
+        ((Port_PictureIsSnapshot(borg8) && h == borg8->dat.Width) ||
+         (borg8->dat.Width <= 16 && (float)(h - xOff) * xScale >= 300.0f))) {
+        float drawn = (float)(h - xOff) * xScale;
         x -= Port_PictureWideExtra();
-        xScale *= Port_PictureWideFactor();
+        xScale *= (drawn + 2.0f * Port_PictureWideExtra()) / drawn;
+    } else if (portWide) {
+        x += Port_PictureSideShift();
     }
     // (the strips' rectangles: the wide kind takes a left edge past 0, which the ordinary one clamps away)
 #define PORT_TEXRECT(pkt, xl, yl, xh, yh, dsdx, dtdy)                                                              \
@@ -418,9 +425,11 @@ Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 
     s16 dsdx = (8.0f / (float)(right - left)) * 1024.0f;
     s16 dtdy = (8.0f / (float)(bottom - top)) * 1024.0f;
     // PORT (stage H2): a rectangle spanning the screen's width (fades, fills, the sky's rows) spans a wide window
+    // (H5: or moves by the side scope's shift, port/picture.h: the combat health bars)
     float extra = (x == 0 && x1 >= SCREEN_WIDTH) ? Port_PictureWideExtra() * sImageHScale : 0.0f;
-    if (extra > 0.0f) {
-        s32 wl = (s32)((left - extra) * 4.0f), wr = (s32)((right + extra) * 4.0f);
+    float shift = extra > 0.0f ? 0.0f : Port_PictureSideShift() * sImageHScale;
+    if (extra > 0.0f || shift != 0.0f) {
+        s32 wl = (s32)((left - extra + shift) * 4.0f), wr = (s32)((right + extra + shift) * 4.0f);
         gSPWideTextureRectangle(gfx++, wl, top << 2, wr, bottom << 2, 0, 0, 0, dsdx, dtdy);
         return gfx;
     }

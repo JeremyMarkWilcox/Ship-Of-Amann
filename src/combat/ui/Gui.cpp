@@ -28,6 +28,7 @@
 #include "combat/CombatStruct.h"
 #include "combat/CombatGui.h"
 #include "ui/widgets/WidgetCombatTextbox.h"
+#include "port/picture.h"   // PORT (stage H5): the side scope
 #include "ui/widgets/CombatRadar.h"
 
 #define FILENAME "./src/combatgui.cpp"
@@ -508,6 +509,7 @@ Gfx * CombatDrawHealthbar(Gfx *g,u32 delta){
     u16 x1 = x + 3;
     u16 bottom = blip->y + blip->height;
     if (top == bottom) top--;
+    Port_PictureSideScope portSide(side ? -1.0f : 1.0f);   // PORT (stage H5): with the portraits, at the window's sides when wide
     g = DrawRectangle(g,x,blip->y,x1,bottom,0,0,0,0xff);
     g = DrawRectangle(g,x,top,x1,bottom,hpColBlended.R,hpColBlended.G,hpColBlended.B,0xff);
 

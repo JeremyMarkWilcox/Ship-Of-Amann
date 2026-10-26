@@ -9,7 +9,7 @@ Port_PictureShape sShape = PORT_PICTURE_4_3;
 float sFrameAspect = 4.0f / 3.0f;
 float sCameraOverride = 0.0f;
 float sSpanFactor = 0.0f;   // the span scope's factor while one lives
-float sSpanStretch = 0.88f;  // the pause scene's camera factor in wide (tuned by eye: the rolls' outer edges at the 4:3 page's edges; in 4:3 the rolls sit half off the screen)
+float sSpanStretch = 0.88f;  // the pause scene's camera factor in wide (tuned by eye at 16:9: the rolls at the window's edges, the pages 4:3 between them)
 void (*sSaver)(Port_PictureShape) = nullptr;
 const char* const kNames[PORT_PICTURE_SHAPES] = {"4:3", "wide"};
 } // namespace
@@ -60,6 +60,30 @@ Port_PictureSpanScope::~Port_PictureSpanScope() {
 float Port_PictureWideExtra() {
     float f = Port_PictureWideFactor();
     return f > 1.0f ? 160.0f * (f - 1.0f) : 0.0f;
+}
+float sSide = 0.0f;
+Port_PictureSideScope::Port_PictureSideScope(float side) : saved(sSide) {
+    if (side != 0.0f) sSide = side < -1.0f ? -1.0f : side > 1.0f ? 1.0f : side;
+}
+Port_PictureSideScope::~Port_PictureSideScope() {
+    sSide = saved;
+}
+float Port_PictureSide() {
+    return sSide;
+}
+// (the pieces keep the game's margin from the window's edge, less a tuck: 20 px of margin looked like padding
+// in a wide window, Jeremy)
+const float kSideTuck = 10.0f;
+float Port_PictureSideShift() {
+    float extra = Port_PictureWideExtra();
+    return extra > 0.0f ? sSide * (extra + kSideTuck) : 0.0f;
+}
+
+float Port_PictureSideOf(float centreX) {
+    // the combat blips' centres sit about 127 pixels off the screen's centre (the enemies' at 33, the party's at
+    // 282); a portrait sliding out from the centre moves out in step
+    float side = (centreX - 160.0f) / 100.0f;
+    return side < -1.0f ? -1.0f : side > 1.0f ? 1.0f : side;
 }
 const void* sSnapshot = nullptr;
 void Port_PictureMarkSnapshot(const void* h) {

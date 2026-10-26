@@ -2172,3 +2172,42 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (the list keeps only the pak menus' panels, which `ControllerPakSliders::Free` unmarks). Linux: the two files
   compile, `--syntax` ok, `--link` 328 passed, picture-wide.txt passes with WIDE=1 (the pause's draws log
   "photo 61 smooth").
+
+## H5: corners in wide
+
+- **Jeremy (screenshots, 2026-10-25):** in wide the combat portraits and blips, the radar and the caption box's
+  portrait sit on the 4:3 frame's edges, with the window's space empty beside them; the dialogue box's portrait too.
+  Those pieces are placed in the game's 320-wide coordinates (blips at x 21/35 and 270, the radar at 320 - 46, the
+  portraits at x 20), and the boxes' bands (a 1-pixel image stretched across 320) covered the 4:3 middle only.
+- **Done with a side scope rather than moved positions:** the widgets' `posX`/bounds are `s16`/`u16` and the
+  health bars' are `u16`, and widgets clip themselves to 0..320, so positions past the edges would have broken
+  clipping and wrapped. Instead `Port_PictureSideScope` (`port/picture.h`) shifts every rectangle drawn inside it by
+  side x extra (53 px at 16:9) at draw time: `N64BorgImageDraw` and `DrawRectangle` add `Port_PictureSideShift()`;
+  `BaseWidget` got `portSide` (-1/+1/0), applied by `RenderChildren` and `WidgetHandler::Render` around each widget;
+  `WidgetBorg8Combat::Render` takes `Port_PictureSideOf(centre x)` so a portrait sliding out from the centre moves
+  out in step; `CombatDrawHealthbar` opens the scope by the portrait's side. `portSide` set on the radar (+1), the
+  combat text box (-1), and the dialogue box's portrait, frame, text and answers (-1). A band (an image up to 16
+  wide drawn from x 0 across 300+ px: the boxes' pixel backgrounds and gradients) is stretched across the window as
+  the snapshot is (the one rule now covers both). In wide every 2D rectangle is the wide kind.
+- Linux: everything recompiled (`BaseWidget.h` changed), `--link` 328 passed; fight and new-game pass with `WIDE=1`
+  and in 4:3; new-game's 4:3 samples still hash `c6783eeb...` (the file's own sha1sum differs from the logged
+  sample hash: the header); the walker reports nothing.
+- **Jeremy's look (H5):** the side pieces sit at the window's edges, but "don't need that much padding" (the
+  game's 20 px margin, now against the window's edge), and in the pause menu "there is a gap and then it moves in":
+  a page slid in from the 4:3 edge while the roll sat at the window's edge, with the dark gap between. The pieces are
+  tucked 10 px further out (`kSideTuck` in `Port_PictureSideShift`). For the scroll, widening the pages' clip would
+  not do (each widget clips itself to 0..320, and when idle the neighbouring page's strip would show beside the
+  page), so the pause widget tree is drawn inside a **stretch scope** (`Port_PictureStretchScope`, k = the wide
+  factor): `N64BorgImageDraw` and `DrawRectangle` map x' = 160 + (x - 160) k and widen by k for everything inside,
+  the painted pages and the live widgets alike, which is what H3's page stretch lacked (it stretched the picture
+  only). The rolls' span factor is now 0.88 x (4/3) / wide factor, so a wider window moves them out in proportion
+  (tuned at 16:9 only). Linux: pause and menus pass wide; pause's 4:3 dump still `4e97a014...`.
+- **Jeremy: "menu is broken" in wide** (the Menu page, and the combat pause): its roll sat inside the stretched page.
+  In 4:3 (his screenshot) that page's one roll sits at the screen's left edge; the 0.88 span factor had been tuned
+  for the party pages' rolls, not for this scene. Now the rolls' scene takes the camera factor 1 / k, the pages'
+  own stretch: every pause page is its 4:3 composition stretched to the window. pause.txt passes wide.
+- **Dropped (Jeremy: "it's still stretched and off"):** the stretch of the pause widget tree and the rolls following
+  it. The pages are back to 4:3 centred with the rolls at 0.88 (the H5 state he liked), the 10 px tuck of the side
+  pieces stays. The slide-in gap between a page and the roll is left as a known minor thing. The stretch scope is
+  removed from `picture.h`/`Image.cpp` (this log keeps the idea: a uniform x map at draw time keeps painted labels
+  and live widgets together, should a stretched look be wanted again).

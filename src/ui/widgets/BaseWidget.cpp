@@ -23,6 +23,7 @@
 
 #include "globals.h"
 #include "ui/widgets/BaseWidget.h"
+#include "port/picture.h"   // PORT (stage H5): the side scope
 
 // Buttons that repeat while held: the D-pad, C-up/C-down and the analog stick.
 #define REPEAT_BUTTONS (D_UP | D_DOWN | D_LEFT | D_RIGHT | C_UP | C_DOWN | \
@@ -39,6 +40,7 @@ BaseWidget::BaseWidget() {
     width = 0;
     posX = 0;
     posY = 0;
+    portSide = 0;   // PORT (stage H5)
     borg8 = NULL;
     varU8 = 0;
     varU16 = 0;
@@ -183,7 +185,10 @@ BaseWidget* BaseWidget::Control(controller_aidyn* input) {
 
 // Draw all children inside the clip box.
 Gfx* BaseWidget::RenderChildren(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
-    for (BaseWidget* w = child; w != NULL; w = w->siblingR) g = w->Render(g, x0, y0, x1, y1);
+    for (BaseWidget* w = child; w != NULL; w = w->siblingR) {
+        Port_PictureSideScope side(w->portSide);   // PORT (stage H5): a piece at the window's side when wide
+        g = w->Render(g, x0, y0, x1, y1);
+    }
     return g;
 }
 

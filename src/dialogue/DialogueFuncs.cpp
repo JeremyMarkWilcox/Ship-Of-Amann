@@ -50,6 +50,8 @@ DiaMenuSub::DiaMenuSub(WidgetHandler* handler, u8 type, u8 bg) {
     Gradient->SetHeight(10);
     PortraitBorder->SetCoords(20, 180);
     Portrait->SetCoords(26, 186);
+    // PORT (stage H5): at the window's left side when wide (the box's band and gradient span the window)
+    PortraitBorder->portSide = Portrait->portSide = text->portSide = scrollMenu->portSide = -1;
     InitDefault(type);
 }
 

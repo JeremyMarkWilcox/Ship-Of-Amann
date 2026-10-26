@@ -32,6 +32,7 @@
 WidgetCombatRadar::WidgetCombatRadar() : BaseWidget() {
     posX = SCREEN_WIDTH - 46;
     posY = SCREEN_HEIGHT - 41;
+    portSide = 1;   // PORT (stage H5): at the window's right side when wide
     col.A = 164;
     glow = 0;
     glowDelta = -4;

@@ -41,6 +41,20 @@ struct Port_PictureSpanScope {
 // rectangle meant to cover the screen is drawn from -extra to 320 + extra with libultraship's wide rectangles
 // (Fast3D narrows every x back to the 4:3 centre, so the extra lands on the window's edges).
 float Port_PictureWideExtra();
+// 2D at the window's sides (stage H5): a piece that belongs at the screen's edge (the combat portraits and radar,
+// a caption box's portrait and text) is moved out to the window's edge when wide: the side scope shifts every
+// rectangle drawn inside it by side x extra (side -1 left, +1 right, or a fraction while a portrait slides from
+// the centre); nested scopes with side 0 leave the outer one. A widget's portSide (BaseWidget) sets the scope for
+// it and its children when the handler draws it. In 4:3 the extra is 0: nothing moves (vanilla bits).
+struct Port_PictureSideScope {
+    explicit Port_PictureSideScope(float side);
+    ~Port_PictureSideScope();
+    float saved;
+};
+float Port_PictureSide();                 // the current scope's side (0 outside one)
+float Port_PictureSideShift();            // side x (extra + a 10 px tuck), in the game's screen pixels
+
+float Port_PictureSideOf(float centreX);  // the side of a piece centred at x: -1 at the left blips, +1 at the right ones, between near the centre
 // The game fades out map objects and actors more than an angle off the camera's aim (ZoneEngine's RenderVoxelScenes,
 // Actor's shadows: cos 37.5 and 42.5 degrees, a margin past the 4:3 view's 29). A wide window sees further to the
 // sides, so the angle is widened with the picture: the cosine of atan(tan(angle) x the wide factor). In 4:3 the

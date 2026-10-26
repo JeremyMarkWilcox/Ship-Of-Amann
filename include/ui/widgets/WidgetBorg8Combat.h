@@ -5,6 +5,7 @@
 
 #include "ui/widgets/WidgetBorg8.h"
 #include "port/image2d.h"   // PORT (stage F)
+#include "port/picture.h"   // PORT (stage H5)
 
 //used for combat portraits and radar blips
 // (No user destructor: the ROM's ~WidgetBorg8Combat is the compiler-made one.
@@ -16,6 +17,9 @@ class WidgetBorg8Combat: public WidgetBorg8 {
   Gfx* Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1){
     if (!this->visible) return g;
     Port_Image2DScope port2d(PORT_2D_COMBAT);   // PORT (stage F): the 2D filter's kind
+    // PORT (stage H5): the blips and portraits sit at the window's sides when wide (a portrait sliding out from the
+    // centre moves out in step with its position)
+    Port_PictureSideScope side(Port_PictureSideOf((float)this->posX + (float)this->width * 0.5f));
     return WidgetBorg8::Render(g,x0,y0,x1,y1);
   }
 };

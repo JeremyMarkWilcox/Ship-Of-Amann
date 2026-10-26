@@ -70,6 +70,7 @@ static Color32 sCombatTextboxColor = {0xE1, 0xE1, 0xE1, 0xC8};
 WidgetCombatTextbox::WidgetCombatTextbox():
   WidgetCinematicText(&sCombatTextboxDims,76,10,&sCombatTextboxColor,0){
   this->locked = false;
+  this->portSide = -1;   // PORT (stage H5): the portrait and the text at the window's left side when wide (the box's band spans it)
   this->portraitBG = Utilities::AddBorg8Widget(this,loadBorg8(BORG8_PortraitHighlight),0x14,0xae);
   this->speakerPortrait = WigetB8Blank;
   this->speakerPortrait->SetCoords(0x1a,0xb4);

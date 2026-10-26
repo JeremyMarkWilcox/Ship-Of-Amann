@@ -23,6 +23,7 @@
 #include "engine/crash.h"
 #include "borg/freeQueue.h"
 #include "ui/widgets/handler.h"
+#include "port/picture.h"   // PORT (stage H5): the side scope
 
 // Start with no widgets; `font` is the font widgets draw text with.
 u8 WidgetHandler::Init(FontStruct* font) {
@@ -154,7 +155,9 @@ u8 WidgetHandler::FreeWidget(BaseWidget* w) {
 
 // Draw the widgets, oldest first, up to the first closed one.
 Gfx* WidgetHandler::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
-    for (BaseWidget* w = head; w != NULL && w->state != WidgetS_Closed; w = w->siblingR)
+    for (BaseWidget* w = head; w != NULL && w->state != WidgetS_Closed; w = w->siblingR) {
+        Port_PictureSideScope side(w->portSide);   // PORT (stage H5): a piece at the window's side when wide
         g = w->Render(g, x0, y0, x1, y1);
+    }
     return g;
 }
