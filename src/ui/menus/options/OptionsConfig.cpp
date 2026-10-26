@@ -235,7 +235,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
     sub->GroupTitle = WClipTXTSafe((char*)def->name());
     sub->GroupTitle->SetCoords(OPTIONS_LEFT, y);
-    sub->GroupTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+    sub->GroupTitle->SetColor(150, 195, 240, sub->alpha0);   // (stage I4: light blue, Jeremy's pick; was the dim colour)
     ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.x = 1.3f;   // (stage I4: the header stands out)
     ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.y = 1.3f;
     Link(sub->GroupTitle);
@@ -244,13 +244,13 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
         sub->arrowL->SetCoords(OPTIONS_LEFT - sub->arrowL->GetWidth() - 6, arrowY);
-        sub->arrowL->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        sub->arrowL->SetColor(150, 195, 240, sub->alpha0);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
         sub->arrowR->SetCoords(OPTIONS_LEFT + sub->GroupTitle->GetWidth() + 6, arrowY);
-        sub->arrowR->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        sub->arrowR->SetColor(150, 195, 240, sub->alpha0);
         Link(sub->arrowR);
     }
     y += sub->GroupTitle->GetHeight() + 4;
@@ -268,7 +268,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
         sub->HelpText = WClipTXTSafe((char*)"");
         sub->HelpText->SetCoords(OPTIONS_LEFT, OPTIONS_HELP_Y);
-        sub->HelpText->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (the lines' colour, not the header's)
+        sub->HelpText->SetColor(185, 185, 185, sub->alpha0);   // (stage I4: grey, to catch the eye; Jeremy's pick)
         sub->HelpText->boundX1 = SCREEN_WIDTH - 8;
         ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.x = 0.85f;
         ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.y = 0.85f;

@@ -73,11 +73,26 @@ void Port_PadBindKeep(u16 bit) {
     if (!button) return;
     auto added = button->GetButtonMappingById(sAddedId);
     if (!added) return;
+    if (sConfig) sConfig->HoldSaves();
     std::vector<std::string> drop;
     for (auto& [id, mapping] : button->GetAllButtonMappings())
         if (id != sAddedId && mapping->GetPhysicalDeviceType() == added->GetPhysicalDeviceType()) drop.push_back(id);
     for (auto& id : drop) button->ClearButtonMapping(id);
     button->SaveButtonMappingIdsToConfig();
+    // one physical button per action: the same press on any other action goes (Jeremy: two actions on one button
+    // confirmed and backed out at once)
+    std::string pressName = added->GetPhysicalInputName();
+    for (auto& [otherBit, other] : controller->GetAllButtons()) {
+        if (otherBit == bit) continue;
+        std::vector<std::string> same;
+        for (auto& [id, mapping] : other->GetAllButtonMappings())
+            if (mapping->GetPhysicalDeviceType() == added->GetPhysicalDeviceType() &&
+                mapping->GetPhysicalInputName() == pressName)
+                same.push_back(id);
+        for (auto& id : same) other->ClearButtonMapping(id);
+        if (!same.empty()) other->SaveButtonMappingIdsToConfig();
+    }
+    if (sConfig) sConfig->ReleaseSaves();
     sAddedId.clear();
 }
 void Port_PadBindUndo(u16 bit) {

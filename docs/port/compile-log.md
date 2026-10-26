@@ -2317,3 +2317,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   at 72 with their clip at the page's right edge, the help line at y 222 in the lines' brighter colour scaled 0.85;
   the title screen's shadow box spans the page's new width and foot. Verified with a patched copy of the header for
   the Linux syntax check (the real patch is applied when Jeremy configures). menus.txt passes.
+- **Jeremy: binding several actions to pad A let him, then A both confirmed and backed out; "one button for each
+  binding"; the help line greyish, the headers light blue; Defaults no longer lags.** `Port_PadBindKeep` now also
+  clears the same press (device and input name) from every other action's button, under one held save; the action
+  that lost it shows "-". Colours: the header and its arrows (150, 195, 240), the help line (185, 185, 185), on both
+  the pause and the title screens.
