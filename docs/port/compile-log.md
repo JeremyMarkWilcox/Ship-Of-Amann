@@ -2378,3 +2378,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   every 30 reads until the game leaves combat (one Z four reads after the deaths was not enough: the turn had to
   end). F7 / Shift+F7; `win-battle`, `lose-battle`. New script `tools-fight.txt` (the rat won and skipped through)
   passes on Linux; 328 checks.
+
+## T4-T5: the warp and the save library
+
+- **T5 first** (the bigger win): the save record the pak menu writes (`QuestData::InitSaveFile`, with the CRC table
+  initialised as the menu does) goes to `saves/library/<name>.sav` with an 8-byte magic; loading reads it back,
+  checks the checksum, and does what the pause menu's Load Game does: `QuestData::LoadFromMemPak` then
+  `gameStateB = GameStateB_4` (the trek re-initialises at the saved place, `mapLoadBool` set by `LoadFile`), plus
+  `Sky::ResetColors` as `PauseMenu_LeaveAfterLoad`. Requests from the keys (F9/F10 = "quick") and the panel are done
+  at the next controller read, walking only. Linux: saved at (16, 62), walked to (6.9, 72.7), loaded: back at
+  (16, 62) with the map reloaded.
+- **T4 warp:** `set_teleport_obj_loadgame(map, cellX, cellY, pos)` with the player's y (TeleportPlayer snaps him to
+  the ground), the game's own fade and teleport. The first try warped to cell (1, 3) of map 0, which doesn't exist:
+  the game's CRASH ("Center scene not in Borg") fired and `crashes/<time>/` appeared with the report (J1's first
+  real use). Now `Port_ToolsCellExists` (the current map's `gLoadedMapIndecies`, 21 x 29) refuses such a cell; the
+  F2 panel shows the map's cells as a grid of buttons (@ the player's). `Port_GameStatus` gained the map, the cell
+  and the position within it (the reports print them). A warp within the same cell left him where he was (the
+  teleport's "move" is relative there); a neighbouring cell works: cell (10, 8) at (50, 50) reached. Script
+  `tools-save-warp.txt`.

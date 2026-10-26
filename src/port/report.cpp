@@ -66,7 +66,8 @@ void WriteState(std::ofstream& out) {
     out << "pause page " << st.pauseSection << ", options page " << st.optionsPage << ", widgets " << st.widgets
         << ", combat state " << st.combatState << "\n";
     if (st.walking)
-        out << "player at (" << st.playerX << ", " << st.playerZ << "), camera looking (" << st.cameraX << ", "
+        out << "player at (" << st.playerX << ", " << st.playerZ << ") on map " << st.map << ", cell (" << st.cellX << ", "
+            << st.cellY << ") at (" << st.cellPosX << ", " << st.cellPosZ << "); camera looking (" << st.cameraX << ", "
             << st.cameraZ << ")\n";
     out << "volumes: music " << st.musicVolume << ", effects " << st.effectsVolume << "\n";
     out << "settings: picture " << (Port_PictureIsWide() ? "wide" : "4:3") << ", 2D filter "

@@ -28,7 +28,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -258,6 +258,21 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
         c->op = Op::Turbo;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
+    } else if (op == "warp") {   // warp <map> <cellX> <cellY> [<x> <z>] (stage T4)
+        c->op = Op::Warp;
+        int map, cx, cy;
+        ok = (bool)(in >> map >> cx >> cy);
+        c->value = map;
+        c->count = cx;
+        c->timeout = cy;
+        float x = -1.0f, z = -1.0f;
+        if (ok && (in >> x)) ok = (bool)(in >> z);
+        c->targetX = x;   // (the position within the cell; -1 the centre)
+        c->targetZ = z;
+        ok = ok && !(in >> a);
+    } else if (op == "save-as" || op == "load") {   // save-as <name> | load <name> (stage T5)
+        c->op = op == "load" ? Op::Load : Op::SaveAs;
+        ok = (bool)(in >> c->name) && !(in >> a);
     } else if (op == "win-battle" || op == "lose-battle") {   // (stage T3)
         c->op = Op::Battle;
         c->value = op == "win-battle";
@@ -496,6 +511,18 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 return true;
             }
             gRun.camX = gRun.camY = 0;
+            done = true;
+            break;
+        case Op::Warp:   // (stage T4)
+            Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ);
+            done = true;
+            break;
+        case Op::SaveAs:   // (stage T5): done at the next controller read
+            Port_ToolsRequestSave(c.name.c_str());
+            done = true;
+            break;
+        case Op::Load:
+            Port_ToolsRequestLoad(c.name.c_str());
             done = true;
             break;
         case Op::Battle:   // (stage T3)

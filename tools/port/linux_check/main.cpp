@@ -17,6 +17,7 @@
 #include "port/data_image.h"
 #include "port/port_log.h"
 #include "port/report.h"
+#include "port/tools.h"
 #include "port/rom.h"
 #include "port/contpak.h"
 #include "port/save_order.h"
@@ -39,6 +40,7 @@ static void OnCrash(int sig) {
 static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_OpenLog((exeDir + "/logs/ship-of-amann-port.txt").c_str());
     Port_ReportSetPaths(exeDir, exeDir + "/logs/ship-of-amann-port.txt", "", "", "linux-check");   // (stage J)
+    Port_ToolsSetSaveFolder((exeDir + "/saves/library").c_str());   // (stage T5)
     std::string error;
     if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
         Port_Log("%s", error.c_str());

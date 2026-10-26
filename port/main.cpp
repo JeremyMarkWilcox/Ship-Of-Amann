@@ -375,6 +375,7 @@ int main(int argc, char** argv) {
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
     Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
     Port_AudioDumpSetFolder((std::filesystem::path(exeDir) / "audio").string());   // WAV dumps (A6 S4)
+    Port_ToolsSetSaveFolder((std::filesystem::path(exeDir) / "saves" / "library").string().c_str());   // T5
 
     if (!scriptPath.empty()) {
         std::string why;

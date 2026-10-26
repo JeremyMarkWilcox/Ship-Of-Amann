@@ -1249,11 +1249,16 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
   (`Entity::DoubleTap`: HP is level + endurance + stamina, so all three to 0) and `CombatEntity::Death`, the waiting
   reinforcements are given up, then Z every half second until the game's own ending runs; `win-battle`,
   `lose-battle`. `tools-fight.txt`: the rat battle won and skipped through in 80 s of game time.
-- [ ] **T4. Warp** (F2: map and portal, through `LoadMap`; verification only: the walk's story flags are skipped);
-  `warp <map> <portal>`.
-- [ ] **T5. Quick save / quick load** (F9 / F10: the save slot written and read from anywhere) and a **save library**
-  (F2: name the current save, reload one by name; files under the exe's `saves/library/`); `save-as <name>`,
-  `load <name>`.
+- [x] **T4. Warp** (F2: map, cell, position, and the current map's cells as a clickable grid; `warp <map> <cellX>
+  <cellY> [<x> <z>]`): the player is teleported as a loaded game places him (`set_teleport_obj_loadgame`, the game's
+  fade and `TeleportPlayer`, snapped to the ground). A cell the current map lacks is refused (the game CRASHes on
+  one: found the hard way, and the crash report came out). Another map's cells can't be checked before loading it.
+  Verification only: the walk's story flags are skipped. (A warp within the current cell doesn't move him; use a
+  neighbouring cell or walk.)
+- [x] **T5. Quick save / quick load** (F9 / F10) and the **save library** (F2: a name, Save / Load, the files;
+  `saves/library/<name>.sav` next to the exe: the game's save record, `QuestData::InitSaveFile`, with a magic header);
+  loading is the pause menu's Load Game path (`QuestData::LoadFromMemPak`, then the trek's reload state
+  `GameStateB_4`). Only while walking on a map. `save-as <name>`, `load <name>`; `tools-save-warp.txt`.
 - [ ] **T6. Flag and party editor** (F2): the event flags viewed and toggled, a recruit added, a stat set; `flag <n>
   on|off`, `recruit <name>`, `stat <who> <stat> <n>`.
 - [ ] **T7. Start an encounter** (F2: a battle from the encounter table, fought here); `encounter <n>`.

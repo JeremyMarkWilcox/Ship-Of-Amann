@@ -24,3 +24,24 @@ void Port_ToolsSkipPad(u16* buttons);
 // the results, the loot). Asked for from the keys; done at the next controller read, in combat only.
 void Port_ToolsRequestBattle(bool win);
 void Port_ToolsBattleTick(u16* buttons);   // (Controller.cpp, after the skip tool)
+
+// T4 Warp (F2: map, cell, position; `warp <map> <cellX> <cellY> [<x> <z>]`): the player is teleported the way a
+// loaded game places him (set_teleport_obj_loadgame: the map loaded, the player at (x, z) of the cell, snapped to
+// the ground), with the screen's fade. Verification only: the walk's story flags are skipped. Only while walking.
+void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z);
+void Port_ToolsWarpTick();                 // (Controller.cpp)
+// The current map's cells (its table, gLoadedMapIndecies: 21 x 29, from 1): does the cell exist? (The panel's grid;
+// a warp on the current map to a missing cell is refused: the game crashes on one.)
+bool Port_ToolsCellExists(int cellX, int cellY);
+
+// T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
+// InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's
+// Load Game does (QuestData::LoadFromMemPak, then the trek's reload state). F9 saves "quick", F10 loads it; the F2
+// panel saves and loads by name; `save-as <name>`, `load <name>`. Only while walking on a map. Asked for from the
+// keys, done at the next controller read.
+void Port_ToolsSetSaveFolder(const char* folder);
+void Port_ToolsRequestSave(const char* name);
+void Port_ToolsRequestLoad(const char* name);
+void Port_ToolsSaveTick();                 // (Controller.cpp)
+int Port_ToolsSaveCount();                 // the library's files, for the panel (read once per call: cheap enough)
+const char* Port_ToolsSaveName(int i);

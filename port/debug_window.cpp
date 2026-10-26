@@ -103,6 +103,9 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
         // F11: a bug report with a screenshot (port/report.h, stage J)
         if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) Port_ReportRequest();
+        // F9 / F10: quick save / quick load (port/tools.h, stage T5)
+        if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) Port_ToolsRequestSave("quick");
+        if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) Port_ToolsRequestLoad("quick");
         // F7: win the battle; Shift+F7: lose it (port/tools.h, stage T3)
         if (ImGui::IsKeyPressed(ImGuiKey_F7, false))
             Port_ToolsRequestBattle(!(ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)));
@@ -235,6 +238,55 @@ class DebugWindow : public Ship::GuiWindow {
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
         }
+        // the warp (port/tools.h, stage T4): the map, the cell, the position; the current map's cells as a grid
+        if (ImGui::TreeNode("Warp (verification only: the walk's story flags are skipped)")) {
+            const Port_GameStatus& st = gFrame.status;
+            ImGui::Text("now: map %d, cell (%d, %d), at (%.1f, %.1f) in the cell", st.map, st.cellX, st.cellY, st.cellPosX, st.cellPosZ);
+            static int map = 0, cx = 1, cy = 1;
+            static float wx = -1.0f, wz = -1.0f;
+            ImGui::SetNextItemWidth(60); ImGui::InputInt("map", &map, 0);
+            ImGui::SameLine(); ImGui::SetNextItemWidth(60); ImGui::InputInt("cell x", &cx, 0);
+            ImGui::SameLine(); ImGui::SetNextItemWidth(60); ImGui::InputInt("cell y", &cy, 0);
+            ImGui::SetNextItemWidth(60); ImGui::InputFloat("x", &wx, 0, 0, "%.1f");
+            ImGui::SameLine(); ImGui::SetNextItemWidth(60); ImGui::InputFloat("z", &wz, 0, 0, "%.1f");
+            ImGui::SameLine(); ImGui::TextDisabled("(-1: the cell's centre)");
+            if (ImGui::Button("Warp")) Port_ToolsRequestWarp(map, cx, cy, wx, wz);
+            ImGui::TextDisabled("this map's cells (click one: its centre)");
+            for (int y = 1; y <= 29; y++) {
+                bool any = false;
+                for (int x = 1; x <= 21; x++) any |= Port_ToolsCellExists(x, y);
+                if (!any) continue;
+                for (int x = 1; x <= 21; x++) {
+                    ImGui::PushID(y * 32 + x);
+                    bool here = st.cellX == x && st.cellY == y;
+                    if (Port_ToolsCellExists(x, y)) {
+                        if (ImGui::SmallButton(here ? "@" : ".")) Port_ToolsRequestWarp(st.map, x, y, -1.0f, -1.0f);
+                    } else ImGui::TextDisabled(" ");
+                    ImGui::PopID();
+                    if (x < 21) ImGui::SameLine(0, 2);
+                }
+            }
+            ImGui::TreePop();
+        }
+        // the save library (port/tools.h, stage T5): a name, Save / Load, the files
+        if (ImGui::TreeNode("Save library (F9 quick save, F10 quick load)")) {
+            static char name[32] = "quick";
+            ImGui::SetNextItemWidth(160);
+            ImGui::InputText("name", name, sizeof(name));
+            ImGui::SameLine();
+            if (ImGui::Button("Save")) Port_ToolsRequestSave(name);
+            ImGui::SameLine();
+            if (ImGui::Button("Load")) Port_ToolsRequestLoad(name);
+            int n = Port_ToolsSaveCount();
+            for (int i = 0; i < n; i++) {
+                ImGui::PushID(i);
+                if (ImGui::SmallButton("load")) Port_ToolsRequestLoad(Port_ToolsSaveName(i));
+                ImGui::SameLine();
+                ImGui::TextUnformatted(Port_ToolsSaveName(i));
+                ImGui::PopID();
+            }
+            ImGui::TreePop();
+        }
         // the splash skip (port/boot.h): saved; takes effect at the next start
         {
             bool skip = gCvars ? gCvars->GetInteger("gAmannSkipSplash", 0) != 0 : Port_SkipSplash();
@@ -249,7 +301,7 @@ class DebugWindow : public Ship::GuiWindow {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
             ImGui::TreePop();
         }
-        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report   F5 (hold): turbo x4   F6 (hold): skip   F7: win the battle (Shift: lose)");
+        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report   F5 (hold): turbo x4   F6 (hold): skip   F7: win the battle (Shift: lose)   F9/F10: quick save/load");
     }
 };
 

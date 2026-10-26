@@ -31,6 +31,8 @@ struct Port_GameStatus {
                         // -1 otherwise
     bool walking;       // walking on a map (game state 1, with a player): the next four are set (A5 G8)
     float playerX, playerZ;   // the player's position on the whole map
+    int map, cellX, cellY;    // the map and the player's cell (gameVars.mapDatA, mapShort1/2; stage T4), -1 off a map
+    float cellPosX, cellPosZ; // the player's position within the cell
     float cameraX, cameraZ;   // the way the camera looks, on the ground (unit length): the stick's "up"
     int musicVolume;    // the options' volumes, 0-100 (gGlobals.VolBGM, VolSFX x 100, rounded; A6 S5)
     int effectsVolume;

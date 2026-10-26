@@ -134,6 +134,8 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     // PORT (A5 G8): the player and the camera, for scripts that walk (walk-to)
     status->walking = false;
     status->playerX = status->playerZ = status->cameraX = status->cameraZ = 0.0f;
+    status->map = status->cellX = status->cellY = -1;
+    status->cellPosX = status->cellPosZ = 0.0f;
     if (gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_1 && gPlayer) {
         playerData* player = gPlayer;
         vec3f whole;
@@ -145,6 +147,11 @@ void Port_GetGameStatus(Port_GameStatus* status) {
             status->walking = true;
             status->playerX = whole.x;
             status->playerZ = whole.z;
+            status->map = gGlobals.gameVars.mapDatA;
+            status->cellX = gGlobals.gameVars.mapShort1;
+            status->cellY = gGlobals.gameVars.mapShort2;
+            status->cellPosX = player->collision.pos.x;
+            status->cellPosZ = player->collision.pos.z;
             status->cameraX = fx / len;
             status->cameraZ = fz / len;
         }

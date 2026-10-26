@@ -29,6 +29,10 @@
 //   filter-2d <crisp|smooth|sharp> [<kind>]  the 2D texture filter (port/image2d.h, stage F): the setting, or the
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
+//   warp <map> <cellX> <cellY> [<x> <z>]    teleport as a loaded game does (stage T4; x, z within the cell, the centre
+//                                            if left out); only while walking; verification only (story flags skipped)
+//   save-as <name> | load <name>             the save library (stage T5): the game's save record as a file, loaded as
+//                                            the pause menu's Load Game does; only while walking on a map
 //   win-battle | lose-battle                 the other side dies, the battle ends the game's way (stage T3)
 //   skip on|off                              presses through cinematics, dialogue and the after-battle screens (stage T2)
 //   turbo <n>                                n game retraces per drawn frame, silent (port/tools.h, stage T1); 1 normal

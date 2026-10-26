@@ -1,0 +1,50 @@
+# Stage T: the save library (T5) and the warp (T4) on the first map: a new game, `save-as start`, a walk away, a
+# refused warp (no such cell), a warp to the cell next door, then `load start` puts Alaron back at the start.
+# The reports (`report`) show the map, the cell and the position each time. About 80 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\tools-save-warp.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro
+wait-until title 0 timeout 600       # its menu, at "press Start"
+wait 180                             # (the menu takes input once it has faded in)
+screenshot new-game-1-title
+expect audio loud                    # the title music
+press Start
+wait-until title 1 timeout 300       # the start menu (New Game is first)
+wait 180
+press A
+wait-until title 2 timeout 300       # the name entry (Alaron's name is filled in)
+wait 180
+screenshot new-game-2-name-entry
+press Start                          # to the end of the name
+wait 60
+press A                              # done
+wait-until title 6 timeout 600       # a new game
+wait-until game 14 timeout 600       # the opening cinematic
+wait 120
+screenshot new-game-3-cinematic
+expect audio loud                    # the opening's music
+press Start                          # skip it
+wait-until game 12 timeout 1200      # the first conversation
+screenshot new-game-4-dialogue       # (as it starts: no wait, so the run keeps its timing)
+press-until game 1 A every 120 timeout 7200   # through it, to the map
+wait 120
+save-as start                        # T5: the library
+wait 10
+walk-to 5 75 timeout 600             # away
+warp 0 1 3 5 5                       # T4: a cell that doesn't exist: refused
+wait 30
+warp 0 9 8 30 30                     # the start cell, elsewhere in it
+wait 200
+report
+wait 5
+warp 0 10 8                          # the cell next door
+wait 200
+report
+wait 5
+wait 200
+expect game 1
+load start                           # back to the start
+wait 300                             # (the map reloads)
+expect game 1
+walk-to 16 62 within 3 timeout 120   # (already there: arrives at once)
+quit
