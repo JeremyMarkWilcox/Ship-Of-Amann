@@ -1290,5 +1290,94 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
   into hills at a fixed height; the voxels' triggers (teleporters, cameras, dialogues) don't fire meanwhile. No free
   camera: the right stick's camera (stage I) and `camera` cover looking around. `tools-world.txt`: the cheats, each
   weather at noon and at night (screenshots), a noclip walk, a god-mode rat battle; 90 s.
-- [ ] **T12. Wrap-up.** Docs; "T result".
+- [x] **T12. Wrap-up.** Docs; "T result".
 
+### T result: what later stages inherit
+
+- **One place for the tools:** `include/port/tools.h` / `src/port/tools.cpp` hold the shared state; each tool's
+  action sits where it acts (the main loop for turbo, the draw for its skip, the audio output, `Controller::
+  ReadInput` for the pad-fed and once-a-read tools: skip, battle, save, warp, encounter; `Entity.cpp` for god;
+  `Actor.cpp` for noclip). Every tool: keys / the F2 panel, a script command, a log line; none in the options menu.
+- **Keys:** F5 turbo x4 (held), F6 skip (held), F7 win / Shift+F7 lose, F9 quick save, F10 quick load; F2 sections
+  Cheats and the world, Encounter, Party and flags, Warp, Save library.
+- **Script commands:** `turbo`, `skip`, `win-battle`/`lose-battle`, `warp`, `save-as`/`load`, `flag`, `recruit`,
+  `stat`, `expect stat`/`expect flag`, `encounter`, `cheat`, `god`, `time`, `weather`, `noclip`. Scripts:
+  `tools-fight`, `tools-save-warp`, `tools-encounter`, `tools-world`, `bug-b01` (fails until B01 is fixed).
+- **For the bug pass:** a tracker row becomes a script that reaches the spot (warp, recruit, stat, flag, encounter)
+  and `expect`s the right outcome: the fix is done when the script passes. The save library is the game's own
+  record, so a save made by a tool is a real save (B01's 5-bit stats show up in it).
+- **Limits to remember:** warp within the current cell doesn't move; god misses direct deaths; noclip holds the
+  height and mutes the voxel triggers; `exp`/`gold` skip the cheat words' once-per-game flags; a tool-made
+  encounter has no map object behind it (no guaranteed loot, flee allowed).
+
+
+## Stage K: the bug pass
+
+**Goal (Jeremy, 2026-10-26):** work through the bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab:
+B01-B31, E01-E07, Q01-Q19, each with a code location and a Preset column) in the top-10 order, with the stage T tools
+doing the legwork: a row becomes a script that reaches the spot and `expect`s the right outcome; the fix is done
+when the script passes. **Order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by
+severity.
+
+**Done when:** the ten have a script each, their fixes are in, `docs/BUGS.md` mirrors the tracker with our status
+and script names, and the sheet's Status column says the same.
+
+**Decisions**
+- The sheet's Preset column decides the shape: `fixes` rows are fixed outright (a bug is a bug, the standing rule);
+  `enhanced` rows are toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
+  command so the harness can test both ways.
+- A save-layout change (B01) carries a version in the save record; old saves still load (the old layout read when
+  the version says so). One bump, planned to leave room (the stat bits, B02's safety, the theatre flag together).
+- Nothing in these fixes depends on the ROM's bugs being present: the Linux harness and Windows run the same code.
+- A fix that needs a place deep in the game is reached with `warp` (map and cell from the tracker's "Where in
+  game"; the map table `gLoadedMapIndecies` and `docs/reference/` name the maps), `recruit`, `stat`, `flag`,
+  `encounter`, and a save from the library; no playthrough.
+
+### Tasks
+
+- [ ] **K0. `docs/BUGS.md`**: the tracker mirrored (ID, title, type, preset, severity, where, repro, code location,
+  flag name, our status, script), one line per row, kept in step with the sheet (Claude writes the sheet's Status
+  column back after each fix, through the Sheets connector; Jeremy's sheet stays the source).
+- [ ] **K1. B01 stats saved in 5 bits.** `SaveBits_StatOther` 5 -> 6 (max 63; `base_stat_cap` is 30, items push a
+  few above 31, nothing near 64) with a save version byte; `CharStats::Save/Load` read the old layout for old saves.
+  `bug-b01.txt` passes (INT 35 survives save and load). Check every other 5-bit field in `savefiles.h` for the same
+  wrap while there.
+- [ ] **K2. B03 the Giant Rat battle crash.** `Combat_GetSpawnPoint`'s `get_refpoint_by_name` without a NULL check:
+  reproduce by warping to the road's map near the signposts (the map and cell found from the tracker's description
+  and the map list) and `encounter GiantRat GiantRat GiantRat`; if the crash is a missing reference point, a
+  fallback spawn point and a log line; if the respawn theory is right, the party's beaten flag. Script
+  `bug-b03.txt`.
+- [ ] **K3. B02 saves corrupted / the pak erased.** On PC the pak is a file: write it to a temp file and rename it
+  over the old one (never a half-written pak), keep `saves/<pak>.bak` of the last good pak, never erase on a check
+  failure without a backup, and log every pak repair. Candidates in `ContPakInit.cpp` (`check_controller_filestate`,
+  still ROM bytes) read for a real cause. Script: a save, a simulated interrupted write (a tool that truncates the
+  file), a load that recovers from the backup.
+- [ ] **K4. B06 the ending never unlocks in Theatre.** `Cinematic::EndCase` sets the flag in RAM and goes to the
+  credits; nothing saves after. Fix: after the credits, write the theatre flags back into the save the game was
+  loaded from (a quiet save of the flag bits only, or the flag kept in a port-side file per pak). Reproduce with
+  `flag` + the credits state (`gameStateA` 19) + a title Theatre check; script `bug-b06.txt`.
+- [ ] **K5. E02 the buy/sell loop.** `Party::Barter` floored so the sell price never beats the buy price (-1/3);
+  preset `fixes`. Script: `recruit` a merchant, `stat` the skill, a shop visit with `expect` on the prices (needs a
+  status line for the shop's prices, or the log).
+- [ ] **K6. E07 equipping on a buffed Strength.** `canEquipWeapon` / `GearMinStatCheck` test the trained `Base`,
+  not `getBase` (which adds `magicMod`); and when a buff ends (`RemoveStatBuff`) gear the base no longer allows is
+  moved to the inventory with a message. Preset `fixes`. Script: `stat` STR low, a Strength potion / `cheat`, equip,
+  wait, `expect` the slot empty.
+- [ ] **K7. Q02 attacks miss too often** (toggle, `enhanced`): measure first (`encounter` x N with a hit/miss counter
+  logged by the tool: `Port_ToolsHitStats`), then a CVar `gAmannAccuracy` scaling the hit chances in `AttackCalc1`
+  and the ranged/thrown formulas (and the night x0.7 / moving x0.8 factors softened); the options line on the Game
+  group; planned numbers with Jeremy from the measurement.
+- [ ] **K8. Q01 combat is slow** (toggle, `enhanced`): a CVar `gAmannFastCombat`: the enemy turns' animation and
+  camera waits shortened (`Turn.cpp`, `GameCombat.cpp`, `CombatCamera.cpp`), measured with `tools-fight.txt`'s
+  retrace counts; the options line.
+- [ ] **K9. B07 dead members gone for good** (toggle, `enhanced`): `BringOutYourDead` keeps the dead member's record
+  and revives them after the battle at 1 HP (or on returning to a town; Jeremy's call), and the Sapphire Gem
+  revives in the menu. Script: `encounter`, `lose` one member (god off, a `stat` of 1), `win-battle`, `expect` the
+  member back.
+- [ ] **K10. B17 / E04 wand and scroll charges.** The stack and the equipped wand share one `ItemInstance`'s
+  charges (`MoveEquipToInventory`, `EquipGearWithCharges`, `InitArmor`'s swapped arguments): charges per instance,
+  no refill on equip. Script: a wand given (a tool `give <item>` is needed: K10a), equipped, used, a battle, `expect`
+  the charges.
+- [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
+  for a map editor), each with the same shape.
+- [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".
