@@ -1,0 +1,5 @@
+// PORT: the pad's rebinding, the libultraship side (stage I4): port/pad_bind.cpp. main.cpp hands it the ControlDeck.
+#pragma once
+#include <memory>
+namespace Ship { class ControlDeck; }
+void Port_PadBindSetDeck(std::shared_ptr<Ship::ControlDeck> deck);

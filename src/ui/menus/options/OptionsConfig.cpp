@@ -26,6 +26,8 @@
 #include "port/picture.h"   // PORT (stage H): the picture line (in place of the resolution)
 
 #include "port/sprint.h"    // PORT (stage I3): the sprint line
+#include "port/pad.h"       // PORT (stage I4): the bindings
+#include <cstdio>
 #include "audio/SFX.h"
 
 // PORT (stage I3): the groups and their lines. The texts are the game's strings where it has them (upper case, as
@@ -45,16 +47,34 @@ static const OptionsLineDef kGraphicsLines[] = {
     { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0 },
     { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0 },
 };
+static const char* OptionsText_Defaults() { return "DEFAULTS"; }
+static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 6 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 7 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 8 },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 9 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 10 }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 11 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12 }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13 },
+    { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14 },
+    { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction },
 };
+// A bind line's text: "A: SOUTH / X", or "A: PRESS A BUTTON" while listening.
+static char sBindLineText[96];
+static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
+    snprintf(sBindLineText, sizeof(sBindLineText), "%s: %s", Port_PadActionName(line->action),
+             listening ? "PRESS A BUTTON" : Port_PadActionBinding(line->action));
+    return sBindLineText;
+}
 static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction },
 };
 static const OptionsGroupDef kGroups[] = {
     { OptionsText_Audio, kAudioLines, 2, 0 },
     { OptionsText_Graphics, kGraphicsLines, 2, 0 },
-    { OptionsText_Controls, kControlsLines, 1, 0 },
+    { OptionsText_Controls, kControlsLines, 17, 0 },
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
@@ -149,6 +169,8 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     for (u8 g = 0; g < OPTIONS_GROUPS; g++)
         if (!(kGroups[g].pauseOnly && fromTitle)) sub->groupCount++;
     sub->lineCount = 0;
+    sub->firstRow = 0;
+    sub->listening = 0;
     sub->GroupTitle = NULL;
     sub->arrowL = sub->arrowR = NULL;
     for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) sub->optionTitles[i] = NULL;
@@ -191,6 +213,8 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
     sub->group = group < sub->groupCount ? group : 0;
     sub->selected = 0;
+    sub->firstRow = 0;
+    sub->listening = 0;
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
     s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
     sub->GroupTitle = WClipTXTSafe((char*)def->name());
@@ -215,15 +239,42 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     sub->lineCount = def->count < OPTIONS_MAX_LINES ? def->count : OPTIONS_MAX_LINES;
     for (u8 i = 0; i < sub->lineCount; i++) {
         const OptionsLineDef* line = &def->lines[i];
-        sub->optionTitles[i] = WClipTXTSafe((char*)line->text());
+        const char* text = line->kind == OptionsLine_Bind ? OptionsBindText(line, false) : line->text();
+        sub->optionTitles[i] = WClipTXTSafe((char*)text);
         sub->optionTitles[i]->SetCoords(88, y);
         sub->optionTitles[i]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
         Link(sub->optionTitles[i]);
+    }
+    LayoutRows();
+    Utilities::SetAlpha(this, col.A);
+}
+
+// Place the rows shown (OPTIONS_ROWS from firstRow, which follows the selection); the others go above the screen,
+// where the widgets' bounds clip them.
+void WidgetOptionsConfig::LayoutRows() {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    const OptionsGroupDef* def = OptionsConfig_Group(sub);
+    if (sub->selected < sub->firstRow) sub->firstRow = sub->selected;
+    if (sub->selected >= sub->firstRow + OPTIONS_ROWS) sub->firstRow = sub->selected - OPTIONS_ROWS + 1;
+    s16 y = sub->GroupTitle->posY + sub->GroupTitle->GetHeight() + 4;
+    for (u8 i = 0; i < sub->lineCount; i++) {
+        bool shown = i >= sub->firstRow && i < sub->firstRow + OPTIONS_ROWS;
+        sub->optionTitles[i]->SetCoords(88, shown ? y : -100);
+        if (!shown) continue;
         y += 4 + sub->optionTitles[i]->GetHeight();
-        if (line->kind == OptionsLine_Slider) y += SFXSlider->GetHeight();
+        if (def->lines[i].kind == OptionsLine_Slider) y += SFXSlider->GetHeight();
     }
     sub->boxBottom = y;
-    Utilities::SetAlpha(this, col.A);
+}
+
+// A line's text again (a toggle's value or a binding changed).
+void WidgetOptionsConfig::RefreshLine(u8 line) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (line >= sub->lineCount) return;
+    const OptionsLineDef* def = &OptionsConfig_Group(sub)->lines[line];
+    const char* text = def->kind == OptionsLine_Bind ? OptionsBindText(def, sub->listening && line == sub->selected)
+                                                     : def->text();
+    Utilities::ChangeWidgetText(sub->optionTitles[line], (char*)text, true);
 }
 
 // Draw the name entry box (if open), the volume sliders (a dim bar, then the
@@ -268,6 +319,14 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
 // is open the menu fades out and the box in, else the other way round.
 u8 WidgetOptionsConfig::Tick() {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (sub->listening) {   // PORT (stage I4): a bind line waits for a press
+        Port_PadBindTick();
+        if (Port_PadBindFinished()) {
+            sub->listening = 0;
+            RefreshLine(sub->selected);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
+        }
+    }
     if (sub->nameEntry) sub->nameEntry->Tick();
     if (sub->renameOpen) {   // the name entry box fades in, the menu out
         if (sub->nameEntry->col.A < 195) {

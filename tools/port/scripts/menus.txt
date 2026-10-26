@@ -97,9 +97,35 @@ screenshot menus-05b-filter-smooth
 press DLeft                          # and back
 wait 30
 expect filter2d 2
-press CRight                         # the Controls group (Sprint)
+press CRight                         # the Controls group (Sprint, the bindings, Defaults; stage I4)
 wait 30
 screenshot menus-05c-controls
+press DDown                          # the A line
+wait 30
+press A                              # listen for a press (nothing comes on Linux: it times out after five seconds)
+wait 30
+screenshot menus-05c2-listening
+wait 320
+press DDown                          # down the list to DEFAULTS (the rows scroll)
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+wait 30
+screenshot menus-05c3-defaults
+press A                              # the layout back to the defaults
+wait 30
+press DUp                            # (back to the top for the groups beside)
 press CRight                         # the Game group (Rename Character)
 wait 30
 screenshot menus-05d-game

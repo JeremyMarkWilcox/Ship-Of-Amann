@@ -2271,3 +2271,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   ("PICTURE: WIDE", "2D FILTER: CRISP"). A link error on the way: `sSaver` defined in two port files at file scope
   (static now). Linux: menus.txt walks all four groups and passes (the filter flips checked), pause and new-game
   pass, 328 checks.
+
+## I4: the Controls page
+
+- The Controls group grows the bindings: a `OptionsLine_Bind` kind whose text is made from the action's name and
+  `Port_PadActionBinding` ("A: SOUTH / X"), and a DEFAULTS action. More lines than fit: the page now keeps
+  `firstRow` and `LayoutRows` places 8 rows, the others at y -100 (their bounds clip them); Up/Down re-lay the rows.
+- Listening: A on a bind line sets `listening`, `Port_PadBindBegin`; the page's `Tick` polls `Port_PadBindTick`
+  (bound, or a five-second timeout) and refreshes the line. The press would also be a command to the widgets (B
+  closes the page, L pages the pause menu, Start closes it), so `BaseWidget::Control` returns nothing while
+  `Port_PadBinding()`, and the Sprint toggle in `Port_PadRead` is skipped then too. A key pressed after an earlier
+  listening ended would bind at once at the next (libultraship keeps the last key event for a new mapping): the first
+  poll's result is dropped.
+- The libultraship side (`port/pad_bind.cpp`, given the ControlDeck by main.cpp): `AddOrEditButtonMappingFromRawPress`
+  polled each frame; after a bind, the button's other mappings of the same device type are cleared and the ids
+  saved; the names from `GetPhysicalInputName` (upper-cased), pad and keyboard separately. `Port_PadLayoutDefaults`
+  clears and re-adds the three device types' defaults (the layout of main.cpp). Linux stand-ins in `lus_stubs.cpp`.
+- menus.txt: on the Controls group it listens on A (times out on Linux), scrolls to DEFAULTS and presses it; passes.
+  Everything recompiled (the header changed); 328 checks.

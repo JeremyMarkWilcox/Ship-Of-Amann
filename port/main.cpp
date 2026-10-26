@@ -40,6 +40,7 @@
 
 #include "check_data.h"
 #include "debug_window.h"
+#include "pad_bind.h"
 #include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
@@ -193,6 +194,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT },
                                                           MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
+    Port_PadBindSetDeck(controlDeck);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
     children.Add(std::make_shared<Ship::CrashHandler>());
     auto console = std::make_shared<Ship::Console>();
     children.Add(console);

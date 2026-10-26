@@ -24,7 +24,7 @@ if [ "${1:-}" = "--syntax" ]; then
   # The program's Windows-only files (they need libultraship's headers): syntax only, with the header-only
   # libraries from the Windows build's vcpkg folder and _deps (so build/dev44 must have been configured).
   V=build/vcpkg/installed/x64-windows-static/include
-  for f in port/main.cpp port/debug_window.cpp port/gfx_draw.cpp; do
+  for f in port/main.cpp port/debug_window.cpp port/gfx_draw.cpp port/pad_bind.cpp; do
     g++ $FLAGS -Ilibultraship/src -I$V -Ibuild/dev44/_deps/imgui-src -Ibuild/dev44/_deps/threadpool-src/include \
         -DNOMINMAX -fsyntax-only "$f" && echo "ok $f" || echo "FAILED $f"
   done

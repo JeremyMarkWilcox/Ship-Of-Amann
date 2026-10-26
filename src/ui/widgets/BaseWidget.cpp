@@ -24,6 +24,7 @@
 #include "globals.h"
 #include "ui/widgets/BaseWidget.h"
 #include "port/picture.h"   // PORT (stage H5): the side scope
+#include "port/pad.h"       // PORT (stage I4): rebinding swallows the pad
 
 // Buttons that repeat while held: the D-pad, C-up/C-down and the analog stick.
 #define REPEAT_BUTTONS (D_UP | D_DOWN | D_LEFT | D_RIGHT | C_UP | C_DOWN | \
@@ -140,6 +141,7 @@ void BaseWidget::GetBounds(s32* y0, s32* x0, s32* x1, s32* y1) {
 // Handle this frame's buttons: call the button function of the first pressed
 // button. Directions repeat while held (after 30 frames, then every 5).
 BaseWidget* BaseWidget::Control(controller_aidyn* input) {
+    if (Port_PadBinding()) return NULL;   // PORT (stage I4): the Controls page is listening for a press: it is not a command
     u32 buttons = input->pressed;
     if (widget_control_dat == 0) {   // first call: don't repeat what is already held
         widget_control_buttons = input->held;

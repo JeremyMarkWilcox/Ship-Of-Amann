@@ -58,15 +58,16 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 // PORT (stage I3): the options page is a page per group (Audio, Graphics, Controls, Game), C-left/right switching the
 // group; each group's lines come from a table in OptionsConfig.cpp. The page keeps the game's look: the title
 // picture, the group's header (with arrows) and its lines below; the highlighted line pulses.
-#define OPTIONS_MAX_LINES 8
-enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action };
-enum OptionsAction : u8 { Options_RenameAction = 1 };
+#define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
+#define OPTIONS_ROWS 8             // the lines shown at once; the rest scroll (stage I4)
+enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind };
+enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction };
 struct OptionsLineDef {
     OptionsLineKind kind;
     const char* (*text)();      // the line's text (a toggle's shows its value)
     void (*flip)();             // a toggle: Left or Right
     float* volume;              // a slider: the volume it sets
-    u8 action;                  // an action: Options_RenameAction
+    u8 action;                  // an action: Options_RenameAction, Options_DefaultsAction; a bind: the pad action
 };
 struct OptionsGroupDef {
     const char* (*name)();      // the header
@@ -84,6 +85,8 @@ u8 selected;                   // the line, within the group
 u8 group;                      // the group shown (an index into the groups the page offers)
 u8 groupCount;
 u8 lineCount;
+u8 firstRow;                   // the first line shown (the rows scroll with the selection, stage I4)
+u8 listening;                  // a bind line is listening for a press (stage I4)
 u8 fromTitle;
 s16 boxBottom;                 // the last line's bottom (the title screen's shadow box)
 InputMenu* nameEntry;
@@ -107,6 +110,8 @@ class WidgetOptionsConfig : public WidgetMenu{
   ~WidgetOptionsConfig();
   void InitMenu(u8 fromPause);
   void ShowGroup(u8 group);   // PORT (stage I3): build the group's header and lines
+  void LayoutRows();          // PORT (stage I4): place the shown rows (the selection scrolls them)
+  void RefreshLine(u8 line);  // PORT (stage I4): a line's text again (a binding changed)
   Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
   u8 Tick();
   u32 GetNumber();

@@ -20,6 +20,7 @@
 #include "audio/SFX.h"
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
 #include "port/picture.h"   // PORT (stage H): the picture line
+#include "port/pad.h"       // PORT (stage I4): the bindings
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
@@ -98,6 +99,7 @@ BaseWidget* options_func_Up(BaseWidget* w0, BaseWidget* w1) {
     if (sub->selected != 0) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
         sub->selected--;
+        ((WidgetOptionsConfig*)w1)->LayoutRows();   // PORT (stage I4): the rows scroll
     }
     return NULL;
 }
@@ -109,6 +111,7 @@ BaseWidget* options_func_Down(BaseWidget* w0, BaseWidget* w1) {
     if (sub->selected + 1 < sub->lineCount) {
         sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, w1->col.A);
         sub->selected++;
+        ((WidgetOptionsConfig*)w1)->LayoutRows();   // PORT (stage I4): the rows scroll
     }
     return NULL;
 }
@@ -154,6 +157,16 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
     if (sub->selected < sub->lineCount) {   // PORT (stage I3): the line's action
         const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
         if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
+        else if (line->kind == OptionsLine_Action && line->action == Options_DefaultsAction) {   // (stage I4)
+            Port_PadBindDefaults();
+            for (u8 i = 0; i < sub->lineCount; i++) ((WidgetOptionsConfig*)w1)->RefreshLine(i);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
+        }
+        else if (line->kind == OptionsLine_Bind) {   // (stage I4): listen for the press
+            sub->listening = 1;
+            Port_PadBindBegin(line->action);
+            ((WidgetOptionsConfig*)w1)->RefreshLine(sub->selected);
+        }
     }
     return NULL;
 }

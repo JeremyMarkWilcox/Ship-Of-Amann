@@ -1163,7 +1163,13 @@ walks, **right stick turns the camera** while walking, D-pad = the C buttons, A/
   (Sprint: On/Off, CVar `gAmannSprint`; the bindings come in I4), Game (Rename Character, pause only). The port's
   line texts are upper case like the game's. The title screen's version follows (its shadow box, C buttons).
   `menus.txt` walks the groups. *Check:* menus.txt passes; Jeremy's eyes on both versions.
-- [ ] **I4. The Controls page.** The list, rebinding by pressing, Defaults, keyboard too, saved. *Check:* rebind,
-  restart, still bound; the pad in menus, combat and dialogue.
+- [x] **I4. The Controls page.** The Controls group lists Sprint On/Off, the 15 actions (A, B, Z, Start, L, R, the
+  C and D buttons, Sprint) as "A: SOUTH / X" (the pad button / the key), and DEFAULTS; the rows scroll with the
+  selection (8 shown). A on an action listens for the next key or pad press for five seconds ("PRESS A BUTTON"):
+  the press replaces that device's binding for the action (the other device's stays), saved by libultraship at
+  once; while listening the widgets ignore the pad (`BaseWidget::Control`), so the press is not a command. Program
+  side `port/pad_bind.cpp` (libultraship's raw-press binding, names, defaults); game side `src/port/pad.cpp`; the
+  Linux harness never binds (stand-ins). *Check:* menus.txt (listen times out, Defaults); Jeremy: rebind, restart,
+  still bound; the pad in menus, combat and dialogue.
 - [ ] **I5. Wrap-up.** Docs; "I result".
 

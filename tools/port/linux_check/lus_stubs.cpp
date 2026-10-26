@@ -84,3 +84,15 @@ int32_t osMotorInit(OSMesgQueue* q, OSPfs* pfs, int32_t channel) {
 uint32_t osAiGetLength(void) { return 0; }
 int32_t osAiSetNextBuffer(void* buff, size_t len) { return 0; }
 }
+
+// The pad's rebinding (stage I4, port/pad.h): the program side lives with libultraship (port/pad_bind.cpp); here
+// nothing is ever bound and the bindings read as the defaults' names.
+#include "port/pad.h"
+int Port_PadBindListen(u16 bit) {
+    return 0;
+}
+void Port_PadBindingText(u16 bit, char* out, int size) {
+    snprintf(out, size, "(no pad on Linux)");
+}
+void Port_PadLayoutDefaults() {
+}
