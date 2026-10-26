@@ -30,6 +30,7 @@
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
 //   expect stat <member> <stat> <n>          a member's base stat is n; expect flag <n|name> on|off (stage T6)
+//   encounter <name> [<name>...]             a battle here with those enemies (stage T7; up to 12; GiantRat, Wolf...)
 //   flag <n|name> on|off                     an event flag (stage T6; the names of include/game/Flagindecies.h)
 //   recruit <name>                           a character joins the party (Alaron ... Sholeh)
 //   stat <member> <stat> <n>                 a member's (0-3) base stat (INT WIL DEX END STR STAM LV) set, no cap

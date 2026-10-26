@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -267,6 +267,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
         c->op = Op::Turbo;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
+    } else if (op == "encounter") {   // encounter <name> [<name>...] (stage T7)
+        c->op = Op::Encounter;
+        c->sequence.clear();
+        while (in >> a) {
+            int ent = Port_ToolsEntityFind(a.c_str());
+            if (ent < 0 || c->sequence.size() >= 12) { ok = false; break; }
+            c->sequence.push_back((u16)ent);
+        }
+        ok = ok && !c->sequence.empty();
     } else if (op == "flag") {   // flag <n|name> on|off (stage T6)
         c->op = Op::Flag;
         std::string which;
@@ -557,6 +566,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             gRun.camX = gRun.camY = 0;
             done = true;
             break;
+        case Op::Encounter: {   // (stage T7)
+            int ents[12];
+            for (size_t i = 0; i < c.sequence.size() && i < 12; i++) ents[i] = c.sequence[i];
+            Port_ToolsRequestEncounter(ents, (int)c.sequence.size());
+            done = true;
+            break;
+        }
         case Op::Flag: {   // (stage T6)
             int flag = Port_ToolsFlagFind(c.name.c_str());
             if (flag < 0) {

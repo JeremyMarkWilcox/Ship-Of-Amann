@@ -1265,7 +1265,11 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
   <stat> <n>` (the raw base, no cap), `expect stat`, `expect flag`. The reports list the party's stats. **First
   use:** `bug-b01.txt` reproduces B01 on the first map in 70 s (Sholeh joins, INT 35, save, load: INT 3); it fails
   until B01 is fixed.
-- [ ] **T7. Start an encounter** (F2: a battle from the encounter table, fought here); `encounter <n>`.
+- [x] **T7. Start an encounter** (F2 "Encounter": enemies by name, a name finder; `encounter <name> [<name>...]`, up
+  to 12): the encounter record filled as a camp ambush's is (`load_camp_ambush`'s fields, the spot's terrain, the
+  chosen entities, flee allowed, no map object, no guaranteed loot) and the trek's combat state set; the game's own
+  battle runs. The entities by name: `src/port/entity_names.inc` (made from itemIDList.h's `EntInd` enum by
+  `tools/port/flag_names.py`). `tools-encounter.txt`: a rat and a wolf on the first map, won and skipped through.
 - [ ] **T8. The game's own cheats** (`CheatCodes.cpp`) as F2 buttons, applied for debugging; `cheat <name>`.
 - [ ] **T9. God mode** (HP can't drop); `god on|off`.
 - [ ] **T10. Time of day and weather** (F2 sliders; may become a player option later); `time <hour>`, `weather <kind>`.

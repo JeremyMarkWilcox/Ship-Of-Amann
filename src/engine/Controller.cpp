@@ -156,6 +156,7 @@ void Controller::ReadInput() {
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
     Port_ToolsSaveTick();                    // PORT (stage T5): quick save / load
     Port_ToolsWarpTick();                    // PORT (stage T4): the warp
+    Port_ToolsEncounterTick();               // PORT (stage T7): an encounter
     // PORT (stage I): the camera stick and the extra buttons of port 1 (port/pad.h); the game sees only the N64's bits
     Port_PadRead(pads[0].right_stick_x / STICK_RANGE, pads[0].right_stick_y / STICK_RANGE, pads[0].button);
     pads[0].button &= 0xFFFF & ~PORT_BTN_SPRINT & ~0x0080;

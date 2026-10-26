@@ -53,6 +53,16 @@ int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. 
 bool Port_ToolsPartySetStat(int member, int stat, int value);
 const char* Port_ToolsStatName(int stat);
 
+// T7 Start an encounter (F2; `encounter <name> [<name>...]`, up to 12): a battle here and now with those enemies
+// (the entities of itemIDList.h: GiantRat, Wolf, Goblin, Skeleton...), set up as a camp ambush is (the encounter
+// record filled, the terrain of the spot, then the trek's combat state), so the game's own battle runs: flee allowed,
+// no map object behind it, no guaranteed loot. Only while walking. Asked for; done at the next controller read.
+int Port_ToolsEntityCount();               // the entities by name
+const char* Port_ToolsEntityName(int i);
+int Port_ToolsEntityFind(const char* name);   // the EntInd index, -1 if unknown
+void Port_ToolsRequestEncounter(const int* entIndices, int count);
+void Port_ToolsEncounterTick();            // (Controller.cpp)
+
 // T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
 // InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's
 // Load Game does (QuestData::LoadFromMemPak, then the trek's reload state). F9 saves "quick", F10 loads it; the F2

@@ -1,0 +1,36 @@
+# Stage T: an encounter started by the tool (T7) on the first map, a Giant Rat and a Wolf, won with T3 and skipped
+# through with T2. About 70 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\tools-encounter.txt
+
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200
+wait 120
+encounter GiantRat Wolf              # T7: a battle here, two enemies
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+report
+win-battle                           # T3
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+quit

@@ -17,6 +17,7 @@
 #include "port/sprint.h"
 #include "port/report.h"
 #include "port/tools.h"
+#include <sstream>
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
 #include "globals.h"
@@ -237,6 +238,41 @@ class DebugWindow : public Ship::GuiWindow {
             if (ImGui::Checkbox("Sprint (Shift / the left stick's click)", &on)) Port_SprintSet(on);
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
+        }
+        // an encounter (port/tools.h, stage T7): enemies by name, a battle here
+        if (ImGui::TreeNode("Encounter")) {
+            static char enemies[128] = "GiantRat";
+            ImGui::SetNextItemWidth(260);
+            ImGui::InputText("enemies (names, spaces)", enemies, sizeof(enemies));
+            if (ImGui::Button("Fight")) {
+                int ents[12];
+                int n = 0;
+                std::string word;
+                std::istringstream in(enemies);
+                while (n < 12 && in >> word) {
+                    int e = Port_ToolsEntityFind(word.c_str());
+                    if (e >= 0) ents[n++] = e;
+                    else Port_Log("debug window: no entity named %s", word.c_str());
+                }
+                if (n) Port_ToolsRequestEncounter(ents, n);
+            }
+            static char find[32] = "";
+            ImGui::SetNextItemWidth(160);
+            ImGui::InputText("find a name", find, sizeof(find));
+            if (find[0]) {
+                int shown = 0;
+                std::string f = find;
+                for (auto& ch : f) ch = (char)tolower((unsigned char)ch);
+                for (int i = 0; i < Port_ToolsEntityCount() && shown < 20; i++) {
+                    std::string lower = Port_ToolsEntityName(i);
+                    for (auto& ch : lower) ch = (char)tolower((unsigned char)ch);
+                    if (lower.find(f) == std::string::npos) continue;
+                    ImGui::SameLine();
+                    ImGui::TextUnformatted(Port_ToolsEntityName(i));
+                    shown++;
+                }
+            }
+            ImGui::TreePop();
         }
         // flags and party (port/tools.h, stage T6)
         if (ImGui::TreeNode("Party and flags")) {

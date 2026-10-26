@@ -15,6 +15,7 @@
 #include "gameclasses/party.h"
 #include "gameclasses/CharStats.h"
 #include "gameclasses/itemIDList.h"
+#include "game/game.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -61,7 +62,7 @@ void Port_ToolsSkipPad(u16* buttons) {
     switch (st.gameState) {
         case 14: *buttons |= 0x1000; break;   // a cinematic: Start skips it
         case 12: *buttons |= 0x8000; break;    // a dialogue: A through the lines
-        case 6: *buttons |= (read / 8) % 2 ? 0x8000 : 0x4000; break;   // after a battle: B leaves the results pages, A takes the loot
+        case 6: *buttons |= (read / 8) % 3 == 2 ? 0x8000 : 0x4000; break;   // after a battle: B, B leave the results pages, A takes the loot
         default: break;
     }
 }
@@ -323,4 +324,63 @@ bool Port_ToolsPartySetStat(int member, int stat, int value) {
 }
 const char* Port_ToolsStatName(int stat) {
     return stat >= 0 && stat < STATCOUNT ? kStatNames[stat] : "?";
+}
+
+// T7 an encounter
+namespace {
+struct EntityName { const char* name; int index; };
+const EntityName kEntityNames[] = {
+#include "entity_names.inc"
+};
+const int kEntityNameCount = (int)(sizeof(kEntityNames) / sizeof(kEntityNames[0]));
+int sEncounter[12];
+int sEncounterCount = 0;
+} // namespace
+
+int Port_ToolsEntityCount() {
+    return kEntityNameCount;
+}
+const char* Port_ToolsEntityName(int i) {
+    return i >= 0 && i < kEntityNameCount ? kEntityNames[i].name : "";
+}
+int Port_ToolsEntityFind(const char* name) {
+    if (!name || !*name) return -1;
+    for (int i = 0; i < kEntityNameCount; i++)
+        if (SameName(kEntityNames[i].name, name)) return kEntityNames[i].index;
+    return -1;
+}
+void Port_ToolsRequestEncounter(const int* entIndices, int count) {
+    sEncounterCount = count < 0 ? 0 : count > 12 ? 12 : count;
+    for (int i = 0; i < sEncounterCount; i++) sEncounter[i] = entIndices[i];
+}
+void Port_ToolsEncounterTick() {
+    if (!sEncounterCount) return;
+    int count = sEncounterCount;
+    sEncounterCount = 0;
+    if (!Port_GameBooted() || gGlobals.appstate != 1 || gGlobals.gameStateA != GameStateA_1 || !gPlayer || !PARTY) {
+        Port_Log("tools: encounter: only while walking on a map");
+        return;
+    }
+    // as load_camp_ambush fills the record, with the chosen enemies
+    EncounterDat* encounter = &gGlobals.encounterDat;
+    get_battle_terrain(encounter);
+    encounter->collisionByte = 2;
+    encounter->globalLoot = 0;
+    encounter->aniByte = 0;
+    encounter->EncounterID = 0;
+    encounter->canFlee = true;
+    encounter->fromMapObject = 0;
+    encounter->mapDatA = gGlobals.gameVars.mapDatA;
+    encounter->MapSAhortA = gGlobals.gameVars.mapShort1;
+    encounter->MapShortB = gGlobals.gameVars.mapShort2;
+    for (int i = 0; i < 12; i++) encounter->enemy_entities[i] = i < count ? IDEnt(entityList[sEncounter[i]]) : 0;
+    gGlobals.combatBytes[2] = true;
+    gGlobals.playerCharStruct.gameStateB = GameStateB_2;
+    Port_Log("tools: an encounter with %d enemies", count);
+    for (int i = 0; i < count; i++) {
+        const char* name = "?";
+        for (int k = 0; k < kEntityNameCount; k++)
+            if (kEntityNames[k].index == sEncounter[i]) name = kEntityNames[k].name;
+        Port_Log("tools:   enemy %d: %s", i + 1, name);
+    }
 }

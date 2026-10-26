@@ -2407,3 +2407,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   read 30 after setting 35).
 - **bug-b01.txt**: Sholeh recruited on the first map, INT 35, `save-as`, `load`: INT 3 — B01 reproduced without a
   single step of the real game past the first map. The script fails on purpose until the save layout is fixed.
+
+## T7: an encounter
+
+- The game starts a battle by filling `gGlobals.encounterDat` (a wanderer's `battle_setup_func`, the camp's
+  `load_camp_ambush`) and setting `gameStateB` to its combat state; the tool fills the record as the camp ambush
+  does with the chosen entities (`IDEnt(entityList[EntInd_x])`) and `combatBytes[2]`, then the state. The names
+  come from the `EntInd` enum (221 entries) through a second `.inc` from the same generator. The panel takes names
+  separated by spaces and finds names by a fragment. Linux: a Giant Rat and a Wolf on the first map, won with T3.
+  The skip tool's after-battle presses are B, B, A in turn now (B, A alternating stalled on this battle's results).
+  `tools-encounter.txt` and `tools-fight.txt` pass; 328 checks.
