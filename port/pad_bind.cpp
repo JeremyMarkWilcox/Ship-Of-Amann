@@ -5,6 +5,7 @@
 #include "port/port_log.h"
 #include "pad_bind.h"
 #include "ship/controller/controldeck/ControlDeck.h"
+#include "ship/config/Config.h"
 #include "ship/controller/controldevice/controller/Controller.h"
 #include "ship/controller/controldevice/controller/ControllerButton.h"
 #include <cstdio>
@@ -14,8 +15,10 @@
 #include <string>
 
 static std::shared_ptr<Ship::ControlDeck> sDeck;
-void Port_PadBindSetDeck(std::shared_ptr<Ship::ControlDeck> deck) {
+static std::shared_ptr<Ship::Config> sConfig;
+void Port_PadBindSetDeck(std::shared_ptr<Ship::ControlDeck> deck, std::shared_ptr<Ship::Config> config) {
     sDeck = deck;
+    sConfig = config;
 }
 static std::shared_ptr<Ship::Controller> PadController() {
     if (!sDeck) return nullptr;
@@ -111,9 +114,11 @@ void Port_PadBindingText(u16 bit, char* out, int size) {
     snprintf(out, size, "%s / %s", pad.c_str(), key.c_str());
 }
 
-// Port 1 back to the defaults, a step a frame (each mapping added writes the config file, which is slow on Windows:
-// done in one go it stalled the game for a second). Step 0 clears every mapping in memory; then one step per button
-// and device type adds that button's defaults; the last steps do the sticks.
+// Port 1 back to the defaults, a step a frame. Each mapping added would write the config file (libultraship saves
+// the whole config per mapping: a second's stall on Windows when done in one go), so the config's saves are held
+// from the first step to the last (libultraship fix 4, cmake/patch-libultraship.cmake) and the file is written once.
+// Step 0 clears every mapping in memory; then one step per button and device type adds that button's defaults; the
+// last steps do the sticks.
 int Port_PadLayoutDefaultsStep(int step) {
     auto controller = PadController();
     if (!controller) return 0;
@@ -122,6 +127,7 @@ int Port_PadLayoutDefaultsStep(int step) {
                                                         Ship::PhysicalDeviceType::SDLGamepad };
     static std::vector<std::shared_ptr<Ship::ControllerButton>> buttons;
     if (step == 0) {
+        if (sConfig) sConfig->HoldSaves();
         buttons.clear();
         for (auto& [bit, button] : controller->GetAllButtons()) buttons.push_back(button);
         for (auto& button : buttons) button->ClearAllButtonMappings();
@@ -146,5 +152,6 @@ int Port_PadLayoutDefaultsStep(int step) {
         return 1;
     }
     buttons.clear();
+    if (sConfig) sConfig->ReleaseSaves();
     return 0;
 }

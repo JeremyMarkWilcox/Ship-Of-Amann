@@ -125,3 +125,39 @@ amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     key.line_size_bytes = mRdp->loaded_texture[tmemIdex].line_size_bytes; /* ship-of-amann fix */
     key.image_line_size_bytes = mRdp->loaded_texture[tmemIdex].full_image_line_size_bytes; /* ship-of-amann fix */
 ]=] 1)
+
+# ---- Fix 4: the config file written once per mapping change (found in I4: the Controls page's Defaults) ----
+# Every mapping's SaveToConfig ends in ConsoleVariable::Save, which rewrites all the CVars into the config and the
+# file. Restoring a port's defaults adds some 60 mappings: 60 rewrites, a second's stall on Windows. The config can
+# now hold its saves: while held, Save() only notes that one is due; the release writes once if so.
+set(fix "config saves held while mappings change")
+amann_lus_replace("${fix}" "include/ship/config/Config.h"
+    [=[    /** @brief Flushes in-memory values to the config file on disk. */
+    void Save();]=]
+    [=[    /** @brief Flushes in-memory values to the config file on disk. */
+    void Save();
+    void HoldSaves();    /* ship-of-amann fix: Save() only notes that a save is due */
+    void ReleaseSaves(); /* ship-of-amann fix: writes once if one was due */]=] 1)
+amann_lus_replace("${fix}" "include/ship/config/Config.h"
+    [=[    std::string mPath;]=]
+    [=[    std::string mPath;
+    int mSaveHolds = 0; bool mSaveDue = false; /* ship-of-amann fix */]=] 1)
+amann_lus_replace("${fix}" "src/ship/config/Config.cpp"
+    [=[void Config::Save() {
+    std::ofstream file(mPath);]=]
+    [=[void Config::HoldSaves() { /* ship-of-amann fix */
+    mSaveHolds++;
+}
+void Config::ReleaseSaves() { /* ship-of-amann fix */
+    if (mSaveHolds > 0) mSaveHolds--;
+    if (mSaveHolds == 0 && mSaveDue) {
+        mSaveDue = false;
+        Save();
+    }
+}
+void Config::Save() {
+    if (mSaveHolds > 0) { /* ship-of-amann fix */
+        mSaveDue = true;
+        return;
+    }
+    std::ofstream file(mPath);]=] 1)

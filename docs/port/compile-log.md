@@ -2309,3 +2309,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   lag: libultraship's `ConsoleVariable::Save` rewrites all 190 CVars and the file for every mapping it adds (about
   60 times); a step a frame is still 2-4 of those a frame. The honest fix is a libultraship patch holding saves
   (proposed to Jeremy; his rule: patches for libultraship's shortcomings).
+- **Jeremy: "fix it" (the Defaults lag), more room before the help line and a different look for it, bigger
+  headers, the page higher and wider (bindings spilled past the page).** libultraship **fix 4** (cmake/
+  patch-libultraship.cmake): `Config::HoldSaves` / `ReleaseSaves`; while held, `Save()` only notes a save is due and
+  the release writes once. `Port_PadLayoutDefaultsStep` holds from its first step to its last: one file write for
+  Defaults. The page: the title picture at y 22 (28 from the title screen), the header at x 56 scaled 1.3, the lines
+  at 72 with their clip at the page's right edge, the help line at y 222 in the lines' brighter colour scaled 0.85;
+  the title screen's shadow box spans the page's new width and foot. Verified with a patched copy of the header for
+  the Linux syntax check (the real patch is applied when Jeremy configures). menus.txt passes.

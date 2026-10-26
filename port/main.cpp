@@ -194,7 +194,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT },
                                                           MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
-    Port_PadBindSetDeck(controlDeck);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
+    Port_PadBindSetDeck(controlDeck, config);   // the Controls page's rebinding (stage I4, port/pad_bind.h)
     children.Add(std::make_shared<Ship::CrashHandler>());
     auto console = std::make_shared<Ship::Console>();
     children.Add(console);

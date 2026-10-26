@@ -299,7 +299,7 @@ void IntroMenu::InitOptionsMenu() {
     BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3): the group's header; the box reaches its last line
     oldShadow = shadow;
     u16 x = audio->posX;
-    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->boxBottom + 8);
+    shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
     sub->menuState = IntroM_ConfigMenu;
     sub->page = sub->config;
     Link(sub->config);
@@ -436,7 +436,7 @@ void IntroMenu::CloseConfig(BaseWidget* w) {
         } else {
             BaseWidget* audio = configSub->GroupTitle;   // PORT (stage I3)
             u16 x = audio->posX;
-            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, x + 192, configSub->boxBottom + 8);
+            shadow = IntroMenu_ShadowBG(x - 16, audio->posY - 40, SCREEN_WIDTH - 24, 236);   // (stage I4: the page is wider, with a help line at the foot)
         }
     } else {
         ShowStartGameMenu();

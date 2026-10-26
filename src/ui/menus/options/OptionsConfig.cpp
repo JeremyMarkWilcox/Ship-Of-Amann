@@ -91,6 +91,8 @@ static const OptionsGroupDef kGroups[] = {
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
+#define OPTIONS_LEFT 56      // the header's x (the lines 16 further in); was 72 / 88
+#define OPTIONS_HELP_Y 222   // the help line's y: a gap under the eighth row
 
 // The groups the page offers (the Game group only from the pause menu), by index.
 static const OptionsGroupDef* OptionsGroupAt(const OptionsConfigSubstruct* sub, u8 index) {
@@ -168,11 +170,11 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
         sub->alpha0 = 255;
         sub->alpha1 = 0;
     }
-    s16 y = 40;
+    s16 y = 22;   // PORT (stage I4): the page starts higher (was 40, 50 from the title) and reaches wider: Controls
     sub->blendStep = 0;
     sub->blendDir = 1;
     sub->blendSteps = 20;
-    if (fromTitle) y = 50;
+    if (fromTitle) y = 28;
     sub->selected = 0;
     sub->nameEntry = NULL;
     sub->renameOpen = 0;
@@ -232,20 +234,22 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
     s16 y = sub->TitleImage->posY + sub->TitleImage->GetHeight() + 10;
     sub->GroupTitle = WClipTXTSafe((char*)def->name());
-    sub->GroupTitle->SetCoords(72, y);
+    sub->GroupTitle->SetCoords(OPTIONS_LEFT, y);
     sub->GroupTitle->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+    ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.x = 1.3f;   // (stage I4: the header stands out)
+    ((WidgetSubstruct_ClipText*)sub->GroupTitle->substruct)->scale.y = 1.3f;
     Link(sub->GroupTitle);
     // the arrows: the group before and the group after (none at the ends)
     s16 arrowY = y + (sub->GroupTitle->GetHeight() / 2) - 4;
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
-        sub->arrowL->SetCoords(72 - sub->arrowL->GetWidth() - 6, arrowY);
+        sub->arrowL->SetCoords(OPTIONS_LEFT - sub->arrowL->GetWidth() - 6, arrowY);
         sub->arrowL->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
-        sub->arrowR->SetCoords(72 + sub->GroupTitle->GetWidth() + 6, arrowY);
+        sub->arrowR->SetCoords(OPTIONS_LEFT + sub->GroupTitle->GetWidth() + 6, arrowY);
         sub->arrowR->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
         Link(sub->arrowR);
     }
@@ -255,15 +259,19 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         const OptionsLineDef* line = &def->lines[i];
         const char* text = line->kind == OptionsLine_Bind ? OptionsBindText(line, false) : line->text();
         sub->optionTitles[i] = WClipTXTSafe((char*)text);
-        sub->optionTitles[i]->SetCoords(88, y);
+        sub->optionTitles[i]->SetCoords(OPTIONS_LEFT + 16, y);
+        sub->optionTitles[i]->boundX1 = SCREEN_WIDTH - 8;   // (a long binding may run to the page's edge)
         sub->optionTitles[i]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
         Link(sub->optionTitles[i]);
     }
     LayoutRows();
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
         sub->HelpText = WClipTXTSafe((char*)"");
-        sub->HelpText->SetCoords(72, 214);
-        sub->HelpText->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        sub->HelpText->SetCoords(OPTIONS_LEFT, OPTIONS_HELP_Y);
+        sub->HelpText->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (the lines' colour, not the header's)
+        sub->HelpText->boundX1 = SCREEN_WIDTH - 8;
+        ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.x = 0.85f;
+        ((WidgetSubstruct_ClipText*)sub->HelpText->substruct)->scale.y = 0.85f;
         Link(sub->HelpText);
     }
     RefreshHelp();
@@ -289,7 +297,7 @@ void WidgetOptionsConfig::LayoutRows() {
     s16 y = sub->GroupTitle->posY + sub->GroupTitle->GetHeight() + 4;
     for (u8 i = 0; i < sub->lineCount; i++) {
         bool shown = i >= sub->firstRow && i < sub->firstRow + OPTIONS_ROWS;
-        sub->optionTitles[i]->SetCoords(88, shown ? y : -100);
+        sub->optionTitles[i]->SetCoords(OPTIONS_LEFT + 16, shown ? y : -100);
         if (!shown) continue;
         y += 4 + sub->optionTitles[i]->GetHeight();
         if (def->lines[i].kind == OptionsLine_Slider) y += SFXSlider->GetHeight();
