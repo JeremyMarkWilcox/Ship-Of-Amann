@@ -29,6 +29,10 @@
 //   filter-2d <crisp|smooth|sharp> [<kind>]  the 2D texture filter (port/image2d.h, stage F): the setting, or the
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
+//   expect stat <member> <stat> <n>          a member's base stat is n; expect flag <n|name> on|off (stage T6)
+//   flag <n|name> on|off                     an event flag (stage T6; the names of include/game/Flagindecies.h)
+//   recruit <name>                           a character joins the party (Alaron ... Sholeh)
+//   stat <member> <stat> <n>                 a member's (0-3) base stat (INT WIL DEX END STR STAM LV) set, no cap
 //   warp <map> <cellX> <cellY> [<x> <z>]    teleport as a loaded game does (stage T4; x, z within the cell, the centre
 //                                            if left out); only while walking; verification only (story flags skipped)
 //   save-as <name> | load <name>             the save library (stage T5): the game's save record as a file, loaded as

@@ -34,6 +34,25 @@ void Port_ToolsWarpTick();                 // (Controller.cpp)
 // a warp on the current map to a missing cell is refused: the game crashes on one.)
 bool Port_ToolsCellExists(int cellX, int cellY);
 
+// T6 Flags and party (F2; `flag <n|name> on|off`, `recruit <name>`, `stat <member> <stat> <n>`): the event flags
+// read and set (getEventFlag / setEventFlag; the named ones from Flagindecies.h, src/port/flag_names.inc); the party
+// listed with each member's stats; a recruit added through Party::AddMember; a member's base stat set (no cap: the
+// bug pass wants values the game's caps forbid, B01). Changes are done at once (the panel runs between retraces).
+int Port_ToolsFlagCount();                 // the named flags
+int Port_ToolsFlagNumber(int i);
+const char* Port_ToolsFlagName(int i);
+int Port_ToolsFlagFind(const char* name);  // -1 if unknown (a number parses as itself)
+bool Port_ToolsFlagGet(int flag);
+void Port_ToolsFlagSet(int flag, bool on);
+int Port_ToolsRecruitCount();              // the recruitable characters
+const char* Port_ToolsRecruitName(int i);
+bool Port_ToolsRecruit(const char* name);  // added to the party (false: unknown, no room, or no game)
+int Port_ToolsPartyCount();
+const char* Port_ToolsPartyName(int member);
+int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. STAT_LV (0..6); base, or modded
+bool Port_ToolsPartySetStat(int member, int stat, int value);
+const char* Port_ToolsStatName(int stat);
+
 // T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
 // InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's
 // Load Game does (QuestData::LoadFromMemPak, then the trek's reload state). F9 saves "quick", F10 loads it; the F2

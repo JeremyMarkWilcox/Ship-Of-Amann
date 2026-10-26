@@ -238,6 +238,60 @@ class DebugWindow : public Ship::GuiWindow {
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
         }
+        // flags and party (port/tools.h, stage T6)
+        if (ImGui::TreeNode("Party and flags")) {
+            for (int m = 0; m < Port_ToolsPartyCount(); m++) {
+                if (!*Port_ToolsPartyName(m)) continue;
+                ImGui::PushID(m);
+                ImGui::Text("%d: %s", m, Port_ToolsPartyName(m));
+                for (int st = 0; st < 7; st++) {
+                    ImGui::SameLine();
+                    ImGui::PushID(st);
+                    int v = Port_ToolsPartyStat(m, st, true);
+                    ImGui::SetNextItemWidth(44);
+                    if (ImGui::InputInt(Port_ToolsStatName(st), &v, 0)) Port_ToolsPartySetStat(m, st, v);
+                    ImGui::PopID();
+                }
+                ImGui::PopID();
+            }
+            static int recruit = 0;
+            ImGui::SetNextItemWidth(120);
+            if (ImGui::BeginCombo("recruit", Port_ToolsRecruitName(recruit))) {
+                for (int i = 0; i < Port_ToolsRecruitCount(); i++)
+                    if (ImGui::Selectable(Port_ToolsRecruitName(i), i == recruit)) recruit = i;
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Join")) Port_ToolsRecruit(Port_ToolsRecruitName(recruit));
+            static char filter[32] = "";
+            ImGui::SetNextItemWidth(160);
+            ImGui::InputText("flag filter", filter, sizeof(filter));
+            static int number = 0;
+            ImGui::SetNextItemWidth(80);
+            ImGui::InputInt("flag #", &number, 0);
+            ImGui::SameLine();
+            if (ImGui::Button("on")) Port_ToolsFlagSet(number, true);
+            ImGui::SameLine();
+            if (ImGui::Button("off")) Port_ToolsFlagSet(number, false);
+            ImGui::BeginChild("flags", ImVec2(0, 160), true);
+            for (int i = 0; i < Port_ToolsFlagCount(); i++) {
+                const char* name = Port_ToolsFlagName(i);
+                if (filter[0]) {
+                    std::string lower = name, f = filter;
+                    for (auto& ch : lower) ch = (char)tolower((unsigned char)ch);
+                    for (auto& ch : f) ch = (char)tolower((unsigned char)ch);
+                    if (lower.find(f) == std::string::npos) continue;
+                }
+                ImGui::PushID(i);
+                bool on = Port_ToolsFlagGet(Port_ToolsFlagNumber(i));
+                if (ImGui::Checkbox(name, &on)) Port_ToolsFlagSet(Port_ToolsFlagNumber(i), on);
+                ImGui::SameLine();
+                ImGui::TextDisabled("%d", Port_ToolsFlagNumber(i));
+                ImGui::PopID();
+            }
+            ImGui::EndChild();
+            ImGui::TreePop();
+        }
         // the warp (port/tools.h, stage T4): the map, the cell, the position; the current map's cells as a grid
         if (ImGui::TreeNode("Warp (verification only: the walk's story flags are skipped)")) {
             const Port_GameStatus& st = gFrame.status;

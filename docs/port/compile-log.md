@@ -2396,3 +2396,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   and the position within it (the reports print them). A warp within the same cell left him where he was (the
   teleport's "move" is relative there); a neighbouring cell works: cell (10, 8) at (50, 50) reached. Script
   `tools-save-warp.txt`.
+
+## T6: flags and party
+
+- `Port_ToolsFlag*` over `getEventFlag`/`setEventFlag` with the 357 named flags of Flagindecies.h (the `.inc` made
+  by a small script, included from `src/port/tools.cpp`); `Port_ToolsRecruit` through `Party::AddMember` (the 14
+  recruits' `EntInd_*`); `Port_ToolsPartySetStat` as `CharStats::AddBase` without its cap (Base, magicMod and the
+  modded health moved together); the panel's section, the script commands, `expect stat` / `expect flag`, the party
+  in the reports. `Port_ToolsPartyStat` reads the raw `Base`, since `getBase` caps at 30 (the first run of the test
+  read 30 after setting 35).
+- **bug-b01.txt**: Sholeh recruited on the first map, INT 35, `save-as`, `load`: INT 3 — B01 reproduced without a
+  single step of the real game past the first map. The script fails on purpose until the save layout is fixed.

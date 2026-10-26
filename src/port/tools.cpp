@@ -11,6 +11,10 @@
 #include "world/Sky.h"
 #include "world/ZoneEngine.h"
 #include "world/borgMaps.h"
+#include "game/eventFlag.h"
+#include "gameclasses/party.h"
+#include "gameclasses/CharStats.h"
+#include "gameclasses/itemIDList.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -215,4 +219,108 @@ bool Port_ToolsCellExists(int cellX, int cellY) {
     if (!Port_GameBooted() || !gPlayer) return false;
     if ((unsigned)(cellX - 1) >= 21 || (unsigned)(cellY - 1) >= 29) return false;
     return gLoadedMapIndecies[cellX][cellY][0] != 0 && gLoadedMapIndecies[cellX][cellY][1] != 0;
+}
+
+// T6 flags and party
+namespace {
+struct FlagName { int number; const char* name; };
+const FlagName kFlagNames[] = {
+#include "flag_names.inc"
+};
+const int kFlagNameCount = (int)(sizeof(kFlagNames) / sizeof(kFlagNames[0]));
+struct Recruit { const char* name; int index; };
+const Recruit kRecruits[] = {
+    { "Alaron", EntInd_Alaron },   { "Abrecan", EntInd_Abrecan }, { "Arturo", EntInd_Arturo },   { "Baird", EntInd_Baird },
+    { "Becan", EntInd_Becan },     { "Brenna", EntInd_Brenna },   { "Donovan", EntInd_Donovan }, { "Dougal", EntInd_Dougal },
+    { "Farris", EntInd_Farris },   { "Godric", EntInd_Godric },   { "Keelin", EntInd_Keelin },   { "Niesen", EntInd_Niesen },
+    { "Rheda", EntInd_Rheda },     { "Sholeh", EntInd_Sholeh },
+};
+const int kRecruitCount = (int)(sizeof(kRecruits) / sizeof(kRecruits[0]));
+const char* const kStatNames[STATCOUNT] = { "INT", "WIL", "DEX", "END", "STR", "STAM", "LV" };
+bool SameName(const char* a, const char* b) {
+    for (;; a++, b++) {
+        char x = *a >= 'A' && *a <= 'Z' ? *a + 32 : *a, y = *b >= 'A' && *b <= 'Z' ? *b + 32 : *b;
+        if (x != y) return false;
+        if (!x) return true;
+    }
+}
+} // namespace
+
+int Port_ToolsFlagCount() {
+    return kFlagNameCount;
+}
+int Port_ToolsFlagNumber(int i) {
+    return i >= 0 && i < kFlagNameCount ? kFlagNames[i].number : -1;
+}
+const char* Port_ToolsFlagName(int i) {
+    return i >= 0 && i < kFlagNameCount ? kFlagNames[i].name : "";
+}
+int Port_ToolsFlagFind(const char* name) {
+    if (!name || !*name) return -1;
+    if (*name >= '0' && *name <= '9') return atoi(name);
+    for (int i = 0; i < kFlagNameCount; i++)
+        if (SameName(kFlagNames[i].name, name)) return kFlagNames[i].number;
+    return -1;
+}
+bool Port_ToolsFlagGet(int flag) {
+    if (!Port_GameBooted() || flag < 0 || flag >= FLAG_Total) return false;
+    return getEventFlag((u16)flag) != 0;
+}
+void Port_ToolsFlagSet(int flag, bool on) {
+    if (!Port_GameBooted() || flag < 0 || flag >= FLAG_Total) return;
+    setEventFlag((u16)flag, on);
+    Port_Log("tools: flag %d %s", flag, on ? "on" : "off");
+}
+int Port_ToolsRecruitCount() {
+    return kRecruitCount;
+}
+const char* Port_ToolsRecruitName(int i) {
+    return i >= 0 && i < kRecruitCount ? kRecruits[i].name : "";
+}
+bool Port_ToolsRecruit(const char* name) {
+    if (!Port_GameBooted() || !PARTY) return false;
+    for (int i = 0; i < kRecruitCount; i++) {
+        if (!SameName(kRecruits[i].name, name)) continue;
+        ItemID id = IDEnt(entityList[kRecruits[i].index]);
+        for (int m = 0; m < MAXPARTY; m++)
+            if (PARTY->Members[m] && PARTY->Members[m]->ID == id) {
+                Port_Log("tools: recruit %s: already in the party", kRecruits[i].name);
+                return false;
+            }
+        bool ok = PARTY->AddMember(id) != 0;
+        Port_Log("tools: recruit %s: %s", kRecruits[i].name, ok ? "joined" : "no room");
+        return ok;
+    }
+    Port_Log("tools: recruit %s: unknown", name ? name : "?");
+    return false;
+}
+int Port_ToolsPartyCount() {
+    return Port_GameBooted() && PARTY ? MAXPARTY : 0;
+}
+const char* Port_ToolsPartyName(int member) {
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member]) return "";
+    return PARTY->Members[member]->name ? PARTY->Members[member]->name : "?";
+}
+int Port_ToolsPartyStat(int member, int stat, bool base) {
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        !PARTY->Members[member]->Stats || stat < 0 || stat >= STATCOUNT)
+        return -1;
+    CharStats_s* st = PARTY->Members[member]->Stats;
+    return base ? st->Base[stat] : CharStats::getModded(st, (u8)stat);   // (the raw base: getBase caps it)
+}
+bool Port_ToolsPartySetStat(int member, int stat, int value) {
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        !PARTY->Members[member]->Stats || stat < 0 || stat >= STATCOUNT || value < 0 || value > 255)
+        return false;
+    CharStats_s* st = PARTY->Members[member]->Stats;
+    // as CharStats::AddBase, without its cap
+    int d = value - st->Base[stat];
+    st->Base[stat] = (u8)value;
+    st->magicMod[stat] = (u8)(st->magicMod[stat] + d);
+    CharStats::addModdedHealth(st, (u8)stat, d);
+    Port_Log("tools: %s's %s set to %d (base)", Port_ToolsPartyName(member), kStatNames[stat], value);
+    return true;
+}
+const char* Port_ToolsStatName(int stat) {
+    return stat >= 0 && stat < STATCOUNT ? kStatNames[stat] : "?";
 }

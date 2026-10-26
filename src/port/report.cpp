@@ -8,6 +8,7 @@
 #include "port/image2d.h"
 #include "port/sprint.h"
 #include "port/screenshot.h"
+#include "port/tools.h"
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -73,6 +74,14 @@ void WriteState(std::ofstream& out) {
     out << "settings: picture " << (Port_PictureIsWide() ? "wide" : "4:3") << ", 2D filter "
         << Port_Image2DFilterName(Port_Image2DGetSetting()) << ", sprint "
         << (Port_SprintAllowed() ? (Port_SprintOn() ? "on" : "allowed, off") : "disabled") << "\n";
+    for (int m = 0; m < Port_ToolsPartyCount(); m++) {
+        if (!*Port_ToolsPartyName(m)) continue;
+        out << "party " << m << ": " << Port_ToolsPartyName(m);
+        for (int st = 0; st < 7; st++)
+            out << (st ? ", " : ": ") << Port_ToolsStatName(st) << " " << Port_ToolsPartyStat(m, st, true) << "/"
+                << Port_ToolsPartyStat(m, st, false);
+        out << "\n";
+    }
     if (Port_ScriptActive()) out << "script line " << Port_ScriptLine() << ", failures " << Port_ScriptFailures() << "\n";
     int stubs = Port_StubCount();
     if (stubs) {

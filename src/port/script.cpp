@@ -28,7 +28,8 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -188,6 +189,14 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> level) && (level == "loud" || level == "heard" || level == "silent");
             c->value = level == "loud" ? 1 : level == "heard" ? 2 : 0;
             if (ok && (in >> word)) ok = word == "last" && (in >> c->count) && c->count > 0 && c->count <= 600 && !(in >> a);
+        } else if (ok && a == "stat") {   // expect stat <member> <STAT> <n> (stage T6): the base stat
+            c->op = Op::ExpectStat;
+            ok = (bool)(in >> c->count >> c->name >> c->value) && c->count >= 0 && c->count < 4 && !(in >> a);
+        } else if (ok && a == "flag") {   // expect flag <n|name> on|off (stage T6)
+            c->op = Op::ExpectFlag;
+            std::string word;
+            ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
+            c->value = word == "on";
         } else {
             ok = ok && (in >> c->value) && ParseWhat(a, &c->what);
         }
@@ -258,6 +267,21 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
         c->op = Op::Turbo;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
+    } else if (op == "flag") {   // flag <n|name> on|off (stage T6)
+        c->op = Op::Flag;
+        std::string which;
+        ok = (bool)(in >> which >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->name = which;
+        c->value = a == "on";
+    } else if (op == "recruit") {   // recruit <name> (stage T6)
+        c->op = Op::Recruit;
+        ok = (bool)(in >> c->name) && !(in >> a);
+    } else if (op == "stat") {   // stat <member 0-3> <INT|WIL|DEX|END|STR|STAM|LV> <n> (stage T6)
+        c->op = Op::Stat;
+        int member, n;
+        ok = (bool)(in >> member >> c->name >> n) && member >= 0 && member < 4 && n >= 0 && n <= 255 && !(in >> a);
+        c->count = member;
+        c->value = n;
     } else if (op == "warp") {   // warp <map> <cellX> <cellY> [<x> <z>] (stage T4)
         c->op = Op::Warp;
         int map, cx, cy;
@@ -412,6 +436,26 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::ExpectStat: {
+            int stat = -1;
+            for (int i = 0; i < 7; i++)
+                if (c.name == Port_ToolsStatName(i)) stat = i;
+            int now = stat < 0 ? -1 : Port_ToolsPartyStat(c.count, stat, true);
+            if (now != c.value) {
+                char what[64];
+                snprintf(what, sizeof(what), "member %d's %s", c.count, c.name.c_str());
+                Fail(c, "%s is not %d (it is %d)", what, c.value, now);
+            }
+            done = true;
+            break;
+        }
+        case Op::ExpectFlag: {
+            int flag = Port_ToolsFlagFind(c.name.c_str());
+            bool now = flag >= 0 && Port_ToolsFlagGet(flag);
+            if (flag < 0 || now != (c.value != 0)) Fail(c, "flag %s is not on=%d (it is %d)", c.name.c_str(), c.value, now ? 1 : 0);
+            done = true;
+            break;
+        }
         case Op::ExpectAudio: {
             // loud: RMS over the last N buffers above -60 dBFS; heard: their peak above -50 dBFS (sparse sounds);
             // silent: their peak below -80 dBFS
@@ -513,6 +557,33 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             gRun.camX = gRun.camY = 0;
             done = true;
             break;
+        case Op::Flag: {   // (stage T6)
+            int flag = Port_ToolsFlagFind(c.name.c_str());
+            if (flag < 0) {
+                Port_Log("script line %d FAILED: no flag named %s", c.line, c.name.c_str());
+                gRun.failures++;
+            } else Port_ToolsFlagSet(flag, c.value != 0);
+            done = true;
+            break;
+        }
+        case Op::Recruit:
+            if (!Port_ToolsRecruit(c.name.c_str())) {
+                Port_Log("script line %d FAILED: recruit %s", c.line, c.name.c_str());
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Stat: {
+            int stat = -1;
+            for (int i = 0; i < 7; i++)
+                if (c.name == Port_ToolsStatName(i)) stat = i;
+            if (stat < 0 || !Port_ToolsPartySetStat(c.count, stat, c.value)) {
+                Port_Log("script line %d FAILED: stat %d %s %d", c.line, c.count, c.name.c_str(), c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        }
         case Op::Warp:   // (stage T4)
             Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ);
             done = true;

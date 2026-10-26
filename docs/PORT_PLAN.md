@@ -1259,8 +1259,12 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
   `saves/library/<name>.sav` next to the exe: the game's save record, `QuestData::InitSaveFile`, with a magic header);
   loading is the pause menu's Load Game path (`QuestData::LoadFromMemPak`, then the trek's reload state
   `GameStateB_4`). Only while walking on a map. `save-as <name>`, `load <name>`; `tools-save-warp.txt`.
-- [ ] **T6. Flag and party editor** (F2): the event flags viewed and toggled, a recruit added, a stat set; `flag <n>
-  on|off`, `recruit <name>`, `stat <who> <stat> <n>`.
+- [x] **T6. Flag and party editor** (F2 "Party and flags": each member's seven base stats editable, a recruit combo
+  and Join, the named flags (`src/port/flag_names.inc`, made from Flagindecies.h by `tools/port/flag_names.py`) as
+  a filtered list of checkboxes, any flag by number). `flag <n|name> on|off`, `recruit <name>`, `stat <member>
+  <stat> <n>` (the raw base, no cap), `expect stat`, `expect flag`. The reports list the party's stats. **First
+  use:** `bug-b01.txt` reproduces B01 on the first map in 70 s (Sholeh joins, INT 35, save, load: INT 3); it fails
+  until B01 is fixed.
 - [ ] **T7. Start an encounter** (F2: a battle from the encounter table, fought here); `encounter <n>`.
 - [ ] **T8. The game's own cheats** (`CheatCodes.cpp`) as F2 buttons, applied for debugging; `cheat <name>`.
 - [ ] **T9. God mode** (HP can't drop); `god on|off`.

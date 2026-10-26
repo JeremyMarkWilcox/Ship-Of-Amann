@@ -1,0 +1,38 @@
+# B01 (the tracker): Sholeh's Intelligence reads 3 after a save and a load. The save keeps WIL, INT, STR and DEX in 5
+# bits (include/save/savefiles.h, SaveBits_StatOther), so 35 comes back as 35 & 31 = 3. Made cheap by the test tools
+# (stage T): a new game, Sholeh recruited on the first map, her INT set to 35, the save library's save and load.
+# FAILS until B01 is fixed (expect stat 1 INT 35). About 70 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b01.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 120
+recruit Sholeh                       # T6: she joins on the first map
+stat 1 INT 35                        # her INT past the save's 5 bits
+expect stat 1 INT 35
+flag MeetOriana on                   # (a flag, to see it survive the round trip)
+save-as b01                          # T5: the save record...
+wait 10
+load b01                             # ...and back
+wait 300
+expect flag MeetOriana on
+expect stat 1 INT 35                 # B01: reads 3 until the save layout is fixed
+report
+wait 5
+quit
