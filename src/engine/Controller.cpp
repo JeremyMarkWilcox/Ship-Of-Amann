@@ -27,6 +27,7 @@
 #include "lib/stringN64.h"
 #include "port/threads.h"   // PORT: the controller thread as a step (A4 M1)
 #include "port/pad.h"       // PORT (stage I): the camera stick and the extra buttons
+#include "port/tools.h"     // PORT (stage T): the skip tool
 #include "port/script.h"    // PORT: scripted input (A4 M8)
 
 #define FILENAME "./src/controller.cpp"
@@ -151,6 +152,8 @@ void Controller::ReadInput() {
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetReadData(pads);
     Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
+    Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
+    Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
     // PORT (stage I): the camera stick and the extra buttons of port 1 (port/pad.h); the game sees only the N64's bits
     Port_PadRead(pads[0].right_stick_x / STICK_RANGE, pads[0].right_stick_y / STICK_RANGE, pads[0].button);
     pads[0].button &= 0xFFFF & ~PORT_BTN_SPRINT & ~0x0080;

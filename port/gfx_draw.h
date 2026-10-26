@@ -21,11 +21,13 @@ void Port_DrawTask(OSScTask* task);
 // After each retrace: if the game sent no frame, draw libultraship's GUI over an empty frame so the window
 // (and the debug panel) keep going. Rare (the game sends a frame every retrace); counted and logged.
 void Port_DrawEndRetrace(u32 retrace);
+void Port_DrawSetSkip(bool skip);   // T1 turbo: the next game frames are not drawn (port/tools.h)
 
 struct Port_DrawCounts {
     u32 drawn;     // game frames drawn
     u32 dropped;   // game frames libultraship skipped (its frame wasn't ready)
     u32 guiOnly;   // retraces with no game frame (GUI over an empty frame)
     u32 twice;     // retraces with more than one game frame
+    u32 skipped;   // game frames not drawn under turbo (stage T1)
 };
 Port_DrawCounts Port_GetDrawCounts();

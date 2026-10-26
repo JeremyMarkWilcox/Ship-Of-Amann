@@ -42,6 +42,7 @@
 #include "debug_window.h"
 #include "pad_bind.h"
 #include "port/report.h"
+#include "port/tools.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <crtdbg.h>
@@ -481,6 +482,15 @@ int main(int argc, char** argv) {
             Port_Log("draw: frames %s", renderHeight ? (std::to_string(renderHeight) + " high").c_str() : "at the window's size");
         }
         Port_SetPhase("the game's retrace");
+        // T1 turbo (port/tools.h): n retraces this frame, only the last one drawn (the draw side skips the others)
+        int turbo = Port_ToolsTurbo();
+        for (int t = 1; t < turbo; t++) {
+            Port_DrawSetSkip(true);
+            Port_SchedRetrace(sched);
+            Port_DrawEndRetrace(sched->retraceCount);
+            if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) scriptEnded = true;
+        }
+        Port_DrawSetSkip(false);
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
         Port_SetPhase("the main loop");

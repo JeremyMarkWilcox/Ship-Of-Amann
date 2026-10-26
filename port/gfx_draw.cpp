@@ -148,6 +148,8 @@ void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
     }
 }
 
+static bool sSkip = false;   // T1 turbo (port/tools.h)
+
 void Port_DrawTask(OSScTask* task) {
     // the copy goes to the buffer that stands for the game's frame buffer this frame draws into
     int buffer = task->framebuffer == Graphics::GetFrameBuffer(1) ? 1 : 0;
@@ -160,6 +162,12 @@ void Port_DrawTask(OSScTask* task) {
     FollowVideoMode();
     Port_SetPhase("dropping changed textures (port/gfx_draw.cpp)");
     DropChangedTextures();
+    if (sSkip) {   // T1 turbo: this retrace's frame is not drawn (the last of the frame's retraces is)
+        sCounts.skipped++;
+        Port_SetPhase("the game's retrace");
+        sDrewThisRetrace = true;
+        return;
+    }
     Port_SetPhase("drawing a game frame (Fast3D)");
     if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
         sCounts.drawn++;
@@ -176,7 +184,15 @@ void Port_DrawTask(OSScTask* task) {
     sDrewThisRetrace = true;
 }
 
+void Port_DrawSetSkip(bool skip) {
+    sSkip = skip;
+}
+
 void Port_DrawEndRetrace(u32 retrace) {
+    if (sSkip) {   // (turbo: no GUI-only frame either)
+        sDrewThisRetrace = false;
+        return;
+    }
     if (!sDrewThisRetrace) {
         if (sCounts.guiOnly++ < 10) Port_Log("retrace %u: no game frame (GUI only)", retrace);
         Port_SetPhase("drawing the GUI only (Fast3D)");

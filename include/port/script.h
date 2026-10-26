@@ -29,6 +29,9 @@
 //   filter-2d <crisp|smooth|sharp> [<kind>]  the 2D texture filter (port/image2d.h, stage F): the setting, or the
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
+//   win-battle | lose-battle                 the other side dies, the battle ends the game's way (stage T3)
+//   skip on|off                              presses through cinematics, dialogue and the after-battle screens (stage T2)
+//   turbo <n>                                n game retraces per drawn frame, silent (port/tools.h, stage T1); 1 normal
 //   report                                   a bug report with a screenshot, as F11 (port/report.h, stage J)
 //   sprint on|off                            sprinting (port/sprint.h, stage I0), as the Sprint button toggles it
 //   camera <x> <y> [for N]                   hold the camera stick (the gamepad's right stick, port/pad.h, stage I2)

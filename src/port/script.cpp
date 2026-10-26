@@ -20,6 +20,7 @@
 #include "port/picture.h"
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
+#include "port/tools.h"     // PORT (stage T)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -27,7 +28,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -252,6 +253,17 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->y = (s8)y;
     } else if (op == "sprint") {   // sprint on|off (stage I0)
         c->op = Op::Sprint;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on";
+    } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
+        c->op = Op::Turbo;
+        ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
+    } else if (op == "win-battle" || op == "lose-battle") {   // (stage T3)
+        c->op = Op::Battle;
+        c->value = op == "win-battle";
+        ok = !(in >> a);
+    } else if (op == "skip") {   // skip on|off (stage T2)
+        c->op = Op::Skip;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
     } else if (op == "report") {   // report (stage J): a bug report, as F11
@@ -484,6 +496,18 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 return true;
             }
             gRun.camX = gRun.camY = 0;
+            done = true;
+            break;
+        case Op::Battle:   // (stage T3)
+            Port_ToolsRequestBattle(c.value != 0);
+            done = true;
+            break;
+        case Op::Skip:   // (stage T2)
+            Port_ToolsSetSkip(c.value != 0);
+            done = true;
+            break;
+        case Op::Turbo:   // (stage T1)
+            Port_ToolsSetTurbo(c.value);
             done = true;
             break;
         case Op::Report:   // (stage J): as F11; written at the next frame, with its screenshot

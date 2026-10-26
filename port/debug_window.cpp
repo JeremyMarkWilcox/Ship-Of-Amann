@@ -16,6 +16,7 @@
 #include "port/picture.h"
 #include "port/sprint.h"
 #include "port/report.h"
+#include "port/tools.h"
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
 #include "globals.h"
@@ -102,6 +103,24 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
         // F11: a bug report with a screenshot (port/report.h, stage J)
         if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) Port_ReportRequest();
+        // F7: win the battle; Shift+F7: lose it (port/tools.h, stage T3)
+        if (ImGui::IsKeyPressed(ImGuiKey_F7, false))
+            Port_ToolsRequestBattle(!(ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)));
+        // F6 held: skip (port/tools.h, stage T2)
+        {
+            static bool held = false;
+            bool now = ImGui::IsKeyDown(ImGuiKey_F6);
+            if (now != held) Port_ToolsSetSkip(now);
+            held = now;
+        }
+        // F5 held: turbo (port/tools.h, stage T1); a script's `turbo` stays as set
+        {
+            static bool held = false;
+            bool now = ImGui::IsKeyDown(ImGuiKey_F5);
+            if (now && !held) Port_ToolsSetTurbo(4);
+            if (!now && held) Port_ToolsSetTurbo(1);
+            held = now;
+        }
     }
     void DrawElement() override {
         const Port_GameStatus& s = gFrame.status;
@@ -230,7 +249,7 @@ class DebugWindow : public Ship::GuiWindow {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
             ImGui::TreePop();
         }
-        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report");
+        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report   F5 (hold): turbo x4   F6 (hold): skip   F7: win the battle (Shift: lose)");
     }
 };
 

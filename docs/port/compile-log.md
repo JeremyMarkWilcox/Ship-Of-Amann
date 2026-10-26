@@ -2361,3 +2361,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   screenshot there). Tested on Linux with a `report` line in a copy of new-game.txt: `reports/<time>/report.txt`
   with the state (player at (16, 62), the settings, 68 log lines) and the port log copy. The Windows-only parts
   (`MessageBoxA`, `_CrtSetReportHook`) are unchecked here: Jeremy's build tells.
+
+## T1-T3: turbo, skip, win the battle
+
+- Stage T planned with Jeremy (PORT_PLAN.md): eleven tools, debug-only, each a key or an F2 control and a script
+  command. `include/port/tools.h`, `src/port/tools.cpp` (new) hold the shared state.
+- **T1 turbo:** the main loop runs n retraces per frame with `Port_DrawSetSkip(true)` on all but the last (the draw
+  task counts them as `skipped`; no GUI-only frame either); the audio output drops its samples while turbo is on so
+  the sink runs dry (silence) rather than chipmunks. F5 held = 4 (the debug window's update); `turbo <n>`.
+- **T2 skip:** `Port_ToolsSkipPad` ORs a press into port 1's pad every eighth read by the game's state (14 Start,
+  12 A, 6 B/A alternating: B leaves the results pages, A takes the loot). F6 held; `skip on|off`. On Linux the
+  opening cinematic goes in 7 retraces and the first conversation in half the scripted time.
+- **T3 win/lose:** first try used `Entity::DecreaseHP`, which empties stamina and endurance only: HP is
+  level + endurance + stamina, so the rat stayed "alive" and the next round counted it again. `Entity::DoubleTap`
+  (the game's finishing blow) then `CombatEntity::Death`, `enemy_index = 12` against reinforcements, and Z pressed
+  every 30 reads until the game leaves combat (one Z four reads after the deaths was not enough: the turn had to
+  end). F7 / Shift+F7; `win-battle`, `lose-battle`. New script `tools-fight.txt` (the rat won and skipped through)
+  passes on Linux; 328 checks.

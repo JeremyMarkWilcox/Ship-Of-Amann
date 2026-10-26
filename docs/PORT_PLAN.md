@@ -1233,3 +1233,33 @@ run.
 - [ ] **J4. A hang watchdog** (if a hang ever needs it): a frame stuck for N seconds -> a report with the main
   thread's stack.
 
+## Stage T: test tools
+
+**Goal (Jeremy, 2026-10-26, before the bug pass):** tools that make a testing playthrough and the tracker's bugs
+cheap to reach. All debug-only: keys and the F2 panel, never in the options menu; each one a script command too, so
+the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the rest.
+
+### Tasks
+
+- [x] **T1. Turbo** (hold F5): four game retraces per drawn frame (`port/main.cpp` loops `Port_SchedRetrace`, the draw
+  skips all but the last: `Port_DrawSetSkip`), the audio output drops its samples meanwhile; `turbo <n>`.
+- [x] **T2. Skip** (hold F6): a press every eight reads (`Port_ToolsSkipPad` in `Controller::ReadInput`): Start in a
+  cinematic, A in a dialogue, B and A in turn after a battle (the results pages, then the loot); `skip on|off`.
+- [x] **T3. Win the battle** (F7 in combat; Shift+F7 loses): the other side's fighters get the game's finishing blow
+  (`Entity::DoubleTap`: HP is level + endurance + stamina, so all three to 0) and `CombatEntity::Death`, the waiting
+  reinforcements are given up, then Z every half second until the game's own ending runs; `win-battle`,
+  `lose-battle`. `tools-fight.txt`: the rat battle won and skipped through in 80 s of game time.
+- [ ] **T4. Warp** (F2: map and portal, through `LoadMap`; verification only: the walk's story flags are skipped);
+  `warp <map> <portal>`.
+- [ ] **T5. Quick save / quick load** (F9 / F10: the save slot written and read from anywhere) and a **save library**
+  (F2: name the current save, reload one by name; files under the exe's `saves/library/`); `save-as <name>`,
+  `load <name>`.
+- [ ] **T6. Flag and party editor** (F2): the event flags viewed and toggled, a recruit added, a stat set; `flag <n>
+  on|off`, `recruit <name>`, `stat <who> <stat> <n>`.
+- [ ] **T7. Start an encounter** (F2: a battle from the encounter table, fought here); `encounter <n>`.
+- [ ] **T8. The game's own cheats** (`CheatCodes.cpp`) as F2 buttons, applied for debugging; `cheat <name>`.
+- [ ] **T9. God mode** (HP can't drop); `god on|off`.
+- [ ] **T10. Time of day and weather** (F2 sliders; may become a player option later); `time <hour>`, `weather <kind>`.
+- [ ] **T11. Noclip / free camera** (fly through walls; the map-geometry bugs); `noclip on|off`.
+- [ ] **T12. Wrap-up.** Docs; "T result".
+
