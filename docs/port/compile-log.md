@@ -2211,3 +2211,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   pieces stays. The slide-in gap between a page and the roll is left as a known minor thing. The stretch scope is
   removed from `picture.h`/`Image.cpp` (this log keeps the idea: a uniform x map at draw time keeps painted labels
   and live widgets together, should a stretched look be wanted again).
+- **The slide gap, done the other way (Jeremy: "the menu is great the way it is, but we don't want a gap between
+  the scroll ends and the page... they need to spawn as soon as the end of the page comes into view"):** the rolls
+  stay at the window's edges (0.87 by his slider; baked, slider removed) and `PauseWidget::Render` now draws its
+  children itself: the two page pictures (`backgroundWidget`, `backgroundImage`) with their bounds and clip widened
+  to the window's span (`Port_PictureWideX`), the pages' live widgets with the game's 0..320 clip. The parchment
+  slides in from under the roll; its text appears as it crosses the 4:3 edge, 53 px inside the paper at 16:9.
+  Linux: pause passes wide and 4:3 (dump `4e97a014...`).

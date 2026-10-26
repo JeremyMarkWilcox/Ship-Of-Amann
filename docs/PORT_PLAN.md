@@ -1072,10 +1072,11 @@ resolution line on the settings page. The tracker's "32 Bit Color never offered"
   pass `g++`: each evaluates `pkt` once per word); the walker knows both (`gfx_walk.cpp`).
 - **The pause menu in wide:** the pages stay 4:3, centred (they are painted pictures with their labels in; a
   stretch of the whole widget tree was tried in H5 and dropped: Jeremy preferred the 4:3 pages); the rolls' scene is
-  drawn through the span scope (camera factor 0.88, tuned by eye at 16:9) so the rolls sit at the window's edges;
+  drawn through the span scope (camera factor 0.87, tuned by eye at 16:9) so the rolls sit at the window's edges;
   the paused world (the snapshot, `Port_PictureMarkSnapshot`) is stretched across the window, drawn whole, and is a
-  photo (always smooth). A page slides in from the 4:3 edge, so there is a dark gap between it and the roll during
-  the slide (known, minor). The last-frame read-back (`LastFrame`) takes the wide frame and crops the 4:3 middle.
+  photo (always smooth). The page pictures (the parchment) are clipped to the window's span (`PauseWidget::Render`,
+  `Port_PictureWideX`), so a page slides in from under the roll; the pages' live widgets keep the 4:3 clip (a
+  neighbouring page's widgets would show in the margins while idle otherwise). The last-frame read-back (`LastFrame`) takes the wide frame and crops the 4:3 middle.
 - **The splash skip (Jeremy's convenience):** `gAmannSkipSplash` / `--skip-splash` (default off, out of respect for
   the original developers), the F2 checkbox; `TitleSplash` jumps past its pictures after loading.
 - **Rules learned:** libultraship writes the config only on `ConsoleVariable::Save()` (every saver calls it); its

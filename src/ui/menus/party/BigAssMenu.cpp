@@ -253,7 +253,24 @@ void PauseWidget::AddToHandler() {
 
 // Draw the pages (only the scrolled-to strip), then the 3D scene.
 Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
-    g = RenderChildren(g, gGlobals.pause.scrollLocation[0], y0, gGlobals.pause.scrollLocation[1], y1);
+    pause_Substruct* sub = (pause_Substruct*)substruct;
+    s16 cx0 = gGlobals.pause.scrollLocation[0], cx1 = gGlobals.pause.scrollLocation[1];
+    // PORT (stage H5): in wide the page pictures (the parchment: the page's and the one sliding in) are clipped to
+    // the window's span, where the rolls sit, so a page slides in from under the roll rather than appearing at the
+    // 4:3 edge; the pages' live widgets keep the 4:3 clip (a neighbouring page's widgets would otherwise show in
+    // the margins while the menu is idle). The pictures' own bounds are widened the same way.
+    s16 wx0 = (s16)Port_PictureWideX(cx0), wx1 = (s16)Port_PictureWideX(cx1);
+    s16 bx0 = (s16)Port_PictureWideX(0.0f), bx1 = (s16)Port_PictureWideX(SCREEN_WIDTH);
+    for (BaseWidget* w = child; w != NULL; w = w->siblingR) {
+        Port_PictureSideScope side(w->portSide);
+        if (w == sub->backgroundWidget || w == sub->backgroundImage) {
+            w->boundX0 = bx0;
+            w->boundX1 = bx1;
+            g = w->Render(g, wx0, y0, wx1, y1);
+        } else {
+            g = w->Render(g, cx0, y0, cx1, y1);
+        }
+    }
     {
         Port_PictureSpanScope span;   // PORT (stage H3): the rolls moved out to the 4:3 page's edges when wide
         g = Borg7_Render(g, ((pause_Substruct*)substruct)->borg7);
