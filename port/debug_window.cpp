@@ -99,9 +99,6 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) ToggleVisibility();
         // F12: a screenshot of the game's picture (port/screenshot.h), saved to screens/ next to the exe
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
-        // Shift: sprint on / off (port/sprint.h, stage I0; a mappable action comes with the controller stage)
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftShift, false) || ImGui::IsKeyPressed(ImGuiKey_RightShift, false))
-            Port_SprintToggle();
     }
     void DrawElement() override {
         const Port_GameStatus& s = gFrame.status;
@@ -212,7 +209,7 @@ class DebugWindow : public Ship::GuiWindow {
         // sprinting (port/sprint.h, stage I0): the toggle's state and the pace
         {
             bool on = Port_SprintOn();
-            if (ImGui::Checkbox("Sprint (Shift)", &on)) Port_SprintSet(on);
+            if (ImGui::Checkbox("Sprint (Shift / the left stick's click)", &on)) Port_SprintSet(on);
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
         }

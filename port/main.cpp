@@ -23,6 +23,8 @@
 #include "fast/Fast3dWindow.h"
 #include "libultraship/bridge/UltraBridge.h"
 #include "libultraship/controller/controldeck/ControlDeck.h"
+#include "libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.h"
+#include "ship/controller/controldevice/controller/Controller.h"
 #include "libultraship/libultra/gbi.h"
 #include "ship/audio/Audio.h"
 #include "ship/config/Config.h"
@@ -52,6 +54,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"
+#include "port/pad.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -71,6 +74,58 @@ const std::string kConfigFile = "ship-of-amann.cfg.json";
 // window with the game's own projection, showing the wider field undistorted (measured in H2), every 2D rectangle
 // narrowed back to a 4:3 centre; the game leaves the borders out and draws its full-screen 2D wide. The CVar names are libultraship's (CVAR_PREFIX_ADVANCED_RESOLUTION,
 // libultraship/cmake/cvars.cmake: defined for its own code only).
+// The pad's default layout (stage I; port/pad.h), given to libultraship's ControlDeck in place of its own. Keyboard:
+// libultraship's keys plus Shift for Sprint. Xbox pad: left stick walks, the right stick is the camera stick
+// (ControlDeck fills the pad's right_stick from it by its own stick defaults), the D-pad is the C buttons, A/B = A/B,
+// Start, LT = Z (sneak), RB/LB = R/L, the left stick's click = Sprint. (libultraship's own defaults had the right
+// stick on the C buttons and R on RT.) The N64's D-pad has no pad buttons: the stick serves in menus.
+std::shared_ptr<Ship::ControllerDefaultMappings> MakePadDefaults() {
+    using Ship::KbScancode;
+    return std::make_shared<LUS::ControllerDefaultMappings>(
+        std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<KbScancode>>{
+            { BTN_A, { KbScancode::LUS_KB_X } },           { BTN_B, { KbScancode::LUS_KB_C } },
+            { BTN_L, { KbScancode::LUS_KB_E } },           { BTN_R, { KbScancode::LUS_KB_R } },
+            { BTN_Z, { KbScancode::LUS_KB_Z } },           { BTN_START, { KbScancode::LUS_KB_SPACE } },
+            { BTN_CUP, { KbScancode::LUS_KB_ARROWKEY_UP } },     { BTN_CDOWN, { KbScancode::LUS_KB_ARROWKEY_DOWN } },
+            { BTN_CLEFT, { KbScancode::LUS_KB_ARROWKEY_LEFT } }, { BTN_CRIGHT, { KbScancode::LUS_KB_ARROWKEY_RIGHT } },
+            { BTN_DUP, { KbScancode::LUS_KB_T } },         { BTN_DDOWN, { KbScancode::LUS_KB_G } },
+            { BTN_DLEFT, { KbScancode::LUS_KB_F } },       { BTN_DRIGHT, { KbScancode::LUS_KB_H } },
+            { PORT_BTN_SPRINT, { KbScancode::LUS_KB_SHIFT, KbScancode::LUS_KB_RSHIFT } } },
+        std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, KbScancode>>>{},   // (WASD: the default)
+        std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<SDL_GamepadButton>>{
+            { BTN_A, { SDL_GAMEPAD_BUTTON_SOUTH } },           { BTN_B, { SDL_GAMEPAD_BUTTON_EAST } },
+            { BTN_L, { SDL_GAMEPAD_BUTTON_LEFT_SHOULDER } },   { BTN_R, { SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER } },
+            { BTN_START, { SDL_GAMEPAD_BUTTON_START } },
+            { BTN_CUP, { SDL_GAMEPAD_BUTTON_DPAD_UP } },       { BTN_CDOWN, { SDL_GAMEPAD_BUTTON_DPAD_DOWN } },
+            { BTN_CLEFT, { SDL_GAMEPAD_BUTTON_DPAD_LEFT } },   { BTN_CRIGHT, { SDL_GAMEPAD_BUTTON_DPAD_RIGHT } },
+            { PORT_BTN_SPRINT, { SDL_GAMEPAD_BUTTON_LEFT_STICK } } },
+        std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, SDL_GamepadButton>>>{},
+        std::unordered_map<CONTROLLERBUTTONS_T, std::vector<std::pair<SDL_GamepadAxis, int32_t>>>{
+            { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } } },
+        std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, std::pair<SDL_GamepadAxis, int32_t>>>>{});   // (both sticks: the default)
+}
+std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
+    return { { BTN_A, "A" },         { BTN_B, "B" },         { BTN_L, "L" },         { BTN_R, "R" },
+             { BTN_Z, "Z" },         { BTN_START, "Start" }, { BTN_CLEFT, "CLeft" }, { BTN_CRIGHT, "CRight" },
+             { BTN_CUP, "CUp" },     { BTN_CDOWN, "CDown" }, { BTN_DLEFT, "DLeft" }, { BTN_DRIGHT, "DRight" },
+             { BTN_DUP, "DUp" },     { BTN_DDOWN, "DDown" }, { PORT_BTN_SPRINT, "Sprint" } };
+}
+// Port 1's saved mapping predates this layout (a config from before stage I, with libultraship's defaults: the
+// right stick on the C buttons): replaced by the layout above once, remembered by the CVar.
+void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
+    const int kLayout = 1;
+    if (cvars.GetInteger("gAmannPadLayout", 0) >= kLayout) return;
+    auto controller = deck.GetControllerByPort(0);
+    if (controller) {
+        controller->ClearAllMappings();
+        controller->AddDefaultMappings(Ship::PhysicalDeviceType::Keyboard);
+        controller->AddDefaultMappings(Ship::PhysicalDeviceType::Mouse);
+        controller->AddDefaultMappings(Ship::PhysicalDeviceType::SDLGamepad);
+        Port_Log("pad: port 1's layout set to the game's defaults (stage I)");
+    }
+    cvars.SetInteger("gAmannPadLayout", kLayout);
+    cvars.Save();
+}
 void ApplyPicture(Ship::ConsoleVariable& cvars, Port_PictureShape shape) {
     bool wide = shape == PORT_PICTURE_WIDE;
     cvars.SetInteger("gAdvancedResolution.Enabled", 1);
@@ -135,7 +190,8 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
 
     // The window finds the control deck through the Context when it needs it.
     auto window = std::make_shared<Fast::Fast3dWindow>(config, cvars);
-    auto controlDeck = std::make_shared<LUS::ControlDeck>(window, cvars);
+    auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT },
+                                                          MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
     children.Add(std::make_shared<Ship::CrashHandler>());
     auto console = std::make_shared<Ship::Console>();
@@ -274,6 +330,11 @@ int main(int argc, char** argv) {
     if (!Port_GameBooted()) {
         Port_Log("boot: the init thread didn't finish");
         return 1;
+    }
+    {   // the pad's layout (stage I), after osContInit has loaded the saved mappings
+        auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
+        auto padCvars = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
+        if (deck && padCvars) MigratePadLayout(*deck, *padCvars);
     }
     OSSched* sched = Port_GameScheduler();
     // The game's frames are drawn by the graphics handler, inside the retrace (port/gfx_draw.h). A scripted run also

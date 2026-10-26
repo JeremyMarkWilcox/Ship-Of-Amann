@@ -2237,3 +2237,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   comparing. sprint.txt: the same timings (the leg back 115 vs 74 retraces).
 - **Jeremy: the stride version is good.** The extra-ticks mode and its F2 checkbox are removed; `Port_SprintStep`
   is the one call. sprint.txt passes; 328 checks.
+
+## I1-I2: the pad's study, dual sticks and the sprint button
+
+- Plan agreed with Jeremy (PORT_PLAN.md, stage I): dual sticks, the D-pad as the C buttons, a Controls page in the
+  game's own look, and the options menu as pages from the start.
+- **I1 findings** are in PORT_PLAN.md. The surprise was how much libultraship already has: the right stick in the
+  pad, a game-supplied default layout with extra button bits and names, the listen-for-a-press binding, config
+  saving. libultraship's own Xbox defaults had the right stick on the C buttons and R on RT: that is why "it is the
+  old N64 one stick" today.
+- **I2:** `include/port/pad.h`, `src/port/pad.cpp` (new): the camera stick (dead zone 0.15) and the extra bits, read
+  in `Controller::ReadInput` after the script's pad (so scripts drive the camera stick too: `camera <x> <y>`), the
+  Sprint bit masked out of what the game sees. `ActorMove.cpp`: the camera stick branch beside the R + stick one,
+  falling through to the walk; the "not holding" reset (yaw 0, pitch default, `holdCamera` 3) is skipped while the
+  stick holds the camera, so it springs back on release as R does. `port/main.cpp`: the ControlDeck built with
+  `MakePadDefaults()` / `PadButtonNames()` and `PORT_BTN_SPRINT`; `MigratePadLayout` clears port 1's old mappings and
+  writes the layout once (`gAmannPadLayout` 1). The F2 window's Shift reading is gone (Shift is a keyboard mapping of
+  the Sprint button now). New script `camera.txt`. Linux: new-game, sprint and camera pass, 328 checks; `--syntax`
+  ok. The camera's turning itself is for Jeremy's eyes (the harness takes no screenshots).

@@ -26,7 +26,7 @@ namespace {
 
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
-    Release, WalkTo, Filter2D, Render, Picture, Sprint, Quit
+    Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -59,6 +59,7 @@ struct Run {
     u16 buttons = 0;
     u16 held = 0;       // hold: buttons held until release (A5 G8)
     s8 stickX = 0, stickY = 0;
+    s8 camX = 0, camY = 0;   // the camera stick (stage I2)
     int failures = 0;
 } gRun;
 
@@ -241,6 +242,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             c->value = atoi(a.c_str());
             ok = ok && c->value >= 240 && c->value <= 4320;
         }
+    } else if (op == "camera") {   // camera <x> <y> [for N] (stage I2): hold the camera stick
+        c->op = Op::Camera;
+        c->count = 30;
+        int x, y;
+        ok = (in >> x >> y) && x >= -80 && x <= 80 && y >= -80 && y <= 80 && ParseOptions(in, c);
+        c->x = (s8)x;
+        c->y = (s8)y;
     } else if (op == "sprint") {   // sprint on|off (stage I0)
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
@@ -297,6 +305,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     if (!gRun.active) return false;
     gRun.buttons = gRun.held;
     gRun.stickX = gRun.stickY = 0;
+    gRun.camX = gRun.camY = 0;
     // run commands until one needs this retrace (a press or a wait), or the script ends
     while (gRun.next < gRun.commands.size()) {
         const Command& c = gRun.commands[gRun.next];
@@ -464,6 +473,16 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_Log("script line %d: picture %s", c.line, c.value ? "wide" : "4:3");
             done = true;
             break;
+        case Op::Camera:   // (stage I2): as Stick, for the camera stick
+            if (gRun.left > 0) {
+                gRun.camX = c.x;
+                gRun.camY = c.y;
+                gRun.left--;
+                return true;
+            }
+            gRun.camX = gRun.camY = 0;
+            done = true;
+            break;
         case Op::Sprint:   // (stage I0)
             Port_SprintSet(c.value != 0);
             done = true;
@@ -503,5 +522,7 @@ void Port_ScriptPads(OSContPad* pads) {
     pads[0].button = gRun.buttons;
     pads[0].stick_x = gRun.stickX;
     pads[0].stick_y = gRun.stickY;
+    pads[0].right_stick_x = gRun.camX;
+    pads[0].right_stick_y = gRun.camY;
     pads[0].err_no = 0;
 }

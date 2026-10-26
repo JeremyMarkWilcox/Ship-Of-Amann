@@ -19,6 +19,7 @@
 #include "globals.h"
 #include "world/vobjects.h"
 #include "combat/CombatStruct.h"
+#include "port/pad.h"   // PORT (stage I2): the camera stick
 
 u16 gCombatFreeCamera = 0;
 
@@ -114,7 +115,16 @@ void Actor::Move(playerData *p, controller_aidyn *controller) {
         handler->camera->pitch += controller->joy_y;
         return;
     }
-    if (p->flags & ACTOR_ISPLAYER) {
+    // PORT (stage I2): the camera stick (the gamepad's right stick, port/pad.h) turns and tilts the camera as R + the
+    // stick does, and the walk goes on below
+    bool portCamera = (p->flags & ACTOR_ISPLAYER) && Port_PadCameraHeld() && gGlobals.screenFadeMode == ScreenFade_None;
+    if (portCamera) {
+        if (handler->camera->holdCamera == 0) handler->camera->holdCamera = 1;
+        Camera::SetRestPoint(handler->camera, &p->collision.pos);
+        handler->camera->yaw -= Port_PadCameraX() * 3.0f;
+        handler->camera->pitch += Port_PadCameraY();
+    }
+    if ((p->flags & ACTOR_ISPLAYER) && !portCamera) {   // (not while the camera stick holds the camera)
         if (handler->camera->holdCamera) handler->camera->holdCamera = 3;
         handler->camera->yaw = 0.0f;
         if (handler->camera->camera_mode)

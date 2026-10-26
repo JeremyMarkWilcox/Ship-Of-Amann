@@ -1111,3 +1111,54 @@ stay in step.
   stretch). F2 shows the toggle and the pace. *Open:* collision is checked once per frame, so at 2x he covers twice
   the distance between checks: watch thin fences and slopes; the camera's follow.
 
+## Stage I: controller
+
+**Goal (planned with Jeremy, 2026-10-25):** an Xbox pad (his: Xbox One, Bluetooth) works out of the box: left stick
+walks, **right stick turns the camera** while walking, D-pad = the C buttons, A/B = A/B, Start = Start, LT = Z
+(sneak), RB/LB = R/L, left-stick click = Sprint. Every action rebindable on a **Controls page in the game's own look**
+(parchment, text lines, the pause scroll), saved to the config. The keyboard keeps working (Shift stays sprint's key).
+
+### What the code does now (found while planning)
+
+- libultraship's `ControlDeck` turns the SDL gamepad and keyboard into an N64 pad (buttons, one stick) with a mapping
+  stored in `ship-of-amann.cfg.json`; its default Xbox mapping puts the right stick on the C buttons. The game reads
+  the pad through `osContGetReadData` (`src/engine/Controller.cpp`); menus take it through `BaseWidget::Control`.
+- The camera in the world (`src/world/ActorMove.cpp`): **R held + stick** turns and tilts it around Alaron
+  (yaw -= x x 3, pitch += y, `holdCamera`); it springs back behind him when R is released. Z + stick sneaks.
+- The options page is one column (`src/ui/menus/options/`): Sound, Music, Picture, 2D Filter, Rename Character.
+
+### Decisions
+
+1. **libultraship's mapping layer stays** for the N64 buttons and stick (SDL, deadzones, several pads, saving); our
+   Xbox defaults are written into it on first run. The port reads the right stick and the extra buttons itself for
+   its own actions (the camera stick, sprint).
+2. **The right-stick camera** uses the R+stick code path, fed by the right stick without stopping the walk; it
+   springs back on release as vanilla R does (a "keep the camera" option can follow once it has been felt).
+3. **The options menu becomes "Options" -> pages** (Audio: Sound, Music; Graphics: Picture, 2D Filter; Controls:
+   the bindings; Game: Rename Character), side-scrolled with L/R, each page a scrolling list. The Controls page lists
+   the actions with their bound control; A on a line waits for a press and binds it, B cancels, a "Defaults" line
+   resets. Built this way from the start (Jeremy: little space, many options to come).
+
+### Tasks
+
+- [x] **I1. Study.** Findings: libultraship's `OSContPad` already carries `right_stick_x/y` (its stick defaults map
+  the gamepad's right stick to it); a game gives the `ControlDeck` its own default mapping table
+  (`ControllerDefaultMappings`: keyboard keys, pad buttons, axes, for each button bit and stick), extra button bits
+  and their names; `ControllerButton::AddOrEditButtonMappingFromRawPress` is the "press a button to bind" flow and
+  mappings are saved in the config by the ControlDeck itself; `ControlDeck::Init` (from the game's `osContInit`)
+  loads port 1's saved mappings or, with none, the defaults. The game reads one stick and the 16 N64 bits into its
+  input log (`Controller::ReadInput`); the free bits 0x0040/0x0080 of the button word can carry port actions.
+- [x] **I2. Dual sticks and the sprint action.** `port/pad.h`: `Port_PadRead` takes port 1's right stick and the
+  extra bits each read (`Controller.cpp`, the game sees only the N64's bits); `ActorMove.cpp` turns and tilts the
+  camera from the camera stick as R + stick does, without stopping the walk, and lets it spring back when released;
+  `PORT_BTN_SPRINT` (0x0040) toggles sprinting on a press. `port/main.cpp` builds the ControlDeck with the game's
+  layout (keyboard: libultraship's keys plus Shift = Sprint; pad: A/B, LB/RB = L/R, LT = Z, Start, D-pad = the C
+  buttons, left-stick click = Sprint, the right stick the camera) and `MigratePadLayout` replaces a config saved
+  before stage I once (CVar `gAmannPadLayout`). Scripts: `camera <x> <y> [for N]`; `camera.txt`. *Check:* Jeremy's
+  pad in the world.
+- [ ] **I3. The Options pages.** The entry, the groups, L/R scrolling, the existing lines moved; `menus.txt`
+  updated. *Check:* menus.txt; every existing option still works.
+- [ ] **I4. The Controls page.** The list, rebinding by pressing, Defaults, keyboard too, saved. *Check:* rebind,
+  restart, still bound; the pad in menus, combat and dialogue.
+- [ ] **I5. Wrap-up.** Docs; "I result".
+

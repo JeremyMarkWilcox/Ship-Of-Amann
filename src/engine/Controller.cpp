@@ -26,6 +26,7 @@
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
 #include "port/threads.h"   // PORT: the controller thread as a step (A4 M1)
+#include "port/pad.h"       // PORT (stage I): the camera stick and the extra buttons
 #include "port/script.h"    // PORT: scripted input (A4 M8)
 
 #define FILENAME "./src/controller.cpp"
@@ -150,6 +151,9 @@ void Controller::ReadInput() {
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetReadData(pads);
     Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
+    // PORT (stage I): the camera stick and the extra buttons of port 1 (port/pad.h); the game sees only the N64's bits
+    Port_PadRead(pads[0].right_stick_x / STICK_RANGE, pads[0].right_stick_y / STICK_RANGE, pads[0].button);
+    pads[0].button &= 0xFFFF & ~PORT_BTN_SPRINT & ~0x0080;
     for (u8 port = 0; port < gContManager.ports; port++) {
         controllerBuffer *buffer = &gContManager.BufferPointer[port];
         if (buffer->ContGet < INPUT_LOG_SIZE) {   // the buffer isn't full

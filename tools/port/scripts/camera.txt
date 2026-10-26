@@ -1,0 +1,35 @@
+# The camera stick (stage I2; the commands: include/port/script.h): a new game to the first map, then the right
+# stick held left, right, up and down for a second each while standing, then while walking. Screenshots show the
+# view turning (build/dev44/screens/camera-*.png). About 80 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\camera.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 60
+screenshot camera-1-start
+camera -80 0 for 60                  # the camera turns left
+screenshot camera-2-left
+camera 80 0 for 60                   # and right
+screenshot camera-3-right
+camera 0 80 for 60                   # tilts
+screenshot camera-4-tilt
+wait 60                              # springs back
+screenshot camera-5-back
+expect game 1
+quit
