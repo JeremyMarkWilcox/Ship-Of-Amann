@@ -20,6 +20,7 @@
 #define FILENAME "../gameclasses/entity.cpp"
 
 #include "globals.h"
+#include "port/tools.h"   // PORT (stage T9): god mode
 #include "gameclasses/entity.h"
 #include "gameclasses/party.h"
 #include "data/weapondb.h"
@@ -209,6 +210,7 @@ bool Entity::isDead(CharSheet* chara) {
 
 // Take `dmg` damage from Stamina first, then from Endurance.
 void Entity::DecreaseHP(CharSheet* chara, u16 amount) {
+    if (Port_ToolsGodProtects(chara)) return;   // PORT (stage T9): god mode: a party member takes no damage
     s16 dmg = amount;
     if (dmg <= CharStats::getModded(chara->Stats, STAT_STAM)) CharStats::addModdedHealth(chara->Stats, STAT_STAM, -dmg);
     else {
@@ -231,6 +233,7 @@ u8 Entity::hasCheatDeath(CharSheet* chara) {
 // Take `dmg` damage, from the Level points first. When the character dies,
 // Cheat Death saves it once; otherwise its effects are cleared.
 void Entity::DamageToLevel(CharSheet* chara, u16 amount, CombatEntity* cEnt) {
+    if (Port_ToolsGodProtects(chara)) return;   // PORT (stage T9): god mode
     s16 dmg = amount;
     if (cEnt && cEnt->Flag2()) cEnt->TroubadourEnd();
     if (dmg <= CharStats::getModded(chara->Stats, STAT_LV)) CharStats::addModdedHealth(chara->Stats, STAT_LV, -dmg);

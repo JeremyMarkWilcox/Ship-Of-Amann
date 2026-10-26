@@ -239,6 +239,37 @@ class DebugWindow : public Ship::GuiWindow {
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
         }
+        // cheats, god mode, time and weather, noclip (port/tools.h, stages T8-T11)
+        if (ImGui::TreeNode("Cheats and the world")) {
+            {
+                bool god = Port_ToolsGod();
+                if (ImGui::Checkbox("God mode (the party takes no damage)", &god)) Port_ToolsSetGod(god);
+                bool noclip = Port_ToolsNoclip();
+                if (ImGui::Checkbox("Noclip (through walls, height kept)", &noclip)) Port_ToolsSetNoclip(noclip);
+            }
+            ImGui::TextUnformatted("The game's cheats:");
+            for (int i = 0; i < Port_ToolsCheatCount(); i++) {
+                if (i % 4) ImGui::SameLine();
+                if (ImGui::SmallButton(Port_ToolsCheatName(i))) Port_ToolsCheat(Port_ToolsCheatName(i), 0);
+            }
+            int hour = 0, minute = 0, kind = 0;
+            if (Port_ToolsWorldStatus(&hour, &minute, &kind)) {
+                ImGui::Text("Now %02d:%02d, %s", hour, minute, Port_ToolsWeatherName(kind));
+                static int setHour = 12, setMinute = 0;
+                ImGui::SetNextItemWidth(80);
+                ImGui::InputInt("hour", &setHour, 1);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(80);
+                ImGui::InputInt("minute", &setMinute, 5);
+                ImGui::SameLine();
+                if (ImGui::Button("Set time")) Port_ToolsSetTime(setHour, setMinute);
+                for (int k = 0; k < 4; k++) {
+                    if (k) ImGui::SameLine();
+                    if (ImGui::SmallButton(Port_ToolsWeatherName(k))) Port_ToolsSetWeather(k, -1.0f);
+                }
+            } else ImGui::TextDisabled("(no world)");
+            ImGui::TreePop();
+        }
         // an encounter (port/tools.h, stage T7): enemies by name, a battle here
         if (ImGui::TreeNode("Encounter")) {
             static char enemies[128] = "GiantRat";

@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -267,6 +267,33 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
         c->op = Op::Turbo;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
+    } else if (op == "cheat") {   // cheat <name> [<n>] (stage T8): the game's cheat words; n for exp / gold
+        c->op = Op::Cheat;
+        c->value = 0;
+        ok = (bool)(in >> c->name);
+        if (ok && (in >> c->value)) ok = c->value > 0;
+        ok = ok && !(in >> a);
+    } else if (op == "god" || op == "noclip") {   // god on|off, noclip on|off (stages T9, T11)
+        c->op = op == "god" ? Op::God : Op::Noclip;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on";
+    } else if (op == "time") {   // time <hour>[:<minute>] (stage T10)
+        c->op = Op::Time;
+        int hour = -1, minute = 0;
+        char colon = 0;
+        ok = (bool)(in >> hour) && hour >= 0 && hour <= 23;
+        if (ok && (in >> colon)) ok = colon == ':' && (bool)(in >> minute) && minute >= 0 && minute <= 59;
+        ok = ok && !(in >> a);
+        c->value = hour;
+        c->count = minute;
+    } else if (op == "weather") {   // weather clear|fog|rain|snow [<scale>] (stage T10)
+        c->op = Op::Weather;
+        c->targetX = -1.0f;
+        ok = (bool)(in >> a);
+        c->value = a == "clear" ? 0 : a == "fog" ? 1 : a == "rain" ? 2 : a == "snow" ? 3 : -1;
+        ok = ok && c->value >= 0;
+        if (ok && (in >> c->targetX)) ok = c->targetX >= 0.0f && c->targetX <= 1.0f;
+        ok = ok && !(in >> a);
     } else if (op == "encounter") {   // encounter <name> [<name>...] (stage T7)
         c->op = Op::Encounter;
         c->sequence.clear();
@@ -564,6 +591,35 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 return true;
             }
             gRun.camX = gRun.camY = 0;
+            done = true;
+            break;
+        case Op::Cheat:   // (stage T8)
+            if (!Port_ToolsCheat(c.name.c_str(), c.value)) {
+                Port_Log("script line %d FAILED: cheat %s", c.line, c.name.c_str());
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::God:   // (stage T9)
+            Port_ToolsSetGod(c.value != 0);
+            done = true;
+            break;
+        case Op::Noclip:   // (stage T11)
+            Port_ToolsSetNoclip(c.value != 0);
+            done = true;
+            break;
+        case Op::Time:   // (stage T10)
+            if (!Port_ToolsSetTime(c.value, c.count)) {
+                Port_Log("script line %d FAILED: time (no world)", c.line);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Weather:
+            if (!Port_ToolsSetWeather(c.value, c.targetX)) {
+                Port_Log("script line %d FAILED: weather (no world)", c.line);
+                gRun.failures++;
+            }
             done = true;
             break;
         case Op::Encounter: {   // (stage T7)

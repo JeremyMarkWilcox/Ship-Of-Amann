@@ -74,3 +74,33 @@ void Port_ToolsRequestLoad(const char* name);
 void Port_ToolsSaveTick();                 // (Controller.cpp)
 int Port_ToolsSaveCount();                 // the library's files, for the panel (read once per call: cheap enough)
 const char* Port_ToolsSaveName(int i);
+
+// T8 The game's own cheats (F2; `cheat <name>`): the words the name entry takes (src/game/CheatCodes.cpp), run
+// without typing them: balloon (big heads), bigw (big weapons), flea (tiny, jumping player: A jumps), slashing and
+// darkside (the hidden weapons' flags), crawdaddy / fatboy / tweety (the player's model; again: back to Alaron),
+// version (the version box and the position display), and, as the cheater and bingo words give but repeatable and
+// without the pause menu they need: exp [n] (experience for every member, 500000) and gold [n] (100000).
+int Port_ToolsCheatCount();
+const char* Port_ToolsCheatName(int i);
+bool Port_ToolsCheat(const char* name, int amount);   // amount: exp / gold (0: the cheat's); false: unknown, or no game
+
+// T9 God mode (F2; `god on|off`): the party takes no damage (Entity::DamageToLevel and DecreaseHP return for a
+// party member; src/gameclasses/Entity.cpp). Instant deaths (DoubleTap / Death called directly) are not covered.
+void Port_ToolsSetGod(bool on);
+bool Port_ToolsGod();
+bool Port_ToolsGodProtects(const void* charSheet);   // (Entity.cpp): on, and the sheet is a party member's
+
+// T10 Time of day and weather (F2; `time <hour>[:<minute>]`, `weather clear|fog|rain|snow [<scale>]`): the world's
+// clock set through its calendar (World::SetTimeFromCalendar: the part of the day, the sky, the time flags, and the
+// game's own weather roll when the part changes), and the weather set as the game sets it (World::SetWithWeatherTemp,
+// with the wind byte: rain and snow storm, fog fogs); the game rolls new weather at the next part of the day.
+bool Port_ToolsSetTime(int hour, int minute);
+bool Port_ToolsSetWeather(int kind, float scale);   // kind: 0 clear, 1 fog, 2 rain, 3 snow; scale: precipitation or fog 0..1 (<0: the usual)
+const char* Port_ToolsWeatherName(int kind);
+bool Port_ToolsWorldStatus(int* hour, int* minute, int* weatherKind);   // false: no world
+
+// T11 Noclip (F2; `noclip on|off`): the player's collision sphere ignores the map's walls and keeps its height
+// (src/world/Actor.cpp: CSPHERE_NoVoxels while the sphere moves, the height put back). He walks through walls and
+// into hills; the ground's voxels are not touched, so their triggers (teleporters, cameras, dialogues) don't fire.
+void Port_ToolsSetNoclip(bool on);
+bool Port_ToolsNoclip();

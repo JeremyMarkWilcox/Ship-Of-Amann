@@ -30,6 +30,11 @@
 //                                            override of one kind (text menu hud combat logo picture); crisp is the
 //                                            default, smooth the N64 filter stretched, sharp a CVar-only extra
 //   expect stat <member> <stat> <n>          a member's base stat is n; expect flag <n|name> on|off (stage T6)
+//   cheat <name> [<n>]                       one of the game's cheats (stage T8: balloon bigw flea slashing darkside
+//                                            crawdaddy fatboy tweety version exp gold; n the exp or gold amount)
+//   god on|off                               the party takes no damage (stage T9)
+//   time <hour>[:<minute>]                   the world's clock (stage T10; 0-23); weather clear|fog|rain|snow [<scale>]
+//   noclip on|off                            the player walks through walls, height kept (stage T11)
 //   encounter <name> [<name>...]             a battle here with those enemies (stage T7; up to 12; GiantRat, Wolf...)
 //   flag <n|name> on|off                     an event flag (stage T6; the names of include/game/Flagindecies.h)
 //   recruit <name>                           a character joins the party (Alaron ... Sholeh)

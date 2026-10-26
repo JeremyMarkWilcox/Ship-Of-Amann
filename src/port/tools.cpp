@@ -16,6 +16,10 @@
 #include "gameclasses/CharStats.h"
 #include "gameclasses/itemIDList.h"
 #include "game/game.h"
+#include "game/cheats.h"
+#include "gameclasses/PlayerData.h"
+#include "world/World.h"
+#include "ui/widgets/PauseWidget.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -383,4 +387,131 @@ void Port_ToolsEncounterTick() {
             if (kEntityNames[k].index == sEncounter[i]) name = kEntityNames[k].name;
         Port_Log("tools:   enemy %d: %s", i + 1, name);
     }
+}
+
+// T8 the game's cheats
+namespace {
+struct CheatEntry {
+    const char* name;
+    u8 (*run)();   // NULL: done here
+};
+const CheatEntry kCheats[] = {
+    {"balloon", Cheats::_balloon}, {"bigw", Cheats::_Bigw},         {"flea", Cheats::_Flea},
+    {"slashing", Cheats::_slashing}, {"darkside", Cheats::_darkside}, {"crawdaddy", Cheats::_crawdaddy},
+    {"fatboy", Cheats::_fatboy},   {"tweety", Cheats::_tweety},     {"version", NULL},
+    {"exp", NULL},                 {"gold", NULL},
+};
+const int kCheatCount = (int)(sizeof(kCheats) / sizeof(kCheats[0]));
+} // namespace
+
+int Port_ToolsCheatCount() {
+    return kCheatCount;
+}
+const char* Port_ToolsCheatName(int i) {
+    return i >= 0 && i < kCheatCount ? kCheats[i].name : "";
+}
+bool Port_ToolsCheat(const char* name, int amount) {
+    if (!Port_GameBooted() || !name) return false;
+    for (int i = 0; i < kCheatCount; i++) {
+        if (strcmp(kCheats[i].name, name) != 0) continue;
+        bool ok = true;
+        if (kCheats[i].run) ok = kCheats[i].run() != 0;
+        else if (strcmp(name, "version") == 0) {
+            version_flag = !version_flag;   // the position display (App.cpp), without the version box
+        } else if (strcmp(name, "exp") == 0) {   // as "!cheater", repeatable, without its pause menu numbers
+            if (!PARTY) return false;
+            int n = amount > 0 ? amount : 500000;
+            for (u8 m = 0; m < PARTY->PartySize; m++)
+                if (PARTY->Members[m]) Entity::AddExp(PARTY->Members[m], n);
+        } else if (strcmp(name, "gold") == 0) {   // as "!bingo", repeatable
+            if (!PARTY) return false;
+            PARTY->Gold += amount > 0 ? (u32)amount : 100000u;
+        }
+        Port_Log("tools: cheat %s%s: %s", name, amount > 0 ? " (amount given)" : "", ok ? "done" : "refused");
+        return ok;
+    }
+    Port_Log("tools: cheat %s: unknown", name);
+    return false;
+}
+
+// T9 god mode
+namespace {
+bool sGod = false;
+}
+void Port_ToolsSetGod(bool on) {
+    if (on == sGod) return;
+    sGod = on;
+    Port_Log("tools: god %s", on ? "on" : "off");
+}
+bool Port_ToolsGod() {
+    return sGod;
+}
+bool Port_ToolsGodProtects(const void* charSheet) {
+    if (!sGod || !charSheet || !Port_GameBooted() || !PARTY) return false;
+    for (int m = 0; m < MAXPARTY; m++)   // (not Party::HasEntity: it answers true for anyone)
+        if (PARTY->Members[m] == charSheet) return true;
+    return false;
+}
+
+// T10 time and weather
+namespace {
+const char* kWeatherNames[] = {"clear", "fog", "rain", "snow"};
+}
+bool Port_ToolsSetTime(int hour, int minute) {
+    if (!Port_GameBooted() || !TerrainPointer || hour < 0 || hour > 23 || minute < 0 || minute > 59) return false;
+    Calendar cal;
+    World::GetCalendarDate(TerrainPointer, &cal);
+    cal.hour = (u8)hour;
+    cal.minute = (u8)minute;
+    cal.second = 0;
+    World::SetTimeFromCalendar(TerrainPointer, &cal);
+    Port_Log("tools: time set to %02d:%02d (part of day %d)", hour, minute, TerrainPointer->partOfDay);
+    return true;
+}
+bool Port_ToolsSetWeather(int kind, float scale) {
+    if (!Port_GameBooted() || !TerrainPointer || kind < 0 || kind > 3) return false;
+    WeatherTemp w;
+    memset(&w, 0, sizeof(w));
+    TerrainStruct* ter = TerrainPointer;
+    switch (kind) {   // as World::SetWeather rolls them
+        case 0: ter->windByte = WIND_CLEAR; w.precip = PRECIP_CLEAR; break;
+        case 1: ter->windByte = WIND_FOG; w.precip = PRECIP_CLEAR; w.FogFloat = scale >= 0.0f ? scale : 0.5f; break;
+        case 2:
+        case 3:
+            ter->windByte = WIND_STORM;
+            w.precip = kind == 2 ? PRECIP_RAIN : PRECIP_SNOW;
+            w.PrecipScale = scale >= 0.0f ? scale : sTerrainPrecipScale[ter->terrain];
+            w.FogFloat = 0.2f;
+            if (kind == 2) w.ThunderFloat = 0.5f * w.PrecipScale;
+            break;
+    }
+    World::SetWithWeatherTemp(ter, &w);
+    World::terrainStruct_floats(ter);
+    Port_Log("tools: weather %s (precip %.2f fog %.2f)", kWeatherNames[kind], w.PrecipScale, w.FogFloat);
+    return true;
+}
+const char* Port_ToolsWeatherName(int kind) {
+    return kind >= 0 && kind < 4 ? kWeatherNames[kind] : "?";
+}
+bool Port_ToolsWorldStatus(int* hour, int* minute, int* weatherKind) {
+    if (!Port_GameBooted() || !TerrainPointer) return false;
+    TerrainStruct* ter = TerrainPointer;
+    if (hour) *hour = World::GetHour(ter);
+    if (minute) *minute = World::GetMinute(ter);
+    if (weatherKind)
+        *weatherKind = ter->rainByte == PRECIP_RAIN ? 2 : ter->rainByte == PRECIP_SNOW ? 3 : ter->windByte == WIND_FOG ? 1 : 0;
+    return true;
+}
+
+// T11 noclip
+namespace {
+bool sNoclip = false;
+}
+void Port_ToolsSetNoclip(bool on) {
+    if (on == sNoclip) return;
+    sNoclip = on;
+    Port_Log("tools: noclip %s", on ? "on" : "off");
+}
+bool Port_ToolsNoclip() {
+    return sNoclip;
 }

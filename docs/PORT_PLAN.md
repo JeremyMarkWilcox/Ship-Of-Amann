@@ -1270,9 +1270,25 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
   chosen entities, flee allowed, no map object, no guaranteed loot) and the trek's combat state set; the game's own
   battle runs. The entities by name: `src/port/entity_names.inc` (made from itemIDList.h's `EntInd` enum by
   `tools/port/flag_names.py`). `tools-encounter.txt`: a rat and a wolf on the first map, won and skipped through.
-- [ ] **T8. The game's own cheats** (`CheatCodes.cpp`) as F2 buttons, applied for debugging; `cheat <name>`.
-- [ ] **T9. God mode** (HP can't drop); `god on|off`.
-- [ ] **T10. Time of day and weather** (F2 sliders; may become a player option later); `time <hour>`, `weather <kind>`.
-- [ ] **T11. Noclip / free camera** (fly through walls; the map-geometry bugs); `noclip on|off`.
+- [x] **T8. The game's own cheats** (F2 "Cheats and the world": a button per word; `cheat <name> [<n>]`): the name
+  entry's cheat functions (`Cheats::_balloon` ... `_tweety`) called directly: balloon, bigw, flea (A jumps),
+  slashing, darkside, crawdaddy / fatboy / tweety (the player's model; again: Alaron). `version` toggles the
+  position display only (no version box). `exp [n]` and `gold [n]` do what cheater and bingo do (500000 exp for
+  every member, 100000 gold) but repeatably, without the once-per-game flags and without the pause-menu widgets
+  those two write to (they'd crash outside the doll page).
+- [x] **T9. God mode** (`god on|off`): `Entity::DamageToLevel` and `DecreaseHP` return for a party member
+  (`Port_ToolsGodProtects`: on, and the sheet is one of `PARTY->Members`; not `Party::HasEntity`, which answers
+  true for anyone). Instant deaths that call `DoubleTap` / `Death` directly are not covered.
+- [x] **T10. Time of day and weather** (F2: hour, minute, Set time, a button per weather; `time <hour>[:<minute>]`,
+  `weather clear|fog|rain|snow [<scale>]`): the clock through the calendar (`World::GetCalendarDate`, hour and
+  minute set, `World::SetTimeFromCalendar`: the part of the day, the time flags, the sky; the game rolls its own
+  weather when the part changes), the weather as the game's roll sets it (`World::SetWithWeatherTemp` with the
+  wind byte: storm for rain and snow, fog for fog; the terrain's usual precipitation scale unless given). The
+  game's next part-of-day change may roll the weather away again.
+- [x] **T11. Noclip** (`noclip on|off`): the player's collision sphere gets `CSPHERE_NoVoxels` while
+  `ProcessCollisionSphere` moves it and its height is put back after (`Actor.cpp`), so he walks through walls and
+  into hills at a fixed height; the voxels' triggers (teleporters, cameras, dialogues) don't fire meanwhile. No free
+  camera: the right stick's camera (stage I) and `camera` cover looking around. `tools-world.txt`: the cheats, each
+  weather at noon and at night (screenshots), a noclip walk, a god-mode rat battle; 90 s.
 - [ ] **T12. Wrap-up.** Docs; "T result".
 

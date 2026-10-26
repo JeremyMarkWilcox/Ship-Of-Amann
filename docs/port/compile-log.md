@@ -2417,3 +2417,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   separated by spaces and finds names by a fragment. Linux: a Giant Rat and a Wolf on the first map, won with T3.
   The skip tool's after-battle presses are B, B, A in turn now (B, A alternating stalled on this battle's results).
   `tools-encounter.txt` and `tools-fight.txt` pass; 328 checks.
+
+## T8-T11: cheats, god mode, time and weather, noclip
+
+- **T8:** `Cheats::Check` only runs a word's function from the name entry; the functions are static members, so the
+  tool calls them directly (`kCheats` table in `tools.cpp`). `_Cheater` and `_bingo` write into the pause menu's
+  doll widgets (`PauseSub->dollmenu->...`) and set a once-per-game flag, so `exp` and `gold` are done by the tool
+  (`Entity::AddExp` per member, `PARTY->Gold`), with an amount. `version` only toggles `version_flag` (App.cpp's
+  position display).
+- **T9:** `Party::HasEntity` ends with `return true` (a ROM quirk: anyone is "in the party"), so the god check
+  compares the sheet with `PARTY->Members` itself. Hooked at the top of `DamageToLevel` and `DecreaseHP`.
+- **T10:** time through the calendar so `SeveralTimeFuncs` does the rest (part of day, moon, flags, floats); the
+  weather through `SetWithWeatherTemp` plus `windByte` (which the roll sets but the temp struct doesn't carry) and
+  `terrainStruct_floats`. The part-of-day change in `SetTimeFromCalendar` rolls new weather, so `time` before
+  `weather` in scripts.
+- **T11:** `CSPHERE_NoVoxels` skips the voxel pass of `ProcessCollisionSphere` (and so the triggers); the height is
+  put back after the move and `hits` set so the fall logic and the walk animation behave. Only the player's sphere.
+- Linux: `tools-world.txt` runs through (5159 retraces, 0 failures; the screenshots are Windows-only); 328 checks.

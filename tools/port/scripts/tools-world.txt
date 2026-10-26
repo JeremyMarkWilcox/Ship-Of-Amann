@@ -1,0 +1,67 @@
+# Stage T: the game's cheats (T8), god mode (T9), time and weather (T10) and noclip (T11) on the first map: a
+# screenshot of each weather at noon and at night, a walk through a wall with noclip, and a god-mode battle (an
+# encounter won by the party taking no damage is not checked here: the turn ends with T3). About 90 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\tools-world.txt
+
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200
+wait 120
+cheat gold 500                       # T8: 500 gold, repeatable
+cheat exp 1000
+cheat balloon                        # big heads on
+cheat version                        # the position display
+time 12:00                           # T10
+weather clear
+wait 60
+screenshot world-noon-clear
+weather rain
+wait 120
+screenshot world-noon-rain
+weather snow
+wait 120
+screenshot world-noon-snow
+weather fog
+wait 120
+screenshot world-noon-fog
+time 23:30
+weather clear
+wait 120
+screenshot world-night
+cheat balloon                        # big heads off
+cheat version
+time 9:00
+god on                               # T9
+noclip on                            # T11: walk into whatever is ahead for 4 seconds
+stick 0 80 for 240
+screenshot world-noclip
+noclip off
+wait 60
+encounter GiantRat                   # T7 with god mode on: the rat can't hurt anyone
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+win-battle                           # T3
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+god off
+wait 60
+expect game 1
+quit

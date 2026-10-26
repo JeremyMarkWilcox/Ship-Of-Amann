@@ -20,7 +20,8 @@
 #include "combat/Visuals.h"
 #include "world/vobjects.h"
 #include "port/picture.h"   // PORT (stage H3)
-#include "port/sprint.h"    // PORT (stage I0): sprinting
+#include "port/sprint.h"   // PORT (stage I0): sprinting
+#include "port/tools.h"    // PORT (stage T11): noclip
 
 #define FILENAME "./src/player.cpp"
 
@@ -498,8 +499,20 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
             p->nextBorg7 = -1;
         }
         float oldY = p->collision.pos.y;
+        // PORT (stage T11): noclip: the player's sphere moves past the walls and keeps its height (port/tools.h)
+        bool noclip = p->isAlaron && (p->flags & ACTOR_ISPLAYER) && Port_ToolsNoclip();
+        if (noclip) {
+            p->collision.flags |= CSPHERE_NoVoxels;
+            p->collision.vel.y = 0.0f;
+        }
         ProcessCollisionSphere(map, &p->collision, delta);
-        if (p->isAlaron) {
+        if (noclip) {
+            p->collision.flags &= ~CSPHERE_NoVoxels;
+            p->collision.pos.y = oldY;
+            p->collision.vel.y = 0.0f;
+            p->collision.hits = 1;   // (as if standing: no fall, the walk animates)
+        }
+        if (p->isAlaron && !noclip) {
             // remember Alaron's last two safe spots, to rescue him after a bad fall
             if (p->collision.hits && 1.0f < Vec3Dist(&player_coords[0], &p->collision.pos)) {
                 player_coords[1] = player_coords[0];
