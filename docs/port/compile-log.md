@@ -2481,3 +2481,30 @@ no-op on PC (measured on the A5 screenshots; written up there).
   section predates I3/I4's rewrite of `menus.txt` (the option groups and the Controls page), not a K1 change.
   Windows should match it.
 
+## K2: B03, the Giant Rat battle crash (no port cause found)
+
+- **The tracker's candidate** (`Combat_GetSpawnPoint` -> `get_refpoint_by_name` without a NULL check): the game's
+  `FindReferncePointName(..., cantFail)` does `CRASH("Point Not Found")`, which *is* the System Crash screen, so the
+  theory was worth a data check. **Check 330** (`CheckBattlefields`, `port/check_borg.cpp`): battles are fought on
+  the 28 battlefield maps (`mapDataList_Battlefeild`, picked by `get_battle_terrain` from the cell's terrain, or by a
+  dialogue's SetBattlefield); every one has all 32 points rows 1-4 (and the 8 of row 0, the reinforcements'). Cleared.
+- **Check 331** (`CheckTerrains`): `get_battle_terrain`'s switch covers 0-27; a terrain outside would leave a stale
+  battlefield index and `mapDataList_Battlefeild[portal]` out of range. All 543 cells of the 17 regions are 0-27
+  (histogram in the report). Cleared.
+- **Check 332** (`CheckDialogueBattles`): dialogues set the battlefield, the approach (`aniByte`, the spawn row is
+  `4 - aniByte`), the ambush byte and the monsters by command with no range check (`DialogNode.cpp`). 112 commands
+  in 21 dialogues, all in range. Cleared. The report lists them, and (`ListMonsterParties`) every monster party per
+  region/cell with its enemies, sizes, flags, dialogue and position: 1079 parties.
+- **Reproductions on Linux** (warp + the party attacks at once): Overworld (12,7), terrain 24 (the pines by the
+  signposts: a 2-rat party with dialogue 921 and a Female Commoner avatar, the only rat party of that kind) and
+  (13,8), the game's biggest rat party (10, four on the field and six reinforcements through `UpdateEnemyParty`):
+  both fought through with god + turbo to the results and back to the map. No crash.
+- **Conclusion:** nothing in the port's code or the ROM's data reaches the crash; the report (moviemistakes: "the
+  screen going blank and a message that reads System Crash") is from a console. A 4 MB N64 (no Expansion Pak) has
+  about 2 MB of heap after code, data and buffers; the 10-rat fight peaks at 3 MB on PC (bigger structs) and the
+  Expansion Pak "means far fewer crashes" (B05). Most likely `heap.cpp`'s "no free block is big enough" CRASH: moot
+  on the port (256 MB arena). B03 closes as *moot on PC, cause not reproducible*; if a player ever sees it on the
+  port, the crash report (stage J) will name the line.
+- `tools/port/scripts/bug-b03.txt`: the 10-rat fight as a regression test (about 2 minutes on Windows).
+- Linux: 332 checks; `bug-b03.txt` passes (0 failures).
+

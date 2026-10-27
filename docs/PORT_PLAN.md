@@ -1353,11 +1353,19 @@ and script names, and the sheet's Status column says the same.
   INT 35 is the only one above 31. An old-layout save loads as the N64 would read it (its wrapped values are gone
   for good; the flags and the rest are fine). Also fixed: a tool `load` with no `save-as` earlier in the run crashed
   (the CRC table uninitialised).
-- [ ] **K2. B03 the Giant Rat battle crash.** `Combat_GetSpawnPoint`'s `get_refpoint_by_name` without a NULL check:
+- [x] **K2. B03 the Giant Rat battle crash.** `Combat_GetSpawnPoint`'s `get_refpoint_by_name` without a NULL check:
   reproduce by warping to the road's map near the signposts (the map and cell found from the tracker's description
   and the map list) and `encounter GiantRat GiantRat GiantRat`; if the crash is a missing reference point, a
   fallback spawn point and a log line; if the respawn theory is right, the party's beaten flag. Script
   `bug-b03.txt`.
+  Done 2026-10-26, **no code fix: the cause isn't in the port.** Three data checks cleared the theories: 330 every
+  one of the 28 battlefield maps has all 40 spawn points (good/bad, rows 0-4, a-d); 331 every cell's terrain (543
+  cells, 17 regions) is 0-27, so `get_battle_terrain` always picks a battlefield; 332 every dialogue's battle
+  commands (112 in 21 dialogues) have usable values. The check also lists every monster party per cell and every
+  dialogue's battle commands (for later warps). The two rat parties of the pine cells near the signposts (Overworld
+  (12,7): 2 rats with a dialogue; (13,8): 10 rats) fight clean on Linux. Likeliest cause: the N64's 4 MB without an
+  Expansion Pak (the port's heap is 256 MB, a 10-rat fight uses 3 MB): **moot on PC**. `bug-b03.txt` keeps the
+  10-rat fight (reinforcements included) as a regression test.
 - [ ] **K3. B02 saves corrupted / the pak erased.** On PC the pak is a file: write it to a temp file and rename it
   over the old one (never a half-written pak), keep `saves/<pak>.bak` of the last good pak, never erase on a check
   failure without a backup, and log every pak repair. Candidates in `ContPakInit.cpp` (`check_controller_filestate`,

@@ -39,6 +39,7 @@
 #include "port/rom_offsets.h"
 #include "port/rom_records.h"
 #include "ui/font.h"
+#include "world/borgMaps.h"
 
 #define FILENAME "port/check_borg.cpp"
 
@@ -419,6 +420,10 @@ bool MusicSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
 // Dialogue: the header, every script line and every actor equal the file's (numbers read big-endian), the text is
 // the file's bytes, every line's text and children point inside the script, and the actor table is made.
 u32 gDialogueLines, gDialogueActors, gDialogueActorSlots;   // slots: actors whose player slot isn't 0 in the file
+// K2 (B03): the battle commands of every dialogue (battlefield, approach, ambush byte, monsters), for the listing.
+struct DialogueBattleOp { u16 file; u8 line, com; u16 val; };
+std::vector<DialogueBattleOp> gDialogueBattleOps;
+u32 gDialogueBattleOpsBad;
 bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
     const Borg13Header* h = (const Borg13Header*)header;
     const Borg13Data& d = *h->dat;
@@ -462,6 +467,17 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
             if (child != 0xFF && child >= d.CmdCount) {
                 snprintf(why, whyLen, "script line %u leads to line %u of %u", i, child, d.CmdCount);
                 return false;
+            }
+        // K2 (B03): a dialogue's battle commands (the values the game applies without a check)
+        if (gSweepFirstOfFile && header->index >= 0)
+            for (int o = 0; o < 4; o++) {
+                u8 com = c.ops[o].com;
+                u16 v = c.ops[o].val;
+                if (com == B13Com_SetBattlefield || com == B13Com_setAniByte || com == B13Com_SetCollideByte || com == B13Com_LoadMonster) {
+                    gDialogueBattleOps.push_back({(u16)header->index, (u8)i, com, v});
+                    bool bad = (com == B13Com_SetBattlefield && v > 27) || (com == B13Com_setAniByte && v > 3) || (com == B13Com_SetCollideByte && v > 2);
+                    if (bad) gDialogueBattleOpsBad++;
+                }
             }
     }
     for (u32 a = 0; a < d.ActorCount; a++)
@@ -765,6 +781,9 @@ bool ModelSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
 // a model or an animated object; reference points' and teleporters' names are readable; a container's gold, a
 // monster party's dialogue, a camera's aim and a trigger's type equal the file's (read big-endian at N64 offsets).
 u32 gMapTriangles, gMapObjects, gMapKinds[13], gMapRefs;
+// K2 (B03): every monster party on every map, for the listing (which cell has which enemies).
+struct MonsterPartyNote { u16 file, object; monsterparty_dat party; vec3f pos; };
+std::vector<MonsterPartyNote> gMonsterParties;
 bool ReadableName(const char* s, size_t n) {
     size_t len = strnlen(s, n);
     for (size_t i = 0; i < len; i++)
@@ -847,6 +866,7 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             case VOXEL_MonsterParty:
                 ok = V.monster.enemyEntries[0].enemyID == Port_ReadBe16(u) && V.monster.borg_13 == Port_ReadBe32(u + 52) &&
                      V.monster.maxsize == Port_ReadBe16(u + 0x2A);
+                if (gSweepFirstOfFile && header->index >= 0) gMonsterParties.push_back({(u16)header->index, (u16)i, V.monster, H.pos});   // K2
                 break;
             case VOXEL_ReferencePoint: ok = ReadableName(V.refpoint.name, 16) && V.refpoint.position.y == BeF32(u + 24); break;
             case VOXEL_Teleporter: ok = ReadableName(V.teleport.name, 16) && V.teleport.secretDoorVal == Port_ReadBe16(u + 26); break;
@@ -1025,6 +1045,150 @@ void CheckModelScenes() {
 // The game's own use of pictures on the CPU: Font::SetupBorg8 measures each character of a font sheet from its
 // pixels. Each face of font_face (the D4 table, ended by a zero entry, as App.cpp reads it) loaded as the game
 // does (loadBorg8), then measured.
+// K2 (B03): the 28 battlefield maps (mapDataList_Battlefeild, region 16; get_battle_terrain picks one by the terrain
+// the party stands on) must have every reference point Combat_GetSpawnPoint can ask for: "<good|bad><row><a-d>", rows
+// 1-4 (4 - aniByte, nudged by the ambush), a-d for the four party members + Sholeh and up to four enemies. The ROM's
+// FindReferncePointName CRASHes ("Point Not Found": the System Crash screen) on a missing one. Lists what each
+// battlefield lacks; the fix in Combat_GetSpawnPoint falls back instead of crashing.
+void CheckBattlefields() {
+    u32 fields = 0, complete = 0, missingPoints = 0;
+    for (u32 b = 0; b < 29; b++) {
+        const mapDataList& m = mapDataList_Battlefeild[b];
+        if (m.mapShortA == 0 && m.MapShortB == 0) break;
+        if (get_borg_listing_type(m.borg9) != 9) {
+            Line("    battlefield %2u: cell (%u,%u) has no map file (%u)", b, m.mapShortA, m.MapShortB, m.borg9);
+            continue;
+        }
+        fields++;
+        clearBorgFlag();
+        Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+        u32 have[2] = {0, 0};   // bit row*4+letter, [0] good, [1] bad
+        char extra[160] = "";
+        u32 refs = 0;
+        if (h) {
+            const Borg9Data& d = h->dat;
+            for (u32 i = 0; i < d.voxelObjCount; i++) {
+                const voxelObject& V = d.voxelObjs[i];
+                if (V.header.type != VOXEL_ReferencePoint) continue;
+                refs++;
+                const char* n = V.refpoint.name;
+                int side = strncmp(n, "good", 4) == 0 ? 0 : strncmp(n, "bad", 3) == 0 ? 1 : -1;
+                if (side < 0) continue;
+                const char* p = n + (side ? 3 : 4);
+                char* end;
+                long row = strtol(p, &end, 10);
+                if (end == p || end[0] < 'a' || end[0] > 'd' || end[1]) {
+                    if (strlen(extra) < 120) snprintf(extra + strlen(extra), sizeof extra - strlen(extra), " %s", n);
+                    continue;
+                }
+                if (row >= 1 && row <= 4) have[side] |= 1u << ((row - 1) * 4 + (end[0] - 'a'));
+                else if (strlen(extra) < 120) snprintf(extra + strlen(extra), sizeof extra - strlen(extra), " %s", n);
+            }
+            n64BorgCollisionZone_free(h);
+        }
+        char missing[200] = "";
+        for (int side = 0; side < 2; side++)
+            for (int row = 1; row <= 4; row++)
+                for (int l = 0; l < 4; l++)
+                    if (!(have[side] & (1u << ((row - 1) * 4 + l)))) {
+                        missingPoints++;
+                        if (strlen(missing) < 160)
+                            snprintf(missing + strlen(missing), sizeof missing - strlen(missing), " %s%d%c", side ? "bad" : "good", row, 'a' + l);
+                    }
+        bool ok = h && have[0] == 0xFFFF && have[1] == 0xFFFF;
+        if (ok) complete++;
+        Line("    battlefield %2u: file %4u, cell (%2u,%2u), %2u reference points%s%s%s%s", b, m.borg9, m.mapShortA,
+             m.MapShortB, refs, ok ? ", all 32 battle points" : ", MISSING", missing, extra[0] ? "; other points:" : "", extra);
+    }
+    Check(fields == 28 && complete == fields,
+          "battlefields: %u of %u have all 32 battle points (good/bad 1-4 a-d); %u points missing in all (B03: the ROM crashes on a missing one)",
+          complete, fields, missingPoints);
+}
+
+// K2 (B03): get_battle_terrain picks the battlefield from the cell's terrain with a switch over 0-27; a terrain
+// outside leaves the last battle's battlefield (or 0) in place. Every cell of every region must have one of the 28.
+void CheckTerrains() {
+    struct { const char* name; const mapDataList* list; u32 count; } regions[] = {
+        {"Overworld", mapDataList_Overworld, 173}, {"GoblinCamp", mapDataList_GoblinCamp, 20}, {"PortSaiid", mapDataList_PortSaiid, 22},
+        {"Lighthouse", mapDataList_Lighthouse, 5}, {"GwerniaCastle", mapDataList_GwerniaCastle, 43}, {"GwerniaInteriors", mapDataList_GwerniaInteriors, 12},
+        {"MiscInteriors", mapDataList_MiscInteriors, 26}, {"Erromon", mapDataList_Erromon, 29}, {"Terminor", mapDataList_Terminor, 35},
+        {"Barrow", mapDataList_Barrow, 17}, {"RoogsCave", mapDataList_RoogsCave, 6}, {"JundarInteriors", mapDataList_JundarInteriors, 27},
+        {"EhudTower", mapDataList_EhudTower, 64}, {"Ugarit", mapDataList_Ugarit, 37}, {"Ugarit2", mapDataList_Ugarit2, 8},
+        {"ChaosIsle", mapDataList_ChaosIsle, 7}, {"Battlefeild", mapDataList_Battlefeild, 29}};
+    u32 cells = 0, bad = 0, histogram[64] = {0};
+    for (auto& r : regions)
+        for (u32 i = 0; i < r.count; i++) {
+            const mapDataList& m = r.list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            cells++;
+            if (m.terrian < 64) histogram[m.terrian]++;
+            if (m.terrian > 27) {
+                bad++;
+                Line("    terrain %u: region %s (%d) cell (%u,%u), map file %u", m.terrian, r.name, (int)(&r - regions), m.mapShortA, m.MapShortB, m.borg9);
+            }
+        }
+    char h[300] = "";
+    for (u32 t = 0; t < 64; t++) if (histogram[t]) snprintf(h + strlen(h), sizeof h - strlen(h), " %u:%u", t, histogram[t]);
+    Line("    cells per terrain:%s", h);
+    Check(cells > 0 && bad == 0, "terrains: %u cells in 17 regions, every terrain 0-27 (picks a battlefield); %u outside", cells, bad);
+}
+
+// K2 (B03): the monster parties per cell (from the sweep), to find a reported battle's spot for a script's warp.
+void ListMonsterParties() {
+    struct { const char* name; const mapDataList* list; u32 count; } regions[] = {
+        {"Overworld", mapDataList_Overworld, 173}, {"GoblinCamp", mapDataList_GoblinCamp, 20}, {"PortSaiid", mapDataList_PortSaiid, 22},
+        {"Lighthouse", mapDataList_Lighthouse, 5}, {"GwerniaCastle", mapDataList_GwerniaCastle, 43}, {"GwerniaInteriors", mapDataList_GwerniaInteriors, 12},
+        {"MiscInteriors", mapDataList_MiscInteriors, 26}, {"Erromon", mapDataList_Erromon, 29}, {"Terminor", mapDataList_Terminor, 35},
+        {"Barrow", mapDataList_Barrow, 17}, {"RoogsCave", mapDataList_RoogsCave, 6}, {"JundarInteriors", mapDataList_JundarInteriors, 27},
+        {"EhudTower", mapDataList_EhudTower, 64}, {"Ugarit", mapDataList_Ugarit, 37}, {"Ugarit2", mapDataList_Ugarit2, 8},
+        {"ChaosIsle", mapDataList_ChaosIsle, 7}, {"Battlefeild", mapDataList_Battlefeild, 29}};
+    u32 listed = 0;
+    for (u32 r = 0; r < 17; r++)
+        for (u32 i = 0; i < regions[r].count; i++) {
+            const mapDataList& m = regions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            for (const MonsterPartyNote& n : gMonsterParties) {
+                if (n.file != m.borg9) continue;
+                char enemies[200] = "";
+                for (const monsterpartyEntry& e : n.party.enemyEntries)
+                    if (e.enemyID) snprintf(enemies + strlen(enemies), sizeof enemies - strlen(enemies), " %04X x%u-%u", e.enemyID, e.min, e.max);
+                Line("    party: map %u %s cell (%u,%u) terrain %u, object %u at (%.0f, %.0f): size %u-%u, flags %04X, dialogue %u, avatar %04X:%s",
+                     r, regions[r].name, m.mapShortA, m.MapShortB, m.terrian, n.object, n.pos.x, n.pos.z, n.party.minsize, n.party.maxsize,
+                     n.party.flags, n.party.borg_13, n.party.entityID, enemies);
+                listed++;
+            }
+        }
+    Line("    %u monster parties listed (%zu found in the map files; IDs as in the entity list above: Giant Rat 026E)", listed, gMonsterParties.size());
+}
+
+// K2 (B03): every dialogue's battle commands, and a check that their values are ones the game can use
+// (SetBattlefield 0-27: mapDataList_Battlefeild; setAniByte 0-3: Combat_GetSpawnPoint's row is 4 - aniByte;
+// SetCollideByte 0-2). LoadMonster values are entity IDs (the entity list above).
+void CheckDialogueBattles() {
+    u32 files = 0;
+    u16 last = 0xFFFF;
+    char ops[300] = "";
+    auto flush = [&] {
+        if (last != 0xFFFF) Line("    dialogue %4u:%s", last, ops);
+        ops[0] = 0;
+    };
+    for (const DialogueBattleOp& o : gDialogueBattleOps) {
+        if (o.file != last) {
+            flush();
+            last = o.file;
+            files++;
+        }
+        const char* name = o.com == B13Com_SetBattlefield ? "battlefield" : o.com == B13Com_setAniByte ? "approach" : o.com == B13Com_SetCollideByte ? "ambush" : "monster";
+        if (strlen(ops) < 240) {
+            if (o.com == B13Com_LoadMonster) snprintf(ops + strlen(ops), sizeof ops - strlen(ops), " [%u] %s %04X", o.line, name, o.val);
+            else snprintf(ops + strlen(ops), sizeof ops - strlen(ops), " [%u] %s %u", o.line, name, o.val);
+        }
+    }
+    flush();
+    Check(gDialogueBattleOpsBad == 0, "dialogue battles: %zu battle commands in %u dialogues; %u with a value the game can't use (battlefield > 27, approach > 3, ambush > 2)",
+          gDialogueBattleOps.size(), files, gDialogueBattleOpsBad);
+}
+
 void CheckFontFaces() {
     int faces = 0;
     while (faces < 3 && font_face[faces].borg8) faces++;
@@ -1145,6 +1309,10 @@ void CheckPipeline() {
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
           "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
+    CheckBattlefields();   // K2 (B03)
+    CheckTerrains();
+    ListMonsterParties();
+    CheckDialogueBattles();
     CheckRejection();
 }
 
