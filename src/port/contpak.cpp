@@ -214,8 +214,11 @@ bool Port_ContPakOpen(const std::string& path, std::string* why) {
         gPak.present = true;
         return true;
     }
-    std::ifstream in(path, std::ios::binary);
-    std::vector<u8> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::vector<u8> bytes;
+    {
+        std::ifstream in(path, std::ios::binary);   // (closed before the file may be renamed below: Windows refuses to rename an open file)
+        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
     // K3 (B02): a file that isn't a usable pak, with a backup that is: the backup is used and the bad file kept
     std::string bad;
     bool sized = bytes.size() == kContPakBytes || bytes.size() == 4 * kContPakBytes;
@@ -225,8 +228,11 @@ bool Port_ContPakOpen(const std::string& path, std::string* why) {
     else if (!blankFile && !ImageUsable(bytes.data(), &bad)) {}
     else bad.clear();
     if (!bad.empty()) {
-        std::ifstream inBak(BackupPath(path), std::ios::binary);
-        std::vector<u8> backup((std::istreambuf_iterator<char>(inBak)), std::istreambuf_iterator<char>());
+        std::vector<u8> backup;
+        {
+            std::ifstream inBak(BackupPath(path), std::ios::binary);
+            backup.assign(std::istreambuf_iterator<char>(inBak), std::istreambuf_iterator<char>());
+        }
         std::string bakWhy;
         if ((backup.size() == kContPakBytes || backup.size() == 4 * kContPakBytes) && ImageUsable(backup.data(), &bakWhy)) {
             std::string kept = path + ".bad";

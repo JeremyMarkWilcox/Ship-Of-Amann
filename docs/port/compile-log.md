@@ -2533,3 +2533,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - A lesson: after editing a `src/` file, run `build.sh` (no arguments) before `--link`; `--link` recompiles only the
   check files, and the three new checks failed against the old object until it was rebuilt.
 
+## K3b: the Windows rename, and the options page's accent colour
+
+- **Windows failed check 334** ("a truncated pak with a good backup"): `Port_ContPakOpen` still had the pak's
+  `ifstream` open when it renamed the file to `<pak>.bad`, and Windows refuses to rename an open file (Linux
+  doesn't, so it passed there). The streams are closed in their own scopes before any rename or copy. 336 again.
+- **Options page** (`OptionsConfig.cpp`): the group arrows, the rule and the help line were the header's gold;
+  Jeremy: "the yellow doesn't look right". One define `OPTIONS_ACCENT` (175, 130, 240: the header outline's purple
+  (110, 60, 190), lighter) for the three. To tune by eye.
+- Linux: 336 checks; `menus.txt` passes.
+

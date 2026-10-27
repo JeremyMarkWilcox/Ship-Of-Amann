@@ -92,6 +92,9 @@ static const OptionsGroupDef kGroups[] = {
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the eighth row
+// The page's accent (the group arrows, the rule and the help line): the header outline's purple, lighter
+// (K3 follow-up, Jeremy: the gold looked wrong there). One place to tune.
+#define OPTIONS_ACCENT 175, 130, 240
 
 // The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
 // the page in drawing order: the outline first, then the two halves.
@@ -285,13 +288,13 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
         sub->arrowL->SetCoords(headerX - sub->arrowL->GetWidth() - 8, arrowY);
-        sub->arrowL->SetColor(255, 225, 150, sub->alpha0);
+        sub->arrowL->SetColor(OPTIONS_ACCENT, sub->alpha0);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
         sub->arrowR->SetCoords(headerX + sub->GroupTitle->GetWidth() + 8, arrowY);
-        sub->arrowR->SetColor(255, 225, 150, sub->alpha0);
+        sub->arrowR->SetColor(OPTIONS_ACCENT, sub->alpha0);
         Link(sub->arrowR);
     }
     y += sub->GroupTitle->GetHeight() + 10;
@@ -307,10 +310,10 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     }
     LayoutRows();
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
-        // (stage I4: plain, in the title's gold: the outlined version was hard to read, Jeremy)
+        // (stage I4: plain, not outlined: the outlined version was hard to read, Jeremy; the accent colour since K3)
         sub->HelpText = WClipTXTSafe((char*)"");
         sub->HelpText->SetCoords(OPTIONS_LEFT - 8, OPTIONS_HELP_Y);
-        sub->HelpText->SetColor(255, 225, 150, sub->alpha0);
+        sub->HelpText->SetColor(OPTIONS_ACCENT, sub->alpha0);
         sub->HelpText->boundX1 = SCREEN_WIDTH - 8;
         Link(sub->HelpText);
     }
@@ -380,9 +383,9 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         g = slider->Render(g, x0, y0, x1, y1);
         slider->boundX1 = right;
     }
-    // PORT (stage I4): a rule above the help line, the page's width, in the help line's grey
+    // PORT (stage I4): a rule above the help line, the page's width, in the accent colour
     if (sub->HelpText)
-        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, 255, 225, 150,
+        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, OPTIONS_ACCENT,
                           (u8)(col.A * 3 / 4));
     // the highlighted line pulses from (red0, green0, blue0, alpha0) to
     // (red1, green1, blue1, alpha1) in blendSteps steps; blendStep is the step, blendDir the direction
