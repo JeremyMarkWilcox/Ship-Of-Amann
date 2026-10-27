@@ -12,7 +12,7 @@ command so the harness can test both ways. A row is done when a script reaches t
 
 **The order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by severity.
 
-**Our status words:** `open` (nothing done), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
+**Our status words:** `open` (nothing done), `not a bug` (works as the game designs it), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
 `toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
 a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
 
@@ -47,7 +47,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Fixed (port, K11f) | fixed K11f (her desert spot only hid at the Ugarit gate, and talking to her again added a second Sholeh; a talking NPC is hidden while that character is in the party, and a member is never added twice; check 348) | `bug-b25.txt` |
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |
-| B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Needs repro | open |  |
+| B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | open |  |
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
 | B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Not started | open |  |
@@ -274,6 +274,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Cast Cheat Death; a character still died a few turns later as if it weren't active. Worked in another test.
 - **Code:** Spell effects in src/gameclasses/Entity.cpp (spell enchantments); death handling in src/combat/GameCombat.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/54303339>
+- **Found (K11i):** works as designed. It saves the character once (twice the casting power in hit points), lasts the
+  spell's level x 30 s, which in combat is 3 rounds a level, and counts down with the game's clock outside combat, so
+  a cast before a fight is usually gone by the first blow. Every damage path goes through the same save. Closed.
 
 ### B29. Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent
 

@@ -1508,6 +1508,10 @@ and script names, and the sheet's Status column says the same.
   its own changed). Computed flags are worked out after every load, so old saves are fixed too. Research tools:
   `AMANN_LIST_MAP=<map file>` (every object of a map: kind, position, bits, flags, a trigger's own flags, a party's
   avatar and dialogue); the flag finder also matches a trigger's own flags. Check 351. `bug-b21.txt`.
+- [x] **K11i. B28 Cheat Death "sometimes doesn't save"** (2026-10-27): not a bug, works as designed (Jeremy: close
+  it). A killing blow leaves the character alive with twice the casting power in hit points, once; the effect lasts
+  level x 30 seconds, a combat round takes 10 s off (3 rounds a level), and out of combat it counts down with the
+  game's clock (cast before a fight, it is usually gone by the first blow). Check 352 runs it on Alaron.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

@@ -1009,6 +1009,43 @@ void CheckEntityLeak() {
     });
 }
 
+// K11i (B28): Cheat Death as the game has it: a killing blow leaves the character alive with twice the spell's power
+// in hit points, once; the effect lasts the level x 30 seconds it is cast with, and in combat each round takes 10 s
+// off (TempEnchant::IncTimer), so a level-n cast lasts 3n rounds.
+void CheckCheatDeath() {
+    Guarded("cheat death", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        CharSheet* c;
+        ALLOC(c, 952);
+        Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+        u8 full = Entity::getHPCurrent(c);
+        Entity::ApplySpellEffect(c, SpellInd_CheatDeath, 1, 30 * 60, 5, nullptr);
+        bool on = Entity::hasCheatDeath(c);
+        Entity::DamageToLevel(c, 255, nullptr);
+        u8 afterFirst = Entity::getHPCurrent(c);
+        bool usedUp = !Entity::hasCheatDeath(c);
+        Entity::DamageToLevel(c, 255, nullptr);
+        bool deadSecond = Entity::isDead(c);
+        // the timer: level 1 = 30 s; combat rounds take 10 s each (daySpeed 0)
+        Entity::addHP(c, full);
+        Entity::ApplySpellEffect(c, SpellInd_CheatDeath, 1, 30 * 60, 5, nullptr);
+        Temp_enchant* e = nullptr;
+        for (u32 i = 0; i < MAGIC_FXMAX; i++)
+            if (c->effects[i] && c->effects[i]->index == SpellInd_CheatDeath) e = c->effects[i];
+        int rounds = 0;
+        while (e && rounds < 20 && !TempEnchant::IncTimer(e, 0, 1)) rounds++;
+        for (u32 i = 0; i < MAGIC_FXMAX; i++)
+            if (c->effects[i]) Entity::ClearSpellEffect(c, (u8)i, nullptr);
+        Entity::Free(c);
+        HFREE(c, __LINE__);
+        Check(on && afterFirst == 10 && usedUp && deadSecond && rounds == 3 && get_memUsed() == before,
+              "cheat death: a killing blow leaves %u HP (twice the power 5) and uses it up; the next one kills; a level-1 "
+              "cast lasts %d combat rounds (3 a level)", afterFirst, rounds);
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -1121,6 +1158,7 @@ void CheckTables() {
     if (gEntityDB && gItemDBp) CheckGearCharges();          // K10 (B17/E04)
     if (gItemDBp) CheckInventoryCharges();                 // K10a
     if (gEntityDB) CheckEntityLeak();                       // K11c (B24)
+    if (gEntityDB) CheckCheatDeath();                       // K11i (B28)
     CheckJournal();
 }
 

@@ -2827,3 +2827,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `bug-b21.txt` (the troll flag, the inn: he is there; the desert flag, back: away) passes; with the fix taken out
   it fails at `expect npc 0214 on`. 351 checks.
 
+## K11i: B28, Cheat Death (works as designed)
+
+- **The code:** `CombatEntity::TryCheatDeath` (after an attack's damage is worked out, before it lands): a killing
+  blow on a character with the effect prints "cheats death" instead of killing. `Entity::DamageToLevel` (when it lands):
+  dead with the effect: `addHP(varA * 2)` (varA is the casting power, `spellVal`: 1-22 from `gSkillCheck`, less what
+  was resisted, never 0) and the effect is cleared. The effect is stored by `CalcSpellDamage` with level x 30 s;
+  `TempEnchant::IncTimer` takes 10 s per combat round (Turn.cpp, per fighter) and `daySpeed` x frames on the map.
+- **Checked:** damage over time (`IncEnchantments`: only damage that doesn't exceed the HP left, through
+  `DamageToLevel`), splash damage (the potion path calls `TryCheatDeath` for the target), the Shadow's drain, area
+  spells: all go through `DamageToLevel`, so the effect saves once on every path.
+- **Check 352** (`CheckCheatDeath`): Alaron with the effect (level 1, power 5) survives a 255-point blow with 10 HP and
+  the effect gone; the next blow kills; a level-1 cast lasts 3 rounds. The report fits the effect running out (cast
+  early, or a low-level cast) or having been used up. Closed as not a bug.
+
