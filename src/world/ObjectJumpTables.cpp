@@ -446,9 +446,11 @@ u8 TP_lock_secret_check(voxelObject *v, Borg9Data *map) {
     return true;
 }
 
-// Is a monster party shown? (not after its battle was won)
+// Is a monster party shown? (not after its battle was won; a talking NPC not while its character is in the party)
 u8 some_monster_check(voxelObject *v, Borg9Data *map) {
-    if (v->monster.borg_13) return IsObjectShown(v->header.flagA, v->header.Bitfeild);
+    // PORT (K11f, B25): a talking NPC isn't shown while its character is in the party (Sholeh's desert spot only
+    // hid once the Ugarit gate was passed, and talking to her again added her twice)
+    if (v->monster.borg_13) return IsObjectShown(v->header.flagA, v->header.Bitfeild) && !(PARTY && PARTY->GetMemberById(v->monster.entityID));
     // a battle: gone once it was won (flag B)
     u8 shown = IsObjectShown(v->header.flagA, v->header.Bitfeild);
     bool notWon = !getEventFlag(v->header.flagB);

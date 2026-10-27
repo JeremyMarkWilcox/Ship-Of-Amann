@@ -1476,6 +1476,23 @@ and script names, and the sheet's Status column says the same.
   a conversation depending on the party (flags 5128-5132, dialogue files 1139-1145, cells (14-16, 16-18)). The
   Rheda/Godric (1139), Becan/Abrecan (1140) and Keelin (1145) conversations run to the end; Brenna's (1142, its
   flag needs more than Brenna) not reached (bog monsters attack first). `bug-b04.txt` (the Rheda/Godric route).
+- [x] **K11e/K11f. B10 and B25, Sholeh** (2026-10-27): both reproduced on Linux and fixed. B25: her desert talking spot
+  (Overworld (19,26), dialogue 1197) is shown by computed flag 5432 (flag 490, the Chaos Major group beaten, without
+  622 or 492, the Ugarit gate); joining (523) isn't in it, so she stood there until Ugarit, and her "You have
+  returned" talk added her a second time (`Party::AddMember` never checked): two Sholehs. Fixed: `AddMember` refuses a
+  character already in the party; a talking NPC (a monster party with a dialogue) isn't shown while its character is
+  in the party (`some_monster_check`; the check lists the 36 such NPCs of 14 recruits). B10: at the Ugarit inn
+  (dialogue 1220) a first talk with a full party gives her tales, which set 522; every later talk then takes the
+  branch whose "Will you join me?" ends without adding her (line 12), so she could never join. Fixed by a dialogue
+  data fix applied when the file loads (`src/port/dialogue_patch.cpp`: line 12 adds her and goes on to line 37, as
+  the other branch does). Research tools: `AMANN_FIND_VALUES`, `AMANN_DUMP_DIALOGUE`, `AMANN_EXPLAIN_FLAGS` (how a
+  computed flag is made), each map NPC's show flags in the party list; script tools `expect party <n>`, `expect npc
+  <hex> on|off`, waits on `line <n>` (the conversation's line), `where` lists the cell's talking NPCs, the NPCs
+  standing, the whole-map position and the conversation's line; `warp` refuses during a conversation (it crashed:
+  the talk's actor freed). Found on the way (Windows only): a dialogue answer's line was read from the answer widget
+  after it was deleted (`DialougeClass::ChooseAnswer`, as in the ROM); on Windows the line came out wrong and its
+  "text" overran the text box into Sholeh's animation: a crash. Fixed (a likely part of B05). Checks 348-350.
+  `bug-b10.txt`, `bug-b25.txt`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

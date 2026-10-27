@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
+#include <string>
 #include <vector>
 
 #include "typedefs.h"
@@ -27,6 +29,7 @@
 #include "borg/borg11.h"
 #include "borg/borg12.h"
 #include "borg/borg13.h"
+#include "port/dialogue_patch.h"
 #include "borg/borg6.h"
 #include "borg/borg7.h"
 #include "dialogue/dialoug.h"
@@ -432,6 +435,15 @@ bool FindFlag(u32 v) {
 }
 struct FlagRef { u16 file; s32 line; u16 kind; u32 a, b; vec3f pos; float size; u32 extra; };
 std::vector<FlagRef> gFlagRefs;
+// K11e: AMANN_FIND_VALUES=<n>,... lists every dialogue line with a command whose value is one of them (any command:
+// an entity ID for AddMember/CheckMemberInParty, an item for TakeItem, ...); AMANN_DUMP_DIALOGUE=<file>,... prints
+// those dialogues whole (each line: text, commands, the value range, the lines that can follow).
+std::vector<u16> gFindValues, gDumpDialogues;
+std::vector<u16> gRecruits;   // K11f (B25): every character a dialogue adds to the party
+bool InList(const std::vector<u16>& v, u32 x) {
+    for (u16 f : v) if (f == x) return true;
+    return false;
+}
 std::vector<DialogueBattleOp> gDialogueBattleOps;
 u32 gDialogueBattleOpsBad;
 bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
@@ -478,6 +490,23 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
                 snprintf(why, whyLen, "script line %u leads to line %u of %u", i, child, d.CmdCount);
                 return false;
             }
+        if (gSweepFirstOfFile && header->index >= 0 && !gFindValues.empty())   // K11e: the value finder
+            for (int o = 0; o < 4; o++)
+                if (c.ops[o].com && InList(gFindValues, c.ops[o].val))
+                    Line("    value %u (0x%04X): dialogue %u line %u, command %u", c.ops[o].val, c.ops[o].val, header->index, i, c.ops[o].com);
+        if (gSweepFirstOfFile && header->index >= 0 && InList(gDumpDialogues, (u32)header->index)) {   // K11e: the dump
+            char ops[200] = "", kids[64] = "";
+            for (int o = 0; o < 4; o++)
+                if (c.ops[o].com) snprintf(ops + strlen(ops), sizeof ops - strlen(ops), " [%u %u]", c.ops[o].com, c.ops[o].val);
+            for (u8 k : c.children)
+                if (k != 0xFF) snprintf(kids + strlen(kids), sizeof kids - strlen(kids), " %u", k);
+            const char* txt = get_borg_13_text((Borg13Data*)&d, (u8)i);
+            Line("    dialogue %u line %3u type %u range %u-%u ops%s next%s: %.90s", header->index, i, c.bitmask & 7, c.minValue,
+                 c.maxValue, ops, kids, txt);
+        }
+        if (gSweepFirstOfFile && header->index >= 0)   // K11f: who dialogues recruit
+            for (int o = 0; o < 4; o++)
+                if (c.ops[o].com == B13Com_AddMember && !InList(gRecruits, c.ops[o].val)) gRecruits.push_back(c.ops[o].val);
         if (gSweepFirstOfFile && header->index >= 0 && !gFindFlags.empty())   // K11d: the flag finder
             for (int o = 0; o < 4; o++)
                 if (FindFlag(c.ops[o].val) && (c.ops[o].com == B13Com_CheckEventFlag || c.ops[o].com == B13Com_SetFlag || c.ops[o].com == B13Com_UnsetFlag)) gFlagRefs.push_back({(u16)header->index, (s32)i, 0xFFFF, c.ops[o].com, c.ops[o].val});
@@ -604,7 +633,7 @@ bool AnimationSane(borgHeader* header, const std::vector<u8>& n64, char* why, si
 // Animated objects (the game loads them only as private copies: loadBorg7): the header, every set and its
 // branches equal the file's; borg7_func_b made the sets table and
 // loaded the first set's animation (the file it names, cached in slot 0); the current set is firstSet.
-u32 gAnimSets, gAnimBranches;
+u32 gAnimSets, gAnimBranches, gAnimBadBranches;
 bool AnimatedObjectSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
     const Borg7Header* h = (const Borg7Header*)header;
     const Borg7Data& d = h->dat;
@@ -628,6 +657,13 @@ bool AnimatedObjectSane(borgHeader* header, const std::vector<u8>& n64, char* wh
             return false;
         }
         branches += s.subSubCount;
+        for (int k = 0; gSweepFirstOfFile && k < s.subSubCount; k++)   // K11f: branches to a set the file doesn't have
+            if (s.p[k].toSet < 0 || s.p[k].toSet >= d.subCount) {
+                if (gAnimBadBranches < 30)
+                    Line("    animation file %d (%d sets): set %d (borg6 %u) branch %d (ani %u, weight %u, flag %u) goes to set %d",
+                         header->index, d.subCount, i, s.borg6, k, s.p[k].ani, s.p[k].weight, s.p[k].flag, s.p[k].toSet);
+                gAnimBadBranches++;
+            }
     }
     const Borg6Header* first = h->aniChache.anis[0];
     if (!first || first->head.index != (s32)d.sub[0].borg6 || h->aniChache.indecies[0] != d.sub[0].borg6 ||
@@ -795,7 +831,7 @@ bool ModelSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
 // monster party's dialogue, a camera's aim and a trigger's type equal the file's (read big-endian at N64 offsets).
 u32 gMapTriangles, gMapObjects, gMapKinds[13], gMapRefs;
 // K2 (B03): every monster party on every map, for the listing (which cell has which enemies).
-struct MonsterPartyNote { u16 file, object; monsterparty_dat party; vec3f pos; };
+struct MonsterPartyNote { u16 file, object; monsterparty_dat party; vec3f pos; u16 bits, flagA, flagB, flagC; };
 std::vector<MonsterPartyNote> gMonsterParties;
 bool ReadableName(const char* s, size_t n) {
     size_t len = strnlen(s, n);
@@ -879,7 +915,7 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             case VOXEL_MonsterParty:
                 ok = V.monster.enemyEntries[0].enemyID == Port_ReadBe16(u) && V.monster.borg_13 == Port_ReadBe32(u + 52) &&
                      V.monster.maxsize == Port_ReadBe16(u + 0x2A);
-                if (gSweepFirstOfFile && header->index >= 0) gMonsterParties.push_back({(u16)header->index, (u16)i, V.monster, H.pos});   // K2
+                if (gSweepFirstOfFile && header->index >= 0) gMonsterParties.push_back({(u16)header->index, (u16)i, V.monster, H.pos, H.Bitfeild, H.flagA, H.flagB, H.flagC});   // K2
                 break;
             case VOXEL_ReferencePoint: ok = ReadableName(V.refpoint.name, 16) && V.refpoint.position.y == BeF32(u + 24); break;
             case VOXEL_Teleporter: ok = ReadableName(V.teleport.name, 16) && V.teleport.secretDoorVal == Port_ReadBe16(u + 26); break;
@@ -1178,9 +1214,9 @@ void ListMonsterParties() {
                 char enemies[200] = "";
                 for (const monsterpartyEntry& e : n.party.enemyEntries)
                     if (e.enemyID) snprintf(enemies + strlen(enemies), sizeof enemies - strlen(enemies), " %04X x%u-%u", e.enemyID, e.min, e.max);
-                Line("    party: map %u %s cell (%u,%u) terrain %u, object %u at (%.0f, %.0f): size %u-%u, flags %04X, dialogue %u, avatar %04X:%s",
+                Line("    party: map %u %s cell (%u,%u) terrain %u, object %u at (%.0f, %.0f): size %u-%u, flags %04X, dialogue %u, shown bits %04X flags %u/%u/%u, avatar %04X:%s",
                      r, regions[r].name, m.mapShortA, m.MapShortB, m.terrian, n.object, n.pos.x, n.pos.z, n.party.minsize, n.party.maxsize,
-                     n.party.flags, n.party.borg_13, n.party.entityID, enemies);
+                     n.party.flags, n.party.borg_13, n.bits, n.flagA, n.flagB, n.flagC, n.party.entityID, enemies);
                 listed++;
             }
         }
@@ -1220,6 +1256,48 @@ void ListFlagRefs() {
 // K2 (B03): every dialogue's battle commands, and a check that their values are ones the game can use
 // (SetBattlefield 0-27: mapDataList_Battlefeild; setAniByte 0-3: Combat_GetSpawnPoint's row is 4 - aniByte;
 // SetCollideByte 0-2). LoadMonster values are entity IDs (the entity list above).
+// K11f (B25): the talking NPCs (a party with a dialogue) whose character a dialogue can recruit. The port hides such an
+// NPC while that character is in the party; this lists every one the rule can touch.
+void ListRecruitNPCs() {
+    u32 n = 0;
+    std::string who;
+    for (const MonsterPartyNote& m : gMonsterParties)
+        if (m.party.borg_13 && InList(gRecruits, m.party.entityID)) {
+            char one[64];
+            snprintf(one, sizeof one, " %04X (file %u object %u, dialogue %u)", m.party.entityID, m.file, m.object, m.party.borg_13);
+            if (n < 40) who += one;
+            n++;
+        }
+    Line("    recruit NPCs:%s", who.c_str());
+    Check(!gRecruits.empty() && n > 0 && !InList(gRecruits, 0),
+          "recruits: dialogues add %zu different characters; %u talking NPCs are one of them (hidden while that one is in the party)",
+          gRecruits.size(), n);
+}
+
+// K11f (B10): the dialogue fixes (src/port/dialogue_patch.cpp) are made by loadBorg13, once per load, and only there:
+// the file as the game reads it (getBorgItem) keeps the ROM's line.
+void CheckDialoguePatches() {
+    Guarded("dialogue patches", [] {
+        u32 used0 = get_memUsed();
+        clearBorgFlag();
+        Borg13Header* raw = (Borg13Header*)getBorgItem(1220);
+        bool romLine = raw && raw->dat->commands_pointer[12].ops[1].com == B13Com_EndDialoug && raw->dat->commands_pointer[12].children[0] == 0xFF;
+        passto_borg13_free(raw);
+        Borg13Header* a = loadBorg13(1220);
+        Borg13Header* b = loadBorg13(1220);   // (shared with a: patched already, left alone)
+        const borg13command& l12 = a->dat->commands_pointer[12];
+        bool patched = l12.ops[1].com == B13Com_AddMember && l12.ops[1].val == 0x024D && l12.children[0] == 37 &&
+                       l12.children[1] == 0xFF && a->dat->commands_pointer[37].ops[0].com == B13Com_SetFlag &&
+                       a->dat->commands_pointer[37].ops[0].val == 523;
+        int again = Port_PatchDialogue(1220, b->dat);
+        passto_borg13_free(b);
+        passto_borg13_free(a);
+        Check(romLine && patched && again == 0 && get_memUsed() == used0,
+              "dialogue fixes: Sholeh's inn talk (1220) line 12 ends the talk in the ROM; loaded by the game it adds her "
+              "(47 024D) and goes on to line 37 (sets 523); a second patch changes nothing; freed again");
+    });
+}
+
 void CheckDialogueBattles() {
     u32 files = 0;
     u16 last = 0xFFFF;
@@ -1349,6 +1427,7 @@ void CheckPipeline() {
           (unsigned long long)gAnimKeys, (unsigned long long)gAnimValues);
     Check(gAnimSets > 0, "animated objects: %u animation sets and %u branches checked (once per file)", gAnimSets,
           gAnimBranches);
+    Check(gAnimBadBranches == 0, "animated objects: every branch goes to a set its file has (%u don't)", gAnimBadBranches);   // K11f
     Check(gGeoLists > 0, "geometry: %u display lists (%llu commands) and %llu vertices checked (once per file)", gGeoLists,
           (unsigned long long)gGeoCommands, (unsigned long long)gGeoVertices);
     Check(gModelParts > 0, "models: %u transforms, %u files loaded with them (cameras, lights, geometry, textures), %u "
@@ -1369,6 +1448,8 @@ void CheckPipeline() {
     CheckTerrains();
     ListMonsterParties();
     CheckDialogueBattles();
+    ListRecruitNPCs();
+    CheckDialoguePatches();
     ListFlagRefs();
     CheckRejection();
 }
@@ -1447,6 +1528,13 @@ void CheckEverything() {
 } // namespace
 
 void CheckBorgAssets() {
+    for (auto [name, list] : {std::pair<const char*, std::vector<u16>*>{"AMANN_FIND_VALUES", &gFindValues},
+                              {"AMANN_DUMP_DIALOGUE", &gDumpDialogues}})   // K11e
+        if (const char* ff = getenv(name))
+            for (const char* p = ff; *p;) {
+                list->push_back((u16)strtoul(p, (char**)&p, 0));
+                while (*p == ',' || *p == ' ') p++;
+            }
     if (const char* ff = getenv("AMANN_FIND_FLAGS"))   // K11d
         for (const char* p = ff; *p;) {
             gFindFlags.push_back((u16)strtoul(p, (char**)&p, 10));

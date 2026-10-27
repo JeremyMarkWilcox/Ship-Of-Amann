@@ -1,0 +1,54 @@
+# B25 (the tracker): "Sholeh still appears in the desert after joining". K11f: her talking spot in the desert (Overworld
+# cell (19,26), dialogue 1197) shows once the Chaos Major group is beaten (flag 490) and only hides once the Ugarit
+# gate is passed (flag 492); joining (flag 523) doesn't hide her. Back there, her "You have returned" talk adds her
+# again: two Sholehs. The port hides a talking NPC while that character is in the party, and never adds a member
+# twice. This beats the group (flag 490), talks to her and recruits her, leaves for the bog and comes back: she is
+# gone, the party is two. About 3 minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b25.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 120
+flag 490 on                          # the Chaos Major group beaten
+warp 0 19 26 19 72
+wait 300
+expect npc 024D on                   # Sholeh stands there
+walk-to 18.6 76.5 within 1 timeout 300
+press-until widgets 1 A every 60 timeout 600   # talk to her
+press-until line 6 A every 60 timeout 1200     # her first questions
+wait 30
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # "What skills do you possess?"
+press-until line 18 A every 60 timeout 1200
+wait 30
+press A                              # "Will you join my group?"
+press-until widgets 0 A every 60 timeout 1800
+wait 60
+expect party 2                       # she joined
+expect flag 523 on
+warp 0 12 16 60 53                   # away (the bog's edge)
+wait 300
+warp 0 19 26 18.6 76.4               # and back beside her spot
+wait 300
+where back
+expect npc 024D off                  # not there any more (vanilla: there, and talking added her again: party 3)
+expect party 2

@@ -21,6 +21,9 @@
 #include "game/cheats.h"
 #include "gameclasses/PlayerData.h"
 #include "world/World.h"
+#include "world/vobjects.h"
+#include "world/wander.h"
+#include "dialogue/dialoug.h"
 #include "ui/widgets/PauseWidget.h"
 #include <cstdio>
 #include <cstring>
@@ -215,6 +218,10 @@ void Port_ToolsWarpTick() {
         Port_Log("tools: warp: only while walking on a map");
         return;
     }
+    if (isDialougeMode()) {   // K11f: a talk on the map keeps the walking state; warping out of it crashed (its actor freed)
+        Port_Log("tools: warp: not during a conversation");
+        return;
+    }
     if (gGlobals.gameVars.teleVox) {
         Port_Log("tools: warp: a teleport is already on its way");
         return;
@@ -338,6 +345,9 @@ bool Port_ToolsRecruit(const char* name) {
     }
     Port_Log("tools: recruit %s: unknown", name ? name : "?");
     return false;
+}
+int Port_ToolsPartySize() {   // K11f: `expect party <n>`
+    return Port_GameBooted() && PARTY ? PARTY->PartySize : 0;
 }
 int Port_ToolsPartyCount() {
     return Port_GameBooted() && PARTY ? MAXPARTY : 0;
@@ -569,6 +579,12 @@ void Port_ToolsPlace(float x, float y, float z) {
     Port_Log("tools: placed at (%.1f, %.1f, %.1f) of map %d cell (%d, %d)", x, y, z, gGlobals.gameVars.mapDatA,
              gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2);
 }
+int Port_ToolsDialogueLine() {   // K11f: `wait-until line <n>`, `press-until line <n> A`
+    if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
+    u8 line = dialougemode_pointer->inst.diags[0].next;
+    return line == 0xFF ? -1 : line;
+}
+static void LogNpcs();
 void Port_ToolsWhere(const char* why) {
     if (!gPlayer) {
         Port_Log("tools: where (%s): no player", why ? why : "");
@@ -582,6 +598,60 @@ void Port_ToolsWhere(const char* why) {
              gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z, gPlayer->collision.vel.x,
              gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, get_memUsed(), has(cx - 1, cy) ? "yes" : "NO",
              has(cx + 1, cy) ? "yes" : "NO", has(cx, cy - 1) ? "yes" : "NO", has(cx, cy + 1) ? "yes" : "NO");
+    vec3f whole;
+    playerData* p = gPlayer;
+    GetActorPosOnWholeMap(&p, &whole);
+    Port_Log("tools: where: on the whole map (walk-to) at (%.1f, %.1f)", whole.x, whole.z);   // K11f
+    LogNpcs();
+    if (dialougemode_pointer && isDialougeMode()) {   // K11f: the conversation's line and the answers offered
+        const dialougeInstance& in = dialougemode_pointer->inst;
+        std::string ans;
+        for (int i = 1; i < 9; i++)
+            if (in.diags[i].next != 0xFF && in.diags[i].txt) {
+                char one[16];
+                snprintf(one, sizeof one, " %u", in.diags[i].next);
+                ans += one;
+            }
+        Port_Log("tools: where: dialogue %u, line %u, answers:%s", dialougemode_pointer->borg13_dat ? dialougemode_pointer->borg13_dat->ID : 0,
+                 in.diags[0].next, ans.empty() ? " none" : ans.c_str());
+    }
+}
+// K11f (B25): the talking NPCs (monster-party objects with a dialogue) of the player's cell, through the game's own
+// show check (some_monster_check). -1: none with that character here.
+int Port_ToolsNpc(int entity) {
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!map || !map->voxelObjs) return -1;
+    int found = -1;
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject* v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_MonsterParty || !v->monster.borg_13 || v->monster.entityID != entity) continue;
+        if (some_monster_check(v, map)) return 1;
+        found = 0;
+    }
+    return found;
+}
+static void LogNpcs() {
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!map || !map->voxelObjs) return;
+    std::string list;
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject* v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_MonsterParty || !v->monster.borg_13) continue;
+        char one[80];
+        snprintf(one, sizeof one, " %04X (dialogue %u) %s", v->monster.entityID, v->monster.borg_13, some_monster_check(v, map) ? "shown" : "hidden");
+        list += one;
+    }
+    if (!list.empty()) Port_Log("tools: where: talking NPCs here:%s", list.c_str());
+    std::string walkers;   // the NPCs standing on the map now (the wanderers), by map object
+    WanderManager* wm = &gGlobals.wander;
+    for (s16 i = 0; wm->wanderSubstructs && i < wm->wanderersmax; i++) {
+        Wanderer* w = &wm->wanderSubstructs[i];
+        if (!w->isActive || !w->playerDat) continue;
+        char one[80];
+        snprintf(one, sizeof one, " object %u at (%.1f, %.1f)", w->VoxelIndex, w->playerDat->collision.pos.x, w->playerDat->collision.pos.z);
+        walkers += one;
+    }
+    Port_Log("tools: where: NPCs on the map:%s", walkers.empty() ? " none" : walkers.c_str());
 }
 bool Port_ToolsStanding() {
     // (not falling; the contact flag flickers on slopes while walking)

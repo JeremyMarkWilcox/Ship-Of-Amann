@@ -14,6 +14,7 @@
 // =============================================================================
 // BUILD: n64Borg/Dialog 9e280
 
+#include "port/dialogue_patch.h"
 #include "borg/n64Borg.h"
 #include "engine/heapN64.h"
 
@@ -65,7 +66,9 @@ void borg13_free(Borg13Header* header) {
 // Load dialogue file number `index` from the ROM.
 Borg13Header* loadBorg13(u32 index) {
     clearBorgFlag();
-    return (Borg13Header*)getBorgItem(index);
+    Borg13Header* header = (Borg13Header*)getBorgItem(index);
+    if (header) Port_PatchDialogue(index, header->dat);   // PORT (K11f): fixes to the game's dialogue data
+    return header;
 }
 
 // Free a dialogue file.

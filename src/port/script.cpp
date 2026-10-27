@@ -29,9 +29,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line };
 
 struct Command {
     Op op;
@@ -101,6 +101,8 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "effects") *w = What::Effects;
     else if (s == "filter2d") *w = What::Filter2D;
     else if (s == "picture") *w = What::Picture;
+    else if (s == "party") *w = What::Party;
+    else if (s == "line") *w = What::Line;     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
     else return false;
     return true;
 }
@@ -118,11 +120,13 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Effects: return st.effectsVolume;
     case What::Filter2D: return st.filter2D;
     case What::Picture: return st.picture;
+    case What::Party: return Port_ToolsPartySize();
+    case What::Line: return Port_ToolsDialogueLine();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line"};
     return kNames[(int)w];
 }
 
@@ -193,6 +197,12 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         } else if (ok && a == "stat") {   // expect stat <member> <STAT> <n> (stage T6): the base stat
             c->op = Op::ExpectStat;
             ok = (bool)(in >> c->count >> c->name >> c->value) && c->count >= 0 && c->count < 4 && !(in >> a);
+        } else if (ok && a == "npc") {   // expect npc <hex entity> on|off (K11f): a talking NPC shown in the cell
+            c->op = Op::ExpectNpc;
+            std::string word;
+            ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
+            c->value = word == "on";
+            c->count = (int)strtol(c->name.c_str(), nullptr, 16);
         } else if (ok && a == "flag") {   // expect flag <n|name> on|off (stage T6)
             c->op = Op::ExpectFlag;
             std::string word;
@@ -495,6 +505,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 snprintf(what, sizeof(what), "member %d's %s", c.count, c.name.c_str());
                 Fail(c, "%s is not %d (it is %d)", what, c.value, now);
             }
+            done = true;
+            break;
+        }
+        case Op::ExpectNpc: {   // K11f: none of that character in the cell fails either way (the wrong cell)
+            int now = Port_ToolsNpc(c.count);
+            if (now < 0) Fail(c, "no talking NPC %s in this cell (on=%d, %d)", c.name.c_str(), c.value, now);
+            else if (now != c.value) Fail(c, "NPC %s is not shown=%d (it is %d)", c.name.c_str(), c.value, now);
             done = true;
             break;
         }

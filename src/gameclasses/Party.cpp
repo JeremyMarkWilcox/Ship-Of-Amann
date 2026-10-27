@@ -114,9 +114,10 @@ void Party::CheckDeaths() {
     }
 }
 
-// Add character `id` to the party (in the first free slot); false if the party is full.
+// Add character `id` to the party (in the first free slot); false if the party is full or `id` is in it.
 u8 Party::AddMember(ItemID id) {
     if (PartySize == MAXPARTY) return false;
+    if (GetMemberById(id)) return false;   // PORT (K11f, B25): never twice (a recruit's NPC talked to again added a second copy)
     u8 slot = 0;
     if (Members[0]) {
         do slot++;

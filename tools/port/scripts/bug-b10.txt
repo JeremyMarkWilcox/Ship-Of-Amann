@@ -1,0 +1,45 @@
+# B10 (the tracker): "Sholeh can't be recruited if the party is full on first meeting in Ugarit". K11f: at the inn
+# (Ugarit cell (5,9), dialogue 1220) the first talk with a full party gives her tales, and they set flag 522; from then
+# on every talk takes the branch whose "Will you join me?" ends without adding her. The port's dialogue fix makes that
+# line add her (src/port/dialogue_patch.cpp). This meets her with four in the party, sends Keelin away, asks her again:
+# she joins. About 3 minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b10.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 120
+recruit Rheda
+recruit Godric
+recruit Keelin
+expect party 4                       # a full party
+warp 13 5 9 29 16                    # the inn, beside Sholeh
+wait 600
+expect npc 024D on
+press-until line 48 A every 60 timeout 1500    # "Tell me more about the Jundar" (no room for her)
+press-until widgets 0 A every 60 timeout 1800  # a tale
+wait 120
+expect flag 522 on                   # she has told you something
+dismiss Keelin
+expect party 3                       # room now
+press-until line 9 A every 60 timeout 1500     # "Are you here to seek my aid?" ... the answers
+where choice
+press-until widgets 0 A every 60 timeout 1800  # "Will you join me?"
+wait 120
+expect party 4                       # she joined (vanilla: still 3, and never)
+expect flag 523 on

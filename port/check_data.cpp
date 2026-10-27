@@ -1,5 +1,6 @@
 // The data check mode. Stage A3 adds a check here for each kind of data as it gets converted.
 
+#include <functional>
 #include "check_data.h"
 #include "check_report.h"
 #include "check_borg.h"
@@ -693,6 +694,28 @@ void CheckEventFlags() {
         }
         Check(inputs, "every computed flag's input list lies inside the table");
         Check(getEventFlag(1) && !getEventFlag(0), "flag 1 reads true, flag 0 false");
+        // K11e: AMANN_EXPLAIN_FLAGS=<n>,... prints how each computed flag is made from other flags (two levels deep)
+        if (const char* ef = getenv("AMANN_EXPLAIN_FLAGS")) {
+            static const char* kType[] = {"LOG", "VAL", "CNT", "BIT"};
+            static const char* kCmd[] = {"AND", "IOR", "EOR", "NOT", "MSK", "EQU", "GRT", "LST", "NEQ"};
+            std::function<void(u16, int)> explain = [&](u16 f, int depth) {
+                const Struct_State& s = g->states[f];
+                char ins[160] = "";
+                if (s.type < FLAG_BIT)
+                    for (u16 i = 0; i < s.length; i++)
+                        snprintf(ins + strlen(ins), sizeof ins - strlen(ins), " %u", g->unklist[s.shortB + i]);
+                Line("    %*sflag %u = %u: %s %s value %u, inputs:%s", depth * 2, "", f, getEventFlag(f),
+                     s.type < 4 ? kType[s.type] : "?", s.command < 9 ? kCmd[s.command] : "?", s.shortA,
+                     s.type < FLAG_BIT ? ins : " (a plain flag)");
+                if (s.type < FLAG_BIT && depth < 2)
+                    for (u16 i = 0; i < s.length; i++)
+                        if (g->unklist[s.shortB + i] != 0xFFFF) explain(g->unklist[s.shortB + i], depth + 1);
+            };
+            for (const char* p = ef; *p;) {
+                explain((u16)strtoul(p, (char**)&p, 10), 0);
+                while (*p == ',' || *p == ' ') p++;
+            }
+        }
         clear_gamestatefunnel();
         Check(get_memUsed() == used, "event flags: freed again");
     });

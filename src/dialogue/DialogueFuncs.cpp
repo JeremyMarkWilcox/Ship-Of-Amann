@@ -182,10 +182,14 @@ bool DialougeClass::ChooseAnswer(BaseWidget* w) {
         return false;
     }
     if (inst == NULL) return false;
+    // PORT (K11f): the chosen answer's line is read before ClearScrollMenu deletes the answers, `w` among them (the
+    // ROM read it from the freed widget: still intact on the N64; on Windows the freed memory was already reused, the
+    // line came out as 92 of Sholeh's 61 and its "text" overran the text box, over her animation: a crash)
+    u16 chosen = w ? w->varU16 : 0;
     ClearScrollMenu();
     if (sameSpeakerNext == 0) {
         if (inst->nextNode != 0xFF) NextDialogStep(inst, borg_13_dat, inst->nextNode);   // a script jump
-        else NextDialogStep(inst, borg_13_dat, w->varU16);   // the chosen answer's line
+        else NextDialogStep(inst, borg_13_dat, chosen);   // the chosen answer's line
     }
     if (inst == NULL) return false;
     if (menuShown == 0 && paused == 0) {

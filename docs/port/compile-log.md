@@ -2751,3 +2751,42 @@ no-op on PC (measured on the A5 screenshots; written up there).
   that is a guess. `bug-b04.txt`: the Rheda/Godric route (trigger, notice, conversation, `expect game 1`,
   `expect-standing`). 347 checks; new-game, fight, menus unchanged.
 
+## K11e/K11f: B10 and B25, Sholeh (fixed)
+
+- **Research tools** (data check, report lines only): `AMANN_FIND_VALUES=<n>,...` (every dialogue command with one of
+  those values: an entity for AddMember, an item...), `AMANN_DUMP_DIALOGUE=<file>,...` (a dialogue whole: each line's
+  type, value range, commands, next lines, text), `AMANN_EXPLAIN_FLAGS=<n>,...` (`port/check_data.cpp`: a computed
+  flag's rule and inputs, two levels), and the monster-party list now shows each object's show bits and flags A/B/C.
+- **How a flag-check line branches:** to its first next line when the flag is set, the second when not (dialogue 1197
+  line 0: 491 set goes to 38 "You have returned"). Map objects: shown when `IsObjectShown(flagA, bits)`, flag A often
+  a computed flag (5001 and up: LOG/VAL/CNT rules over other flags).
+- **B25:** the desert talking Sholeh (Overworld (19,26) object 1, dialogue 1197) shows by flag 5432 = MSK 1 over
+  (490, 622, 492): the group beaten, not 622 (set by nothing), not 492 (the Ugarit gate triggers, cell (13,5)). The
+  battle party (object 0) by 5252, the inn Sholeh (Ugarit (5,9) object 5, dialogue 1220) by 5419 (neither 622 nor
+  523). Joining sets 523 and 491, so the desert spot stayed; after a reload of the cell her line 38 path goes to the
+  AddMember again. Reproduced (fix off): party 3, two Sholehs. Fixed: `Party::AddMember` returns false for a member
+  already in the party (alone, the party stays 2); `some_monster_check` hides a talking NPC whose character is in
+  the party. The check lists every talking NPC a dialogue can recruit: 36, of 14 characters (check 348).
+- **B10:** dialogue 1220 line 5 checks 522: unset (the first talk) goes to 23 (her questions; with room "Will you join
+  me in my quest?" -> "Then join." adds her, line 36-37), set goes to 6 ("Are you here to seek my aid?"). With a full
+  party line 24 offers only her tales (48), which set 522; then line 6's "Will you join me?" -> 11 -> 12 ends the talk
+  (34) without AddMember. Reproduced (fix off): party stays 3 after a member is sent away. Fixed:
+  `src/port/dialogue_patch.cpp`, applied by `loadBorg13` (the file as `getBorgItem` gives it keeps the ROM's): line
+  12's end becomes AddMember 024D and its next line 37 (sets 523, then 38 ends). Each fix names the ROM's command, so
+  a second load (the cache shares the file) changes nothing (check 349).
+- **Tools:** `expect party <n>`, `expect npc <hex> on|off` (the game's own show check for the cell's talking NPCs),
+  `line` for `wait-until` / `press-until` (the conversation's line, -1 none); `where` adds the whole-map position,
+  the talking NPCs (shown or hidden), the NPCs standing and the conversation's line;
+  `warp` refuses during a conversation (a talk on the map keeps the walking
+  state; warping out of one crashed in `MapTalkTick`).
+- **A crash found on the way (Windows only):** `bug-b10.txt` crashed on Windows at Sholeh's "Which of our many tales"
+  answers (an access violation animating her, then drawing her). Traced with throwaway logging and a hardware write
+  watch (debug register 0 on her animation's pointer; the single-step exception's stack named the writer):
+  `DialougeClass::ChooseAnswer` called `ClearScrollMenu` (which deletes the answer widgets) and then read the chosen
+  answer's line from the deleted widget `w`. On Linux the freed memory still held 51; on Windows it was already
+  reused, the line came out as 92 (of 61), its "text" was a run of 0xFC bytes 5369 long, and `N64strcpy` ran it over
+  the 500-byte text box into her animation header. Fixed: the line is read before the answers are deleted. The ROM
+  has the same order (harmless on the N64, where nothing reuses the memory in between); a likely part of B05's random
+  crashes. Also a new data check: every animation branch goes to a set its file has (it does).
+- `bug-b25.txt`, `bug-b10.txt` pass. 350 checks.
+

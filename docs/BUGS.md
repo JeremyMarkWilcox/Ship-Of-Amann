@@ -3,7 +3,7 @@
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
 `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "script",
-and writes the sheet's Status column back after each fix. Last mirrored 2026-10-26: 57 rows.
+and writes the sheet's Status column back after each fix. Last mirrored 2026-10-27: 57 rows.
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -24,12 +24,12 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B02 | Controller Pak saves corrupted, or the whole pak erased | bug | fixes | Critical | Saving / loading; title-screen pak checks | `FIX_CONTPAK_SAFETY` | Fixed (port, K3) | fixed K3 (`src/port/contpak.cpp`: atomic writes since A4, `<pak>.bak` on every write, recovery from it at start-up, repairs and erases logged; checks 333-336) |  |
 | B03 | Giant Rat battle crashes the game ('System Crash') | bug | fixes | Critical | Road from Talewok/Gwernia to Erromon: past the lake with 3 signposts, giant rat on a hill in the pines | `FIX_COMBAT_REFPOINT_NULL` | Moot on PC (K2) | moot on PC (K2: the spawn-point, terrain and dialogue data all check out, checks 330-332; the pine rat parties fight clean; likely the N64's 4 MB) | `bug-b03.txt` (the 10-rat fight) |
 | B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Moot on PC (K11d) | moot on PC (K11d: the entry trigger, the journal notice and three of the party conversations run to the end) | `bug-b04.txt` |
-| B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open (K10 fixed a leak: every item with a spell leaked its spell record when freed; a likely part of the cause on a 4 MB N64) |  |
+| B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open (K10 fixed a leak: every item with a spell leaked its spell record when freed; a likely part of the cause on a 4 MB N64. K11f fixed a use of a freed widget: a chosen dialogue answer's line was read after the answers were deleted, which crashed on Windows) |  |
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
 | B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | open |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | open |  |
-| B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Needs repro | open |  |
+| B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | open |  |
 | B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open (K11a: past the world's edge no longer crashes; the holes in the walls are map data) |  |
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
@@ -44,7 +44,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
-| B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Needs repro | open |  |
+| B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Fixed (port, K11f) | fixed K11f (her desert spot only hid at the Ugarit gate, and talking to her again added a second Sholeh; a talking NPC is hidden while that character is in the party, and a member is never added twice; check 348) | `bug-b25.txt` |
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Needs repro | open |  |
@@ -151,6 +151,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Talk to Sholeh in Ugarit with four party members the first time. (Second-hand, from a guide quoted on the board.)
 - **Code:** Dialogue data (party-size check in her conversation).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80695003>
+- **Found (K11f):** dialogue 1220. A first talk goes to her questions, where "Will you join me in my quest?" adds her when
+  there is room; with a full party only her tales are offered, and they set flag 522. With 522 set every talk takes
+  the other branch, whose "Will you join me?" -> "I am honored..." -> "...glad to have your help though." ends the talk
+  without adding her. Fixed by a dialogue fix applied at load (that line adds her and sets 523, as the first branch
+  does). Reproduced and checked by `bug-b10.txt` (vanilla: the party stays at three).
 
 ### B11. Gate cutscene plays after you have already passed the gate
 
@@ -241,6 +246,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Beat the Chaos Major group, recruit Sholeh in the desert: she joins but can still be found and recruited there. One player saw it right after letting Rheda leave.
 - **Code:** NPC placement after recruitment: map/event data and src/gameclasses/Party.cpp (adding a member).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50780870>
+- **Found (K11f):** her desert talking spot (Overworld (19,26), dialogue 1197) is shown by flag 5432: the group beaten
+  (490) and the Ugarit gate not yet passed (492); joining (523) isn't part of it. Back in the cell, her "You have
+  returned" talk runs the add-member command again, and `Party::AddMember` didn't check for a member already there:
+  two Sholehs. Fixed: no member twice, and a talking NPC isn't shown while that character is in the party (36 such
+  NPCs of 14 recruits in the data). Reproduced and checked by `bug-b25.txt` (vanilla: party 3).
 
 ### B26. Chests found already open on a new game
 

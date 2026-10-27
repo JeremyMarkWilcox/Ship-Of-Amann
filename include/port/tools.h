@@ -48,8 +48,9 @@ void Port_ToolsFlagSet(int flag, bool on);
 bool Port_ToolsDismiss(const char* name);
 int Port_ToolsRecruitCount();              // the recruitable characters
 const char* Port_ToolsRecruitName(int i);
-bool Port_ToolsRecruit(const char* name);  // added to the party (false: unknown, no room, or no game)
-int Port_ToolsPartyCount();
+bool Port_ToolsRecruit(const char* name);  // added to the party (false: unknown, no room, in it already (K11f), or no game)
+int Port_ToolsPartyCount();               // the party's slots (MAXPARTY)
+int Port_ToolsPartySize();                // K11f: its members (`expect party <n>`; 0: no game)
 const char* Port_ToolsPartyName(int member);
 int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. STAT_LV (0..6); base, or modded
 bool Port_ToolsPartySetStat(int member, int stat, int value);
@@ -112,4 +113,9 @@ void Port_ToolsPlace(float x, float y, float z);
 void Port_ToolsWhere(const char* why);
 // K11b: is the player standing (not falling, above y -50)? `expect-standing` in scripts.
 bool Port_ToolsStanding();
+// K11f (B25) `expect npc <entity> on|off` (hex ID, 024D Sholeh): is a talking NPC of that character shown in the player's
+// cell (the game's own check)? 1 shown, 0 there but hidden, -1 none. `where` lists them.
+int Port_ToolsNpc(int entity);
+// K11f: the line of the conversation shown now (its number in the dialogue file; -1: none). `line` in scripts' waits.
+int Port_ToolsDialogueLine();
 bool Port_ToolsNoclip();
