@@ -462,7 +462,8 @@ void Entity::UnequipAll(CharSheet* chara) {
     UnequipWeapons(chara);
     RemoveShield(chara);
     RemoveArmor(chara);
-    for (u32 i = 0; i < chara->pItemList->usedItems; i++) UnequipGear(chara, i);
+    // PORT (K10): every slot (the ROM looped to usedItems, which each unequip lowers: every second piece stayed on)
+    for (u32 i = 0; i < chara->pItemList->maxItems; i++) UnequipGear(chara, i);
 }
 
 // Does potion `id` work on the character right now?

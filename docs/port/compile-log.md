@@ -2599,3 +2599,32 @@ no-op on PC (measured on the A5 screenshots; written up there).
   vanilla returned 0; Base +10: 0. Freed again.
 - Linux: 341 checks (`CharStats.h` changed: FORCE rebuild); `new-game` and `fight` unchanged.
 
+## K10: B17 / E04, wand and scroll charges (and a leak)
+
+- **Order:** Jeremy, 2026-10-26: every bug before quality of life; K10 comes before K7-K9.
+- **The data** (the check report's weapon, armour and gear lines now show each item's spell and its two numbers):
+  wands 0x0Dxx 10 charges at rank 10 (the Wall of Bones wand 5), scrolls 0x11xx 1 at rank 5, charged weapons 2-10,
+  the Stardrake Aegis 5. No count reaches the save's 5 bits. The armour record's `spellLV` / `SpellCharge` are the
+  count and the rank (as gear's val1 / val2): comments in `armorDB.h`, no code change.
+- **B17 / E04:** `SaveParty::LoadGear` did `slot = Entity::EquipGear(...)`, which returns 0 on success: every
+  piece's saved charges went to gear slot 0. A wand in slot 0 ended with the last piece's count (0 for gear with no
+  spell: the "dummy wand"); a wand in a later slot kept `InitGear`'s full count, so it refilled on every load (E04).
+  Now the slot is `FindFreeSlot()` taken before `EquipGear`. `EquipGearWithCharges` (equipping from the inventory)
+  found the piece by ID: with two of the same wand worn the second's charges went to the first; same fix, with the
+  ID lookup kept as the fallback and a missing spell checked.
+- **A leak (B05):** `ItemInstance::RemoveStatSpell` freed the `SpellCharges` record but not its `Spell`
+  (`malloc_equip_spell`'s `SpellInstance`); the ROM has `FreeChargeSpell` for it, never called. Every free of an
+  item with a spell leaked one (128 bytes on PC with the heap's tags): unequipping, every load (the party's gear
+  is rebuilt), a scroll used up, shop and loot lists. Now `RemoveStatSpell` calls `FreeChargeSpell` first. On a 4 MB
+  N64 this grows with play: a likely part of B05's "random crashes, fewer with the Expansion Pak" (not proven).
+- **`Entity::UnequipAll`** looped `i < usedItems` while each `UnequipGear` lowers it: with two pieces worn the second
+  stayed. Loops over `maxItems` now. No recruit starts with two pieces, so `LoadCharSheet` (which calls it after
+  `Entity::Init`) was never hit.
+- **Checks 342-345** (`CheckGearCharges`, `port/check_data.cpp`): Alaron (STR/INT set to 30) wears a piece without
+  a spell (Map 18) or with one (Helm of Charisma, 5 charges), then the wand set to 3; `SaveCharSheet` /
+  `LoadCharSheet`: the wand has 3, the helm 5. Two wands worn with 2 and 4 keep 2 and 4. Every recruit's starting
+  gear comes off with `UnequipAll`. The heap is the same before and after all of it (it lost 128 bytes per item
+  with a spell before the leak fix, which also made the font checks after it fail: they read the heap's layout).
+- Linux: 345 checks; new-game, late-skip (the save round trip), fight, menus, bug-b01, bug-b03 pass, sound SHA-1s
+  unchanged.
+

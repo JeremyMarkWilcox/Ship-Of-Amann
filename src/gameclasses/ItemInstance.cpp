@@ -41,6 +41,9 @@ void ItemInstance::InitItem(ItemID id) {
 // Free the item's stat change and spell.
 void ItemInstance::RemoveStatSpell() {
     FREEPTR(statMod, 110);
+    // PORT (K10, B05): the charges' spell (malloc_equip_spell's) was never freed: the ROM leaked it every time an
+    // item with a spell was thrown away (unequipped, reloaded, used up). FreeChargeSpell is the ROM's own, unused.
+    if (spellCharge) FreeChargeSpell(&spellCharge->Spell);
     FREEPTR(spellCharge, 116);
 }
 

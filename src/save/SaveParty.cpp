@@ -366,8 +366,12 @@ void SaveParty::LoadGear(SaveFile* sav, CharSheet* chara) {
     if (!id) Advance(sav, SaveBits_ItemInstance - SaveBits_ItemID);
     else {
         u8 charges = LoadBits(sav, SaveBits_SpellCharge);
-        u32 slot = Entity::EquipGear(chara, id, LoadStatMod(sav));
-        if (chara->pItemList->pItem[slot]->base.spellCharge)
+        // PORT (K10, B17/E04): the ROM took EquipGear's result (0 on success) as the slot, so every piece's charges
+        // landed on gear slot 0: a wand there took the next piece's (0 for gear without a spell: the "dummy wand"),
+        // and a wand in a later slot came back full after every load. The slot is the free one EquipGear fills.
+        s32 slot = chara->pItemList->FindFreeSlot();
+        u32 error = Entity::EquipGear(chara, id, LoadStatMod(sav));
+        if (!error && slot >= 0 && chara->pItemList->pItem[slot] && chara->pItemList->pItem[slot]->base.spellCharge)
             chara->pItemList->pItem[slot]->base.spellCharge->Charges = charges;
     }
 }

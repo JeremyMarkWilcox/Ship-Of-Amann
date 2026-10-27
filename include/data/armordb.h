@@ -49,8 +49,8 @@ struct ArmorRam {
     s8 skill;   /* s8 (and magic): compared with -1 */
     s8 skillNum;
     s8 spell;
-    u8 spellLV;
-    u8 SpellCharge; /* 10 for stardrake */
+    u8 spellLV;     /* (K10: really the charges: passed to malloc_equip_spell as the count, as gear's val1) */
+    u8 SpellCharge; /* 10 for stardrake (K10: really the spell's rank, as gear's val2) */
     s8 magic;
     u8 magicLV;
     u8 element;

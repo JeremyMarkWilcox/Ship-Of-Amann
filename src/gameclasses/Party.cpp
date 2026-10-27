@@ -494,9 +494,13 @@ itemtype_func itemtype_funcs[] = {
 
 // Put gear `id` on `chara` (with stat change `mod` and `charges` spell charges).
 void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s8 charges) {
-    Entity::EquipGear(chara, id, mod);
     CharGear* gear = chara->pItemList;
-    gear->pItem[gear->GetSlotByID(id)]->base.SetMagicCharges(charges);
+    // PORT (K10, B17): the slot EquipGear fills (the ROM looked the item up by ID, so with two of the same wand
+    // worn the second one's charges went to the first)
+    s32 slot = gear->FindFreeSlot();
+    Entity::EquipGear(chara, id, mod);
+    if (slot < 0 || !gear->pItem[slot] || gear->pItem[slot]->base.id != id) slot = (s16)gear->GetSlotByID(id);
+    if (slot >= 0 && gear->pItem[slot]->base.spellCharge) gear->pItem[slot]->base.SetMagicCharges(charges);
 }
 
 // Read scroll `item` (outside combat): member `chara` learns its spell if it

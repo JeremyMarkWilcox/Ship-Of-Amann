@@ -1316,8 +1316,9 @@ the Linux harness and the scripts use them. Order agreed: T1-T3 first, then the 
 **Goal (Jeremy, 2026-10-26):** work through the bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab:
 B01-B31, E01-E07, Q01-Q19, each with a code location and a Preset column) in the top-10 order, with the stage T tools
 doing the legwork: a row becomes a script that reaches the spot and `expect`s the right outcome; the fix is done
-when the script passes. **Order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by
-severity.
+when the script passes. **Order:** B01, B03, B02, B06, E02, E07, then (Jeremy, 2026-10-26: every bug before quality of life) B17 with
+E04, the rest of the `fixes` rows by severity, and only then the `enhanced` rows (Q02, Q01, B07, E01, E03, E05,
+E06 and the other QoL rows) as toggles.
 
 **Done when:** the ten have a script each, their fixes are in, `docs/BUGS.md` mirrors the tracker with our status
 and script names, and the sheet's Status column says the same.
@@ -1417,10 +1418,21 @@ and script names, and the sheet's Status column says the same.
   and revives them after the battle at 1 HP (or on returning to a town; Jeremy's call), and the Sapphire Gem
   revives in the menu. Script: `encounter`, `lose` one member (god off, a `stat` of 1), `win-battle`, `expect` the
   member back.
-- [ ] **K10. B17 / E04 wand and scroll charges.** The stack and the equipped wand share one `ItemInstance`'s
+- [x] **K10. B17 / E04 wand and scroll charges.** The stack and the equipped wand share one `ItemInstance`'s
   charges (`MoveEquipToInventory`, `EquipGearWithCharges`, `InitArmor`'s swapped arguments): charges per instance,
   no refill on equip. Script: a wand given (a tool `give <item>` is needed: K10a), equipped, used, a battle, `expect`
   the charges.
+  Done 2026-10-26 (moved ahead of K7-K9: bugs first). The data rules a bit-width wrap out (wands hold 10, the Wall
+  of Bones wand 5, scrolls 1). The causes: `SaveParty::LoadGear` took `EquipGear`'s result (0) as the slot, so
+  every piece's saved charges went to gear slot 0 (a wand there got the next piece's: 0 for gear without a spell,
+  the "dummy wand"; a wand further on came back full after every load: E04); `EquipGearWithCharges` found the new
+  piece by ID (two of the same wand: the second's charges on the first). Both use the slot `EquipGear` fills. Found
+  on the way: `ItemInstance::RemoveStatSpell` never freed the charges' spell (`FreeChargeSpell`, the ROM's own, was
+  never called): a leak every time an item with a spell is freed, on a 4 MB N64 a candidate for B05's crashes;
+  and `Entity::UnequipAll` took off every second piece only (no recruit starts with two, so it never showed). Checks
+  342-345. Left for K10a: inventory stacks share one charge count (Jeremy: a used wand gets its own slot).
+- [ ] **K10a. A used wand or scroll keeps its own inventory slot** (one stack per ID shares one charge count; a used
+  wand returned to a stack sets the whole stack's charges). About 40 call sites look items up by ID: plan first.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

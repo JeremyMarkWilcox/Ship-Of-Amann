@@ -48,7 +48,10 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "gameclasses/spells.h"
 #include "port/rom_records.h"
 #include "port/theatre.h"
+#include "save/savefiles.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
+class Party; struct StatMod;
+void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s8 charges);   // Party.cpp (K10)
 #include "lib/stringDecrypt.h"
 #include "game/Flagindecies.h"
 
@@ -349,6 +352,14 @@ void CheckTableExtents() {
     }
 }
 
+// K10 (B17): an item's spell and its two numbers as the database names them (malloc_equip_spell's count and rank).
+std::string SpellNote(s8 spell, const char* a, u32 va, const char* b, u32 vb) {
+    if (spell < 0) return "";
+    char t[96];
+    snprintf(t, sizeof t, "; spell %d, %s %u, %s %u", spell, a, va, b, vb);
+    return t;
+}
+
 u32 CheckDatabases() {
     Section("D5 databases");
     CheckTableExtents();
@@ -394,8 +405,9 @@ u32 CheckDatabases() {
                 if (!GoodName(db->weapons[i].name, sizeof db->weapons[i].name) || IdType(db->weapons[i].ID) != DB_WEAPON) ok = false;
             Check(ok, "weapons: %u in 11 classes, every name readable, every ID a weapon", db->Total);
             for (u32 i = 0; i < db->Total; i++)
-                Line("    weapon %3u  %04X  %-22s class %u hit %u damage %u price %u", i, db->weapons[i].ID, db->weapons[i].name,
-                     db->weapons[i].wepClass, db->weapons[i].Hit, db->weapons[i].damage, db->weapons[i].price);
+                Line("    weapon %3u  %04X  %-22s class %u hit %u damage %u price %u%s", i, db->weapons[i].ID, db->weapons[i].name,
+                     db->weapons[i].wepClass, db->weapons[i].Hit, db->weapons[i].damage, db->weapons[i].price,
+                     SpellNote(db->weapons[i].spell, "count", db->weapons[i].spellAmmount, "level", db->weapons[i].SpellLV).c_str());
         }
         // armor and shields
         {
@@ -407,8 +419,9 @@ u32 CheckDatabases() {
             }
             Check(ok, "armor and shields: %u, every name readable, every ID armor or a shield", db->total);
             for (u32 i = 0; i < db->total; i++)
-                Line("    armor %3u  %04X  %-22s defence %u protection %u price %u", i, db->Armor[i].ID, db->Armor[i].name,
-                     db->Armor[i].defence, db->Armor[i].protection, db->Armor[i].price);
+                Line("    armor %3u  %04X  %-22s defence %u protection %u price %u%s", i, db->Armor[i].ID, db->Armor[i].name,
+                     db->Armor[i].defence, db->Armor[i].protection, db->Armor[i].price,
+                     SpellNote(db->Armor[i].spell, "spellLV", db->Armor[i].spellLV, "SpellCharge", db->Armor[i].SpellCharge).c_str());
         }
         // gear
         {
@@ -424,7 +437,8 @@ u32 CheckDatabases() {
             }
             Check(ok, "gear: %u in 11 groups, every name readable, every ID a gear type", db->total);
             for (u32 i = 0; i < db->total; i++)
-                Line("    gear %3u  %04X  %-22s price %u", i, db->Gear[i].ID, db->Gear[i].name, db->Gear[i].price);
+                Line("    gear %3u  %04X  %-22s price %u%s", i, db->Gear[i].ID, db->Gear[i].name, db->Gear[i].price,
+                     SpellNote(db->Gear[i].spell, "val1", db->Gear[i].spellVal1, "val2", db->Gear[i].spellVal2).c_str());
         }
         // characters and monsters
         {
@@ -764,6 +778,112 @@ void CheckEquipRequirement() {
     });
 }
 
+// K10 (B17/E04): gear charges survive a save and load in every slot. Alaron wears a piece of gear first (one
+// without a spell, then one with), then the Wall of Bones wand set to 3 of its 5 charges;
+// SaveParty::SaveCharSheet / LoadCharSheet (the game's own) must give each piece its own count back. And two of the
+// same wand worn keep their own counts through EquipGearWithCharges.
+void CheckGearCharges() {
+    Guarded("gear charges", [] {
+        load_gamestateFunnel();
+        u32 heap0 = get_memUsed();
+        const ItemID wand = 0x0D7C;   // Wall of Bones (wand: 5 charges)
+        auto strong = [](CharSheet* c) {   // trained STR and INT 30: any gear's requirement met
+            c->Stats->Base[STAT_STR] = c->Stats->magicMod[STAT_STR] = c->Stats->Modded[STAT_STR] = 30;
+            c->Stats->Base[STAT_INT] = c->Stats->magicMod[STAT_INT] = c->Stats->Modded[STAT_INT] = 30;
+        };
+        // a piece Alaron can wear of another kind than the wand: one without a spell, one with
+        s32 plain = -1, spelled = -1;
+        CharSheet* probe;
+        ALLOC(probe, 952);
+        Entity::Init(probe, IDEntInd(Alaron), 3);
+        strong(probe);
+        for (u32 i = 0; i < gItemDBp->total; i++) {
+            const Gear_RAM& g = gItemDBp->Gear[i];
+            u8 t = IdType(g.ID);
+            if (t == DB_WAND || t == DB_SCROLL || Entity::GearMinStatCheck(probe, g.ID)) continue;
+            if (g.spell < 0 && plain < 0 && g.price > 0) plain = i;
+            if (g.spell >= 0 && spelled < 0) spelled = i;
+        }
+        u32 wandCheck = Entity::GearMinStatCheck(probe, wand);
+        Entity::Free(probe);
+        HFREE(probe, __LINE__);
+        bool ok = plain >= 0 && spelled >= 0 && wandCheck == 0;
+        if (wandCheck) Line("    gear charges: Alaron can't wear the wand (%u)", wandCheck);
+        u32 results[2][2] = {{0, 0}, {0, 0}};   // [case][0 the other piece's charges, 1 the wand's]
+        for (int c = 0; c < 2 && ok; c++) {
+            ItemID first = gItemDBp->Gear[c == 0 ? plain : spelled].ID;
+            CharSheet* chara;
+            ALLOC(chara, 952);
+            Entity::Init(chara, IDEntInd(Alaron), 3);
+            strong(chara);
+            Entity::UnequipAll(chara);
+            EquipGearWithCharges(NULL, chara, first, NULL, -1);
+            EquipGearWithCharges(NULL, chara, wand, NULL, 3);
+            static u8 buf[4096];
+            memset(buf, 0, sizeof buf);
+            SaveFile sav;
+            SaveParty::Init(&sav, buf);
+            SaveParty::SaveCharSheet(&sav, chara);
+            SaveParty::Init(&sav, buf);
+            CharSheet* back = SaveParty::LoadCharSheet(&sav);
+            CharGear* g = back ? back->pItemList : NULL;
+            s32 ws = g ? (s32)g->GetSlotByID(wand) : -1, fs = g ? (s32)g->GetSlotByID(first) : -1;
+            ok = ok && ws >= 0 && ws < 16 && fs >= 0 && fs < 16 && g->pItem[ws]->base.spellCharge;
+            if (ok) {
+                results[c][1] = g->pItem[ws]->base.spellCharge->Charges;
+                results[c][0] = g->pItem[fs]->base.spellCharge ? g->pItem[fs]->base.spellCharge->Charges : 0;
+                ok = results[c][1] == 3 && (c == 0 || results[c][0] == gItemDBp->Gear[spelled].spellVal1);
+            }
+            if (back) { Entity::Free(back); HFREE(back, __LINE__); }
+            Entity::Free(chara);
+            HFREE(chara, __LINE__);
+        }
+        Check(ok, "gear charges: a wand (3 left) worn after %s and after %s: %u and %u after a save and load (the ROM gave 0 and the other piece's; "
+                  "%s kept %u)", plain >= 0 ? gItemDBp->Gear[plain].name : "?", spelled >= 0 ? gItemDBp->Gear[spelled].name : "?",
+              results[0][1], results[1][1], spelled >= 0 ? gItemDBp->Gear[spelled].name : "?", results[1][0]);
+        // two of the same wand worn: their own counts
+        CharSheet* two;
+        ALLOC(two, 952);
+        Entity::Init(two, IDEntInd(Alaron), 3);
+        strong(two);
+        Entity::UnequipAll(two);
+        EquipGearWithCharges(NULL, two, wand, NULL, 2);
+        EquipGearWithCharges(NULL, two, wand, NULL, 4);
+        u32 a = 99, b = 99, n = 0;
+        for (u32 i = 0; i < two->pItemList->maxItems; i++) {
+            GearInstance* gi = two->pItemList->pItem[i];
+            if (gi && gi->base.id == wand && gi->base.spellCharge) { (n++ == 0 ? a : b) = gi->base.spellCharge->Charges; }
+        }
+        Entity::Free(two);
+        HFREE(two, __LINE__);
+        Check(n == 2 && a == 2 && b == 4, "gear charges: two of the same wand worn keep their own counts (%u and %u; the ROM gave the second's to the first)", a, b);
+        // the recruits' starting gear (Entity::UnequipAll took off only every second piece; LoadCharSheet calls it)
+        u32 multi = 0;
+        for (u32 e = EntInd_Farris; e <= EntInd_Sholeh && e < gEntityDB->total; e++) {
+            CharSheet* r;
+            ALLOC(r, 952);
+            Entity::Init(r, IDEnt(entityList[e]), 3);
+            u32 worn = r->pItemList ? r->pItemList->usedItems : 0;
+            if (r->pItemList) Entity::UnequipAll(r);
+            u32 left = r->pItemList ? r->pItemList->usedItems : 0;
+            if (worn >= 2) {
+                multi++;
+                Line("    gear: %s starts with %u pieces of gear; %u left after UnequipAll", gEntityDB->entities[e].Name, worn, left);
+            }
+            if (left) ok = false;
+            Entity::Free(r);
+            HFREE(r, __LINE__);
+        }
+        Check(ok, "gear: UnequipAll takes off every piece (%u recruits start with two or more; the ROM left every second one on)", multi);
+        // K10 (B05): equipping, saving, loading and freeing all that gave back every byte (the ROM leaked a spell
+        // record per item with a spell each time one was freed)
+        u32 heap1 = get_memUsed();
+        Check(heap1 == heap0, "gear: no memory lost over the equips, saves, loads and frees above (%d bytes; the ROM leaked each item's spell)",
+              (int)(heap1 - heap0));
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -873,6 +993,7 @@ void CheckTables() {
     if (gEntityDB) CheckCampAmbushes();
     CheckBarter();   // K5 (E02)
     if (gEntityDB && gWeaponsDB) CheckEquipRequirement();   // K6 (E07)
+    if (gEntityDB && gItemDBp) CheckGearCharges();          // K10 (B17/E04)
     CheckJournal();
 }
 
