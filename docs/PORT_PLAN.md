@@ -1431,8 +1431,13 @@ and script names, and the sheet's Status column says the same.
   never called): a leak every time an item with a spell is freed, on a 4 MB N64 a candidate for B05's crashes;
   and `Entity::UnequipAll` took off every second piece only (no recruit starts with two, so it never showed). Checks
   342-345. Left for K10a: inventory stacks share one charge count (Jeremy: a used wand gets its own slot).
-- [ ] **K10a. A used wand or scroll keeps its own inventory slot** (one stack per ID shares one charge count; a used
+- [x] **K10a. A used wand or scroll keeps its own inventory slot** (one stack per ID shares one charge count; a used
   wand returned to a stack sets the whole stack's charges). About 40 call sites look items up by ID: plan first.
+  Done 2026-10-26: `PartyInventory::AddItemKeeping` (an item put back joins a stack only with the same charges and
+  stat change, else a new general slot: the five unequip paths), `TakeItemAt` (equipping takes the selected slot:
+  the five equip paths), and `AddItem` puts a new item on a stack still as new (a fresh wand never merges into a
+  used one). Items without charges or a stat change stack as before; the save already keeps every slot. Other
+  lookups by ID (selling, quests, potions) still take the first slot of an ID. Check 346.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

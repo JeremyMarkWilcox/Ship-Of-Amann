@@ -49,6 +49,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/rom_records.h"
 #include "port/theatre.h"
 #include "save/savefiles.h"
+#include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
 class Party; struct StatMod;
 void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s8 charges);   // Party.cpp (K10)
@@ -884,6 +885,70 @@ void CheckGearCharges() {
     });
 }
 
+// K10a (B17): a used wand keeps its own inventory slot. Two fresh Wall of Bones wands (5 charges) in one stack;
+// one taken out (equipped), 3 used, put back: two slots, 5 and 2. A looted fresh one joins the 5s; the 2 is taken
+// by its slot. A save and load keeps both slots; the heap is unchanged.
+void CheckInventoryCharges() {
+    Guarded("inventory charges", [] {
+        load_gamestateFunnel();   // (the key items are event flags)
+        u32 heap0 = get_memUsed();
+        const ItemID wand = 0x0D7C;
+        auto count = [](PartyInventory* inv, s32 charges, u32* slots) {
+            u32 q = 0;
+            *slots = 0;
+            for (s32 i = 0; i < 128; i++) {
+                Inventory_item* e = inv->GetItemEntry(i);
+                if (!e || e->base.id != wand || !e->base.spellCharge || e->base.spellCharge->Charges != charges) continue;
+                q += e->Quantity;
+                (*slots)++;
+            }
+            return q;
+        };
+        PartyInventory* inv = new PartyInventory();
+        inv->AddItem(wand, 2);
+        s32 first = inv->GetItemIndex(wand);
+        bool taken = inv->TakeItemAt(&inv->GetItemEntry(first)->base);
+        inv->AddItemKeeping(wand, 2, NULL);   // back, with 3 of its 5 used
+        u32 s5, s2;
+        u32 q5 = count(inv, 5, &s5), q2 = count(inv, 2, &s2);
+        bool split = taken && q5 == 1 && q2 == 1 && s5 == 1 && s2 == 1;
+        inv->AddItem(wand, 1);                // loot: a fresh one
+        q5 = count(inv, 5, &s5);
+        q2 = count(inv, 2, &s2);
+        bool joined = q5 == 2 && s5 == 1 && q2 == 1;
+        // a save and load of the inventory keeps both slots
+        static u8 buf[8192];
+        memset(buf, 0, sizeof buf);
+        SaveFile sav;
+        SaveParty::Init(&sav, buf);
+        inv->Save(&sav);
+        PartyInventory* back = new PartyInventory();
+        SaveParty::Init(&sav, buf);
+        back->Load(&sav);
+        u32 b5s, b2s;
+        u32 b5 = count(back, 5, &b5s), b2 = count(back, 2, &b2s);
+        bool kept = b5 == 2 && b2 == 1;
+        // the used one taken by its slot: the fresh ones stay
+        s32 used = -1;
+        for (s32 i = 0; i < 128 && used < 0; i++) {
+            Inventory_item* e = inv->GetItemEntry(i);
+            if (e && e->base.id == wand && e->base.spellCharge && e->base.spellCharge->Charges == 2) used = i;
+        }
+        bool bySlot = used >= 0 && inv->TakeItemAt(&inv->GetItemEntry(used)->base);
+        q5 = count(inv, 5, &s5);
+        q2 = count(inv, 2, &s2);
+        bySlot = bySlot && q5 == 2 && q2 == 0;
+        delete back;
+        delete inv;
+        s32 lost = (s32)(get_memUsed() - heap0);
+        Check(split && joined && kept && bySlot && lost == 0,
+              "inventory: a used wand put back keeps its own slot (%s), a fresh one joins the fresh (%s), both survive a save and "
+              "load (%u + %u), the used one is taken by its slot (%s); %d bytes lost",
+              split ? "yes" : "no", joined ? "yes" : "no", b5, b2, bySlot ? "yes" : "no", lost);
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -994,6 +1059,7 @@ void CheckTables() {
     CheckBarter();   // K5 (E02)
     if (gEntityDB && gWeaponsDB) CheckEquipRequirement();   // K6 (E07)
     if (gEntityDB && gItemDBp) CheckGearCharges();          // K10 (B17/E04)
+    if (gItemDBp) CheckInventoryCharges();                 // K10a
     CheckJournal();
 }
 

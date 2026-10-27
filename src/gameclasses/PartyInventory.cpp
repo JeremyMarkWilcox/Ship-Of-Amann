@@ -99,6 +99,21 @@ s32 PartyInventory::AddItem(ItemID id, s32 q) {
     if (id == Potion_Aspect) id = Potion_Healing;   // the unused Aspect potion
     s32 index = GetItemIndex(id);
     if (index != -1) {
+        // PORT (K10a): a new item joins a stack still as new (a fresh wand never merges into a used one)
+        if (index < 128 && (inv_slots[index].base.spellCharge || inv_slots[index].base.statMod)) {
+            ItemInstance fresh;
+            fresh.InitItem(id);
+            s32 charges = fresh.spellCharge ? fresh.spellCharge->Charges : -1;
+            s32 same = FindStack(id, charges, fresh.statMod);
+            fresh.RemoveStatSpell();
+            if (same == -1) {
+                s32 slot = FreeGeneralSlot();
+                if (slot == -1) return false;
+                AddNewItem(slot, id, q);
+                return true;
+            }
+            index = same;
+        }
         IncItemQuantity(index, q);
         return true;
     }
@@ -112,6 +127,77 @@ s32 PartyInventory::AddItem(ItemID id, s32 q) {
         }
     }
     return false;
+}
+
+// PORT (K10a): is the stat change the same (both none, or the same stat and amount)?
+static bool SameMod(const StatMod* a, const StatMod* b) {
+    if (!a || !b) return a == b;
+    return a->stat == b->stat && a->mod == b->mod;
+}
+
+// PORT (K10a): the first stack of `id` with these charges (-1: any) and this stat change, or -1.
+s32 PartyInventory::FindStack(ItemID id, s32 charges, const StatMod* mod) {
+    for (u32 i = 0; i < PARTY_CAPACITY; i++) {
+        Inventory_item* e = &inv_slots[i];
+        if (!e->Quantity || e->base.id != id) continue;
+        if (charges != -1 && e->base.spellCharge && e->base.spellCharge->Charges != charges) continue;
+        if (!SameMod(e->base.statMod, mod)) continue;
+        return i;
+    }
+    return -1;
+}
+
+// PORT (K10a): an empty slot among the first 128 (the general ones), or -1.
+s32 PartyInventory::FreeGeneralSlot() {
+    for (u32 i = 0; i < 128; i++)
+        if (!inv_slots[i].Quantity) return i;
+    return -1;
+}
+
+// PORT (K10a): put one item back with its own charges and stat change (see PartyInventory.h).
+s32 PartyInventory::AddItemKeeping(ItemID id, s32 charges, StatMod* mod) {
+    s32 slot = FindStack(id, charges, mod);
+    if (slot != -1) {
+        IncItemQuantity(slot, 1);
+        if (mod) HFREE(mod, __LINE__);
+        return slot;
+    }
+    s32 existing = GetItemIndex(id);
+    if (existing == -1 || existing >= 128) {
+        // none yet (or a special slot): the game's own way, then the item's values on the stack
+        if (!AddItem(id, 1)) {
+            if (mod) HFREE(mod, __LINE__);
+            return -1;
+        }
+        slot = existing != -1 ? existing : GetItemIndex(id);
+    } else {
+        slot = FreeGeneralSlot();
+        if (slot == -1) {
+            if (mod) HFREE(mod, __LINE__);
+            return -1;
+        }
+        AddNewItem(slot, id, 1);
+    }
+    Inventory_item* e = &inv_slots[slot];
+    if (e->base.statMod) HFREE(e->base.statMod, __LINE__);
+    e->base.statMod = mod;
+    if (charges != -1 && e->base.spellCharge) e->base.spellCharge->Charges = (u8)charges;
+    return slot;
+}
+
+// PORT (K10a): take one item: from the slot holding `item`, else a stack like it, else the first of its ID.
+s32 PartyInventory::TakeItemAt(ItemInstance* item) {
+    for (u32 i = 0; i < PARTY_CAPACITY; i++)
+        if (&inv_slots[i].base == item && inv_slots[i].Quantity > 0) {
+            IncItemQuantity(i, -1);
+            return true;
+        }
+    s32 slot = FindStack(item->id, item->spellCharge ? item->spellCharge->Charges : -1, item->statMod);
+    if (slot != -1) {
+        IncItemQuantity(slot, -1);
+        return true;
+    }
+    return TakeItem(item->id, 1);
 }
 
 // Take `q` of item `id` away; false if it isn't there.

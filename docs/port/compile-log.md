@@ -2628,3 +2628,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 345 checks; new-game, late-skip (the save round trip), fight, menus, bug-b01, bug-b03 pass, sound SHA-1s
   unchanged.
 
+## K10a: a used wand keeps its own inventory slot
+
+- The inventory (252 slots: 128 general, then the 80 stackables, the 31 key items, the 13 special pieces) kept one
+  stack per ID with one `ItemInstance`: one charge count and one stat change for the whole stack. Putting a piece
+  back (`RemoveArmorFrom`, `RemoveShieldFrom`, `RemoveWeaponsFrom`, `RemoveGearFrom`, `MoveEquipToInventory`) wrote
+  its charges and stat change over the stack's: a used wand drained the fresh ones, a fresh one refilled the used.
+- `PartyInventory::AddItemKeeping(id, charges, mod)`: a stack with the same charges and stat change (`FindStack`),
+  else, when a stack of the ID already exists in the general slots, a new general slot (`FreeGeneralSlot`) with the
+  item's own values; with none yet (or a special slot) the game's `AddItem` as before. `TakeItemAt(item)`: the slot
+  whose `ItemInstance` is the menu's selection (the five equip paths: armour, shield, weapon, gear, `GetEquipError3`
+  for rings), else a stack like it, else the first of the ID. `AddItem` (loot, shops, quests): when the ID's stack
+  has charges or a stat change, the new item joins a stack still as new (compared with a fresh `InitItem`), else a
+  new slot.
+- No save change: every slot is saved with its own ID, charges and stat change already (and loaded back by
+  position). Selling and quest/potion lookups by ID still take the first slot of an ID.
+- Check 346 (`CheckInventoryCharges`): two fresh wands, one out and back with 2 charges: two slots (5 x1, 2 x1); a
+  fresh one looted joins the 5s; an inventory save and load keeps 2 + 1; the 2 taken by its slot leaves the two 5s;
+  0 bytes lost (the flag table loaded: the key items are event flags).
+- Linux: 346 checks; new-game, late-skip, fight, tools-fight, menus pass, sound SHA-1s unchanged.
+

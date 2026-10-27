@@ -23,7 +23,15 @@ class PartyInventory : public IInventory{ // not virtual: the ROM passes a Party
         virtual Inventory_item* GetItemEntry(s32 index);
         virtual s32 IncItemQuantity(s32 index, s32 ammount);
         virtual u32 GetItemQuantity(s32 index);
+        // PORT (K10a): an item with its own charges / stat change keeps them. AddItemKeeping puts one item (charges -1:
+        // none; `mod` is taken over, freed if not kept) on a stack with the same charges and stat change, else in a new
+        // slot; returns the slot or -1. TakeItemAt takes one from the slot holding `item` (the menu's selection), else
+        // from a stack like it, else the first of its ID.
+        s32 AddItemKeeping(ItemID id, s32 charges, StatMod* mod);
+        s32 TakeItemAt(ItemInstance* item);
     private:
+        s32 FindStack(ItemID id, s32 charges, const StatMod* mod);   // PORT (K10a)
+        s32 FreeGeneralSlot();                                     // PORT (K10a): an empty slot of the first 128, or -1
         Inventory_item inv_slots[PARTY_CAPACITY];
         s32 quantity;   // s32 like the slots' Quantity (the same alias set)
         s32 AddKeyItem(ItemID id,s32 q);

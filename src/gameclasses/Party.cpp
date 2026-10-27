@@ -299,18 +299,7 @@ StatMod* CreateStatMod(StatMod* st) {
 
 // Put item `id` back into the inventory, with stat change `mod` and `charges` spell charges.
 void Party::MoveEquipToInventory(ItemID id, StatMod* mod, s8 charges) {
-    Inventory->AddItem(id, 1);
-    s32 index = Inventory->GetItemIndex(id);
-    if (index == -1) {
-        if (mod) HFREE(mod, 723);
-    } else {
-        Inventory_item* entry = Inventory->GetItemEntry(index);
-        StatMod* old = entry->base.statMod;
-        if (old) HFREE(old, 723);
-        SpellCharges* charge = entry->base.spellCharge;
-        entry->base.statMod = mod;
-        if (charge) charge->Charges = charges;
-    }
+    Inventory->AddItemKeeping(id, charges, mod);   // PORT (K10a): its own slot if its charges or stat change differ
 }
 
 // The equip error message for error `error` (1: a general one).
@@ -372,7 +361,7 @@ u8 itemtype_armor(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, ItemI
     if (error) return error;
     StatMod* mod = CreateStatMod(item->statMod);
     s8 charges = item->spellCharge ? item->spellCharge->Charges : -1;
-    if (!p->Inventory->TakeItem(id, 1)) {
+    if (!p->Inventory->TakeItemAt(item)) {   // PORT (K10a): the selected one
         if (mod) HFREE(mod, 887);
         return 1;
     }
@@ -395,7 +384,7 @@ u8 itemtype_sheild(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, Item
     if (error) return error;
     StatMod* mod = CreateStatMod(item->statMod);
     s8 charges = item->spellCharge ? item->spellCharge->Charges : -1;
-    if (!p->Inventory->TakeItem(id, 1)) {
+    if (!p->Inventory->TakeItemAt(item)) {   // PORT (K10a): the selected one
         if (mod) HFREE(mod, 946);
         return 1;
     }
@@ -418,7 +407,7 @@ u8 itemtype_weapon(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, Item
     if (error) return p->GetEquipError2(error);
     StatMod* mod = CreateStatMod(item->statMod);
     s8 charges = item->spellCharge ? item->spellCharge->Charges : -1;
-    if (!p->Inventory->TakeItem(id, 1)) {
+    if (!p->Inventory->TakeItemAt(item)) {   // PORT (K10a): the selected one
         if (mod) HFREE(mod, 1005);
         return 1;
     }
@@ -458,7 +447,7 @@ u8 itemtype_gear(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, ItemID
     if (error) return error;
     StatMod* mod = CreateStatMod(item->statMod);
     s8 charges = item->spellCharge ? item->spellCharge->Charges : -1;
-    if (!p->Inventory->TakeItem(id, 1)) {
+    if (!p->Inventory->TakeItemAt(item)) {   // PORT (K10a): the selected one
         if (mod) HFREE(mod, 1111);
         return 1;
     }
@@ -595,16 +584,8 @@ u8 Party::RemoveArmorFrom(u8 slot) {
     if (!armor) return 0;
     StatMod* mod = CreateStatMod(armor->base.statMod);
     s8 charges = armor->base.spellCharge ? armor->base.spellCharge->Charges : -1;
-    if (!Inventory->AddItem(armor->base.id, 1)) {
-        if (mod) HFREE(mod, 1394);
-        return 1;
-    }
-    ItemInstance* entry = &Inventory->GetItemEntry(Inventory->GetItemIndex(armor->base.id))->base;
-    if (entry == NULL) {
-        if (mod) HFREE(mod, 1405);
-        return 1;
-    }
-    UpdateItemStatCharges(entry, mod, charges);
+    // PORT (K10a): back to the inventory with its own charges and stat change (the ROM wrote them over the stack's)
+    if (Inventory->AddItemKeeping(armor->base.id, charges, mod) == -1) return 1;
     Entity::RemoveArmor(chara);
     return 0;
 }
@@ -618,16 +599,8 @@ u8 Party::RemoveShieldFrom(u8 slot) {
     if (!armor) return 0;
     StatMod* mod = CreateStatMod(armor->base.statMod);
     s8 charges = armor->base.spellCharge ? armor->base.spellCharge->Charges : -1;
-    if (!Inventory->AddItem(armor->base.id, 1)) {
-        if (mod) HFREE(mod, 1444);
-        return 1;
-    }
-    ItemInstance* entry = &Inventory->GetItemEntry(Inventory->GetItemIndex(armor->base.id))->base;
-    if (entry == NULL) {
-        if (mod) HFREE(mod, 1455);
-        return 1;
-    }
-    UpdateItemStatCharges(entry, mod, charges);
+    // PORT (K10a): back to the inventory with its own charges and stat change (the ROM wrote them over the stack's)
+    if (Inventory->AddItemKeeping(armor->base.id, charges, mod) == -1) return 1;
     Entity::RemoveShield(chara);
     return 0;
 }
@@ -642,16 +615,8 @@ u8 Party::RemoveWeaponsFrom(u8 slot) {
     if (WEAPON_ID(ArchmageStaff) == weapon->base.id) return 0;   // Niesen's staff stays
     StatMod* mod = CreateStatMod(weapon->base.statMod);
     s8 charges = weapon->base.spellCharge ? weapon->base.spellCharge->Charges : -1;
-    if (!Inventory->AddItem(weapon->base.id, 1)) {
-        if (mod) HFREE(mod, 1501);
-        return 1;
-    }
-    ItemInstance* entry = &Inventory->GetItemEntry(Inventory->GetItemIndex(weapon->base.id))->base;
-    if (entry == NULL) {
-        if (mod) HFREE(mod, 1513);
-        return 1;
-    }
-    UpdateItemStatCharges(entry, mod, charges);
+    // PORT (K10a): back to the inventory with its own charges and stat change (the ROM wrote them over the stack's)
+    if (Inventory->AddItemKeeping(weapon->base.id, charges, mod) == -1) return 1;
     Entity::UnequipWeapons(chara);
     if (gGlobals.combatBytes[0] != CombatState_14) return 0;
     if (gCombatP == NULL) return 0;
@@ -674,12 +639,8 @@ u8 Party::RemoveGearFrom(u8 slot, u8 index) {
     if (!gear) return 1;
     StatMod* mod = CreateStatMod(gear->base.statMod);
     s8 charges = gear->base.spellCharge ? gear->base.spellCharge->Charges : -1;
-    if (!Inventory->AddItem(gear->base.id, 1)) {
-        if (mod) HFREE(mod, 1573);
-        return 1;
-    }
-    ItemInstance* entry = &Inventory->GetItemEntry(Inventory->GetItemIndex(gear->base.id))->base;
-    UpdateItemStatCharges(entry, mod, charges);
+    // PORT (K10a): back to the inventory with its own charges and stat change (the ROM wrote them over the stack's)
+    if (Inventory->AddItemKeeping(gear->base.id, charges, mod) == -1) return 1;
     Entity::UnequipGear(chara, index);
     return 0;
 }
@@ -1745,7 +1706,7 @@ u8 Party::GetEquipError3(u8 slot, ItemInstance* item, CharSheet* chara, u8 max, 
     if (worn >= max) return 1;
     StatMod* mod = CreateStatMod(item->statMod);
     s8 charges = item->spellCharge ? item->spellCharge->Charges : -1;
-    if (!Inventory->TakeItem(id, 1)) {
+    if (!Inventory->TakeItemAt(item)) {   // PORT (K10a): the selected one
         if (mod) HFREE(mod, 5540);
         return 1;
     }
