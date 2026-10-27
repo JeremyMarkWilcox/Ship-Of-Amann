@@ -544,4 +544,8 @@ void Port_ToolsWhere(const char* why) {
              gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, has(cx - 1, cy) ? "yes" : "NO",
              has(cx + 1, cy) ? "yes" : "NO", has(cx, cy - 1) ? "yes" : "NO", has(cx, cy + 1) ? "yes" : "NO");
 }
+bool Port_ToolsStanding() {
+    // (not falling; the contact flag flickers on slopes while walking)
+    return gPlayer && gPlayer->collision.vel.y > -0.05f && gPlayer->collision.vel.y < 0.05f && gPlayer->collision.pos.y > -50.0f;
+}
 

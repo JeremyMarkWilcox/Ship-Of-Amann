@@ -55,6 +55,9 @@
 //   render <height>|window                   draw the frames <height> pixels high (4:3) whatever the window's
 //                                            size, for screenshots at several sizes (240-4320); `window` goes
 //                                            back to the window's size. Windows only (Linux draws nothing)
+//   place <x> <y> <z>                        (K11a) put the player there in his cell, as it is (no ground snap)
+//   where [<note>]                           (K11a) log the map, cell, position, velocity and the cells beside
+//   expect-standing                          (K11b) the player isn't falling (and is above y -50)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,

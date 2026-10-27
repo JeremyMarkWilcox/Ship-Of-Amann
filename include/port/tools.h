@@ -108,4 +108,6 @@ void Port_ToolsSetNoclip(bool on);
 // velocity and whether he stands on something. Only while walking.
 void Port_ToolsPlace(float x, float y, float z);
 void Port_ToolsWhere(const char* why);
+// K11b: is the player standing (not falling, above y -50)? `expect-standing` in scripts.
+bool Port_ToolsStanding();
 bool Port_ToolsNoclip();

@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -322,6 +322,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "place") {   // place <x> <y> <z> (K11a): the player there as it is, in the current cell
         c->op = Op::Place;
         ok = (bool)(in >> c->targetX >> c->targetY >> c->targetZ) && !(in >> a);
+    } else if (op == "expect-standing") {   // expect-standing (K11b): the player touches ground and isn't falling
+        c->op = Op::ExpectStanding;
+        ok = !(in >> a);
     } else if (op == "where") {   // where [<note>] (K11a): log the player's place
         c->op = Op::Where;
         std::getline(in, c->name);
@@ -613,6 +616,14 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Place:   // (K11a)
             Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            done = true;
+            break;
+        case Op::ExpectStanding:   // (K11b)
+            if (!Port_ToolsStanding()) {
+                Port_Log("script line %d FAILED: the player isn't standing", c.line);
+                Port_ToolsWhere("expect-standing");
+                gRun.failures++;
+            }
             done = true;
             break;
         case Op::Where:   // (K11a)

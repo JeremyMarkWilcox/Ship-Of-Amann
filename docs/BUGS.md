@@ -31,8 +31,8 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | open |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Needs repro | open |  |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | open |  |
-| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open |  |
-| B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Needs repro | open |  |
+| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open (K11a: past the world's edge no longer crashes; the holes in the walls are map data) |  |
+| B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Not started | open |  |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | open |  |
 | B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
@@ -42,7 +42,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | open |  |
 | B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Researching | open |  |
 | B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
-| B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Needs repro | open |  |
+| B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Needs repro | open |  |
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Needs repro | open |  |
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |

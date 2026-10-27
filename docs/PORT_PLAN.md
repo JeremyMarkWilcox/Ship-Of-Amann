@@ -1443,6 +1443,22 @@ and script names, and the sheet's Status column says the same.
   the game's equip functions), `charges <member> <item> <n>` and `expect charges ...`; an F2 "Give item" box with
   the ROM's item names. `bug-b17.txt`: two Wall of Bones wands given, one equipped and set to 2, a library save and
   load, `expect charges` 2 (vanilla: 5), unequipped, two inventory slots. B19 and B20 need `give` too.
+- [x] **K11a. B23 saving in glitchy spots** (2026-10-26): reproduced with the new test tools `place <x> <y> <z>`
+  and `where`: past the edge of a cell with no cell beyond it, `ConfirmPlayerWithinZone` sent the player into the
+  missing cell and the game CRASHed ("LoadGameBorgScenes: Center scene not in Borg"); a save made there crashed on
+  every load. Now the player is held one unit inside his cell (`port/map_guard.h`: `Port_MapCellExists`), and
+  `QuestData::Teleport` moves a saved position past a near edge one unit inside, and a saved cell that isn't in
+  its region (or a position that isn't a number) to the region's first cell's middle. Under the map the game
+  recovers by itself. Left for B13: the world's edge has no ground, and the game's fall rescue there loops (lifts
+  the player to his cell's start spot at y 10, he falls, again). `bug-b23.txt`.
+- [x] **K11b. B13 falling through the ground** (2026-10-26): the game rescues Alaron when he falls faster than 0.3
+  by putting him on the older of his last two safe spots (`Actor.cpp`; spots taken while touching ground, every
+  unit moved; at spawn both are the spawn point, which can be in the air). It rescued again while he fell from the
+  spot, and at the world's edge that never ended; a spot in another cell only changed the cell numbers. Now one
+  rescue per fall (cleared on touching ground), a spot with nothing below -> the map's nearest reference point with
+  ground, a spot in another cell -> the load-game teleport; and a save made off the ground (falling, or past the
+  edge) keeps the last safe spot (`QuestData::CopyEngineZone`, on the save's copy only: a battle's return spot stays
+  the game's). Test tool `expect-standing`. `bug-b13.txt`; `bug-b23.txt` now also expects him standing.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

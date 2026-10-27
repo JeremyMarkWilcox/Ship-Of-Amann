@@ -22,6 +22,7 @@
 #include "port/picture.h"   // PORT (stage H3)
 #include "port/sprint.h"   // PORT (stage I0): sprinting
 #include "port/tools.h"    // PORT (stage T11): noclip
+#include "port/port_log.h"
 
 #define FILENAME "./src/player.cpp"
 
@@ -83,6 +84,36 @@ void Actor::SubPosOnLoadedMap(u8 cell, vec3f *pos) {
 // Put the actor on the ground below it. With `nearHeight` set, only look
 // 1 unit around `height`; otherwise search from +100 to -100, and if nothing
 // is found, nudge the actor a little and try again (up to 4 times).
+// PORT (K11b, B13): is there something to stand on below the actor's position (down to y -150)?
+static bool Port_GroundBelow(playerData *p, float x, float y, float z) {
+    vec3f from, to, hitPos, hitNormal;
+    from.x = to.x = x;
+    from.z = to.z = z;
+    from.y = y + 1.0f;
+    to.y = y - 150.0f;
+    return ::CheckCollision(GetCollisionZone(p->zoneDatByte), &from, &to, p->collision.radius, &hitPos, &hitNormal, 1) != 0;
+}
+// PORT (K11b, B13): the nearest reference point of the actor's map with ground below it (placed spots: door
+// targets, spawn points), or NULL.
+static voxelObject *Port_NearestGroundedRefpoint(playerData *p) {
+    Borg9Data *map = GetCollisionZone(p->zoneDatByte);
+    if (map == NULL) return NULL;
+    voxelObject *best = NULL;
+    float bestDist = 1e30f;
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject *v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_ReferencePoint) continue;
+        float dx = v->header.pos.x - p->collision.pos.x, dz = v->header.pos.z - p->collision.pos.z;
+        float d = dx * dx + dz * dz;
+        if (d < bestDist && Port_GroundBelow(p, v->header.pos.x, v->header.pos.y, v->header.pos.z)) {
+            bestDist = d;
+            best = v;
+        }
+    }
+    return best;
+}
+static bool gPortRescued;   // PORT (K11b): a rescue was done this fall (cleared when he touches ground)
+
 u8 Actor::CheckCollision(playerData *p, float height, s16 nearHeight, u16 attempt) {
     vec3f from;
     STACK_PAD(from);
@@ -514,6 +545,7 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
         }
         if (p->isAlaron && !noclip) {
             // remember Alaron's last two safe spots, to rescue him after a bad fall
+            if (p->collision.hits) gPortRescued = false;   // PORT (K11b): on the ground again
             if (p->collision.hits && 1.0f < Vec3Dist(&player_coords[0], &p->collision.pos)) {
                 player_coords[1] = player_coords[0];
                 map_shorts[1][0] = map_shorts[0][0];
@@ -581,11 +613,29 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                 } else {
                     // Alaron is falling too fast: put him back on his last safe spot
                     Vec3Set(&p->collision.vel, 0.0f, p->collision.vel.y, 0.0f);
-                    if (p->collision.vel.y < -0.3) {
+                    // PORT (K11b, B13): once per fall (the ROM rescued again while he fell from the spot, which
+                    // can be in the air: his spawn point; at the world's edge that never ended); a spot in
+                    // another cell through the load-game teleport (the ROM only changed the cell numbers); a
+                    // spot with nothing below: the map's nearest reference point that has ground.
+                    if (p->collision.vel.y < -0.3 && !gPortRescued) {
+                        gPortRescued = true;
                         Vec3Set(&p->collision.vel, 0.0f, 0.0f, 0.0f);
-                        p->collision.pos = player_coords[1];
-                        gGlobals.gameVars.mapShort1 = map_shorts[1][0];
-                        gGlobals.gameVars.mapShort2 = map_shorts[1][1];
+                        vec3f spot = player_coords[1];
+                        if (map_shorts[1][0] != gGlobals.gameVars.mapShort1 || map_shorts[1][1] != gGlobals.gameVars.mapShort2) {
+                            Port_Log("rescue: falling: back to the safe spot (%.1f, %.1f, %.1f) of cell (%d, %d), loaded", spot.x,
+                                     spot.y, spot.z, map_shorts[1][0], map_shorts[1][1]);
+                            set_teleport_obj_loadgame(gGlobals.gameVars.mapDatA, map_shorts[1][0], map_shorts[1][1], &spot);
+                        } else {
+                            if (!Port_GroundBelow(p, spot.x, spot.y, spot.z)) {
+                                voxelObject *ref = Port_NearestGroundedRefpoint(p);
+                                if (ref) {
+                                    spot = ref->header.pos;
+                                    spot.y += 1.0f;
+                                }
+                            }
+                            Port_Log("rescue: falling: back to (%.1f, %.1f, %.1f)", spot.x, spot.y, spot.z);
+                            p->collision.pos = spot;
+                        }
                     }
                 }
                 player_audiokey(p, p->startAniType, p->borg7P->sceneDat->aniTime, p->borg7P->current->b6->dat->aniLength);

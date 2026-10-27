@@ -1,8 +1,8 @@
 # B23 (the tracker): "saving in glitchy spots corrupts the save". K11a found the mechanism: past the edge of a cell
 # with no cell beyond it (reached through a wall at the world's edge: B12's spots, under the desert), the game moved
 # the player into the missing cell and CRASHed ("LoadGameBorgScenes: Center scene not in Borg"), and a save made
-# there kept the position, so it crashed on every load. The port holds the player inside his cell and loads such a
-# save one unit inside the edge. On the first map: the start cell (9,8) has no cell at y-1. About 80 seconds.
+# there kept the position, so it crashed on every load. The port holds the player inside his cell, and since K11b a
+# save made off the ground keeps his last safe spot. On the first map: the start cell (9,8) has no cell at y-1. About 80 seconds.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b23.txt
 
 wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
@@ -33,5 +33,7 @@ where held
 load b23-edge                        # the save made past the edge
 wait 300
 expect game 1                        # it loads (it crashed on every load before)
+wait 600
+expect-standing                      # K11b: on the ground (the save kept the last safe spot)
 where loaded
 quit

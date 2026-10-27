@@ -2648,3 +2648,53 @@ no-op on PC (measured on the A5 screenshots; written up there).
   0 bytes lost (the flag table loaded: the key items are event flags).
 - Linux: 346 checks; new-game, late-skip, fight, tools-fight, menus pass, sound SHA-1s unchanged.
 
+## K11a: B23, saving in glitchy spots
+
+- **Tools:** `place <x> <y> <z>` (the player put there raw, velocity stopped) and `where [<note>]` (map, cell and its
+  size, position, velocity, state, and which of the four cells beside exist) in `src/port/tools.cpp`, script
+  commands in `script.cpp`.
+- **Under the map** (start cell (9,8), y -60 where the ground is -16.6): the game's catch in
+  `ConfirmPlayerWithinZone` (y < -50 or falling faster than 0.3) sets y 50 and finds the first surface below:
+  harmless (a surface at 9.9 there; B13's "drops through, reappears").
+- **Past an edge with no cell beyond** ((9,8) has none at y-1; z -1): `ConfirmPlayerWithinZone` calls
+  `set_teleport_obj_A` for (9,7) and the game CRASHes in `loadGameBorgScenes` ("Center scene not in Borg"). A
+  `save-as` in that frame keeps z -1, and the save crashes the same way on every load (Linux: a separate run).
+  That is B23: B12's walk-through-wall spots and "under the desert" put a player past the world's edge.
+- **Fix:** `include/port/map_guard.h`, `src/port/map_guard.cpp` (`Port_MapCellExists(region, x, y)` over the
+  region's `mapDataList_*`, as `WriteMapIndecies` reads it; `Port_MapFirstCell`). `ConfirmPlayerWithinZone`: no cell
+  beyond: the out-of-cell axes clamped one unit inside (0.05 left him wedged), sideways velocity stopped, a log line
+  (eight at most). `QuestData::Teleport` (loading): a position that isn't a number, or a cell not in its region, ->
+  the region's first cell (region 0 if unknown), its middle at y 50; a position past a near edge (x or z negative)
+  -> one unit inside at the saved height.
+- **Left for B13:** the world's edge has no ground (the start cell from about z 5 outward). A player held there
+  falls; at about y -27 the game lifts him to his cell's start spot (16, 62) at y 10, he falls to about -3 and is
+  lifted again, without end; walking doesn't work meanwhile. A save loaded one unit inside the edge does the same.
+  The ground at (16, 62) is -16.6 and an ordinary walk from there works.
+- `tools/port/scripts/bug-b23.txt`: place past the edge, `save-as`, `expect game 1`; `load` that save, `expect game
+  1`. Linux and Windows (Jeremy, commit `4303261`): "held at the edge", "past the cell's edge: one unit inside it",
+  script passed; 346 checks.
+
+## K11b: B13, falling through the ground (the rescue loop)
+
+- **The game's rescue** (`Actor.cpp`, the walk update): Alaron's last two safe spots (`player_coords`, `map_shorts`)
+  are taken while `collision.hits` and every unit he moves; both are set to his spawn point when his actor is made
+  (new game, load, door), which can be in the air (the start: y 10, the ground -16.6). Falling faster than 0.3 he
+  is put on the older spot, velocity zeroed, and the cell numbers set to the spot's.
+- **Bugs:** (1) the rescue ran again while he fell from the spot: from a spot in the air he passed 0.3 before
+  landing and was rescued forever (the start cell's world edge: y 10 -> -3 -> 10 ...); (2) a spot in another cell
+  only set `mapShort1/2`, without loading the cell; (3) a save made while falling or past the edge kept that spot.
+- **Fix:** `gPortRescued` (one rescue per fall, cleared when `hits`); a spot in another cell ->
+  `set_teleport_obj_loadgame` (the cell loaded, the absolute position, the warp's ground snap); a spot with nothing
+  below (`Port_GroundBelow`: a sweep from the spot to 150 below) -> the map's nearest reference point that has
+  ground (`Port_NearestGroundedRefpoint`), one unit above it. The game's own snap (`Actor::CheckCollision`, from
+  y 100 down) wasn't used: it lands on the first surface from the top, roofs and tree tops (9.9 and 10.0 seen).
+  `QuestData::CopyEngineZone`: outside the cell, or falling and not touching, the save's copy gets the last safe
+  spot and its cell. (A first version did it in `SaveEngineZone`, which also runs when a battle starts: the return
+  spot after the battle moved and `fight.txt`'s sound changed. Moved to the save's copy: unchanged again.)
+- **Results (Linux):** held at the edge, he falls, is rescued once to (16, 10, 62), lands at -16.6 and walks to
+  (5, 75); a save made past the edge keeps (16, -16.6, 62) and loads standing; an old save holding (16, -16, -1)
+  loads one unit inside, falls, is rescued once to the nearest grounded reference point (27.2, -16.6, 20.2) and
+  stands. `expect-standing` (not falling, above y -50; the contact flag flickers on slopes while walking).
+- `bug-b13.txt` (the edge, the rescue, a walk); `bug-b23.txt` expects him standing after the load. 346 checks;
+  new-game, late-skip, fight, menus unchanged.
+

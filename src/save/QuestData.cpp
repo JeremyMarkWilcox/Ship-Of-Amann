@@ -27,6 +27,7 @@
 #include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
 #include "port/save_layout.h"  // PORT: the save's layout version (K1, B01)
 #include "port/map_guard.h"    // PORT: map cell checks (K11a, B23)
+#include "gameclasses/PlayerData.h" // PORT (K11b): the safe spots
 #include "port/port_log.h"
 #include "game/eventFlag.h"
 #include "world/MiniMap.h"
@@ -166,6 +167,23 @@ void QuestData::CopyEngineZone(mapFloatDat* out, u32 copy) {
     if (copy) {
         SaveEngineZone(gPlayer, &gGlobals.gameVars.MapFloatDatEntry);
         COPY(out, &gGlobals.gameVars.MapFloatDatEntry);
+        // PORT (K11b, B13/B23): saved while not on the ground (falling, or past the world's edge): the save keeps his
+        // last safe spot and its cell instead, so it can't hold a spot in the air or a void. (On the save's copy
+        // only: the zone's own entry, which a battle returns him to, stays the game's.)
+        if (gPlayer && gPlayer->isAlaron) {
+            vec3f* pos = &gPlayer->collision.pos;
+            vec2f* cell = &gGlobals.gameVars.mapCellSize;
+            bool outside = pos->x < 0.0f || pos->z < 0.0f || pos->x > cell->x || pos->z > cell->y;
+            bool falling = gPlayer->collision.vel.y < -0.05f;
+            if (outside || (falling && !gPlayer->collision.hits)) {
+                Port_Log("save: not on the ground at (%.1f, %.1f, %.1f): the last safe spot (%.1f, %.1f, %.1f) of cell (%d, %d)",
+                         pos->x, pos->y, pos->z, player_coords[0].x, player_coords[0].y, player_coords[0].z,
+                         map_shorts[0][0], map_shorts[0][1]);
+                out->playerVec3 = player_coords[0];
+                out->MapShort1 = map_shorts[0][0];
+                out->MapShort2 = map_shorts[0][1];
+            }
+        }
     }
 }
 

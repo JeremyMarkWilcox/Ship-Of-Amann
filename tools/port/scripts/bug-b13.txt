@@ -1,0 +1,37 @@
+# B13 (the tracker): "falling through the ground, reset to start point". K11b: the game rescues Alaron when he falls
+# too fast by putting him back on his last safe spot (Actor.cpp), but it rescued again while he fell from that spot,
+# which can be in the air (his spawn point): at the world's edge that never ended. Now: one rescue per fall (he falls
+# to the ground below the spot), the map's nearest grounded reference point when the spot has nothing below, and a
+# spot in another cell through the load-game teleport. On the first map's start cell, whose y-1 edge is the world's
+# edge with no ground beyond. About 90 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b13.txt
+
+wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 120
+expect-standing                      # at the start, on the ground
+place 16 -16 -1                      # K11a: past the edge: held inside the cell, over the void
+wait 900                             # he falls, is rescued once, falls to the ground
+expect game 1
+expect-standing                      # the ROM rescued him again and again here
+where after the rescue
+walk-to 5 75 timeout 900             # and he can walk (the way out of the first map)
+where after walking
+expect-standing
+quit
