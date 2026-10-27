@@ -516,3 +516,32 @@ void Port_ToolsSetNoclip(bool on) {
 bool Port_ToolsNoclip() {
     return sNoclip;
 }
+
+// K11a (B23) place / where
+void Port_ToolsPlace(float x, float y, float z) {
+    if (!gPlayer || gGlobals.appstate != 1 || gGlobals.gameStateA != GameStateA_1) {
+        Port_Log("tools: place: only while walking on a map");
+        return;
+    }
+    gPlayer->collision.pos.x = x;
+    gPlayer->collision.pos.y = y;
+    gPlayer->collision.pos.z = z;
+    gPlayer->collision.vel.x = gPlayer->collision.vel.y = gPlayer->collision.vel.z = 0.0f;
+    Port_Log("tools: placed at (%.1f, %.1f, %.1f) of map %d cell (%d, %d)", x, y, z, gGlobals.gameVars.mapDatA,
+             gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2);
+}
+void Port_ToolsWhere(const char* why) {
+    if (!gPlayer) {
+        Port_Log("tools: where (%s): no player", why ? why : "");
+        return;
+    }
+    int cx = gGlobals.gameVars.mapShort1, cy = gGlobals.gameVars.mapShort2;
+    auto has = [](int x, int y) { return x >= 0 && y >= 0 && x < 22 && y < 30 && Port_ToolsCellExists(x, y); };
+    Port_Log("tools: where (%s): map %d cell (%d, %d) of %.0f x %.0f, at (%.1f, %.1f, %.1f), velocity (%.3f, %.3f, %.3f), "
+             "game state %d; cells beside: x-1 %s, x+1 %s, y-1 %s, y+1 %s",
+             why ? why : "", gGlobals.gameVars.mapDatA, cx, cy, gGlobals.gameVars.mapCellSize.x, gGlobals.gameVars.mapCellSize.y,
+             gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z, gPlayer->collision.vel.x,
+             gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, has(cx - 1, cy) ? "yes" : "NO",
+             has(cx + 1, cy) ? "yes" : "NO", has(cx, cy - 1) ? "yes" : "NO", has(cx, cy + 1) ? "yes" : "NO");
+}
+

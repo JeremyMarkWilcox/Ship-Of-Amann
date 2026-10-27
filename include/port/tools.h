@@ -103,4 +103,9 @@ bool Port_ToolsWorldStatus(int* hour, int* minute, int* weatherKind);   // false
 // (src/world/Actor.cpp: CSPHERE_NoVoxels while the sphere moves, the height put back). He walks through walls and
 // into hills; the ground's voxels are not touched, so their triggers (teleporters, cameras, dialogues) don't fire.
 void Port_ToolsSetNoclip(bool on);
+// K11a (B23) `place <x> <y> <z>`: the player put at (x, y, z) of the current cell as it is (no ground snap, the
+// velocity stopped): to save in a spot the game would never let him reach. `where`: log the map, cell, position,
+// velocity and whether he stands on something. Only while walking.
+void Port_ToolsPlace(float x, float y, float z);
+void Port_ToolsWhere(const char* why);
 bool Port_ToolsNoclip();

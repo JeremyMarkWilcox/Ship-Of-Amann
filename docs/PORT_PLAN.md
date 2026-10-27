@@ -1438,6 +1438,11 @@ and script names, and the sheet's Status column says the same.
   the five equip paths), and `AddItem` puts a new item on a stack still as new (a fresh wand never merges into a
   used one). Items without charges or a stat change stack as before; the save already keeps every slot. Other
   lookups by ID (selling, quests, potions) still take the first slot of an ID. Check 346.
+- [ ] **K10b. Item tools and `bug-b17.txt`** (planned 2026-10-26, Jeremy: "planned" is enough for now): script
+  commands `give <item> [count]` (through `AddItem`), `equip <member> <item>` / `unequip <member> <item>` (through
+  the game's equip functions), `charges <member> <item> <n>` and `expect charges ...`; an F2 "Give item" box with
+  the ROM's item names. `bug-b17.txt`: two Wall of Bones wands given, one equipped and set to 2, a library save and
+  load, `expect charges` 2 (vanilla: 5), unequipped, two inventory slots. B19 and B20 need `give` too.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

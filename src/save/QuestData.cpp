@@ -26,6 +26,8 @@
 #include "lib/CRC.h"
 #include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
 #include "port/save_layout.h"  // PORT: the save's layout version (K1, B01)
+#include "port/map_guard.h"    // PORT: map cell checks (K11a, B23)
+#include "port/port_log.h"
 #include "game/eventFlag.h"
 #include "world/MiniMap.h"
 #include "world/ZoneEngine.h"
@@ -279,6 +281,40 @@ void QuestData::FreeSnapshot(void) {
 // Move the player to the saved map position (if `teleport`).
 void QuestData::Teleport(mapFloatDat* pos, u32 teleport) {
     mapFloatDat* entry = &gGlobals.gameVars.MapFloatDatEntry;
+    // PORT (K11a, B23): a saved cell that isn't in its region, or a position that isn't a number, would CRASH the
+    // load, and so would a position past the cell's edge where no cell lies beyond (a save made there crashed on every
+    // load): the cell's middle, from above (the ground is found as for any warp; a missing cell: the region's first).
+    if (teleport) {
+        vec3f* v = &pos->playerVec3;
+        // (a cell's positions run from 0 to its size, 100 or 150: a negative one is past an edge; past the far edge
+        // shows as more than 150)
+        bool bad = v->x != v->x || v->y != v->y || v->z != v->z || v->y > 1e6f || v->y < -1e6f || v->x > 1e6f ||
+                   v->x < -1e6f || v->z > 1e6f || v->z < -1e6f;
+        // past a near edge: one unit inside it, at the saved height (the player stood on the ground there)
+        if (!bad && (v->x < 0.0f || v->z < 0.0f)) {
+            Port_Log("save: the saved position (%.1f, %.1f, %.1f) is past the cell's edge: one unit inside it", v->x, v->y, v->z);
+            if (v->x < 0.0f) v->x = 1.0f;
+            if (v->z < 0.0f) v->z = 1.0f;
+        }
+        if (!Port_MapCellExists(pos->mapDatA, pos->MapShort1, pos->MapShort2)) {
+            int x, y;
+            if (!Port_MapFirstCell(pos->mapDatA, &x, &y)) {
+                pos->mapDatA = 0;
+                Port_MapFirstCell(0, &x, &y);
+            }
+            Port_Log("save: cell (%d, %d) isn't in region %d: the region's first cell (%d, %d) instead", pos->MapShort1,
+                     pos->MapShort2, pos->mapDatA, x, y);
+            pos->MapShort1 = (s16)x;
+            pos->MapShort2 = (s16)y;
+            bad = true;
+        }
+        if (bad) {
+            Port_Log("save: the saved position (%.1f, %.1f, %.1f) isn't usable: the cell's middle", v->x, v->y, v->z);
+            v->x = 50.0f;
+            v->y = 50.0f;
+            v->z = 50.0f;
+        }
+    }
     if (teleport) {
         COPY(entry, pos);
         gGlobals.playerCharStruct.mapLoadBool = 1;

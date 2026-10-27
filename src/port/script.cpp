@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -43,6 +43,7 @@ struct Command {
     int timeout = 3600;
     s8 x = 0, y = 0;
     float targetX = 0, targetZ = 0;   // walk-to: where to, on the whole map
+    float targetY = 0;                // place (K11a)
     std::vector<u16> sequence;        // press-until: the buttons of each press in turn (A,A,Z)
     std::string text;   // the line, for the log
     std::string name;   // screenshot: the file name
@@ -318,6 +319,12 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> member >> c->name >> n) && member >= 0 && member < 4 && n >= 0 && n <= 255 && !(in >> a);
         c->count = member;
         c->value = n;
+    } else if (op == "place") {   // place <x> <y> <z> (K11a): the player there as it is, in the current cell
+        c->op = Op::Place;
+        ok = (bool)(in >> c->targetX >> c->targetY >> c->targetZ) && !(in >> a);
+    } else if (op == "where") {   // where [<note>] (K11a): log the player's place
+        c->op = Op::Where;
+        std::getline(in, c->name);
     } else if (op == "warp") {   // warp <map> <cellX> <cellY> [<x> <z>] (stage T4)
         c->op = Op::Warp;
         int map, cx, cy;
@@ -602,6 +609,14 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::God:   // (stage T9)
             Port_ToolsSetGod(c.value != 0);
+            done = true;
+            break;
+        case Op::Place:   // (K11a)
+            Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            done = true;
+            break;
+        case Op::Where:   // (K11a)
+            Port_ToolsWhere(c.name.c_str());
             done = true;
             break;
         case Op::Noclip:   // (stage T11)

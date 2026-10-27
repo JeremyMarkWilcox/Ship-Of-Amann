@@ -18,6 +18,8 @@
 #include "include_rom.h"
 #include "globals.h"
 #include "world/ZoneEngine.h"
+#include "port/map_guard.h"   // PORT (K11a, B23)
+#include "port/port_log.h"
 #include "game/game.h"
 #include "world/skyObjects.h"
 #include "world/voxelChart.h"
@@ -844,6 +846,23 @@ void ConfirmPlayerWithinZone(playerData *player, Borg9Data *map) {
         if (pos->z > gGlobals.gameVars.mapCellSize.y) {
             y++;
             move.z = -gGlobals.gameVars.mapCellSize.y;
+        }
+        // PORT (K11a, B23): no cell there (the world's edge, reached through a wall): the player stays in his cell,
+        // held at its edge. The ROM went on and CRASHed ("LoadGameBorgScenes: Center scene not in Borg"), and a save
+        // made in that spot crashed on every load.
+        if (!Port_MapCellExists(gGlobals.gameVars.mapDatA, x, y)) {
+            static u32 sLogged;
+            if (sLogged++ < 8)
+                Port_Log("map: no cell (%d, %d) in region %d beyond the player's (%d, %d): held at the edge", x, y,
+                         gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2);
+            const float in = 1.0f;   // (0.05 left him wedged against the edge)
+            if (pos->x < 0.0f) pos->x = in;
+            if (pos->x > gGlobals.gameVars.mapCellSize.x) pos->x = gGlobals.gameVars.mapCellSize.x - in;
+            if (pos->z < 0.0f) pos->z = in;
+            if (pos->z > gGlobals.gameVars.mapCellSize.y) pos->z = gGlobals.gameVars.mapCellSize.y - in;
+            player->collision.vel.x = 0.0f;
+            player->collision.vel.z = 0.0f;
+            return;
         }
         set_teleport_obj_A(gGlobals.gameVars.mapDatA, x, y, &move);
     }
