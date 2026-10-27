@@ -25,7 +25,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B03 | Giant Rat battle crashes the game ('System Crash') | bug | fixes | Critical | Road from Talewok/Gwernia to Erromon: past the lake with 3 signposts, giant rat on a hill in the pines | `FIX_COMBAT_REFPOINT_NULL` | Moot on PC (K2) | moot on PC (K2: the spawn-point, terrain and dialogue data all check out, checks 330-332; the pine rat parties fight clean; likely the N64's 4 MB) | `bug-b03.txt` (the 10-rat fight) |
 | B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Needs repro | open |  |
 | B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open |  |
-| B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Code found | open |  |
+| B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
 | B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | open |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | open |  |
@@ -57,7 +57,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
 | E01 | Alchemy money exploit: potions sell for far more than their ingredients cost | exploit | enhanced | Medium | Any shop, with an Alchemist | `FIX_POTION_PRICES` | Code found | open |  |
-| E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Code found | open |  |
+| E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Fixed (port, K5) | fixed K5 (`Party::Barter` floored at -0.30: 30% off at most, the shop buys back at 65%; check 339) |  |
 | E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not started | open |  |
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Code candidate | open (with B17) |  |
 | E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Not started | open |  |

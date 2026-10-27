@@ -12,6 +12,10 @@ wait 180
 press Start
 wait-until title 1 timeout 300
 wait 180
+press CDown                          # K4b: C-down / C-up (the arrow keys) move the title menus too
+wait 30
+press CUp
+wait 30
 press A
 wait-until title 2 timeout 300
 wait 180

@@ -778,6 +778,12 @@ u32 Party::UnusedMechanicCheck(u8 slot) {
 // Haggle with a merchant: the living member with the best Merchant skill
 // (it pays 15 - skill Stamina) lowers the merchant's skill `merchSkill` by its
 // own. Returns the merchant's skill that is left * 0.05 (the price factor).
+// PORT (K5, E02): the factor's floor. A shop buys at price * (1 + b) and sells at price * (1 - b) / 2, so below
+// -1/3 (the party's best Merchant 7+ above the shop's) it paid more for an item than it sold it for: the buy/sell
+// loop. -0.30 caps the discount at 30% (the shop then buys back at 65%), with a margin over the exact break-even.
+#define PORT_BARTER_FLOOR (-0.30f)
+float Port_BarterFloor(float b) { return b < PORT_BARTER_FLOOR ? PORT_BARTER_FLOOR : b; }
+
 float Party::Barter(u8 merchInt, u8 merchSkill) {
     u32 best = MAXPARTY;   // none yet
     s32 bestSkill = 0;
@@ -797,7 +803,7 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
         s16 cost = 15 - bestSkill;
         if (CharStats::getModded(member->Stats, STAT_STAM) < cost) return merchSkill * 0.05f;
         Entity::DecreaseHP(member, cost);
-        return (merchSkill - bestSkill) * 0.05f;
+        return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
     }
     return merchSkill * 0.05f;
 }

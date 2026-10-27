@@ -24,6 +24,7 @@
 #include <vector>
 #include "port/os_extra.h"
 #include "port/port_log.h"
+#include "port/theatre.h"   // K4 (B06): the Theatre list beside the pak
 
 namespace {
 
@@ -208,6 +209,7 @@ s32 Ready(OSPfs* pfs) {
 bool Port_ContPakOpen(const std::string& path, std::string* why) {
     gPak = PakFile();
     gPak.path = path;
+    Port_TheatreInit(path);   // K4 (B06): the Theatre's unlocks live beside the pak
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
         Format();   // a new pak, written when the game first writes to it
@@ -439,6 +441,7 @@ std::string Port_ContPakPath(const std::string& exeDir, bool script) {
         std::filesystem::remove(path, ec);   // (a missing file is a new, empty pak)
         std::filesystem::remove(path.string() + ".bak", ec);   // K3: and its backup
         std::filesystem::remove(path.string() + ".bad", ec);
+        std::filesystem::remove(Port_TheatrePath(path.string()), ec);   // K4: and its Theatre list
     }
     return path.string();
 }

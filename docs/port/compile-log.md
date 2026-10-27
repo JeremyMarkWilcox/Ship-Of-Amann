@@ -2543,3 +2543,42 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (110, 60, 190), lighter) for the three. To tune by eye.
 - Linux: 336 checks; `menus.txt` passes.
 
+## K4: B06, the Theatre's ending never unlocks
+
+- **The bug:** `Cinematic::EndCase` sets the cinematic's event flag, and for the ending (`FLAG_Cinematic3` 601, the
+  title "Coronation of Alaron") goes to the credits and the title; nothing saves after, and a load or a new game
+  clears the flag. The other three unlock only because the player saves later. The title's Theatre reads the flags
+  in RAM (`getEventFlag`).
+- **The fix (port side, additive):** `src/port/theatre.cpp`. `Port_TheatreInit(pakPath)` (from `Port_ContPakOpen`)
+  reads `<pak>.theatre` (one flag number per line, next to the pak; the script pak's deleted with it in
+  `Port_ContPakPath`). `setEventFlag(flag, true)` calls `Port_TheatreFlagSet`: one of the four cinematic flags is
+  appended and the file written at once. `AddAvailableCinematics`: `getEventFlag(flag) || Port_TheatreUnlocked(flag)`.
+  So a cinematic seen on this pak stays unlocked whether or not the game is saved afterwards; saves and their flags
+  work as before. (`setEventFlag` is a hot path: the hook is four compares.)
+- **Checks 337-338** (`CheckJournal`, `port/check_data.cpp`): the four titles decrypt to "<flag> <title>" and name
+  Cinematic0-3; with a temp pak path, `setEventFlag(601, true)` (the flag table loaded for it) writes the file and
+  a new `Port_TheatreInit` reads it back, flags 590 and 1234 not.
+- Linux: 338 checks; a new game notes the opening (flag 3) in `saves/script-pak-1.theatre`, the tool's
+  `flag Cinematic3 on` notes 601; `menus.txt` and `new-game.txt` unchanged.
+
+## K4b: C-up / C-down on the title menus
+
+- Jeremy: the arrow keys (the C buttons) should move the title menus too. `IntroMenu` (`src/ui/menus/title/
+  IntroMenu.cpp`) sets `CUpButtonFunc` / `CDownButtonFunc` to its Up / Down (the click sound included), as I4 did
+  for L / R. Title only: no title page used C-up/down, and in game the C buttons keep their meanings. `menus.txt`
+  presses C-down then C-up on the start menu: its sound SHA-1 is now `9223ae1e27112894489c183a640397c2b335197b`
+  (two clicks more). (A first try put the press in the pause menu's options, where C-down isn't a menu key: the
+  script failed there, as it should.)
+
+## K5: E02, the buy/sell loop
+
+- `Party::Barter` returns `(shopSkill - bestPartySkill) * 0.05` (the Stamina cost paid), no floor; `GetGoldPrice`
+  buys at `price * (1 + b)` and sells at `price * (1 - b) * 0.5` (u16). Below b = -1/3 selling beats buying.
+- **Fix:** `Port_BarterFloor` (`PORT_BARTER_FLOOR` -0.30) on the skill-difference return of `Party::Barter`: a 30%
+  discount at most, the shop buying back at 65%. (-1/3 is the exact break-even; truncation ties at prices under 10
+  either way, which is no gain.) The other two returns (no merchant, or one too tired) were never negative.
+- **Check 339** (`CheckBarter`, `port/check_data.cpp`): every shop/party skill pair 0-20 and price 1-30000 through
+  the two formulas: 0 loops with the floor, 3,149,543 without. A first version swept to 65535 and counted the
+  u16 cast of a float above 65535 (undefined; 0 here) as loops: the sweep stops where the buy price fits.
+- Linux: 339 checks; `menus.txt` passes.
+

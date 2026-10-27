@@ -24,6 +24,7 @@
 #include "lib/stringDecrypt.h"
 #include "game/eventFlag.h"
 #include "world/ZoneEngine.h"
+#include "port/theatre.h"   // PORT (K4, B06)
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 
 // The encrypted cinematic titles in the ROM: entries of a length byte and that
@@ -102,7 +103,7 @@ void TheatreMenu::AddAvailableCinematics(char* str) {
     while (*str != ' ') str++;
     *str++ = '\0';
     u32 flag = StringToFlag(name);
-    if (getEventFlag(flag)) {
+    if (getEventFlag(flag) || Port_TheatreUnlocked(flag)) {   // PORT (K4, B06): or unlocked beside the pak
         BaseWidget* entry = WClipTXT(str);
         sub->scroll->Append(entry);
         entry->varU16 = flag;

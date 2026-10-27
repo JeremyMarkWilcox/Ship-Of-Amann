@@ -1379,13 +1379,24 @@ and script names, and the sheet's Status column says the same.
   both tables damaged recovered from the backup; no backup: the game's repair box as before). The game's own code
   never formats a pak and erases only one note at a time, so nothing more to guard; the N64 reports (third-party
   paks, 100 h saves lost) can't happen on a file. Done in the check harness rather than a script.
-- [ ] **K4. B06 the ending never unlocks in Theatre.** `Cinematic::EndCase` sets the flag in RAM and goes to the
+- [x] **K4. B06 the ending never unlocks in Theatre.** `Cinematic::EndCase` sets the flag in RAM and goes to the
   credits; nothing saves after. Fix: after the credits, write the theatre flags back into the save the game was
   loaded from (a quiet save of the flag bits only, or the flag kept in a port-side file per pak). Reproduce with
   `flag` + the credits state (`gameStateA` 19) + a title Theatre check; script `bug-b06.txt`.
-- [ ] **K5. E02 the buy/sell loop.** `Party::Barter` floored so the sell price never beats the buy price (-1/3);
+  Done 2026-10-26, the port-side file: `include/port/theatre.h`, `src/port/theatre.cpp`. `setEventFlag(flag, true)`
+  notes any of the four cinematic flags (3, 569, 590, 601: "Gabrion's Search", "Shadow Self Merge", "Rooughah
+  Naming", "Coronation of Alaron") in `<pak>.theatre` beside the pak at once; `TheatreMenu::AddAvailableCinematics`
+  shows an entry when the save's flag or the list says so. Saves untouched (additive). Checks 337-338 (the titles
+  name Cinematic0-3; the ending's flag noted and read back by a new run, other flags not). No script: a script can't
+  reboot; Jeremy's test is F2 `Cinematic3` on, restart, Theatre.
+- [x] **K5. E02 the buy/sell loop.** `Party::Barter` floored so the sell price never beats the buy price (-1/3);
   preset `fixes`. Script: `recruit` a merchant, `stat` the skill, a shop visit with `expect` on the prices (needs a
   status line for the shop's prices, or the log).
+  Done 2026-10-26: `Port_BarterFloor` in `Party.cpp` floors the factor at -0.30 (a 30% discount at most; the shop
+  buys back at 65%); check 339 sweeps every skill pair (0-20 x 0-20) and price (1-30000) through `GetGoldPrice`'s
+  two formulas: no loop floored, 3.1 million unfloored. No script (the check covers the arithmetic).
+- [x] **K4b. The title menus move with C-up / C-down too** (Jeremy: the arrow keys): `IntroMenu` routes them to
+  Up / Down; `menus.txt` presses them on the title (its sound SHA-1 is now `9223ae1e27112894489c183a640397c2b335197b`).
 - [ ] **K6. E07 equipping on a buffed Strength.** `canEquipWeapon` / `GearMinStatCheck` test the trained `Base`,
   not `getBase` (which adds `magicMod`); and when a buff ends (`RemoveStatBuff`) gear the base no longer allows is
   moved to the inventory with a message. Preset `fixes`. Script: `stat` STR low, a Strength potion / `cheat`, equip,

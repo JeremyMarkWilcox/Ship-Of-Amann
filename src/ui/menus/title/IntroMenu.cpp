@@ -107,6 +107,8 @@ void IntroMenu::InitMenu() {
     CRightButtonFunc = IntroMenu_CRightFunc;
     LButtonFunc = IntroMenu_LFunc;             // PORT (stage I4): L and R page the groups too
     RButtonFunc = IntroMenu_RFunc;
+    CUpButtonFunc = IntroMenu_UpFunc;          // PORT (K4b, Jeremy): C-up / C-down (the arrow keys) move the title menus too
+    CDownButtonFunc = IntroMenu_DownFunc;
     Tick();
 }
 

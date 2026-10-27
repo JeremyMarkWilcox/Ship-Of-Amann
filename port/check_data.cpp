@@ -47,6 +47,10 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "gameclasses/PlayerData.h"
 #include "gameclasses/spells.h"
 #include "port/rom_records.h"
+#include "port/theatre.h"
+float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
+#include "lib/stringDecrypt.h"
+#include "game/Flagindecies.h"
 
 #define FILENAME "port/check_data.cpp"
 
@@ -700,6 +704,28 @@ void CheckAudioKeys() {
     });
 }
 
+// K5 (E02): the shop's buy and sell prices (WidgetInvShop::GetGoldPrice's arithmetic, u16 truncation included) with
+// Party::Barter's factor: with the port's floor the shop never pays more than it charges; without it, it did.
+void CheckBarter() {
+    auto buy = [](u32 price, float b) { float gold = price; return (u16)(b * gold + gold); };
+    auto sell = [](u32 price, float b) { return (u16)(price * (1.0f - b) * 0.5f); };
+    u32 loopsFloored = 0, loopsRaw = 0, pairs = 0;
+    float worst = 0;
+    for (int shop = 0; shop <= 20; shop++)
+        for (int party = 0; party <= 20; party++) {
+            float raw = (shop - party) * 0.05f, b = Port_BarterFloor(raw);
+            if (b < worst) worst = b;
+            pairs++;
+            for (u32 price = 1; price <= 30000; price++) {   // (the buy price fits a u16 for every factor here)
+                if (sell(price, b) > buy(price, b)) loopsFloored++;     // a loop: the shop pays more than it charges
+                if (sell(price, raw) > buy(price, raw)) loopsRaw++;   // (ties at prices under 10 are truncation: no gain)
+            }
+        }
+    Check(loopsFloored == 0 && loopsRaw > 0 && worst >= -0.30f,
+          "barter: with the floor (%.2f) a shop never pays more than it charges (%u loops in %u skill pairs x 30000 prices); unfloored it did %u times",
+          worst, loopsFloored, pairs, loopsRaw);
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -759,6 +785,45 @@ void CheckJournal() {
         if (pos > end) titlesOk = false;
     }
     Check(titlesOk && titles > 0, "theatre: %u cinematic titles end exactly at its \"*****\" marker", titles);
+
+    // K4 (B06): the titles name the four cinematic flags, and the port's unlock list beside the pak round-trips
+    {
+        u16 flags[8] = {0};
+        u32 n = 0;
+        char text[256];
+        for (size_t pos = 0; pos < end && n < 8;) {
+            u8 length = t[pos++];
+            memset(text, 0, sizeof text);
+            memcpy(text, t + pos, length);
+            pos += length;
+            decrypt_string(text, 0, 0, length);
+            char* sp = strchr(text, ' ');
+            if (sp) *sp = 0;
+            flags[n] = (u16)atoi(text);
+            Line("    theatre %u: flag %u \"%s\"", n, flags[n], sp ? sp + 1 : "");
+            n++;
+        }
+        bool named = n == 4 && flags[0] == FLAG_Cinematic0 && flags[1] == FLAG_Cinematic1 && flags[2] == FLAG_Cinematic2 && flags[3] == FLAG_Cinematic3;
+        Check(named, "theatre: the four titles name the flags Cinematic0-3 (%u, %u, %u, %u)", flags[0], flags[1], flags[2], flags[3]);
+        std::filesystem::path dir = std::filesystem::temp_directory_path() / "amann-theatre-check";
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+        std::string pak = (dir / "pak.mpk").string();
+        Port_TheatreInit(pak);
+        bool none = !Port_TheatreUnlocked(FLAG_Cinematic3) && !std::filesystem::exists(Port_TheatrePath(pak));
+        load_gamestateFunnel();                // (setEventFlag needs the flag table)
+        setEventFlag(FLAG_Cinematic3, true);   // as Cinematic::EndCase does for the ending
+        setEventFlag(1234, true);              // an ordinary flag: not noted
+        bool inGame = getEventFlag(FLAG_Cinematic3);
+        clear_gamestatefunnel();
+        bool noted = Port_TheatreUnlocked(FLAG_Cinematic3) && std::filesystem::exists(Port_TheatrePath(pak));
+        Port_TheatreInit(pak);                 // a new run: read back
+        bool kept = Port_TheatreUnlocked(FLAG_Cinematic3) && !Port_TheatreUnlocked(FLAG_Cinematic2) && !Port_TheatreUnlocked(1234);
+        Port_TheatreInit("");
+        none = none && inGame;
+        std::filesystem::remove_all(dir, ec);
+        Check(none && noted && kept, "theatre: the ending's flag set (setEventFlag 601) is noted in <pak>.theatre and read back by a new run; other flags aren't");
+    }
 }
 
 void CheckTables() {
@@ -768,6 +833,7 @@ void CheckTables() {
     CheckEventFlags();
     CheckAudioKeys();
     if (gEntityDB) CheckCampAmbushes();
+    CheckBarter();   // K5 (E02)
     CheckJournal();
 }
 

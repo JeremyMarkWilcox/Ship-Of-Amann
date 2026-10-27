@@ -24,6 +24,7 @@
 #include "world/world.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/rom_records.h"   // PORT: the table is converted to its PC layout (A3 D5)
+#include "port/theatre.h"       // PORT (K4, B06): the Theatre's unlocks beside the pak
 
 // The event flag table in the ROM (copied to the heap at start).
 static u8* const gamestatefunnel_rom = ROM_PTR(u8, gamestatefunnel_rom_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
@@ -138,6 +139,7 @@ u8 getEventFlag(u16 flag) {
 // Set event flag `flag` to `state` (flags 0 and 1 can't be changed).
 void setEventFlag(u16 flag, u8 state) {
     if (flag > FLAG_True && flag < gameStates->bitFlags) set_journalentry_flag(gameStates, flag, state);
+    if (state) Port_TheatreFlagSet(flag);   // PORT (K4, B06): a cinematic's flag is noted beside the pak at once
 }
 
 // Store the time of day, the calendar and the moon phase in their flag groups.
