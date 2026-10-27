@@ -2582,3 +2582,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   u16 cast of a float above 65535 (undefined; 0 here) as loops: the sweep stops where the buy price fits.
 - Linux: 339 checks; `menus.txt` passes.
 
+(K4, K4b and K5 went in together as Jeremy's commit `236a0c6`, under the K4 title.)
+
+## K6: E07, equipping on a buffed Strength
+
+- `CharStats_s` keeps three values per stat: `Base` (trained), `magicMod` (Base plus spell and potion buffs) and
+  `Modded` (the used value: magicMod plus equipment bonuses and damage). `getBase` returns `magicMod` capped at the
+  base cap, so `canEquipWeapon` / `GearMinStatCheck` measured the requirement against a buffed Strength (or
+  Intelligence): a Strength potion equipped anything, and the gear stayed. Equipment bonuses never counted (they
+  go to `Modded` only; `ApplyEquipment`).
+- **Fix:** `CharStats::getTrained` (`Base` capped) in both checks. No unequip when a buff ends: with the check
+  right nothing illegal gets equipped; a save that already holds such a weapon keeps it.
+- **Checks 340-341** (`CheckEquipRequirement`, `port/check_data.cpp`): an Alaron sheet from `Entity::Init` in check
+  mode (it reads event flags: the flag table loaded around it), the first weapon needing more STR than his 15 within
+  10 (the Cyclops Club, 25): `canEquipWeapon` 3; `AddModdedMagic(STR, 10)` (a Strength potion): still 3, where
+  vanilla returned 0; Base +10: 0. Freed again.
+- Linux: 341 checks (`CharStats.h` changed: FORCE rebuild); `new-game` and `fight` unchanged.
+

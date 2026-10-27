@@ -312,7 +312,7 @@ u8 Entity::NoSheildSkill(CharSheet* chara, ItemID id) { return chara->Skills->ge
 // only), 3 too weak.
 u8 Entity::canEquipWeapon(CharSheet* chara, ItemID id) {
     WeaponRam* weapon = &gWeaponsDB->weapons[GETINDEX(id)];
-    if (CharStats::getBase(chara->Stats, STAT_STR) < weapon->ReqSTR) return 3;
+    if (CharStats::getTrained(chara->Stats, STAT_STR) < weapon->ReqSTR) return 3;   // PORT (K6, E07): the trained value, not a buffed one
     if (!chara->Skills->getModdedWeapon(weapon->wepClass)) return 1;
     if (chara->ID == ENTITY_ID(Niesen) && id != WEAPON_ID(ArchmageStaff)) return 1;   // Niesen: only her staff
     return 0;
@@ -322,8 +322,8 @@ u8 Entity::canEquipWeapon(CharSheet* chara, ItemID id) {
 u8 Entity::GearMinStatCheck(CharSheet* chara, ItemID id) {
     if (!chara->pItemList->HasRoom(id)) return 1;
     Gear_RAM* gear = &gItemDBp->Gear[search_item_array(id)];
-    if (CharStats::getBase(chara->Stats, STAT_STR) < gear->STR) return 3;
-    if (CharStats::getBase(chara->Stats, STAT_INT) < gear->INT) return 2;
+    if (CharStats::getTrained(chara->Stats, STAT_STR) < gear->STR) return 3;   // PORT (K6, E07): the trained values
+    if (CharStats::getTrained(chara->Stats, STAT_INT) < gear->INT) return 2;
     return 0;
 }
 

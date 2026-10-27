@@ -726,6 +726,44 @@ void CheckBarter() {
           worst, loopsFloored, pairs, loopsRaw);
 }
 
+// K6 (E07): gear requirements are measured against the trained stat, not a buffed one. Alaron's sheet, the first
+// weapon whose Strength requirement is above his: too weak (3); +10 Strength by magic (a Strength potion): still 3;
+// +10 trained: allowed.
+void CheckEquipRequirement() {
+    Guarded("equip requirement", [] {
+        load_gamestateFunnel();   // (Entity::Init reads event flags)
+        u32 used = get_memUsed();
+        CharSheet* chara;
+        ALLOC(chara, 952);
+        Entity::Init(chara, IDEntInd(Alaron), 3);
+        s32 str = CharStats::getTrained(chara->Stats, STAT_STR);
+        s32 pick = -1;
+        for (u32 i = 0; i < gWeaponsDB->Total && pick < 0; i++)
+            if (gWeaponsDB->weapons[i].ReqSTR > str && gWeaponsDB->weapons[i].ReqSTR <= str + 10) pick = (s32)i;
+        bool ok = pick >= 0;
+        u8 tooWeak = 0, buffed = 0, trained = 0;
+        const char* name = "?";
+        if (ok) {
+            ItemID id = gWeaponsDB->weapons[pick].ID;
+            name = gWeaponsDB->weapons[pick].name;
+            tooWeak = Entity::canEquipWeapon(chara, id);
+            CharStats::AddModdedMagic(chara->Stats, STAT_STR, 10);   // as a Strength potion
+            buffed = Entity::canEquipWeapon(chara, id);
+            CharStats::SubModdedMagic(chara->Stats, STAT_STR, 10);
+            chara->Stats->Base[STAT_STR] += 10;                      // trained
+            memcpy(chara->Stats->magicMod, chara->Stats->Base, STATCOUNT);
+            trained = Entity::canEquipWeapon(chara, id);
+            ok = tooWeak == 3 && buffed == 3 && trained != 3;
+        }
+        Entity::Free(chara);
+        HFREE(chara, __LINE__);
+        Check(ok, "equip: Alaron (STR %d) and %s (needs %u): too weak %u, with +10 by magic %u (vanilla let it through), trained +10 %u",
+              str, name, pick >= 0 ? gWeaponsDB->weapons[pick].ReqSTR : 0, tooWeak, buffed, trained);
+        Check(get_memUsed() == used, "equip: freed again");
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -834,6 +872,7 @@ void CheckTables() {
     CheckAudioKeys();
     if (gEntityDB) CheckCampAmbushes();
     CheckBarter();   // K5 (E02)
+    if (gEntityDB && gWeaponsDB) CheckEquipRequirement();   // K6 (E07)
     CheckJournal();
 }
 

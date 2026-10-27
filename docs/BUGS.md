@@ -62,7 +62,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Code candidate | open (with B17) |  |
 | E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Not started | open |  |
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
-| E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Code found | open |  |
+| E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
 ## Quality of life (19)
 

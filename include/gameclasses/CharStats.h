@@ -39,6 +39,7 @@ struct CharStats {
     static void AddModded(CharStats_s* stats, u8 type, s32 mod);
     static void SubModded(CharStats_s* stats, u8 type, s32 mod);
     static s32 getBase(CharStats_s* stats, u8 type);
+    static s32 getTrained(CharStats_s* stats, u8 type);   // PORT (K6, E07): the trained value alone (no spell or potion buff), capped
     static s32 getModded(CharStats_s* stats, u8 type);
     static s32 GetTraningPrice(CharStats_s* stats, u8 type);
     static u8 isStatCapped(CharStats_s* stats, u8 type);

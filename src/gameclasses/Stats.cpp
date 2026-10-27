@@ -127,6 +127,12 @@ s32 CharStats::getBase(CharStats_s* stats, u8 type) {
     return capStatMax(stats, type, stats->magicMod[type], base_stat_cap);
 }
 
+// PORT (K6, E07): the trained value of stat `type` alone, capped at its maximum: what gear requirements are
+// measured against (getBase includes spell and potion buffs, which let a Strength potion equip anything).
+s32 CharStats::getTrained(CharStats_s* stats, u8 type) {
+    return capStatMax(stats, type, stats->Base[type], base_stat_cap);
+}
+
 // The used value of stat `type`, capped at its maximum.
 s32 CharStats::getModded(CharStats_s* stats, u8 type) {
     return capStatMax(stats, type, stats->Modded[type], modded_stat_cap);

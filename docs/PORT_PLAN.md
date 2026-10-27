@@ -1397,10 +1397,15 @@ and script names, and the sheet's Status column says the same.
   two formulas: no loop floored, 3.1 million unfloored. No script (the check covers the arithmetic).
 - [x] **K4b. The title menus move with C-up / C-down too** (Jeremy: the arrow keys): `IntroMenu` routes them to
   Up / Down; `menus.txt` presses them on the title (its sound SHA-1 is now `9223ae1e27112894489c183a640397c2b335197b`).
-- [ ] **K6. E07 equipping on a buffed Strength.** `canEquipWeapon` / `GearMinStatCheck` test the trained `Base`,
+- [x] **K6. E07 equipping on a buffed Strength.** `canEquipWeapon` / `GearMinStatCheck` test the trained `Base`,
   not `getBase` (which adds `magicMod`); and when a buff ends (`RemoveStatBuff`) gear the base no longer allows is
   moved to the inventory with a message. Preset `fixes`. Script: `stat` STR low, a Strength potion / `cheat`, equip,
   wait, `expect` the slot empty.
+  Done 2026-10-26: `CharStats::getTrained` (the trained value, capped) in `canEquipWeapon` and `GearMinStatCheck`
+  in place of `getBase` (which is the trained value plus spell and potion buffs; equipment bonuses never counted,
+  they live in `Modded`). No unequip on expiry: nothing illegal can be equipped any more. Check 340-341 (Alaron,
+  STR 15, and the Cyclops Club, needs 25: too weak; +10 by magic still too weak, where vanilla allowed it; +10
+  trained allowed) in check mode with an `Entity::Init` sheet (the flag table loaded for it). No script.
 - [ ] **K7. Q02 attacks miss too often** (toggle, `enhanced`): measure first (`encounter` x N with a hit/miss counter
   logged by the tool: `Port_ToolsHitStats`), then a CVar `gAmannAccuracy` scaling the hit chances in `AttackCalc1`
   and the ranged/thrown formulas (and the night x0.7 / moving x0.8 factors softened); the options line on the Game
