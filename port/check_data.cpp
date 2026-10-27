@@ -676,17 +676,32 @@ void CheckEventFlags() {
               "event flag table: %u flags (%u one-bit), %u input-list entries", g->flagTotal, g->bitFlags, g->flagCountB);
         Check(g->States_pointer == g->states && g->other_pointer == g->unklist,
               "its two offsets point at its own arrays on PC (states, input lists)");
-        bool same = true;
+        bool same = true;   // (otherStates follows states directly; the records: 5397's input list is the port's fix, port/flag_patch.h; K11h)
         for (int i = 0; i < 5001 + 626; i++) {
-            const Struct_State& s = g->states[i];   // otherStates follows states directly
+            const Struct_State& s = g->states[i];
             const u8* r = rom + 0x20 + 8 * i;
+            if (i == 5397) continue;
             if (s.shortA != Port_ReadBe16(r) || s.shortB != Port_ReadBe16(r + 2) || s.type != r[4] || s.command != r[5] ||
                 s.length != r[7])
                 same = false;
         }
         for (int i = 0; i < 1372; i++)
             if (g->unklist[i] != Port_ReadBe16(rom + 0xAFF8 + 2 * i)) same = false;
-        Check(same, "every flag record and input list matches the ROM (the Flag bytes may change: computed at load)");
+        Check(same, "every flag record and input list matches the ROM (the Flag bytes may change: computed at load; "
+                    "5397 is fixed)");
+        {   // K11h (B21): Tamberlain's first-meeting flag
+            const u8* r = rom + 0x20 + 8 * 5397;
+            u16 romAt = Port_ReadBe16(r + 2);
+            u8 romLen = r[7];
+            const u16 want[5] = {372, 400, 399, 402, 3149};
+            bool romRule = r[4] == FLAG_LOG && r[5] == FLAG_MSK && Port_ReadBe16(r) == 0 && romLen == 5;
+            for (int i = 0; romRule && i < 5; i++) romRule = Port_ReadBe16(rom + 0xAFF8 + 2 * (romAt + i)) == want[i];
+            const Struct_State& t = g->states[5397];
+            bool fixed = t.type == FLAG_LOG && t.command == FLAG_MSK && t.shortA == 0 && t.length == 2 &&
+                         g->unklist[t.shortB] == 372 && g->unklist[t.shortB + 1] == 481 && t.shortB == g->states[5398].shortB;
+            Check(romRule && fixed, "flag fixes: 5397 (Tamberlain met at the inn) is \"none of 372 400 399 402 3149\" in the ROM "
+                  "and \"neither 372 nor 481\" now (5398's list; no list changed)");
+        }
         bool inputs = true;
         for (int i = 0; i < 5001 + 626; i++) {
             const Struct_State& s = g->states[i];

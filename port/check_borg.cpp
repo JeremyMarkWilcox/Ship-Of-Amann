@@ -433,12 +433,12 @@ bool FindFlag(u32 v) {
     for (u16 f : gFindFlags) if (f == v) return true;
     return false;
 }
-struct FlagRef { u16 file; s32 line; u16 kind; u32 a, b; vec3f pos; float size; u32 extra; };
+struct FlagRef { u16 file; s32 line; u16 kind; u32 a, b; vec3f pos; float size; u32 extra; u16 trig[3] = {0, 0, 0}; };
 std::vector<FlagRef> gFlagRefs;
 // K11e: AMANN_FIND_VALUES=<n>,... lists every dialogue line with a command whose value is one of them (any command:
 // an entity ID for AddMember/CheckMemberInParty, an item for TakeItem, ...); AMANN_DUMP_DIALOGUE=<file>,... prints
 // those dialogues whole (each line: text, commands, the value range, the lines that can follow).
-std::vector<u16> gFindValues, gDumpDialogues;
+std::vector<u16> gFindValues, gDumpDialogues, gListMaps;   // K11h: AMANN_LIST_MAP=<map file>,... lists its objects
 std::vector<u16> gRecruits;   // K11f (B25): every character a dialogue adds to the party
 bool InList(const std::vector<u16>& v, u32 x) {
     for (u16 f : v) if (f == x) return true;
@@ -929,10 +929,27 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             return false;
         }
         if (gSweepFirstOfFile && H.type < 13) gMapKinds[H.type]++;
+        if (gSweepFirstOfFile && header->index >= 0 && InList(gListMaps, (u32)header->index)) {   // K11h: one map's objects
+            static const char* kKinds[] = {"scene", "container", "light", "audio", "wander node", "monster party", "refpoint",
+                                           "teleporter", "camera", "dialogue", "trigger", "savepoint", "code"};
+            char more[120] = "";
+            if (H.type == VOXEL_Dialouge) snprintf(more, sizeof more, " dialogue %u", V.dialoug.borg_13);
+            else if (H.type == VOXEL_Trigger) snprintf(more, sizeof more, " trigger type %d flags %u %u %u", V.trigger.triggertype, V.trigger.flagA, V.trigger.flagB, V.trigger.flagC);
+            else if (H.type == VOXEL_MonsterParty) snprintf(more, sizeof more, " avatar %04X dialogue %u", V.monster.entityID, V.monster.borg_13);
+            Line("    map file %d object %u: %s at (%.1f, %.1f, %.1f) size %.1f, bits %04X, flags A %u B %u C %u;%s", header->index, i,
+                 H.type < 13 ? kKinds[H.type] : "?", H.pos.x, H.pos.y, H.pos.z, H.size, H.Bitfeild, H.flagA, H.flagB, H.flagC, more);
+        }
         if (gSweepFirstOfFile && header->index >= 0 && !gFindFlags.empty() &&
-            (FindFlag(H.flagA) || FindFlag(H.flagB) || FindFlag(H.flagC)))   // K11d: the flag finder
+            (FindFlag(H.flagA) || FindFlag(H.flagB) || FindFlag(H.flagC) ||
+             (H.type == VOXEL_Trigger && (FindFlag(V.trigger.flagA) || FindFlag(V.trigger.flagB) || FindFlag(V.trigger.flagC))))) {   // K11d: the flag finder
             gFlagRefs.push_back({(u16)header->index, (s32)i, H.type, (u32)((H.flagA << 16) | H.flagB), H.flagC, H.pos, H.size,
                                  H.type == VOXEL_Dialouge ? (u32)V.dialoug.borg_13 : H.type == VOXEL_Trigger ? (u32)(u16)V.trigger.triggertype : 0u});
+            if (H.type == VOXEL_Trigger) {   // K11h: the trigger's own flags (type 1 sets its flag A)
+                gFlagRefs.back().trig[0] = V.trigger.flagA;
+                gFlagRefs.back().trig[1] = V.trigger.flagB;
+                gFlagRefs.back().trig[2] = V.trigger.flagC;
+            }
+        }
     }
     if (gSweepFirstOfFile) {
         gMapTriangles += d.borghpys_count;
@@ -1249,6 +1266,8 @@ void ListFlagRefs() {
         const char* kind = f.kind == VOXEL_Dialouge ? "dialogue" : f.kind == VOXEL_Trigger ? "trigger" : f.kind == VOXEL_MonsterParty ? "monster party" : "object";
         Line("    flag: map file %u object %d (%s %u, %s %u) at (%.1f, %.1f, %.1f) size %.1f, flags A %u B %u C %u:%s", f.file, f.line, kind, f.kind,
              f.kind == VOXEL_Dialouge ? "dialogue file" : "type", f.extra, f.pos.x, f.pos.y, f.pos.z, f.size, f.a >> 16, f.a & 0xFFFF, f.b, where);
+        if (f.kind == VOXEL_Trigger)
+            Line("      its trigger flags: %u %u %u (type 1 sets the first)", f.trig[0], f.trig[1], f.trig[2]);
     }
     Line("    %zu flag references listed (AMANN_FIND_FLAGS)", gFlagRefs.size());
 }
@@ -1529,7 +1548,7 @@ void CheckEverything() {
 
 void CheckBorgAssets() {
     for (auto [name, list] : {std::pair<const char*, std::vector<u16>*>{"AMANN_FIND_VALUES", &gFindValues},
-                              {"AMANN_DUMP_DIALOGUE", &gDumpDialogues}})   // K11e
+                              {"AMANN_DUMP_DIALOGUE", &gDumpDialogues}, {"AMANN_LIST_MAP", &gListMaps}})   // K11e, K11h
         if (const char* ff = getenv(name))
             for (const char* p = ff; *p;) {
                 list->push_back((u16)strtoul(p, (char**)&p, 0));

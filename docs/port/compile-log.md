@@ -2802,3 +2802,28 @@ no-op on PC (measured on the A5 screenshots; written up there).
   in Overworld (9, 8).
 - The bug scripts b01, b03, b04, b10, b13, b23, b24, b25 now start `skip-splash` / `start-game`; all pass on Linux.
 
+## K11h: B21, Tamberlain missing in Terminor (fixed)
+
+- **Who and where:** Tamberlain (entity 0214, speaker 532) is the Staggering Ogre's innkeeper. Terminor (region 8)
+  cell (3,5), the inn, has three talking objects at (12, 1) / (11, 1): object 19 (dialogue 1113, the first meeting,
+  flag 5397), object 20 (1122, the innkeeper and merchant afterwards, 5398) and object 21 (901, the reunion, 5399).
+  The town square, cell (7,1), has object 31 (1113 too, 5397) beside the well's conversation (1138).
+- **The rules** (`AMANN_EXPLAIN_FLAGS`): 5397 = MSK 0 over (372, 400, 399, 402, 3149): none set. 5398 = MSK 1 over
+  (372, 481): 372 and not 481. 5399 = MSK 3 over (548, 551). Who sets them (`AMANN_FIND_FLAGS`, which now also matches
+  a trigger's own flags): 372 the Ardra answer of 1113 (line 32; line 92 is unreachable: 1113 line 0 goes there only
+  with 372 set, when its object is hidden); 400 1113 line 102 (also unreachable); 399 the troll bridge (1131, Overworld
+  (13,20)-(13,21)); 402 nothing, so the Terminor trigger at (92.6, 61) that would set 3149 never fires; 481 two
+  triggers entering the desert (Overworld (16,24), (16,25)).
+- **The gap:** with 399 and without 372 neither 5397 nor 5398 holds: no innkeeper until the reunion; he is seen only
+  in the Pome cutscene (1137). Reproduced: `flag 399 on`, the inn: no 0214 shown.
+- **The fix** (`src/port/flag_patch.cpp`, `Port_PatchFlagRules`, called by `load_gamestateFunnel` after the
+  conversion, before the first computing): 5397 reads 5398's input list (372, 481) with its own test, "neither set".
+  The ROM's input lists are shared (5606, a CNT over one input, reads 5397's second slot, 400), so changing the list
+  in place would have changed 5606; pointing 5397 at 5398's list changes no list. Each fix checks the ROM's rule and
+  inputs first. Checks: the ROM rule, the fixed rule, and every other record and list as in the ROM (check 351, and the
+  event-flag table check now skips 5397's record).
+- **New tool:** `AMANN_LIST_MAP=<map file>,...` lists a map's objects (kind, position, size, bits, flags A/B/C, and a
+  trigger's type and own flags, a dialogue object's file, a party's avatar and dialogue).
+- `bug-b21.txt` (the troll flag, the inn: he is there; the desert flag, back: away) passes; with the fix taken out
+  it fails at `expect npc 0214 on`. 351 checks.
+

@@ -1499,6 +1499,15 @@ and script names, and the sheet's Status column says the same.
   copied: the same presses (New Game, the default name, the cinematic skipped, the first conversation pressed
   through) at turbo 8 with the skip tool, ending at turbo 1 walking at the start (the same spot and state). Every
   bug script uses both: each starts walking in a few seconds instead of about a minute.
+- [x] **K11h. B21 Tamberlain missing in Terminor** (2026-10-27): reproduced and fixed. The innkeeper of the Staggering
+  Ogre is three map objects shown by computed flags: the first meeting (5397: none of 372 the Ardra talk, 400 the
+  trolls' rumour, 399 the troll bridge fought, 402, 3149), afterwards (5398: 372 and not 481, into the desert) and the
+  reunion (5399: 548 and 551). Fighting the trolls before the Ardra talk hid the first and never showed the second.
+  Fixed by a flag-rule fix applied when the table loads (`src/port/flag_patch.cpp`): 5397 reads 5398's inputs, "neither
+  372 nor 481" (the input lists are shared: 5606 reads one of 5397's, so 5397 is pointed at 5398's list rather than
+  its own changed). Computed flags are worked out after every load, so old saves are fixed too. Research tools:
+  `AMANN_LIST_MAP=<map file>` (every object of a map: kind, position, bits, flags, a trigger's own flags, a party's
+  avatar and dialogue); the flag finder also matches a trigger's own flags. Check 351. `bug-b21.txt`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

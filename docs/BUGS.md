@@ -40,7 +40,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
 | B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | open |  |
 | B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | open |  |
-| B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Researching | open |  |
+| B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Fixed (port, K11h) | fixed K11h (after the troll bridge fight without the Ardra talk neither of his inn objects' flags held; `src/port/flag_patch.cpp` makes the first meeting's flag "neither the Ardra talk nor the desert"; check 351) | `bug-b21.txt` |
 | B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
@@ -222,6 +222,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Trigger the inn cutscene before or after talking to the people by the well; Tamberlain is not in town. Reloading an earlier save didn't help.
 - **Code:** NPC spawn conditions in map data / event flags. Unknown.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80983201>
+- **Found (K11h):** Tamberlain is the Staggering Ogre's innkeeper, three objects at the inn shown by computed flags:
+  the first meeting (hidden by the Ardra talk, the trolls' rumour, the troll bridge fight, or two flags nothing sets),
+  afterwards (the Ardra talk and not yet into the desert) and the reunion. Fighting the trolls before the Ardra talk
+  left neither of the first two: only the Pome cutscene showed him. Fixed by a flag-rule fix at load (the first
+  meeting now waits for the Ardra talk, and he is away in the desert part as the game intends). `bug-b21.txt`.
 
 ### B22. Negative gold hangs any dialogue that checks money
 

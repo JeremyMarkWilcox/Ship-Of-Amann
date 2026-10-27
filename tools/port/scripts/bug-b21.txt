@@ -1,0 +1,22 @@
+# B21 (the tracker): "Tamberlain never appears in Terminor except in the inn cutscene". K11h: the innkeeper of the
+# Staggering Ogre (Terminor cell (3,5)) is three map objects shown by computed flags: the first meeting (5397: none of
+# 372 the Ardra talk, 400, 399 the troll bridge fought, 402, 3149), afterwards (5398: 372 and not 481, into the desert)
+# and the reunion later (5399). After the troll bridge fight without the Ardra talk neither of the first two showed him.
+# The port's flag fix (src/port/flag_patch.cpp) makes 5397 "neither 372 nor 481". This sets the troll fight's flag and
+# visits the inn: he is there (vanilla: nobody); then the desert's flag: he is away, as the game has it. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b21.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+flag 399 on                          # the troll bridge fought, Tamberlain not met yet
+warp 8 3 5 12 5                      # the Staggering Ogre
+wait 300
+where inn
+expect npc 0214 on                   # the innkeeper (vanilla: no Tamberlain at all)
+flag 481 on                          # into the desert
+warp 0 9 8 16 62                     # away (the first map's start)
+wait 300
+warp 8 3 5 12 5                      # and back to the inn
+wait 300
+where desert
+expect npc 0214 off                  # away while the party is in the desert (the game's own rule)

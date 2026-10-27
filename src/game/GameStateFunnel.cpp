@@ -24,6 +24,7 @@
 #include "world/world.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/rom_records.h"   // PORT: the table is converted to its PC layout (A3 D5)
+#include "port/flag_patch.h"     // PORT (K11h)
 #include "port/theatre.h"       // PORT (K4, B06): the Theatre's unlocks beside the pak
 
 // The event flag table in the ROM (copied to the heap at start).
@@ -113,6 +114,7 @@ u8 load_gamestateFunnel() {
     ROMCOPYS(rom, gamestatefunnel_rom, size, 293);
     ALLOCS(gameStates, sizeof(GameStateFunnel), 291);
     Port_ConvertGameStateFunnel(gameStates, rom, size);
+    Port_PatchFlagRules(gameStates);   // PORT (K11h): fixes to computed flags' rules (port/flag_patch.h)
     HFREE(rom, 293);
     setGSF_pointers(gameStates);
     return true;
