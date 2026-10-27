@@ -1366,11 +1366,19 @@ and script names, and the sheet's Status column says the same.
   (12,7): 2 rats with a dialogue; (13,8): 10 rats) fight clean on Linux. Likeliest cause: the N64's 4 MB without an
   Expansion Pak (the port's heap is 256 MB, a 10-rat fight uses 3 MB): **moot on PC**. `bug-b03.txt` keeps the
   10-rat fight (reinforcements included) as a regression test.
-- [ ] **K3. B02 saves corrupted / the pak erased.** On PC the pak is a file: write it to a temp file and rename it
+- [x] **K3. B02 saves corrupted / the pak erased.** On PC the pak is a file: write it to a temp file and rename it
   over the old one (never a half-written pak), keep `saves/<pak>.bak` of the last good pak, never erase on a check
   failure without a backup, and log every pak repair. Candidates in `ContPakInit.cpp` (`check_controller_filestate`,
   still ROM bytes) read for a real cause. Script: a save, a simulated interrupted write (a tool that truncates the
   file), a load that recovers from the backup.
+  Done 2026-10-26 (`src/port/contpak.cpp`, no game code): A4 M6 already wrote the pak through a temp file and a
+  rename, restored a damaged ID from its copies and the page table from its backup; K3 adds `<pak>.bak` (the previous
+  image, rotated on every write), recovery at start-up when the file isn't a usable pak (wrong size, all IDs bad,
+  both tables bad, a broken note chain: `ImageUsable`) and `.bak` is, with the bad file kept as `<pak>.bad`, and a
+  log line for every repair and note erase. Checks 333-336 (the backup after a write; a truncated pak and one with
+  both tables damaged recovered from the backup; no backup: the game's repair box as before). The game's own code
+  never formats a pak and erases only one note at a time, so nothing more to guard; the N64 reports (third-party
+  paks, 100 h saves lost) can't happen on a file. Done in the check harness rather than a script.
 - [ ] **K4. B06 the ending never unlocks in Theatre.** `Cinematic::EndCase` sets the flag in RAM and goes to the
   credits; nothing saves after. Fix: after the credits, write the theatre flags back into the save the game was
   loaded from (a quiet save of the flag bits only, or the flag kept in a port-side file per pak). Reproduce with

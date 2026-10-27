@@ -260,6 +260,40 @@ void CheckContPak(const std::string& dir) {
         Check(Port_ContPakOpen(zero.string(), &why) && Controller::GetPFSERR(0) == 0 && FreePages() == 123 &&
                   ReadFile(zero) == std::vector<u8>(32768, 0),
               "an all-zero file is a new pak (formatted in memory; the file unchanged until a write)");
+
+        // ---- K3 (B02): the backup and the recovery ----
+        fs::path bk = base / "backup.mpk";
+        fs::path bkBak = base / "backup.mpk.bak";
+        fs::path bkBad = base / "backup.mpk.bad";
+        u8 b1, b2;
+        bool opened = Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && NewSave("A", kSave, &b1) == 0;
+        std::vector<u8> first = ReadFile(bk);
+        bool second = NewSave("B", kSave, &b2) == 0;
+        std::vector<u8> firstAgain = ReadFile(bkBak);
+        std::vector<u8> latest = ReadFile(bk);
+        Check(opened && second && fs::exists(bkBak) && firstAgain == first && latest != first,
+              "every write keeps the previous pak as <pak>.bak (the one-note pak, after the second note)");
+        // the pak on disk truncated (an interrupted copy, a disk fault): the backup is used, the bad file kept
+        WriteFile(bk, std::vector<u8>(first.begin(), first.begin() + 10000));
+        fileState_aidyn noteState;
+        bool recovered = Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && ReadFile(bk) == first &&
+                         fs::exists(bkBad) && fs::file_size(bkBad) == 10000 && Controller::GetPakSaveState(&noteState, 0, 0) == 0 &&
+                         FreePages() == 95;
+        Check(recovered, "a truncated pak with a good backup: the backup is used, the bad file kept as <pak>.bad, note A intact");
+        // the pak damaged in a way the game's own repair can't mend (both page tables) with a good backup: the same
+        std::vector<u8> damaged = latest;
+        damaged[256 + 40] ^= 1;
+        damaged[512 + 40] ^= 1;
+        WriteFile(bk, damaged);
+        WriteFile(bkBak, latest);
+        bool recovered2 = Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && ReadFile(bk) == latest &&
+                          Controller::GetPakSaveState(&noteState, 1, 0) == 0;
+        Check(recovered2, "both page tables damaged, a good backup: the backup is used (note B intact)");
+        // no backup: the file is left for the game's repair, as before
+        fs::remove(bkBak, ec);
+        WriteFile(bk, damaged);
+        bool asBefore = Port_ContPakOpen(bk.string(), &why) && Controller::InitPak(0) == PFS_ERR_INCONSISTENT && ReadFile(bk) == damaged;
+        Check(asBefore, "the same with no backup: left as it is, PFS_ERR_INCONSISTENT for the game's repair box");
     });
 
     Port_ContPakClose();

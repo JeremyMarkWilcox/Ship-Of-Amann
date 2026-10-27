@@ -2508,3 +2508,28 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `tools/port/scripts/bug-b03.txt`: the 10-rat fight as a regression test (about 2 minutes on Windows).
 - Linux: 332 checks; `bug-b03.txt` passes (0 failures).
 
+## K3: B02, Controller Pak saves corrupted or erased (guarded)
+
+- **What the game does:** it never formats a pak. Its erasures are per note (`osPfsDeleteFile` from the pak manager,
+  by the player), and its "repair" (`osPfsRepairId`, offered from the error boxes) rewrites the ID block only (the
+  notes stay). The N64's real failure modes (a flaky pak or connector mid-write, libultra's checker deleting notes
+  with broken chains, third-party paks) are hardware; on a file they can't happen. `check_controller_filestate` has
+  nothing to do with it (the ROM-bytes remark in the tracker is stale: it's C++ since A4).
+- **Already there (A4 M6):** `Save()` writes `<pak>.tmp` and renames it over the pak (a crash mid-write leaves the old
+  pak); `osPfsInitPak` restores a damaged ID block from its three copies and a damaged page table from its backup;
+  a file of the wrong size is never written.
+- **K3 (`src/port/contpak.cpp`):** `Save()` first renames the current pak to `<pak>.bak` (the previous image; an
+  erased note, a repair or a bad write are one restore away). `Port_ContPakOpen`: when the file isn't a usable pak
+  (`ImageUsable`: a good ID copy, a good page table or backup, every note's page chain whole; or the wrong size) and
+  `.bak` is, the bad file is kept as `<pak>.bad`, the backup copied into place and used, with a log line; with no
+  good backup the file is left for the game's repair box as before (a wrong-size file still means "no pak").
+  `osPfsRepairId` and `osPfsDeleteFile` log what they do and where the previous pak is. `Port_ContPakPath` deletes
+  the script pak's `.bak` and `.bad` with it.
+- **Checks 333-336** (`port/check_contpak.cpp`): after a second note `.bak` is the one-note pak; a truncated pak
+  with a good backup opens as the backup with note A intact and the bad file kept; both page tables damaged with a
+  good backup the same (note B intact); no backup: PFS_ERR_INCONSISTENT as before.
+- Linux: 336 checks; `menus.txt` (saves through the menus; SHA-1 `3e30186f` unchanged) and `late-skip.txt` (the
+  save round trip) pass; `saves/script-pak-1.mpk.bak` appears after the second write.
+- A lesson: after editing a `src/` file, run `build.sh` (no arguments) before `--link`; `--link` recompiles only the
+  check files, and the three new checks failed against the old object until it was rebuilt.
+

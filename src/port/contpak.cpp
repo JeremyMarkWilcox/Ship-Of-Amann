@@ -140,7 +140,31 @@ void Format() {
     SealTable();
 }
 
+// K3 (B02): can this 32 KB image be used as a pak as it is: a good ID copy, a good page table or backup, and every
+// note's page chain whole? (What osPfsInitPak and osPfsFileState would accept; *why says what's wrong.)
+bool ImageUsable(const u8* img, std::string* why) {
+    bool id = false;
+    for (u32 off : kIdCopies) id = id || IdOk(img + off);
+    if (!id) { *why = "all four ID copies are damaged"; return false; }
+    if (!TableOk(img + kTable * kPage) && !TableOk(img + kTableBackup * kPage)) { *why = "the page table and its backup are damaged"; return false; }
+    const u8* table = TableOk(img + kTable * kPage) ? img + kTable * kPage : img + kTableBackup * kPage;
+    for (int i = 0; i < kNotes; i++) {
+        const u8* n = img + kDir * kPage + 32 * i;
+        if (Get32(n) == 0 || Get16(n + 4) == 0) continue;
+        u16 p = Get16(n + 6);
+        int count = 0;
+        while (p != PFS_EOF) {
+            if (p < kFirstData || p >= kPages || ++count > kPages - kFirstData) { *why = "note " + std::to_string(i) + "'s page chain is broken"; return false; }
+            p = Get16(table + 2 * p);
+        }
+        if (count == 0) { *why = "note " + std::to_string(i) + " has no pages"; return false; }
+    }
+    return true;
+}
+std::string BackupPath(const std::string& path) { return path + ".bak"; }
+
 // Write the file: a temporary file next to it, then it replaces the pak (so a failed write leaves the old one).
+// K3 (B02): the pak it replaces becomes <pak>.bak, the previous image, always one restore away.
 bool Save() {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -155,6 +179,11 @@ bool Save() {
             Port_Log("Controller Pak: can't write %s", tmp.string().c_str());
             return false;
         }
+    }
+    if (gPak.onDisk) {
+        fs::rename(path, BackupPath(gPak.path), ec);   // the previous image (a failure here is logged, not fatal)
+        if (ec) Port_Log("Controller Pak: couldn't keep the previous pak as %s: %s", BackupPath(gPak.path).c_str(), ec.message().c_str());
+        ec.clear();
     }
     fs::rename(tmp, path, ec);
     if (ec) {
@@ -187,10 +216,33 @@ bool Port_ContPakOpen(const std::string& path, std::string* why) {
     }
     std::ifstream in(path, std::ios::binary);
     std::vector<u8> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (bytes.size() != kContPakBytes && bytes.size() != 4 * kContPakBytes) {
-        if (why) *why = path + " is " + std::to_string(bytes.size()) + " bytes; a Controller Pak file is 32 KB (or 128 KB "
-                        "for four paks). It is left as it is, and the game sees no Controller Pak.";
-        return false;
+    // K3 (B02): a file that isn't a usable pak, with a backup that is: the backup is used and the bad file kept
+    std::string bad;
+    bool sized = bytes.size() == kContPakBytes || bytes.size() == 4 * kContPakBytes;
+    bool blankFile = sized;
+    for (size_t i = 0; i < kContPakBytes && blankFile; i++) blankFile = bytes[i] == 0;
+    if (!sized) bad = "it is " + std::to_string(bytes.size()) + " bytes";
+    else if (!blankFile && !ImageUsable(bytes.data(), &bad)) {}
+    else bad.clear();
+    if (!bad.empty()) {
+        std::ifstream inBak(BackupPath(path), std::ios::binary);
+        std::vector<u8> backup((std::istreambuf_iterator<char>(inBak)), std::istreambuf_iterator<char>());
+        std::string bakWhy;
+        if ((backup.size() == kContPakBytes || backup.size() == 4 * kContPakBytes) && ImageUsable(backup.data(), &bakWhy)) {
+            std::string kept = path + ".bad";
+            std::filesystem::rename(path, kept, ec);
+            std::filesystem::copy_file(BackupPath(path), path, std::filesystem::copy_options::overwrite_existing, ec);
+            Port_Log("Controller Pak: %s can't be used (%s); the previous pak %s is used instead, the bad file kept as %s",
+                     path.c_str(), bad.c_str(), BackupPath(path).c_str(), kept.c_str());
+            bytes = std::move(backup);
+            sized = true;
+        } else if (!sized) {
+            if (why) *why = path + " is " + std::to_string(bytes.size()) + " bytes; a Controller Pak file is 32 KB (or 128 KB "
+                            "for four paks). It is left as it is, and the game sees no Controller Pak.";
+            return false;
+        } else {
+            Port_Log("Controller Pak: %s can't be used as it is (%s) and there is no good backup: the game will offer its repair", path.c_str(), bad.c_str());
+        }
     }
     gPak.bytes = std::move(bytes);
     gPak.onDisk = true;
@@ -265,6 +317,7 @@ s32 osPfsInitPak(OSMesgQueue* mq, OSPfs* pfs, int channel) {
 
 s32 osPfsRepairId(OSPfs* pfs) {
     if (!gPak.present || pfs->channel != 0) return PFS_ERR_NOPACK;
+    Port_Log("Controller Pak: repair: a new ID block is written (the notes are kept; the previous pak is in %s)", BackupPath(gPak.path).c_str());   // K3
     WriteNewId();
     if (!Save()) return PFS_ERR_CONTRFAIL;
     memcpy(pfs->id, Img() + kIdCopies[0], 32);
@@ -343,6 +396,7 @@ s32 osPfsDeleteFile(OSPfs* pfs, u16 companyCode, u32 gameCode, u8* gameName, u8*
         if (!SameNote(i, companyCode, gameCode, gameName, extName)) continue;
         std::vector<int> pages;
         if (!NotePages(i, &pages)) return PFS_ERR_INCONSISTENT;
+        Port_Log("Controller Pak: note %d (%zu pages) erased (the previous pak is in %s)", i, pages.size(), BackupPath(gPak.path).c_str());   // K3
         for (int p : pages) SetNext(p, PFS_PAGE_NOT_USED);
         SealTable();
         memset(Note(i), 0, 32);
@@ -377,6 +431,8 @@ std::string Port_ContPakPath(const std::string& exeDir, bool script) {
     if (script) {
         std::error_code ec;
         std::filesystem::remove(path, ec);   // (a missing file is a new, empty pak)
+        std::filesystem::remove(path.string() + ".bak", ec);   // K3: and its backup
+        std::filesystem::remove(path.string() + ".bad", ec);
     }
     return path.string();
 }
