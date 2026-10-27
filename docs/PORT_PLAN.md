@@ -1469,6 +1469,13 @@ and script names, and the sheet's Status column says the same.
   -1 -1` (the region's first usable cell), and `warp` into another region now goes as a load does (it loaded the
   new region with the old cell: "Center scene not in Borg"). Check 347 (every recruit made and freed gives back
   every byte). `bug-b24.txt`.
+- [x] **K11d. B04 freeze on the first entry to the bog** (2026-10-27): not reproduced, moot on PC like B03/B24. A
+  flag finder in the data check (`AMANN_FIND_FLAGS=414,5128` lists every map object and dialogue line that sets or
+  checks those flags, with the region, cell and position) traced the first entry: a trigger at the bog's edge
+  (Overworld (12,16) at (81, 53), and (12,17)) sets flag 414 (the journal's notice, which waits for a button), then
+  a conversation depending on the party (flags 5128-5132, dialogue files 1139-1145, cells (14-16, 16-18)). The
+  Rheda/Godric (1139), Becan/Abrecan (1140) and Keelin (1145) conversations run to the end; Brenna's (1142, its
+  flag needs more than Brenna) not reached (bog monsters attack first). `bug-b04.txt` (the Rheda/Godric route).
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

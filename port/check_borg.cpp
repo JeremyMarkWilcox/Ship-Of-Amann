@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -422,6 +423,15 @@ bool MusicSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t
 u32 gDialogueLines, gDialogueActors, gDialogueActorSlots;   // slots: actors whose player slot isn't 0 in the file
 // K2 (B03): the battle commands of every dialogue (battlefield, approach, ambush byte, monsters), for the listing.
 struct DialogueBattleOp { u16 file; u8 line, com; u16 val; };
+// K11d: AMANN_FIND_FLAGS=<n>,<n>,... lists every dialogue line and map object that names one of those event flags
+// (a finder for tracing a reported scene to its map cell and dialogue; report lines only).
+std::vector<u16> gFindFlags;
+bool FindFlag(u32 v) {
+    for (u16 f : gFindFlags) if (f == v) return true;
+    return false;
+}
+struct FlagRef { u16 file; s32 line; u16 kind; u32 a, b; vec3f pos; float size; u32 extra; };
+std::vector<FlagRef> gFlagRefs;
 std::vector<DialogueBattleOp> gDialogueBattleOps;
 u32 gDialogueBattleOpsBad;
 bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t whyLen) {
@@ -468,6 +478,9 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
                 snprintf(why, whyLen, "script line %u leads to line %u of %u", i, child, d.CmdCount);
                 return false;
             }
+        if (gSweepFirstOfFile && header->index >= 0 && !gFindFlags.empty())   // K11d: the flag finder
+            for (int o = 0; o < 4; o++)
+                if (FindFlag(c.ops[o].val) && (c.ops[o].com == B13Com_CheckEventFlag || c.ops[o].com == B13Com_SetFlag || c.ops[o].com == B13Com_UnsetFlag)) gFlagRefs.push_back({(u16)header->index, (s32)i, 0xFFFF, c.ops[o].com, c.ops[o].val});
         // K2 (B03): a dialogue's battle commands (the values the game applies without a check)
         if (gSweepFirstOfFile && header->index >= 0)
             for (int o = 0; o < 4; o++) {
@@ -880,6 +893,10 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             return false;
         }
         if (gSweepFirstOfFile && H.type < 13) gMapKinds[H.type]++;
+        if (gSweepFirstOfFile && header->index >= 0 && !gFindFlags.empty() &&
+            (FindFlag(H.flagA) || FindFlag(H.flagB) || FindFlag(H.flagC)))   // K11d: the flag finder
+            gFlagRefs.push_back({(u16)header->index, (s32)i, H.type, (u32)((H.flagA << 16) | H.flagB), H.flagC, H.pos, H.size,
+                                 H.type == VOXEL_Dialouge ? (u32)V.dialoug.borg_13 : H.type == VOXEL_Trigger ? (u32)(u16)V.trigger.triggertype : 0u});
     }
     if (gSweepFirstOfFile) {
         gMapTriangles += d.borghpys_count;
@@ -1170,6 +1187,36 @@ void ListMonsterParties() {
     Line("    %u monster parties listed (%zu found in the map files; IDs as in the entity list above: Giant Rat 026E)", listed, gMonsterParties.size());
 }
 
+// K11d: the flag finder's results, with the map's region and cell for map objects.
+void ListFlagRefs() {
+    if (gFindFlags.empty()) return;
+    struct { const char* name; const mapDataList* list; u32 count; } regions[] = {
+        {"Overworld", mapDataList_Overworld, 173}, {"GoblinCamp", mapDataList_GoblinCamp, 20}, {"PortSaiid", mapDataList_PortSaiid, 22},
+        {"Lighthouse", mapDataList_Lighthouse, 5}, {"GwerniaCastle", mapDataList_GwerniaCastle, 43}, {"GwerniaInteriors", mapDataList_GwerniaInteriors, 12},
+        {"MiscInteriors", mapDataList_MiscInteriors, 26}, {"Erromon", mapDataList_Erromon, 29}, {"Terminor", mapDataList_Terminor, 35},
+        {"Barrow", mapDataList_Barrow, 17}, {"RoogsCave", mapDataList_RoogsCave, 6}, {"JundarInteriors", mapDataList_JundarInteriors, 27},
+        {"EhudTower", mapDataList_EhudTower, 64}, {"Ugarit", mapDataList_Ugarit, 37}, {"Ugarit2", mapDataList_Ugarit2, 8},
+        {"ChaosIsle", mapDataList_ChaosIsle, 7}, {"Battlefeild", mapDataList_Battlefeild, 29}};
+    for (const FlagRef& f : gFlagRefs) {
+        if (f.kind == 0xFFFF) {
+            Line("    flag %u: dialogue %u line %d, %s", f.b, f.file, f.line, f.a == B13Com_CheckEventFlag ? "checked" : f.a == B13Com_SetFlag ? "set" : "unset");
+            continue;
+        }
+        char where[200] = "";
+        for (u32 r = 0; r < 17; r++)
+            for (u32 i = 0; i < regions[r].count; i++) {
+                const mapDataList& m = regions[r].list[i];
+                if (m.mapShortA == 0 && m.MapShortB == 0) break;
+                if (m.borg9 == f.file && strlen(where) < 150)
+                    snprintf(where + strlen(where), sizeof where - strlen(where), " %s(%u) cell (%u,%u)", regions[r].name, r, m.mapShortA, m.MapShortB);
+            }
+        const char* kind = f.kind == VOXEL_Dialouge ? "dialogue" : f.kind == VOXEL_Trigger ? "trigger" : f.kind == VOXEL_MonsterParty ? "monster party" : "object";
+        Line("    flag: map file %u object %d (%s %u, %s %u) at (%.1f, %.1f, %.1f) size %.1f, flags A %u B %u C %u:%s", f.file, f.line, kind, f.kind,
+             f.kind == VOXEL_Dialouge ? "dialogue file" : "type", f.extra, f.pos.x, f.pos.y, f.pos.z, f.size, f.a >> 16, f.a & 0xFFFF, f.b, where);
+    }
+    Line("    %zu flag references listed (AMANN_FIND_FLAGS)", gFlagRefs.size());
+}
+
 // K2 (B03): every dialogue's battle commands, and a check that their values are ones the game can use
 // (SetBattlefield 0-27: mapDataList_Battlefeild; setAniByte 0-3: Combat_GetSpawnPoint's row is 4 - aniByte;
 // SetCollideByte 0-2). LoadMonster values are entity IDs (the entity list above).
@@ -1322,6 +1369,7 @@ void CheckPipeline() {
     CheckTerrains();
     ListMonsterParties();
     CheckDialogueBattles();
+    ListFlagRefs();
     CheckRejection();
 }
 
@@ -1399,6 +1447,11 @@ void CheckEverything() {
 } // namespace
 
 void CheckBorgAssets() {
+    if (const char* ff = getenv("AMANN_FIND_FLAGS"))   // K11d
+        for (const char* p = ff; *p;) {
+            gFindFlags.push_back((u16)strtoul(p, (char**)&p, 10));
+            while (*p == ',' || *p == ' ') p++;
+        }
     Guarded("Borg listing", [] { CheckListing(); });
     if (borgTotal != (u32)kFiles) return;
     Guarded("Borg unpack", [] { CheckUnpack(); });

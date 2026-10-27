@@ -2731,3 +2731,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `bug-b24.txt` (the ten cycles, `expect game 1`, `expect-standing`). Linux: 347 checks; new-game, late-skip, fight,
   menus, tools-save-warp, bug-b13, bug-b23, bug-b24 pass, sound SHA-1s unchanged.
 
+## K11d: B04, the first entry to the bog (not reproduced)
+
+- **A flag finder** (`port/check_borg.cpp`, in the map and dialogue sweep): with `AMANN_FIND_FLAGS=<n>,<n>,...` the
+  report lists every map object whose flag A, B or C is one of them (kind, position, size, dialogue file or
+  trigger type, and each region and cell that uses the map file) and every dialogue line that checks, sets or
+  unsets one. Report lines only; nothing when the variable is unset.
+- **The bog's first entry** (flags 414 "JournalEnteredBog", 5128-5132 "entered the bog with ..."): triggers (type 1,
+  set flag) at Overworld (12,16) (81.2, 53.3) and (12,17) (94.5, 51.7), 50 across, flag B and C 414; dialogue
+  objects with flag A the party condition and B the "done" flag: 1139 (5128, Rheda and Godric) at (14,16), (14,17),
+  (15,16), (15,17); 1140 (5129, Becan and Abrecan) at (15,17); 1142 (5130, Brenna) at (15,16); 1145 (5132, Keelin)
+  at (16,16), (16,18); 1144 (5131) at (3,15).
+- **On Linux:** the warp into the trigger sets 414 and opens the journal's notice (one widget; the player can't walk
+  until it's closed with B: the game's own behaviour, and on screen a box). The conversations start on walking
+  in (a dialogue object fires on the player's move into it) and end back on the map: 1139, 1140, 1145. 1142 wasn't
+  reached: 5130 stayed off with Brenna alone, and the bog's monsters attacked on the way. No freeze.
+- **Conclusion:** moot on PC like B03 and B24; if the notice failed to draw on the N64 (memory) the game would look
+  frozen while it waited for a button, which fits "a cutscene failed to load" and "the second visit worked", but
+  that is a guess. `bug-b04.txt`: the Rheda/Godric route (trigger, notice, conversation, `expect game 1`,
+  `expect-standing`). 347 checks; new-game, fight, menus unchanged.
+
