@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
@@ -323,6 +323,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> which >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->name = which;
         c->value = a == "on";
+    } else if (op == "use") {   // use <object> (K11k): the cell's map object, as A next to it
+        c->op = Op::Use;
+        ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
     } else if (op == "talk") {   // talk <hex entity> (K11j): start that NPC's conversation, as A next to it
         c->op = Op::Talk;
         ok = (bool)(in >> c->name) && !(in >> a);
@@ -694,6 +697,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Place:   // (K11a)
             Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            done = true;
+            break;
+        case Op::Use:   // (K11k)
+            if (!Port_ToolsUse(c.value)) {
+                Port_Log("script line %d FAILED: use %d", c.line, c.value);
+                gRun.failures++;
+            }
             done = true;
             break;
         case Op::Talk:   // (K11j)

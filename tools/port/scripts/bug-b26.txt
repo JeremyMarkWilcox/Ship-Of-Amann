@@ -1,0 +1,19 @@
+# B26 (the tracker): "Chests found already open on a new game". K11k: three pairs of different chests share their
+# "opened" flag (one also its "blown up" flag), so opening the first shows the second opened, without its loot, before
+# it was ever reached: Overworld (2,14) and (5,9) (flag 1854), Overworld (8,10) and the building at MiscInteriors (1,9)
+# (1654, 1655), two Goblin Camp rooms (1928). The port gives the second chest of each pair flags of its own
+# (src/port/map_patch.cpp: 4990-4987, flags nothing else uses). This opens the MiscInteriors chest (no trap) and checks
+# its own flag is set and the Overworld (8,10) chest's flags aren't (vanilla: they were, so that chest showed opened).
+# About 40 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b26.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+warp 6 1 9 50 50                     # the building with the second chest of the 1654 pair
+wait 600
+use 14                               # (K11k) open it, as A beside it does: its loot shows
+wait 60
+press-until widgets 0 A,B,Start every 60 timeout 900   # the loot taken, the window closed
+expect flag 4989 on                  # its own opened flag (the port's)
+expect flag 1654 off                 # the Overworld (8,10) chest stays closed (vanilla: on)
+expect flag 1655 off

@@ -666,6 +666,27 @@ bool Port_ToolsTalk(int entity) {
     Port_Log("tools: talk %04X: no such NPC standing here", entity);
     return false;
 }
+// K11k `use <object>`: use map object number <object> of the player's cell as the A button does next to it (a chest
+// opens, a door is tried), from wherever the player stands. Only while walking, not in a conversation.
+bool Port_ToolsUse(int object) {
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!Port_GameBooted() || !gPlayer || !map || !map->voxelObjs || gGlobals.gameStateA != GameStateA_1 || isDialougeMode()) {
+        Port_Log("tools: use %d: only while walking", object);
+        return false;
+    }
+    if (object < 0 || object >= map->voxelObjCount) {
+        Port_Log("tools: use %d: the cell has %u objects", object, map->voxelObjCount);
+        return false;
+    }
+    voxelObject* v = &map->voxelObjs[object];
+    if (v->header.type == VOXEL_Container)
+        Port_Log("tools: use %d: a container at (%.1f, %.1f), opened flag %u (%s), blown-up flag %u (%s), trap %u armed %u, lock %u", object, v->header.pos.x,
+                 v->header.pos.z, v->container.openFlag, getEventFlag(v->container.openFlag) ? "on" : "off", v->container.explodeFlag,
+                 getEventFlag(v->container.explodeFlag) ? "on" : "off", v->container.trap_lv, v->container.trapArmed, v->container.LockLV[0]);
+    else Port_Log("tools: use %d: kind %u at (%.1f, %.1f)", object, v->header.type, v->header.pos.x, v->header.pos.z);
+    run_voxelFuncs0(v, (u16)object, 0);
+    return true;
+}
 static void LogNpcs() {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     if (!map || !map->voxelObjs) return;

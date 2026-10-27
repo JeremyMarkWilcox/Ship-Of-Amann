@@ -2859,3 +2859,32 @@ no-op on PC (measured on the A5 screenshots; written up there).
   walk can't reach Tamberlain, whose talk range is 1.5 and the counter 3 away), `gold <n>`, `expect gold <n>`.
 - `bug-b22.txt` (65535, then 65536: the room paid both times) passes. 352 checks.
 
+## K11k: B26, chests found already open (fixed); B09 (needs text)
+
+- **What opens a chest for good:** `loot_func` returns at once (the chest shown opened) when its container `openFlag`
+  or `explodeFlag` is set, or the voxel chart holds it as used (`some_ref_obj_lookup_func`; chests with flag 0 use only
+  that, 133 of them). The header flags B/C matter only for reagent sources and misc loot.
+- **The listing** (data check, `ListChestFlags`): 371 containers; opened flags shared by different chests: 1854
+  (map 3818 object 20, Overworld (2,14), 50 gold, loot 0839, item 0113 / map 3914 object 37, Overworld (5,9), 100 gold,
+  trap armed), 1654 (map 4028 object 56, Overworld (8,10), 50 gold, trapped / map 5272 object 14, MiscInteriors (1,9), 50
+  gold, loot 0802; both blown-up flag 1655), 1928 (map 13703 object 14, GoblinCamp (3,9), loot 083D / map 13710 object
+  12, GoblinCamp (3,5), loot 083C, whose blown-up flag is 1928 too). Kept: 1793 (maps 4524 / 4526, one room's two
+  versions, the chest at the same spot), 1140 (maps 4328 / 4332, Overworld (15,16) / (15,17): the same chest, item 010E
+  and 400 gold, blown-up 1141, twice).
+- **Free flags** (`ListFreeFlags`): a flag value counts as used if any dialogue command value or file flag, any map
+  object's header flag or 16-bit word of its data (so coordinates and counts count too: safe), or any computed flag's
+  input holds it; the code names none in 4800-5000 but 4240. From 4990 down: 4990-4984, 4982-4971, ... All bit flags
+  are saved (`GameStateFile`), so the new flags keep a chest opened across saves.
+- **The fix** (`src/port/map_patch.cpp`, `Port_PatchMap`, called by `loadBorg9`; maps load as private copies, so on
+  every load): map 3914 object 37 opened 1854 -> 4990; map 5272 object 14 opened 1654 -> 4989, blown-up 1655 -> 4988;
+  map 13710 object 12 opened and blown-up 1928 -> 4987. Each checks the ROM's value first. Checks 353 (the flags are
+  free) and 354 (the six chests load with the right flags; the sweep's own reads keep the ROM's).
+- **Tools:** `use <object>` (`Port_ToolsUse`: the cell's map object, as the A button does next to it; logs a
+  container's flags, trap and lock); `AMANN_LIST_MAP` lists containers' flags, loot, gold, type, lock and trap.
+- `bug-b26.txt` opens the MiscInteriors chest: its own flag on, 1654 and 1655 off; without the fix it fails (1654 on,
+  so the Overworld chest showed opened). Notes: the Overworld (5,9) and (8,10) chests are trapped (a script opening them
+  gets the trap menu); a warp to near a cell's edge on the Overworld doesn't move the player (warp to the middle).
+- **B09:** dialogue 1220 (the inn) checks flag 491 (met in the desert) only to choose its greeting; both following
+  branches say "Once again I've brought my questions" / "I still owe you the life debt". There is no text for a
+  first meeting at the inn, so a fix needs new lines (a dialogue editor). Left open: `needs text`.
+

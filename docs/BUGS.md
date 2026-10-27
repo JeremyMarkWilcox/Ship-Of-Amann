@@ -12,7 +12,7 @@ command so the harness can test both ways. A row is done when a script reaches t
 
 **The order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by severity.
 
-**Our status words:** `open` (nothing done), `not a bug` (works as the game designs it), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
+**Our status words:** `open` (nothing done), `not a bug` (works as the game designs it), `needs text` (a fix needs new dialogue lines), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
 `toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
 a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
 
@@ -28,7 +28,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
 | B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | open |  |
-| B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | open |  |
+| B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | needs text (K11k: her inn talk has no lines for a first meeting there; new text needs a dialogue editor) |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | open |  |
 | B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open (K11a: past the world's edge no longer crashes; the holes in the walls are map data) |  |
@@ -45,7 +45,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Fixed (port, K11f) | fixed K11f (her desert spot only hid at the Ugarit gate, and talking to her again added a second Sholeh; a talking NPC is hidden while that character is in the party, and a member is never added twice; check 348) | `bug-b25.txt` |
-| B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |
+| B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Fixed (port, K11k) | fixed K11k (three pairs of different chests shared an opened flag: opening one showed the other opened, its loot gone; `src/port/map_patch.cpp` gives the second of each its own; checks 353-354) | `bug-b26.txt` |
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | open |  |
@@ -145,6 +145,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Reach Ugarit without meeting Sholeh in the desert, talk to her at the inn.
 - **Code:** Dialogue data and event flags (borg13 dialogue, src/game/globals/eventFlag.cpp).
 - **Sources:** <https://flyingomelette.com/glitches.html>
+- **Found (K11k):** her inn talk (dialogue 1220) checks the desert meeting only for its greeting; every branch after it
+  is written as a second meeting ("Once again I've brought my questions", "I still owe you the life debt"). There are
+  no lines for a first meeting at the inn, so a fix needs new text. Recruiting her works either way (K11f).
 
 ### B10. Sholeh can't be recruited if the party is full on first meeting in Ugarit
 
@@ -266,6 +269,10 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Reported on later playthroughs; seen twice by LoneSoldier.
 - **Code:** Chest state flags: src/data/ChestDB.cpp; event flags in the save.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/44070212>
+- **Found (K11k):** three pairs of different chests share their "opened" flag: Overworld (2,14) and (5,9); Overworld
+  (8,10) and a building at MiscInteriors (1,9); two Goblin Camp rooms. Opening one shows the other opened, its loot
+  gone, before it was ever reached. Fixed: the second of each pair gets flags of its own when the map loads.
+  `bug-b26.txt`.
 
 ### B27. Becan stays at the Erromon inn instead of returning to his shop
 

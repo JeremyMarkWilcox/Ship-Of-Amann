@@ -1519,6 +1519,16 @@ and script names, and the sheet's Status column says the same.
   read as none. Fixed: the value is capped at 65000 (a range's "no upper limit"). New script tools: `talk <hex entity>`
   (start a talking NPC's conversation as A beside it does, from anywhere: Tamberlain stands behind a counter),
   `gold <n>`, `expect gold <n>`. `bug-b22.txt`.
+- [x] **K11k. B26 chests found already open; B09 looked at** (2026-10-27). B26 reproduced and fixed: three pairs of
+  different chests share their opened flag (Overworld (2,14) / (5,9): 1854; Overworld (8,10) / MiscInteriors (1,9):
+  1654, and the blown-up flag 1655; two Goblin Camp rooms: 1928), so opening one showed the other opened without its
+  loot. A map-object fix applied when a map loads (`src/port/map_patch.cpp`, `loadBorg9`) gives the second chest of
+  each pair flags 4990-4987, which no dialogue, map object (any 16-bit field), computed flag or code uses (the data
+  check lists the free flags and checks these). Left: two versions of one Goblin Camp room, and one chest placed twice
+  in Overworld (15,16) / (15,17). Checks 353-354; a chest listing (shared and fixed opened flags). Script tools:
+  `use <object>` (use a map object of the cell as A beside it does); `AMANN_LIST_MAP` shows containers' flags, loot and
+  traps. `bug-b26.txt`. B09 (Sholeh talks as if met in the desert when she wasn't): her inn talk has no lines for that
+  case, so it needs new text: left open, `needs text`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

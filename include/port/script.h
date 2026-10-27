@@ -59,6 +59,7 @@
 //   where [<note>]                           (K11a) log the map, cell, position, velocity and the cells beside
 //   dismiss <name>                           (K11c) the member leaves (Party::removeAliveMemberByID, as dialogue)
 //   expect-standing                          (K11b) the player isn't falling (and is above y -50)
+//   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`
 //   skip-splash                              (K11g) the splash screens skipped (anywhere in the file; read at load)

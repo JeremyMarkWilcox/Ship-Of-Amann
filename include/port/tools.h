@@ -123,4 +123,6 @@ int Port_ToolsNpc(int entity);
 int Port_ToolsDialogueLine();
 // K11j `talk <hex entity>`: start the conversation with that talking NPC in the cell, as A next to it does (from anywhere).
 bool Port_ToolsTalk(int entity);
+// K11k `use <object>`: use map object <object> of the player's cell as A beside it does (open a chest), from anywhere.
+bool Port_ToolsUse(int object);
 bool Port_ToolsNoclip();

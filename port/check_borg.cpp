@@ -29,7 +29,9 @@
 #include "borg/borg11.h"
 #include "borg/borg12.h"
 #include "borg/borg13.h"
+#include "game/eventFlag.h"
 #include "port/dialogue_patch.h"
+#include "port/map_patch.h"
 #include "borg/borg6.h"
 #include "borg/borg7.h"
 #include "dialogue/dialoug.h"
@@ -440,6 +442,11 @@ std::vector<FlagRef> gFlagRefs;
 // those dialogues whole (each line: text, commands, the value range, the lines that can follow).
 std::vector<u16> gFindValues, gDumpDialogues, gListMaps;   // K11h: AMANN_LIST_MAP=<map file>,... lists its objects
 std::vector<u16> gRecruits;   // K11f (B25): every character a dialogue adds to the party
+struct ChestNote { u16 file, object, openFlag, explodeFlag; vec3f pos; };   // K11k (B26): every container, once per file
+std::vector<ChestNote> gChests;
+std::vector<std::pair<u16, u16>> gDialogueSetFlags;
+std::vector<bool> gDataValues(65536);
+u32 gFreeFlagCount;   // K11k: every 16-bit value the dialogues and map objects hold (a flag could be any)   // K11k: (flag, dialogue file) of every SetFlag command
 bool InList(const std::vector<u16>& v, u32 x) {
     for (u16 f : v) if (f == x) return true;
     return false;
@@ -504,6 +511,13 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
             Line("    dialogue %u line %3u type %u range %u-%u ops%s next%s: %.90s", header->index, i, c.bitmask & 7, c.minValue,
                  c.maxValue, ops, kids, txt);
         }
+        if (gSweepFirstOfFile && header->index >= 0) {   // K11k: every value a command holds
+            for (int o = 0; o < 4; o++) gDataValues[c.ops[o].val] = true;
+            gDataValues[d.flag] = true;
+        }
+        if (gSweepFirstOfFile && header->index >= 0)   // K11k: the flags dialogues set
+            for (int o = 0; o < 4; o++)
+                if (c.ops[o].com == B13Com_SetFlag) gDialogueSetFlags.push_back({c.ops[o].val, (u16)header->index});
         if (gSweepFirstOfFile && header->index >= 0)   // K11f: who dialogues recruit
             for (int o = 0; o < 4; o++)
                 if (c.ops[o].com == B13Com_AddMember && !InList(gRecruits, c.ops[o].val)) gRecruits.push_back(c.ops[o].val);
@@ -929,6 +943,12 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             return false;
         }
         if (gSweepFirstOfFile && H.type < 13) gMapKinds[H.type]++;
+        if (gSweepFirstOfFile && header->index >= 0) {   // K11k: every 16-bit value of every object
+            gDataValues[H.flagA] = gDataValues[H.flagB] = gDataValues[H.flagC] = true;
+            for (int k = 0; k + 1 < 68; k += 2) gDataValues[(u16)(V.dat[k] | (V.dat[k + 1] << 8))] = true;
+        }
+        if (gSweepFirstOfFile && header->index >= 0 && H.type == VOXEL_Container)   // K11k
+            gChests.push_back({(u16)header->index, (u16)i, V.container.openFlag, V.container.explodeFlag, H.pos});
         if (gSweepFirstOfFile && header->index >= 0 && InList(gListMaps, (u32)header->index)) {   // K11h: one map's objects
             static const char* kKinds[] = {"scene", "container", "light", "audio", "wander node", "monster party", "refpoint",
                                            "teleporter", "camera", "dialogue", "trigger", "savepoint", "code"};
@@ -936,6 +956,10 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             if (H.type == VOXEL_Dialouge) snprintf(more, sizeof more, " dialogue %u", V.dialoug.borg_13);
             else if (H.type == VOXEL_Trigger) snprintf(more, sizeof more, " trigger type %d flags %u %u %u", V.trigger.triggertype, V.trigger.flagA, V.trigger.flagB, V.trigger.flagC);
             else if (H.type == VOXEL_MonsterParty) snprintf(more, sizeof more, " avatar %04X dialogue %u", V.monster.entityID, V.monster.borg_13);
+            else if (H.type == VOXEL_Container)
+                snprintf(more, sizeof more, " opened flag %u exploded %u, loot %04X item %04X gold %u, type %u, lock %u trap %u",
+                         V.container.openFlag, V.container.explodeFlag, V.container.LootCat, V.container.item, V.container.Gold,
+                         V.container.LootType, V.container.LockLV[0], V.container.trap_lv);
             Line("    map file %d object %u: %s at (%.1f, %.1f, %.1f) size %.1f, bits %04X, flags A %u B %u C %u;%s", header->index, i,
                  H.type < 13 ? kKinds[H.type] : "?", H.pos.x, H.pos.y, H.pos.z, H.size, H.Bitfeild, H.flagA, H.flagB, H.flagC, more);
         }
@@ -1241,8 +1265,8 @@ void ListMonsterParties() {
 }
 
 // K11d: the flag finder's results, with the map's region and cell for map objects.
-void ListFlagRefs() {
-    if (gFindFlags.empty()) return;
+// The regions and cells that use map file `file` (" Overworld(0) cell (9,8)..."; K11d, K11k).
+std::string MapFileWhere(u32 file) {
     struct { const char* name; const mapDataList* list; u32 count; } regions[] = {
         {"Overworld", mapDataList_Overworld, 173}, {"GoblinCamp", mapDataList_GoblinCamp, 20}, {"PortSaiid", mapDataList_PortSaiid, 22},
         {"Lighthouse", mapDataList_Lighthouse, 5}, {"GwerniaCastle", mapDataList_GwerniaCastle, 43}, {"GwerniaInteriors", mapDataList_GwerniaInteriors, 12},
@@ -1250,19 +1274,26 @@ void ListFlagRefs() {
         {"Barrow", mapDataList_Barrow, 17}, {"RoogsCave", mapDataList_RoogsCave, 6}, {"JundarInteriors", mapDataList_JundarInteriors, 27},
         {"EhudTower", mapDataList_EhudTower, 64}, {"Ugarit", mapDataList_Ugarit, 37}, {"Ugarit2", mapDataList_Ugarit2, 8},
         {"ChaosIsle", mapDataList_ChaosIsle, 7}, {"Battlefeild", mapDataList_Battlefeild, 29}};
+    char where[200] = "";
+    for (u32 r = 0; r < 17; r++)
+        for (u32 i = 0; i < regions[r].count; i++) {
+            const mapDataList& m = regions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (m.borg9 == file && strlen(where) < 150)
+                snprintf(where + strlen(where), sizeof where - strlen(where), " %s(%u) cell (%u,%u)", regions[r].name, r, m.mapShortA, m.MapShortB);
+        }
+    return where;
+}
+
+void ListFlagRefs() {
+    if (gFindFlags.empty()) return;
     for (const FlagRef& f : gFlagRefs) {
         if (f.kind == 0xFFFF) {
             Line("    flag %u: dialogue %u line %d, %s", f.b, f.file, f.line, f.a == B13Com_CheckEventFlag ? "checked" : f.a == B13Com_SetFlag ? "set" : "unset");
             continue;
         }
-        char where[200] = "";
-        for (u32 r = 0; r < 17; r++)
-            for (u32 i = 0; i < regions[r].count; i++) {
-                const mapDataList& m = regions[r].list[i];
-                if (m.mapShortA == 0 && m.MapShortB == 0) break;
-                if (m.borg9 == f.file && strlen(where) < 150)
-                    snprintf(where + strlen(where), sizeof where - strlen(where), " %s(%u) cell (%u,%u)", regions[r].name, r, m.mapShortA, m.MapShortB);
-            }
+        std::string whereS = MapFileWhere(f.file);
+        const char* where = whereS.c_str();
         const char* kind = f.kind == VOXEL_Dialouge ? "dialogue" : f.kind == VOXEL_Trigger ? "trigger" : f.kind == VOXEL_MonsterParty ? "monster party" : "object";
         Line("    flag: map file %u object %d (%s %u, %s %u) at (%.1f, %.1f, %.1f) size %.1f, flags A %u B %u C %u:%s", f.file, f.line, kind, f.kind,
              f.kind == VOXEL_Dialouge ? "dialogue file" : "type", f.extra, f.pos.x, f.pos.y, f.pos.z, f.size, f.a >> 16, f.a & 0xFFFF, f.b, where);
@@ -1314,6 +1345,88 @@ void CheckDialoguePatches() {
         Check(romLine && patched && again == 0 && get_memUsed() == used0,
               "dialogue fixes: Sholeh's inn talk (1220) line 12 ends the talk in the ROM; loaded by the game it adds her "
               "(47 024D) and goes on to line 37 (sets 523); a second patch changes nothing; freed again");
+    });
+}
+
+// K11k (B26): containers whose "opened" flag is shared with another container, set by a dialogue, or a fixed flag
+// (0, 1): such a chest can be found open without having been opened.
+void ListChestFlags() {
+    u32 shared = 0, byDialogue = 0, fixed = 0;
+    for (size_t a = 0; a < gChests.size(); a++) {
+        const ChestNote& c = gChests[a];
+        if (c.openFlag <= 1) {
+            if (fixed < 20) Line("    chest: map file %u object %u at (%.0f, %.0f): opened flag %u (fixed)", c.file, c.object, c.pos.x, c.pos.z, c.openFlag);
+            fixed++;
+            continue;
+        }
+        for (size_t b = 0; b < gChests.size(); b++)
+            if (b != a && gChests[b].openFlag == c.openFlag) {
+                if (shared < 40) Line("    chest: map file %u object %u at (%.0f, %.0f)%s shares opened flag %u with map file %u object %u at (%.0f, %.0f)%s",
+                                      c.file, c.object, c.pos.x, c.pos.z, MapFileWhere(c.file).c_str(), c.openFlag, gChests[b].file,
+                                      gChests[b].object, gChests[b].pos.x, gChests[b].pos.z, MapFileWhere(gChests[b].file).c_str());
+                shared++;
+                break;
+            }
+        for (auto& f : gDialogueSetFlags)
+            if (f.first == c.openFlag) {
+                if (byDialogue < 20) Line("    chest: map file %u object %u: opened flag %u is set by dialogue %u", c.file, c.object, c.openFlag, f.second);
+                byDialogue++;
+                break;
+            }
+    }
+    Line("    chests: %zu; %u share their opened flag with another, %u have it set by a dialogue, %u a fixed one",
+         gChests.size(), shared, byDialogue, fixed);
+}
+
+// K11k: event flags nothing uses: no dialogue command or map object holds the value (any 16-bit field, so a value
+// that happens to be a coordinate counts too), no computed flag reads it, the code names none of them, and they start
+// clear. The chest fixes take theirs from here (src/port/map_patch.cpp).
+void ListFreeFlags() {
+    load_gamestateFunnel();
+    for (int i = 5001; i < gameStates->flagTotal; i++) {
+        const Struct_State& st = gameStates->states[i];
+        if (st.type < FLAG_BIT)
+            for (u16 k = 0; k < st.length; k++) gDataValues[gameStates->unklist[st.shortB + k]] = true;
+    }
+    std::string free;
+    u32 n = 0;
+    for (u32 f = 4990; f >= 4800 && n < 24; f--)
+        if (!gDataValues[f] && !gameStates->states[f].Flag && gameStates->states[f].type == FLAG_BIT) {
+            free += " " + std::to_string(f);
+            n++;
+        }
+    bool patchFlagsFree = true;   // K11k: the chest fixes' flags are among them
+    for (int i = 0; i < Port_MapPatchFlagCount(); i++) {
+        u16 f = Port_MapPatchFlag(i);
+        if (gDataValues[f] || gameStates->states[f].Flag || gameStates->states[f].type != FLAG_BIT) patchFlagsFree = false;
+    }
+    clear_gamestatefunnel();
+    Line("    free event flags (4800-4990, from the top):%s", free.c_str());
+    gFreeFlagCount = n;
+    Check(patchFlagsFree && n > 0, "free flags: the chest fixes' flags 4987-4990 are held by no dialogue, map object or "
+          "computed flag and start clear (%u free from 4990 down listed)", n);
+}
+
+// K11k (B26): the chest fixes are made by loadBorg9, on every load; the file as the sweep reads it keeps the ROM's.
+void CheckMapPatches() {
+    Guarded("map fixes", [] {
+        u32 used0 = get_memUsed();
+        struct { u32 file; u16 object; u16 open, explode; } want[] = {
+            {3914, 37, 4990, 1765}, {5272, 14, 4989, 4988}, {13710, 12, 4987, 4987}, {3818, 20, 1854, 1960}, {4028, 56, 1654, 1655},
+            {13703, 14, 1928, 1987}};
+        bool ok = true;
+        char bad[120] = "";
+        for (auto& w : want) {
+            Borg9Header* h = loadBorg9(w.file);
+            const voxelObject& v = h->dat.voxelObjs[w.object];
+            if (v.header.type != VOXEL_Container || v.container.openFlag != w.open || v.container.explodeFlag != w.explode) {
+                if (ok) snprintf(bad, sizeof bad, " (map %u object %u: %u/%u)", w.file, w.object, v.container.openFlag, v.container.explodeFlag);
+                ok = false;
+            }
+            remove_borg_9(h);
+        }
+        Check(ok && get_memUsed() == used0, "map fixes: the three pairs of chests that shared an opened flag have one each "
+              "when loaded (the first of each keeps the ROM's); freed again%s", bad);
     });
 }
 
@@ -1468,6 +1581,9 @@ void CheckPipeline() {
     ListMonsterParties();
     CheckDialogueBattles();
     ListRecruitNPCs();
+    ListChestFlags();
+    ListFreeFlags();
+    CheckMapPatches();
     CheckDialoguePatches();
     ListFlagRefs();
     CheckRejection();

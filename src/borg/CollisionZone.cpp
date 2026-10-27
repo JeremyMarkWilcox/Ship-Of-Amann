@@ -14,6 +14,7 @@
 // =============================================================================
 // BUILD: n64Borg/CollisionZone 9db90
 
+#include "port/map_patch.h"
 #include "borg/n64Borg.h"
 #include "engine/heapN64.h"
 
@@ -82,7 +83,9 @@ void n64BorgCollisionZone_free(Borg9Header* header) {
 // interaction data).
 Borg9Header* loadBorg9(u32 index) {
     setBorgFlag();
-    return (Borg9Header*)getBorgItem(index);
+    Borg9Header* header = (Borg9Header*)getBorgItem(index);
+    if (header) Port_PatchMap(index, &header->dat);   // PORT (K11k): fixes to the game's map objects
+    return header;
 }
 
 // Free a collision zone.
