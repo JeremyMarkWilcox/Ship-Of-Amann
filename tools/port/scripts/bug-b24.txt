@@ -2,28 +2,11 @@
 # the port. In Terminor (region 8), with four in the party, Godric and Niesen swapped ten times through the
 # dialogue's own removal (`dismiss`) and `recruit`, with saves and loads between: no crash, and the game heap is the
 # same after every cycle. (The likely N64 cause is memory: B05, the item leak fixed in K10.) Kept as a regression
-# test. About 2 minutes.
+# test. About a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b24.txt
 
-wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
-wait-until title 0 timeout 600
-wait 180
-press Start
-wait-until title 1 timeout 300
-wait 180
-press A
-wait-until title 2 timeout 300
-wait 180
-press Start
-wait 60
-press A
-wait-until title 6 timeout 600
-wait-until game 14 timeout 600       # the opening cinematic: skipped
-wait 120
-press Start
-wait-until game 12 timeout 1200
-press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
-wait 120
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
 warp 8 -1 -1                         # Terminor (K11c: -1 -1 is the region's first cell)
 wait 300
 expect game 1

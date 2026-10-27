@@ -1493,6 +1493,12 @@ and script names, and the sheet's Status column says the same.
   after it was deleted (`DialougeClass::ChooseAnswer`, as in the ROM); on Windows the line came out wrong and its
   "text" overran the text box into Sholeh's animation: a crash. Fixed (a likely part of B05). Checks 348-350.
   `bug-b10.txt`, `bug-b25.txt`.
+- [x] **K11g. Faster test scripts** (2026-10-27, Jeremy's ask): `skip-splash` (a script line, read at load) skips the
+  splash screens in a scripted run, as `--skip-splash` now does with `--script` too; the recorded scripts don't ask,
+  so their timing and sound SHA-1s are unchanged. `start-game` replaces the 19-line new-game preamble every bug script
+  copied: the same presses (New Game, the default name, the cinematic skipped, the first conversation pressed
+  through) at turbo 8 with the skip tool, ending at turbo 1 walking at the start (the same spot and state). Every
+  bug script uses both: each starts walking in a few seconds instead of about a minute.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

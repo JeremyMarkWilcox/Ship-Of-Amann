@@ -447,8 +447,10 @@ int main(int argc, char** argv) {
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
              Port_PictureIsWide() ? "wide" : "4:3");
 
-    // the splash skip: the switch, or the config; never in a script (its timing and sound dump include the splash)
-    if (scriptPath.empty() && cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
+    // the splash skip: the switch, or the config; in a script only when it asks (`skip-splash`) or the switch is given
+    // (K11g; the recorded scripts' timing and sound dumps include the splash)
+    if (!scriptPath.empty()) Port_SetSkipSplash(skipSplash || Port_ScriptSkipSplash());
+    else if (cvars2d) Port_SetSkipSplash(skipSplash || cvars2d->GetInteger("gAmannSkipSplash", 0));
     if (Port_SkipSplash()) Port_Log("splash screens skipped");
     if (wideCamera > 0.0f) {
         Port_PictureSetCameraOverride(wideCamera);

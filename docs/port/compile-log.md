@@ -2790,3 +2790,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
   crashes. Also a new data check: every animation branch goes to a set its file has (it does).
 - `bug-b25.txt`, `bug-b10.txt` pass. 350 checks.
 
+## K11g: faster test scripts
+
+- `skip-splash` (`src/port/script.cpp`, read while the script loads, so before the splash): `Port_ScriptSkipSplash`;
+  `port/main.cpp` skips the splash in a script run when the script asks or `--skip-splash` is given (it ignored the
+  switch with a script); the Linux harness when the script asks. The recorded scripts don't ask: new-game's SHA-1 is
+  still `c6783eeb...`.
+- `start-game` expands at load into the preamble's commands (`kStartGame`), each logged as `start-game: <command>`,
+  with `turbo 8` around it and `skip on` / `skip off` around the first conversation's presses. On Linux the game is
+  walking at retrace 1777 (it was 3585; at turbo 8 that's a few seconds of wall time) at the same spot, (16, -16.6, 62)
+  in Overworld (9, 8).
+- The bug scripts b01, b03, b04, b10, b13, b23, b24, b25 now start `skip-splash` / `start-game`; all pass on Linux.
+

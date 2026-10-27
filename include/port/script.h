@@ -59,6 +59,10 @@
 //   where [<note>]                           (K11a) log the map, cell, position, velocity and the cells beside
 //   dismiss <name>                           (K11c) the member leaves (Party::removeAliveMemberByID, as dialogue)
 //   expect-standing                          (K11b) the player isn't falling (and is above y -50)
+//   skip-splash                              (K11g) the splash screens skipped (anywhere in the file; read at load)
+//   start-game                               (K11g) from the start to walking on the first map: New Game, the
+//                                            default name, the cinematic skipped, the first conversation pressed
+//                                            through, at turbo 8 with the skip tool (the same game state, fast)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
@@ -79,6 +83,8 @@
 // Read a script. False (and *why, with the line) if it can't be read or a line isn't a command.
 bool Port_ScriptLoad(const std::string& path, std::string* why);
 bool Port_ScriptActive();
+// K11g: the loaded script asked for the splash screens to be skipped (`skip-splash`).
+bool Port_ScriptSkipSplash();
 // Once per retrace, before it: runs the commands that are due and sets the pad for this retrace's read.
 // Returns false once the script has ended.
 bool Port_ScriptStep(const Port_GameStatus& status, u32 retrace);

@@ -52,6 +52,10 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         Port_Log("%s", why.c_str());
         return 1;
     }
+    if (script && Port_ScriptSkipSplash()) {   // K11g
+        Port_SetSkipSplash(true);
+        Port_Log("splash screens skipped");
+    }
     if (const char* f = getenv("FILTER2D")) {   // FILTER2D=crisp|smooth|sharp: the 2D filter setting (stage F)
         Port_Image2DFilter filter;
         if (Port_Image2DParseFilter(f, &filter)) Port_Image2DSetSetting(filter);

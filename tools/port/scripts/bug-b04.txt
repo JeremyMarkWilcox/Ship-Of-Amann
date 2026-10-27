@@ -3,28 +3,11 @@
 # sets flag 414 (the journal's "entered the bog": its notice opens and waits for a button), then a conversation
 # further in that depends on the party (flags 5128-5132; dialogue files 1139, 1140, 1142, 1144, 1145). This takes
 # the Rheda and Godric route: the trigger, the notice, the conversation in cell (14,16), back to walking. (Becan and
-# Abrecan, 1140, and Keelin, 1145, also run to the end on Linux.) About 2 minutes.
+# Abrecan, 1140, and Keelin, 1145, also run to the end on Linux.) About a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b04.txt
 
-wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
-wait-until title 0 timeout 600
-wait 180
-press Start
-wait-until title 1 timeout 300
-wait 180
-press A
-wait-until title 2 timeout 300
-wait 180
-press Start
-wait 60
-press A
-wait-until title 6 timeout 600
-wait-until game 14 timeout 600       # the opening cinematic: skipped
-wait 120
-press Start
-wait-until game 12 timeout 1200
-press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
-wait 120
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
 recruit Rheda
 recruit Godric
 expect flag 414 off

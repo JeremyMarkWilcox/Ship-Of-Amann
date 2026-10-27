@@ -50,6 +50,7 @@ struct Command {
 };
 
 struct Run {
+    bool skipSplash = false;   // K11g: the script's `skip-splash` line
     std::vector<Command> commands;
     size_t next = 0;
     bool active = false;
@@ -384,6 +385,38 @@ void Fail(const Command& c, const char* fmt, const char* a, int v, int now) {
 
 } // namespace
 
+// K11g `start-game`: from the program's start to walking on the first map, as a player starts a new game (the title's
+// New Game, the default name, the opening cinematic skipped with Start, the first conversation pressed through with
+// A), run at turbo 8 (silent) with the skip tool on, so the game's state is the one playing it gives. Ends at turbo 1,
+// skip off, walking.
+const char* const kStartGame[] = {
+    "turbo 8",
+    "wait-until game 15 timeout 1800",
+    "wait-until title 0 timeout 600",
+    "wait 180",
+    "press Start",
+    "wait-until title 1 timeout 300",
+    "wait 180",
+    "press A",
+    "wait-until title 2 timeout 300",
+    "wait 180",
+    "press Start",
+    "wait 60",
+    "press A",
+    "wait-until title 6 timeout 600",
+    "wait-until game 14 timeout 600",
+    "wait 120",
+    "press Start",
+    "wait-until game 12 timeout 1200",
+    "skip on",
+    "press-until game 1 A every 120 timeout 7200",
+    "skip off",
+    "wait 120",
+    "turbo 1",
+};
+
+bool Port_ScriptSkipSplash() { return gRun.skipSplash; }
+
 bool Port_ScriptLoad(const std::string& path, std::string* why) {
     gRun = Run();
     std::ifstream in(path);
@@ -401,6 +434,19 @@ bool Port_ScriptLoad(const std::string& path, std::string* why) {
         size_t start = raw.find_first_not_of(" \t");
         if (start == std::string::npos) continue;
         raw = raw.substr(start);
+        if (raw == "skip-splash") {   // K11g: straight to the title (read at load: the splash comes before the first command)
+            gRun.skipSplash = true;
+            continue;
+        }
+        if (raw == "start-game") {   // K11g: the new game, as every bug script started, fast
+            for (const char* part : kStartGame) {
+                Command c;
+                if (!ParseLine(part, line, &c, why)) return false;
+                c.text = std::string("start-game: ") + part;
+                gRun.commands.push_back(c);
+            }
+            continue;
+        }
         Command c;
         if (!ParseLine(raw, line, &c, why)) return false;
         gRun.commands.push_back(c);

@@ -4,28 +4,11 @@
 # two rat parties of the pine cells fight clean here. The likeliest cause is the N64's memory (4 MB without the
 # Expansion Pak; the port's heap is 256 MB): moot on PC. This script keeps the biggest rat fight of the game as a
 # regression test: the 10-rat party of Overworld cell (13,8) (four on the field, six reinforcements), fought through
-# with god mode and turbo, then the results. About 2 minutes.
+# with god mode and turbo, then the results. About a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b03.txt
 
-wait-until game 15 timeout 1800      # the title, after the intro (as new-game.txt)
-wait-until title 0 timeout 600
-wait 180
-press Start
-wait-until title 1 timeout 300
-wait 180
-press A
-wait-until title 2 timeout 300
-wait 180
-press Start
-wait 60
-press A
-wait-until title 6 timeout 600
-wait-until game 14 timeout 600       # the opening cinematic: skipped
-wait 120
-press Start
-wait-until game 12 timeout 1200
-press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
-wait 120
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
 god on                               # T9: the party can't die
 warp 0 13 8 22 80                    # T4: the 10-rat party's cell; the rats attack at once
 wait-until game 2 timeout 1800       # the battle
