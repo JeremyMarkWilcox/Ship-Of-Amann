@@ -36,15 +36,22 @@ bool Port_MapCellExists(int region, int x, int y) {
     for (int i = 0; i < 256; i++) {
         const mapDataList& m = list[i];
         if (m.mapShortA == 0 && m.MapShortB == 0) return false;   // the list's end (as WriteMapIndecies reads it)
-        if (m.mapShortA == x && m.MapShortB == y) return m.borg5 != 0 || m.borg9 != 0;
+        if (m.mapShortA == x && m.MapShortB == y) return m.borg5 != 0 && m.borg9 != 0;   // a scene and a map (K11c: a list entry without its scene crashes as a missing one)
     }
     return false;
 }
 
 bool Port_MapFirstCell(int region, int* x, int* y) {
     const mapDataList* list = Region(region);
-    if (!list || (list[0].mapShortA == 0 && list[0].MapShortB == 0)) return false;
-    *x = list[0].mapShortA;
-    *y = list[0].MapShortB;
-    return true;
+    if (!list) return false;
+    for (int i = 0; i < 256; i++) {
+        const mapDataList& m = list[i];
+        if (m.mapShortA == 0 && m.MapShortB == 0) return false;
+        if (m.borg5 != 0 && m.borg9 != 0) {   // the first usable one (K11c: Terminor's first entry has no scene)
+            *x = m.mapShortA;
+            *y = m.MapShortB;
+            return true;
+        }
+    }
+    return false;
 }

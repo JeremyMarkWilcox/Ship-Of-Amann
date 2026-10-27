@@ -28,7 +28,7 @@ void Port_ToolsBattleTick(u16* buttons);   // (Controller.cpp, after the skip to
 // T4 Warp (F2: map, cell, position; `warp <map> <cellX> <cellY> [<x> <z>]`): the player is teleported the way a
 // loaded game places him (set_teleport_obj_loadgame: the map loaded, the player at (x, z) of the cell, snapped to
 // the ground), with the screen's fade. Verification only: the walk's story flags are skipped. Only while walking.
-void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z);
+void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z);   // (K11c: cell -1 -1: the region's first)
 void Port_ToolsWarpTick();                 // (Controller.cpp)
 // The current map's cells (its table, gLoadedMapIndecies: 21 x 29, from 1): does the cell exist? (The panel's grid;
 // a warp on the current map to a missing cell is refused: the game crashes on one.)
@@ -44,6 +44,8 @@ const char* Port_ToolsFlagName(int i);
 int Port_ToolsFlagFind(const char* name);  // -1 if unknown (a number parses as itself)
 bool Port_ToolsFlagGet(int flag);
 void Port_ToolsFlagSet(int flag, bool on);
+// K11c (B24) `dismiss <name>`: the member leaves as a dialogue sends one away (Party::removeAliveMemberByID).
+bool Port_ToolsDismiss(const char* name);
 int Port_ToolsRecruitCount();              // the recruitable characters
 const char* Port_ToolsRecruitName(int i);
 bool Port_ToolsRecruit(const char* name);  // added to the party (false: unknown, no room, or no game)

@@ -2698,3 +2698,36 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `bug-b13.txt` (the edge, the rescue, a walk); `bug-b23.txt` expects him standing after the load. 346 checks;
   new-game, late-skip, fight, menus unchanged.
 
+## K11c: B24, swapping party members in Terminor (not reproduced)
+
+- **How a swap works:** a dialogue's RemoveMember (`Party::removeAliveMemberByID` -> `RemoveAliveMember`: the
+  equipment to the inventory, `SaveEntity::BenchParty` copies the party into the bench, the member freed, the rest
+  moved up) and AddMember (`Party::AddMember`: `Entity::Init` kind 0, with the portrait; the stored copy from the
+  character's fixed bench slot copied over). The bench (`gSaveEntity`, 9): 0-3 the party's places, 4-8 Abrecan,
+  Arturo, Becan, Godric, Keelin.
+- **Tools:** `dismiss <name>` (`Port_ToolsDismiss`, the dialogue's path, with the heap before and after), the heap
+  in `where`, `warp <region> -1 -1` (`Port_MapFirstCell`: the region's first cell with a scene and a map;
+  `Port_MapCellExists` now needs both too). **Two tool bugs found:** a warp into another region was a teleport
+  inside the running trek, which loaded the new region's map with the old cell and crashed ("LoadGameBorgScenes:
+  Center scene not in Borg", New Grid 8-I08: Terminor at the overworld's (9, 8)); it now goes as a load does
+  (the zone's entry filled, `mapLoadBool`, `engineZone_flag` 0 so leaving the trek doesn't save over it, the trek
+  restarted with `GameStateB_4`). Terminor's list starts at (1, 1) with a scene and a map (the report lists each
+  region's first cells now).
+- **The test:** Terminor (1, 1), Abrecan, Becan and Godric recruited, then ten cycles of dismiss Godric, recruit
+  Niesen, dismiss Niesen, recruit Godric, with a library save and load after every third. No crash. A first run
+  without waits showed the heap growing 4.3 KB a cycle; a throwaway `Party.cpp` with heap logs put it on
+  `RemoveMember`: `Entity::Free` queues the portrait (`FREEQB8`), and the free queue (`ProcessFreeQueue`, every
+  frame) hadn't run, since the cycle ran in one frame. With `wait 10` after each cycle the heap is flat (2,075,512
+  after every cycle; 2,022,048 after every cycle following a load). The same with K10's leak fix taken out (the
+  recruits' starting gear has no spells).
+- **Check 347** (`CheckEntityLeak`): every recruit made (`Entity::Init`, kind 3: kind 0's portrait needs the game's
+  file tables) and freed gives back every byte.
+- **Fixed on the way:** `SaveEntity::BenchParty` with an empty party place freed the stored sheet's contents
+  (`Entity::Free`) but not the sheet (`EraseEntry` does both): one sheet lost when the party shrinks and is benched.
+  `TransferArmor` / `TransferWeapons` / `TransferGear` copied `source->base.statMod->mod` and the charges without
+  checking the source has them.
+- **Conclusion:** moot on PC like B03 (Jeremy: "we think we know where it comes from"): nothing in the port's swap
+  crashes or grows; on a 4 MB N64 the memory (B05, K10's leak with gear that carries spells) is the likely cause.
+- `bug-b24.txt` (the ten cycles, `expect game 1`, `expect-standing`). Linux: 347 checks; new-game, late-skip, fight,
+  menus, tools-save-warp, bug-b13, bug-b23, bug-b24 pass, sound SHA-1s unchanged.
+

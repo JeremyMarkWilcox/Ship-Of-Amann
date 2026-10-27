@@ -43,7 +43,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Researching | open |  |
 | B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
-| B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Needs repro | open |  |
+| B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Needs repro | open |  |
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Needs repro | open |  |
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |

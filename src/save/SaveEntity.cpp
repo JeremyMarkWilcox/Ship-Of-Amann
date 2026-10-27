@@ -46,6 +46,7 @@ void SaveEntity::BenchParty(Party* party) {
             CharSheet* stored = gSaveEntity[i];
             if (stored) {
                 Entity::Free(stored);
+                HFREE(stored, 160);   // PORT (K11c, B24): the sheet itself too (the ROM freed only its contents: one leaked per member who left)
                 gSaveEntity[i] = NULL;
             }
         } else {
@@ -119,10 +120,10 @@ void SaveEntity::TransferArmor(CharSheet* from, CharSheet* to, u8 slot) {
         ALLOC(piece, 324);
         to->armor[slot] = piece;
         make_temp_armor_3(piece, source->base.id);
-        if (piece->base.statMod) {
+        if (piece->base.statMod && source->base.statMod) {   // PORT (K11c): the source's checked too
             piece->base.statMod->mod = source->base.statMod->mod;
         }
-        if (piece->base.spellCharge) {
+        if (piece->base.spellCharge && source->base.spellCharge) {   // PORT (K11c): the source's checked too
             piece->base.spellCharge->Charges = source->base.spellCharge->Charges;
         }
     }
@@ -142,10 +143,10 @@ void SaveEntity::TransferWeapons(CharSheet* from, CharSheet* to) {
         ALLOC(copy, 360);
         to->weapons = copy;
         createTempWeapon(copy, source->base.id);
-        if (copy->base.statMod) {
+        if (copy->base.statMod && source->base.statMod) {   // PORT (K11c): the source's checked too
             copy->base.statMod->mod = source->base.statMod->mod;
         }
-        if (copy->base.spellCharge) {
+        if (copy->base.spellCharge && source->base.spellCharge) {   // PORT (K11c): the source's checked too
             copy->base.spellCharge->Charges = source->base.spellCharge->Charges;
         }
     }
@@ -167,10 +168,10 @@ void SaveEntity::TransferGear(CharSheet* from, CharSheet* to, u8 slot) {
         ALLOC(item, 400);
         gear->pItem[slot] = item;
         make_temp_item(item, source->base.id);
-        if (item->base.statMod) {
+        if (item->base.statMod && source->base.statMod) {   // PORT (K11c): the source's checked too
             item->base.statMod->mod = source->base.statMod->mod;
         }
-        if (item->base.spellCharge) {
+        if (item->base.spellCharge && source->base.spellCharge) {   // PORT (K11c): the source's checked too
             item->base.spellCharge->Charges = source->base.spellCharge->Charges;
         }
         gear->usedItems++;

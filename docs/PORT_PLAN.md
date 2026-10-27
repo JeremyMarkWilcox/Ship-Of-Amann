@@ -1459,6 +1459,16 @@ and script names, and the sheet's Status column says the same.
   ground, a spot in another cell -> the load-game teleport; and a save made off the ground (falling, or past the
   edge) keeps the last safe spot (`QuestData::CopyEngineZone`, on the save's copy only: a battle's return spot stays
   the game's). Test tool `expect-standing`. `bug-b13.txt`; `bug-b23.txt` now also expects him standing.
+- [x] **K11c. B24 crash when swapping party members in Terminor** (2026-10-27): not reproduced. In Terminor, four
+  in the party, Godric and Niesen swapped ten times (`dismiss` through `Party::removeAliveMemberByID`, as dialogue,
+  and `recruit`) with saves and loads: no crash, the game heap the same after every cycle (a first measurement
+  without waits showed 4.3 KB a cycle: the free queue, emptied every frame, hadn't run). Moot on PC like B03 (the
+  N64's memory; K10's item leak would grow with every swap of members carrying gear with spells). Fixed on the
+  way: `SaveEntity::BenchParty` freed an empty place's stored sheet's contents but not the sheet; the bench copies
+  read the source item's stat change / charges unchecked. Tools: `dismiss`, the heap in `where`, `warp <region>
+  -1 -1` (the region's first usable cell), and `warp` into another region now goes as a load does (it loaded the
+  new region with the old cell: "Center scene not in Borg"). Check 347 (every recruit made and freed gives back
+  every byte). `bug-b24.txt`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

@@ -1127,6 +1127,15 @@ void CheckTerrains() {
                 Line("    terrain %u: region %s (%d) cell (%u,%u), map file %u", m.terrian, r.name, (int)(&r - regions), m.mapShortA, m.MapShortB, m.borg9);
             }
         }
+    for (auto& r : regions) {   // (K11c: each region's first cells, for warps)
+        char c[200] = "";
+        for (u32 i = 0; i < r.count && i < 6; i++) {
+            const mapDataList& m = r.list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            snprintf(c + strlen(c), sizeof c - strlen(c), " (%u,%u) scene %u map %u;", m.mapShortA, m.MapShortB, m.borg5, m.borg9);
+        }
+        Line("    region %s:%s", r.name, c);
+    }
     char h[300] = "";
     for (u32 t = 0; t < 64; t++) if (histogram[t]) snprintf(h + strlen(h), sizeof h - strlen(h), " %u:%u", t, histogram[t]);
     Line("    cells per terrain:%s", h);

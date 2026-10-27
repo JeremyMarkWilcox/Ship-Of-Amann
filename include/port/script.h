@@ -57,6 +57,7 @@
 //                                            back to the window's size. Windows only (Linux draws nothing)
 //   place <x> <y> <z>                        (K11a) put the player there in his cell, as it is (no ground snap)
 //   where [<note>]                           (K11a) log the map, cell, position, velocity and the cells beside
+//   dismiss <name>                           (K11c) the member leaves (Party::removeAliveMemberByID, as dialogue)
 //   expect-standing                          (K11b) the player isn't falling (and is above y -50)
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:

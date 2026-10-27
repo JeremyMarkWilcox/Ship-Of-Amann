@@ -29,7 +29,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture };
 
@@ -310,6 +310,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> which >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->name = which;
         c->value = a == "on";
+    } else if (op == "dismiss") {   // dismiss <name> (K11c): the member leaves as a dialogue sends one away
+        c->op = Op::Dismiss;
+        ok = (bool)(in >> c->name) && !(in >> a);
     } else if (op == "recruit") {   // recruit <name> (stage T6)
         c->op = Op::Recruit;
         ok = (bool)(in >> c->name) && !(in >> a);
@@ -616,6 +619,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Place:   // (K11a)
             Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            done = true;
+            break;
+        case Op::Dismiss:   // (K11c)
+            if (!Port_ToolsDismiss(c.name.c_str())) {
+                Port_Log("script line %d FAILED: dismiss %s", c.line, c.name.c_str());
+                gRun.failures++;
+            }
             done = true;
             break;
         case Op::ExpectStanding:   // (K11b)

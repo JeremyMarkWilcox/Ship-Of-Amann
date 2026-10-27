@@ -7,7 +7,7 @@
 
 #pragma once
 
-// Is cell (x, y) in map region `region`'s cell list (0-16, mapDataList_*)?
+// Is cell (x, y) in map region `region`'s cell list (0-16, mapDataList_*) with a scene and a map?
 bool Port_MapCellExists(int region, int x, int y);
-// The region's first cell (its list's first entry); false for an unknown region.
+// The region's first usable cell (with a scene and a map); false for an unknown region.
 bool Port_MapFirstCell(int region, int* x, int* y);

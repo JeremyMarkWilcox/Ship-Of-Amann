@@ -2,6 +2,8 @@
 #include "port/tools.h"
 #include "port/port_log.h"
 #include "port/boot.h"
+#include "engine/heapN64.h"
+#include "port/map_guard.h"
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
@@ -192,6 +194,13 @@ int sWarpMap, sWarpCellX, sWarpCellY;
 float sWarpX, sWarpZ;
 } // namespace
 void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z) {
+    if (cellX < 0 || cellY < 0) {   // K11c: -1 -1: the region's first cell
+        int fx, fy;
+        if (Port_MapFirstCell(map, &fx, &fy)) {
+            cellX = fx;
+            cellY = fy;
+        }
+    }
     sWarp = true;
     sWarpMap = map;
     sWarpCellX = cellX;
@@ -218,7 +227,24 @@ void Port_ToolsWarpTick() {
     pos.x = sWarpX < 0.0f ? gGlobals.gameVars.mapCellSize.x * 0.5f : sWarpX;
     pos.z = sWarpZ < 0.0f ? gGlobals.gameVars.mapCellSize.y * 0.5f : sWarpZ;
     pos.y = gPlayer->collision.pos.y;   // (the teleport snaps him to the ground from there, or from 0)
-    set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
+    if (sWarpMap != gGlobals.gameVars.mapDatA) {
+        // K11c: into another region as a loaded game goes there (QuestData::Teleport, then the trek restarted from
+        // the zone's entry): a teleport inside the running trek loaded the new region with the old cell ("Center
+        // scene not in Borg")
+        mapFloatDat* entry = &gGlobals.gameVars.MapFloatDatEntry;
+        SaveEngineZone(gPlayer, entry);
+        entry->mapDatA = (s16)sWarpMap;
+        entry->mapDatB = -1;
+        entry->MapShort1 = (s16)sWarpCellX;
+        entry->MapShort2 = (s16)sWarpCellY;
+        entry->playerVec3 = pos;
+        entry->cameraVec3 = pos;
+        gGlobals.playerCharStruct.mapLoadBool = 1;
+        set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
+        engineZone_flag = 0;   // (as QuestData::LoadFile: leaving the trek must not save the zone over this entry)
+        gGlobals.playerCharStruct.gameStateB = GameStateB_4;
+    } else
+        set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
     Port_Log("tools: warp to map %d, cell (%d, %d), at (%.1f, %.1f)", sWarpMap, sWarpCellX, sWarpCellY, pos.x, pos.z);
 }
 bool Port_ToolsCellExists(int cellX, int cellY) {
@@ -279,6 +305,19 @@ void Port_ToolsFlagSet(int flag, bool on) {
 }
 int Port_ToolsRecruitCount() {
     return kRecruitCount;
+}
+bool Port_ToolsDismiss(const char* name) {
+    if (!Port_GameBooted() || !PARTY) return false;
+    for (int i = 0; i < kRecruitCount; i++) {
+        if (!SameName(kRecruits[i].name, name)) continue;
+        ItemID id = IDEnt(entityList[kRecruits[i].index]);
+        u32 before = get_memUsed();
+        bool ok = PARTY->removeAliveMemberByID(id) != 0;
+        Port_Log("tools: dismiss %s: %s (heap %u -> %u)", kRecruits[i].name, ok ? "left" : "not in the party", before, get_memUsed());
+        return ok;
+    }
+    Port_Log("tools: dismiss %s: unknown", name ? name : "?");
+    return false;
 }
 const char* Port_ToolsRecruitName(int i) {
     return i >= 0 && i < kRecruitCount ? kRecruits[i].name : "";
@@ -538,10 +577,10 @@ void Port_ToolsWhere(const char* why) {
     int cx = gGlobals.gameVars.mapShort1, cy = gGlobals.gameVars.mapShort2;
     auto has = [](int x, int y) { return x >= 0 && y >= 0 && x < 22 && y < 30 && Port_ToolsCellExists(x, y); };
     Port_Log("tools: where (%s): map %d cell (%d, %d) of %.0f x %.0f, at (%.1f, %.1f, %.1f), velocity (%.3f, %.3f, %.3f), "
-             "game state %d; cells beside: x-1 %s, x+1 %s, y-1 %s, y+1 %s",
+             "game state %d, heap %u; cells beside: x-1 %s, x+1 %s, y-1 %s, y+1 %s",
              why ? why : "", gGlobals.gameVars.mapDatA, cx, cy, gGlobals.gameVars.mapCellSize.x, gGlobals.gameVars.mapCellSize.y,
              gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z, gPlayer->collision.vel.x,
-             gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, has(cx - 1, cy) ? "yes" : "NO",
+             gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, get_memUsed(), has(cx - 1, cy) ? "yes" : "NO",
              has(cx + 1, cy) ? "yes" : "NO", has(cx, cy - 1) ? "yes" : "NO", has(cx, cy + 1) ? "yes" : "NO");
 }
 bool Port_ToolsStanding() {

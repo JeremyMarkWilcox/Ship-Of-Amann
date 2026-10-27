@@ -949,6 +949,28 @@ void CheckInventoryCharges() {
     });
 }
 
+// K11c (B24): a character made and freed gives back every byte (Entity::Init / Entity::Free), for every recruit.
+void CheckEntityLeak() {
+    Guarded("entity init and free", [] {
+        load_gamestateFunnel();
+        u32 worst = 0;
+        const char* worstName = "";
+        for (u32 e = EntInd_Farris; e <= EntInd_Sholeh && e < gEntityDB->total; e++) {
+            u32 before = get_memUsed();
+            CharSheet* c;
+            ALLOC(c, 952);
+            Entity::Init(c, IDEnt(entityList[e]), 3);   // (kind 3: without the portrait, which check mode can't load)
+            Entity::Free(c);
+            HFREE(c, __LINE__);
+            u32 lost = get_memUsed() - before;
+            Line("    entity %s: %u bytes not given back by Entity::Free", gEntityDB->entities[e].Name, lost);
+            if (lost > worst) { worst = lost; worstName = gEntityDB->entities[e].Name; }
+        }
+        Check(worst == 0, "entity: every recruit made and freed gives back every byte (worst %s, %u)", worstName, worst);
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -1060,6 +1082,7 @@ void CheckTables() {
     if (gEntityDB && gWeaponsDB) CheckEquipRequirement();   // K6 (E07)
     if (gEntityDB && gItemDBp) CheckGearCharges();          // K10 (B17/E04)
     if (gItemDBp) CheckInventoryCharges();                 // K10a
+    if (gEntityDB) CheckEntityLeak();                       // K11c (B24)
     CheckJournal();
 }
 
