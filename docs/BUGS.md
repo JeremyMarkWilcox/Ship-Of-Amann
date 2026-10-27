@@ -41,7 +41,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | open |  |
 | B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | open |  |
 | B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Fixed (port, K11h) | fixed K11h (after the troll bridge fight without the Ardra talk neither of his inn objects' flags held; `src/port/flag_patch.cpp` makes the first meeting's flag "neither the Ardra talk nor the desert"; check 351) | `bug-b21.txt` |
-| B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Not started | open |  |
+| B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Fixed (port, K11j) | fixed K11j (a dialogue's gold check cut the gold to 16 bits: 65535 in the low half was the script's "no value" and the game stopped; 65536 read as none; capped at 65000 now) | `bug-b22.txt` |
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Fixed (port, K11f) | fixed K11f (her desert spot only hid at the Ugarit gate, and talking to her again added a second Sholeh; a talking NPC is hidden while that character is in the party, and a member is never added twice; check 348) | `bug-b25.txt` |
@@ -233,6 +233,10 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Only reported with a GameShark 'max gold' code that wrapped gold negative; buying still worked, conversations with a gold check froze.
 - **Code:** Dialogue gold commands in src/dialogue/DialogNode.cpp (B13Com_CheckPartyGold..., B13Com_TakeGold). Gold changes: Barter.cpp, BarterConfirm.cpp, CheatCodes.cpp (!bingo adds 100000 with no cap).
 - **Sources:** <https://www.emutalk.net/threads/dont-use-this-cheat-on-aidyn.20155/>
+- **Found (K11j):** the check read the gold cut to 16 bits. Any gold with 65535 in its low half (the cheat's
+  0xFFFFFFFF, or exactly 65535) collided with the script's "no value" mark and the conversation had nowhere to go (the
+  game's own "Invalid node to evaluate" stop); 65536 gold read as none. Fixed: the value is capped at 65000.
+  `bug-b22.txt`.
 
 ### B23. Saving in glitchy spots corrupts the save
 

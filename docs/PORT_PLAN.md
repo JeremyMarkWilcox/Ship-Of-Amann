@@ -1512,6 +1512,13 @@ and script names, and the sheet's Status column says the same.
   it). A killing blow leaves the character alive with twice the casting power in hit points, once; the effect lasts
   level x 30 seconds, a combat round takes 10 s off (3 rounds a level), and out of combat it counts down with the
   game's clock (cast before a fight, it is usually gone by the first blow). Check 352 runs it on Alaron.
+- [x] **K11j. B22 a gold check stops the game** (2026-10-27): reproduced and fixed. Command 31 (a dialogue's gold check)
+  read the gold cut to 16 bits: with 65535 in the low half (0xFFFF, as the GameShark's max gold 0xFFFFFFFF) the value
+  is the script's "no value" mark, the check had one line that fit and kept the value for the next step, which then
+  found nothing: the game's CRASH "Invalid node to evaluate" (debug text; a freeze in the retail game). And 65536 gold
+  read as none. Fixed: the value is capped at 65000 (a range's "no upper limit"). New script tools: `talk <hex entity>`
+  (start a talking NPC's conversation as A beside it does, from anywhere: Tamberlain stands behind a counter),
+  `gold <n>`, `expect gold <n>`. `bug-b22.txt`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

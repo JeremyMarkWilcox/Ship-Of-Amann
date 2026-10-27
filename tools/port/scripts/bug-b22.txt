@@ -1,0 +1,28 @@
+# B22 (the tracker): "Negative gold hangs any dialogue that checks money" (a GameShark max-gold code). K11j: a dialogue's
+# gold check read the gold cut to 16 bits: 65535 in the low half (0xFFFF, 0xFFFFFFFF) is the script's "no value" mark,
+# and the check found no line to go on to: the game stopped ("Invalid node to evaluate"; a freeze on the N64). 65536
+# gold read as none. The port caps the value at 65000 instead. This asks Tamberlain for a room (ten gold) at the
+# Staggering Ogre with 65535 gold, then with 65536: both times the room is paid for. About 40 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b22.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+gold 65535                           # the low half all ones (vanilla: the game stops at the check)
+warp 8 3 5 12 4                      # the Staggering Ogre, in front of the counter
+wait 300
+talk 0214                            # Tamberlain (behind the counter: talked to as A beside him does)
+press-until line 19 A every 60 timeout 1200   # his first answers
+wait 30
+press A                              # "We'll take a room." -> "Ten gold, if you please." (the gold check)
+press-until widgets 0 A every 60 timeout 1500
+wait 60
+expect gold 65525                    # paid
+gold 65536                           # 2^16 (vanilla: read as no gold)
+wait 120
+talk 0214
+press-until line 19 A every 60 timeout 1200
+wait 30
+press A
+press-until widgets 0 A every 60 timeout 1500
+wait 60
+expect gold 65526                    # paid again

@@ -2841,3 +2841,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the effect gone; the next blow kills; a level-1 cast lasts 3 rounds. The report fits the effect running out (cast
   early, or a low-level cast) or having been used up. Closed as not a bug.
 
+## K11j: B22, a gold check stops the game (fixed)
+
+- **Where the checks are:** command 31 (`B13Com_CheckPartyGoldU16`) in dialogues 901, 903, 912, 969, 983, 1008, 1038,
+  1050, 1073, 1113, 1131 and 1200 (inns, boats, the troll bridge). The value goes to a value-check line whose next
+  lines carry ranges (Tamberlain's room, 1113 line 21: 0-9 "you accept credit", 10-65000 the room).
+- **The cause:** `DialogEvalCallback` returned `(u16)party->Gold` (`Gold` is a u32). With 0xFFFF in the low half only
+  the 10-65000 line fits, so `DialogNode` keeps the value in `inst->checkValue` for the next step, where 0xFFFF means
+  "no value": the next step treats the check line as a plain one, and type 4 there is the game's CRASH "Invalid node to
+  evaluate" (on the N64 the retail build's CRASH stops the game: the freeze reported). Reproduced on Linux with 65535
+  gold at Tamberlain's "We'll take a room" (the port's crash report); with 1000 gold the same path pays. 65536 gold
+  read as 0 ("come back when you have sufficient gold").
+- **The fix:** `DialogEvalCallback` returns the gold capped at 65000, the value ranges' "no upper limit", so a rich
+  party fits every open range and never reads 0xFFFF or a wrapped value.
+- **Tools:** `talk <hex entity>` (`Port_ToolsTalk`: the shown talking NPC of that character in the player's cell with
+  a standing wanderer, used through `run_voxelFuncs0` as the A button does; for NPCs behind counters: a scripted
+  walk can't reach Tamberlain, whose talk range is 1.5 and the counter 3 away), `gold <n>`, `expect gold <n>`.
+- `bug-b22.txt` (65535, then 65536: the room paid both times) passes. 352 checks.
+

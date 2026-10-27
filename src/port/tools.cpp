@@ -346,6 +346,15 @@ bool Port_ToolsRecruit(const char* name) {
     Port_Log("tools: recruit %s: unknown", name ? name : "?");
     return false;
 }
+int Port_ToolsGold() {   // K11j: `expect gold <n>` (as an int: gold above 2^31 reads negative, as the game prints it)
+    return Port_GameBooted() && PARTY ? (int)PARTY->Gold : -1;
+}
+bool Port_ToolsSetGold(u32 gold) {   // K11j: `gold <n>`
+    if (!Port_GameBooted() || !PARTY) return false;
+    PARTY->Gold = gold;
+    Port_Log("tools: gold set to %u", gold);
+    return true;
+}
 int Port_ToolsPartySize() {   // K11f: `expect party <n>`
     return Port_GameBooted() && PARTY ? PARTY->PartySize : 0;
 }
@@ -629,6 +638,33 @@ int Port_ToolsNpc(int entity) {
         found = 0;
     }
     return found;
+}
+// K11j `talk <entity>`: start the conversation with the cell's shown talking NPC of that character as the A button does
+// next to it (monsterpary_func through run_voxelFuncs0), from wherever the player stands (some stand behind counters a
+// scripted walk can't get round). Only while walking, not in a conversation.
+bool Port_ToolsTalk(int entity) {
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!Port_GameBooted() || !gPlayer || !map || !map->voxelObjs || gGlobals.gameStateA != GameStateA_1 || isDialougeMode()) {
+        Port_Log("tools: talk %04X: only while walking", entity);
+        return false;
+    }
+    WanderManager* wm = &gGlobals.wander;
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject* v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_MonsterParty || !v->monster.borg_13 || v->monster.entityID != entity) continue;
+        if (!some_monster_check(v, map)) continue;
+        bool standing = false;
+        for (s16 k = 0; wm->wanderSubstructs && k < wm->wanderersmax; k++)
+            if (wm->wanderSubstructs[k].isActive && wm->wanderSubstructs[k].VoxelIndex == i &&
+                &wm->wanderSubstructs[k] == &wm->wanderSubstructs[v->monster.wandererIndex])
+                standing = true;
+        if (!standing) continue;
+        Port_Log("tools: talk %04X: object %u, dialogue %u", entity, i, v->monster.borg_13);
+        run_voxelFuncs0(v, i, 0);
+        return true;
+    }
+    Port_Log("tools: talk %04X: no such NPC standing here", entity);
+    return false;
 }
 static void LogNpcs() {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;

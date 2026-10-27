@@ -50,7 +50,10 @@ int Port_ToolsRecruitCount();              // the recruitable characters
 const char* Port_ToolsRecruitName(int i);
 bool Port_ToolsRecruit(const char* name);  // added to the party (false: unknown, no room, in it already (K11f), or no game)
 int Port_ToolsPartyCount();               // the party's slots (MAXPARTY)
-int Port_ToolsPartySize();                // K11f: its members (`expect party <n>`; 0: no game)
+int Port_ToolsPartySize();
+// K11j: the party's gold (`expect gold <n>`; -1: no game), and `gold <n>` sets it (B22: wrapped values).
+int Port_ToolsGold();
+bool Port_ToolsSetGold(u32 gold);                // K11f: its members (`expect party <n>`; 0: no game)
 const char* Port_ToolsPartyName(int member);
 int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. STAT_LV (0..6); base, or modded
 bool Port_ToolsPartySetStat(int member, int stat, int value);
@@ -118,4 +121,6 @@ bool Port_ToolsStanding();
 int Port_ToolsNpc(int entity);
 // K11f: the line of the conversation shown now (its number in the dialogue file; -1: none). `line` in scripts' waits.
 int Port_ToolsDialogueLine();
+// K11j `talk <hex entity>`: start the conversation with that talking NPC in the cell, as A next to it does (from anywhere).
+bool Port_ToolsTalk(int entity);
 bool Port_ToolsNoclip();

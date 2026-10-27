@@ -29,9 +29,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
 struct Command {
     Op op;
@@ -103,7 +103,8 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "filter2d") *w = What::Filter2D;
     else if (s == "picture") *w = What::Picture;
     else if (s == "party") *w = What::Party;
-    else if (s == "line") *w = What::Line;     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
+    else if (s == "line") *w = What::Line;
+    else if (s == "gold") *w = What::Gold;     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
     else return false;
     return true;
 }
@@ -123,11 +124,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Picture: return st.picture;
     case What::Party: return Port_ToolsPartySize();
     case What::Line: return Port_ToolsDialogueLine();
+    case What::Gold: return Port_ToolsGold();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold"};
     return kNames[(int)w];
 }
 
@@ -321,6 +323,16 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> which >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->name = which;
         c->value = a == "on";
+    } else if (op == "talk") {   // talk <hex entity> (K11j): start that NPC's conversation, as A next to it
+        c->op = Op::Talk;
+        ok = (bool)(in >> c->name) && !(in >> a);
+        c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+    } else if (op == "gold") {   // gold <n> (K11j): the party's gold set to n (0 .. 4294967295)
+        c->op = Op::SetGold;
+        long long n = -1;
+        ok = (bool)(in >> n) && n >= 0 && n <= 0xFFFFFFFFLL && !(in >> a);
+        c->targetX = 0;
+        c->name = std::to_string(n);
     } else if (op == "dismiss") {   // dismiss <name> (K11c): the member leaves as a dialogue sends one away
         c->op = Op::Dismiss;
         ok = (bool)(in >> c->name) && !(in >> a);
@@ -682,6 +694,20 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Place:   // (K11a)
             Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            done = true;
+            break;
+        case Op::Talk:   // (K11j)
+            if (!Port_ToolsTalk(c.count)) {
+                Port_Log("script line %d FAILED: talk %s", c.line, c.name.c_str());
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::SetGold:   // (K11j)
+            if (!Port_ToolsSetGold((u32)std::stoull(c.name))) {
+                Port_Log("script line %d FAILED: gold %s", c.line, c.name.c_str());
+                gRun.failures++;
+            }
             done = true;
             break;
         case Op::Dismiss:   // (K11c)

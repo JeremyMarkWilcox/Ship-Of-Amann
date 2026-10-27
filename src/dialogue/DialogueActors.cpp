@@ -225,7 +225,10 @@ u32 DialogEvalCallback(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val
             ret = party->PartySize;
             break;
         case B13Com_CheckPartyGoldU16:
-            ret = (u16)party->Gold;
+            // PORT (K11j, B22): the gold is capped at 65000 (a check's "no upper limit"), not cut to 16 bits: 65535 in
+            // the low half read as 0xFFFF, the script's "no value" mark, and the check had no line to go on to (the
+            // debug build's CRASH "Invalid node to evaluate", a freeze in the retail game); and 65536 gold read as none
+            ret = party->Gold > 65000 ? 65000 : party->Gold;
             break;
     }
     return ret;
