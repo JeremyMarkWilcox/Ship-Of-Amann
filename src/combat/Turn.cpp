@@ -21,6 +21,7 @@
 #include "combat/CombatCamera.h"
 #include "combat/markers.h"
 #include "ui/widgets/WidgetCombatTextbox.h"
+#include "port/enhance.h"   // PORT (Q21): Alaron's fall
 
 // Combat entity number i.
 static inline CombatEntity* CombatEnt(u32 i) {
@@ -288,8 +289,17 @@ void CombatTurn::NextTurn(CombatTurn_s* turn) {
     u8* state = gGlobals.combatBytes;
     if (state[0] == CombatState_12 || state[0] == CombatState_13) return;
     if (Entity::isDead(PARTY->Members[0])) {
-        Combat_AlaronDown();
-        return;
+        // PORT (Q21, stage L): with the enhancement the rest fight on while one of them stands, except in the goblin
+        // ambush (its scripted knock-out) and in a fight with the Shadow (it ends when the Shadow reaches Alaron);
+        // he gets up after the battle (Party::BringOutYourDead)
+        bool fightOn = Port_Enhanced(PORT_ENH_ALARON_FALL) && !gGlobals.goblinAmbush && gGlobals.ShadowIndex == 0xFF;
+        bool othersStand = false;
+        for (u32 i = 1; i < MAXPARTY; i++)
+            if (PARTY->Members[i] && !Entity::isDead(PARTY->Members[i])) othersStand = true;
+        if (!fightOn || !othersStand) {
+            Combat_AlaronDown();
+            return;
+        }
     }
     FinishTurn(gCombatP->current_Ent);
     CombatEntity* ent;

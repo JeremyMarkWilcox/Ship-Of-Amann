@@ -23,6 +23,10 @@ void Port_ToolsSkipPad(u16* buttons);
 // waiting reinforcements are given up, and a Z press ends the turn so the game's own ending runs (the victory text,
 // the results, the loot). Asked for from the keys; done at the next controller read, in combat only.
 void Port_ToolsRequestBattle(bool win);
+// Q21: a party member falls in the battle as from a blow (`fall <member>`): the game's finishing blow, its death
+// (CombatEntity::Death: the counts, the death flags) and the death on the field (Combat_ActorDeath: the figure gone,
+// crossbones); then one Z ends the turn being taken. At the next controller read, in a battle only.
+void Port_ToolsRequestFall(int member);
 void Port_ToolsBattleTick(u16* buttons);   // (Controller.cpp, after the skip tool)
 
 // T4 Warp (F2: map, cell, position; `warp <map> <cellX> <cellY> [<x> <z>]`): the player is teleported the way a

@@ -1,0 +1,43 @@
+# Q21 with the enhancement (`enhance alaron-fall fight-on`): a new game, Brenna recruited, a battle; Alaron falls on
+# the first turn (`fall`: his figure goes, crossbones in its place) and the battle goes on; Brenna wins it
+# (`win-battle`): after it Alaron is back with 1 HP and the party is still two. Then a second battle where both fall:
+# the game over, as before. About two minutes. (bug-q21.txt is the same fall with the setting ORIGINAL.)
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-q21-fight-on.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance alaron-fall fight-on
+expect enhance alaron-fall fight-on
+recruit Brenna
+expect party 2
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200     # the player's turn
+fall 0                               # Alaron falls
+wait 30
+expect hp 0 0
+wait 900                             # the turns go on (the rat's, Brenna's)
+expect game 2                        # FIGHT ON: still in the battle
+wait-until combat 1 timeout 1200     # Brenna's turn
+win-battle                           # she wins it
+wait-until game 6 timeout 1200       # the results
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 120
+where after the battle
+expect game 1
+expect party 2
+expect hp 0 1                        # Alaron got up with 1 HP
+# both fall: the game over, as before
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+fall 0
+wait 60
+fall 1
+wait-until game 12 timeout 2400      # the game over's death scene
+expect game 12
+quit

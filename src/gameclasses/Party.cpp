@@ -216,10 +216,12 @@ u8 Party::IsCharacterInParty(ItemID id) {
 void Party::BringOutYourDead() {
     // PORT (B07, stage L): with the revival enhancement a member who fell gets up with 1 HP, before the deaths are
     // counted, so nothing is erased, stripped or flagged (the game's own healing: Endurance first). Alaron's fall
-    // ended the battle before this.
-    if (Port_Enhanced(PORT_ENH_REVIVAL))
+    // ends the battle before this, unless Q21's enhancement is on.
+    // PORT (Q21): with Alaron's fall enhancement he gets up too (he must stay in slot 0: erased, the next member
+    // would take his place)
+    if (Port_Enhanced(PORT_ENH_REVIVAL) || Port_Enhanced(PORT_ENH_ALARON_FALL))
         for (u32 i = 0; i < MAXPARTY; i++)
-            if (Members[i] && Entity::isDead(Members[i])) {
+            if (Members[i] && Entity::isDead(Members[i]) && (i == 0 ? Port_Enhanced(PORT_ENH_ALARON_FALL) : Port_Enhanced(PORT_ENH_REVIVAL))) {
                 Entity::addHP(Members[i], 1);
                 Port_Log("revival: %s gets up with %u HP", Members[i]->name, Entity::getHPCurrent(Members[i]));
             }

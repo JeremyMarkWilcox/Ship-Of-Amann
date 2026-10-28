@@ -1,0 +1,21 @@
+# Q21 (the tracker): "Alaron's fall needn't end the battle". A new game, Brenna recruited, a battle; on the first turn
+# Alaron falls as from a blow (`fall`: his figure goes, crossbones in its place) and his turn ends: the game ends the
+# battle (CombatTurn::NextTurn -> Combat_AlaronDown -> the game over: the screen fades and the Dreamscape's death scene
+# starts, a conversation). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-q21.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+recruit Brenna
+expect party 2
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200     # the player's turn
+fall 0                               # Alaron falls
+wait 30
+expect hp 0 0
+wait-until game 12 timeout 2400      # ORIGINAL: the game over's death scene
+where the game over
+expect game 12
+quit

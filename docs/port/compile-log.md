@@ -3013,3 +3013,16 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `bug-b07.txt` passes on Linux (ORIGINAL: Brenna gone, flag 613; AFTER BATTLE: Godric kept with 1 HP, flag 616 clear).
   `enhance-options.txt`, `menus.txt` pass (menus' sound unchanged: `ec04cfc...`). 360 checks.
 - New rows from the talk: Q21 (Alaron's fall), Q22 (the Sapphire Gem in battle).
+
+## L2: Q21, Alaron's fall needn't end the battle
+
+- `CombatTurn::NextTurn` (Turn.cpp): with `PORT_ENH_ALARON_FALL` (`gAmannEnhAlaronFall`, FIGHT ON) Alaron at 0 HP
+  doesn't call `Combat_AlaronDown` while another member stands, unless `gGlobals.goblinAmbush` or a Shadow is in the
+  fight (`ShadowIndex != 0xFF`). `Party::BringOutYourDead` gets him up with 1 HP (slot 0 kept) with this row on,
+  the others with REVIVAL.
+- Tool `fall <member>` (`Port_ToolsRequestFall`, applied in `Port_ToolsBattleTick`): `Entity::DoubleTap`,
+  `CombatEntity::Death`, `Combat_ActorDeath`, one Z. Found on the way: `hp <m> 0` on the player's turn leaves the turn
+  waiting (a fighter at 0 HP can't act and the game never ends the turn), and `Death()` sets a member's death flag in
+  the battle (`CheckDeaths`); B07's revival clears it after (bug-b07.txt now checks both).
+- Scripts pass on Linux: `bug-q21.txt`, `bug-q21-fight-on.txt`, `bug-b07.txt`, `enhance-options.txt`, `menus.txt`
+  (sound unchanged). 360 checks (the table check: 3 rows).

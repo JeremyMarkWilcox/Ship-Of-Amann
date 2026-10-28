@@ -28,6 +28,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "AFTER BATTLE" },
       { "CUT FROM THE GAME: THE FALLEN ARE GONE",   // (Party::BringOutYourDead erases them; the revival was cut)
         "THE FALLEN GET UP AFTER WITH 1 HP" } },
+    { "Q21", "QOL_ALARON_FALL", "alaron-fall", "gAmannEnhAlaronFall", "IF ALARON FALLS", 0, 2,
+      { "ORIGINAL", "FIGHT ON" },
+      { "THE BATTLE ENDS: THE GAME IS OVER",
+        "THE REST FIGHT ON; HE GETS UP AFTER" } },   // (not in the goblin ambush or a fight with the Shadow)
 };
 
 u8 sLevel[PORT_ENH_COUNT];

@@ -1,5 +1,5 @@
 # B07 (the tracker): "dead party members cannot be revived". A new game, Brenna recruited on the first map, a battle;
-# in it her HP set to 0 through the game's damage (`hp`), the battle won (`win-battle`): after it the game takes her
+# in it she falls as from a blow (`fall`), the battle won (`win-battle`): after it the game takes her
 # out of the party for good (Party::BringOutYourDead: her gear to the inventory, her saved record erased, her death
 # flag 613 set). Then the revival enhancement (`enhance revival after-battle`) and a second battle,
 # Godric falling in it: after it he is still in the party with 1 HP and his death flag 616 is clear. About two
@@ -15,7 +15,8 @@ encounter GiantRat                   # T7: a battle here
 wait-until game 2 timeout 600
 wait 240
 wait-until combat 1 timeout 1200     # the player's turn
-hp 1 0                               # Brenna falls
+fall 1                               # Brenna falls, as from a blow (Q21's tool: the game's death, her flag set now)
+wait 30
 expect hp 1 0
 win-battle                           # T3
 wait-until game 6 timeout 1200       # the results
@@ -36,8 +37,10 @@ encounter GiantRat
 wait-until game 2 timeout 600
 wait 240
 wait-until combat 1 timeout 1200
-hp 1 0                               # Godric falls
+fall 1                               # Godric falls
+wait 30
 expect hp 1 0
+expect flag PartyGodricDeath on     # (the game sets it when he falls)
 win-battle
 wait-until game 6 timeout 1200
 skip on

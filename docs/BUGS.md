@@ -101,7 +101,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
-| Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Not started | open (new in L1) |  |
+| Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Not started | open (new in L1; after Q21) |  |
 
 ## Details
@@ -535,6 +535,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Let Alaron fall while others stand: the battle ends in a game over (or the goblin-ambush wake-up).
 - **Code:** src/combat/GameCombat.cpp (state 13, `Combat_InitGameOver`, the Shadow's merge); src/combat/Turn.cpp. The
   goblin ambush must stay as shipped. Wanted (Jeremy, L1): the battle goes on; if the rest win he gets up with 1 HP.
+- **Done (L2):** the `alaron-fall` enhancement (FIGHT ON). The check is in `CombatTurn::NextTurn`; the goblin ambush
+  and any fight with the Shadow keep the game over (the Shadow fight ends when it reaches Alaron). He gets up in
+  `Party::BringOutYourDead` (he must stay in slot 0).
 - **Sources:** ----
 
 ### Q22. Sapphire Gem revives a fallen member in battle

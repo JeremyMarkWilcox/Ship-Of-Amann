@@ -14,6 +14,7 @@
 enum PortEnhance : u8 {
     PORT_ENH_POTION_PRICES,   // E01: a potion sells for at most a multiple of its ingredients' list price
     PORT_ENH_REVIVAL,         // B07: a member who fell gets up after the battle with 1 HP (Party::BringOutYourDead)
+    PORT_ENH_ALARON_FALL,     // Q21: Alaron's fall doesn't end the battle while others stand (CombatTurn::NextTurn)
     PORT_ENH_COUNT
 };
 

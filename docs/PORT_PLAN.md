@@ -1643,4 +1643,15 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   `expect hp <member> <n>`. `bug-b07.txt`: Brenna falls with ORIGINAL (party 1, flag 613 on), Godric with AFTER BATTLE
   (party 2, 1 HP, flag 616 off). Two new rows from the talk: **Q21** Alaron's fall needn't end the battle (next,
   research first) and **Q22** the Sapphire Gem revives a fallen member in battle (after Q21).
+- [x] **L2. Q21, Alaron's fall needn't end the battle.** Research: `CombatTurn::NextTurn` ends the battle when Alaron
+  is at 0 HP (`Combat_AlaronDown`: the game over, state 13, or the goblin ambush's knock-out, state 28, which drains
+  his Strength); `PartyDead` the same when all fall; `BringOutYourDead` would erase a fallen Alaron and move the next
+  member into slot 0; in a fight with the Shadow the battle ends when it reaches Alaron (the merge needs his figure).
+  The **IF ALARON FALLS** row (`gAmannEnhAlaronFall`): ORIGINAL (the game over), FIGHT ON (the rest fight on while one
+  stands, not in the goblin ambush or with the Shadow; after the battle he gets up with 1 HP whatever REVIVAL says).
+  New tool: `fall <member>` (the game's finishing blow, `CombatEntity::Death`, `Combat_ActorDeath`, then one Z to end
+  the turn being taken: `hp 0` alone left the turn waiting). `bug-q21.txt` (ORIGINAL: the game over's death scene),
+  `bug-q21-fight-on.txt` (Brenna wins, Alaron back with 1 HP, party 2; both fall: the game over). `bug-b07.txt` now
+  uses `fall` (the death flag set in the battle, cleared by the revival). Not scripted: the goblin ambush and the
+  Shadow fights (left as shipped by the code; no script reaches them yet).
 

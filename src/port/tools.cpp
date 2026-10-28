@@ -39,6 +39,7 @@ bool sSkip = false;
 int sSkipRead = 0;
 int sBattle = 0;        // 0 nothing, 1 win asked, 2 lose asked
 int sBattleEndTurn = 0; // reads left to press Z after the deaths
+int sFall = -1;         // Q21: the member asked to fall, -1 none
 } // namespace
 
 void Port_ToolsSetTurbo(int retracesPerFrame) {
@@ -79,7 +80,30 @@ void Port_ToolsSkipPad(u16* buttons) {
 void Port_ToolsRequestBattle(bool win) {
     sBattle = win ? 1 : 2;
 }
+void Port_ToolsRequestFall(int member) {
+    sFall = member;
+}
 void Port_ToolsBattleTick(u16* buttons) {
+    if (sFall >= 0) {   // (Q21)
+        int m = sFall;
+        sFall = -1;
+        CharSheet* sheet = Port_GameBooted() && PARTY && m < MAXPARTY ? PARTY->Members[m] : nullptr;
+        CombatEntity* ent = nullptr;
+        if (sheet && gGlobals.gameStateA == GameStateA_Combat && gCombatP)
+            for (u32 i = 0; i < gCombatP->EntCount; i++)
+                if (gCombatP->combatEnts[i] && gCombatP->combatEnts[i]->charSheetP == sheet) ent = gCombatP->combatEnts[i];
+        if (!ent || Entity::isDead(sheet)) {
+            Port_Log("tools: fall %d: %s", m, !ent ? "not a fighter in a battle" : "already down");
+            return;
+        }
+        bool theirTurn = gCombatP->current_Ent == ent;
+        Entity::DoubleTap(sheet);
+        ent->Death();
+        Combat_ActorDeath(gGlobals.combatActors[ent->index], ent->index, ent);
+        sBattleEndTurn = 31;   // (one Z: the turn being taken ends, so the game goes on to the next and sees the fall)
+        Port_Log("tools: %s falls%s; Z ends the turn", sheet->name, theirTurn ? " on their own turn" : "");
+        return;
+    }
     if (sBattleEndTurn > 0) {   // Z every half second until the battle ends (the turn must end for the game to count)
         if (gGlobals.gameStateA != GameStateA_Combat) sBattleEndTurn = 0;
         else if (--sBattleEndTurn % 30 == 0) *buttons |= 0x2000;
