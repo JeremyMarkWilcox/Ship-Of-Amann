@@ -2888,3 +2888,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   branches say "Once again I've brought my questions" / "I still owe you the life debt". There is no text for a
   first meeting at the inn, so a fix needs new lines (a dialogue editor). Left open: `needs text`.
 
+## K11l: B27, Becan stays at the inn (fixed)
+
+- **His places** (entity 0242, speaker 578): the shop's first meeting (Erromon (5,3), a dialogue object, 963, shown by
+  5054: neither 131 nor 194; it sets 131 and opens the shop), the shop afterwards (the same cell, a talking NPC, 964,
+  shown by 5551: neither 71 nor 194) and his table at the inn (MiscInteriors (9,7), 927, shown by 5003: 131, and
+  neither 194 nor 375; 375 is set by nothing). 194 is a later story flag (triggers at Overworld (3,9) and Gwernia
+  Castle (17,3), and many map objects' conditions).
+- **The cause:** 71 is set by both endings of the inn talk (927 lines 81, 93: "...stop by the shop whenever you like")
+  and read only by 927 line 219 (his special potion, once). In 5551 it took him out of his shop for good.
+- **The fix** (`src/port/flag_patch.cpp`, the same table as B21; a `skip` field now lets a rule read part of a list):
+  5551 reads its own list from slot 1, length 1: "not 194". Check 355 (the ROM rule and the fixed one; the record
+  check skips 5551 as it does 5397).
+- `bug-b27.txt` (131 and 71 on, the shop: 0242 shown) passes; with the fix taken out it fails. 355 checks.
+

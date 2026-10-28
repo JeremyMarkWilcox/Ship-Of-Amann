@@ -46,7 +46,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B24 | Crash in Terminor when switching party members | bug | fixes | High | Terminor (swapping in Niesen) | — | Moot on PC (K11c) | moot on PC (K11c: ten swaps in Terminor with saves and loads, no crash, the heap flat; likely the N64's memory, B05; a small bench leak and unchecked copies fixed) | `bug-b24.txt` |
 | B25 | Sholeh still appears in the desert after joining | bug | fixes | Medium | Desert on the way to Ugarit | `FIX_SHOLEH_DUPLICATE` | Fixed (port, K11f) | fixed K11f (her desert spot only hid at the Ugarit gate, and talking to her again added a second Sholeh; a talking NPC is hidden while that character is in the party, and a member is never added twice; check 348) | `bug-b25.txt` |
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Fixed (port, K11k) | fixed K11k (three pairs of different chests shared an opened flag: opening one showed the other opened, its loot gone; `src/port/map_patch.cpp` gives the second of each its own; checks 353-354) | `bug-b26.txt` |
-| B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Needs repro | open |  |
+| B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Fixed (port, K11l) | fixed K11l (the shop showed him only while his inn talk's flag was clear; a flag-rule fix drops it; check 355) | `bug-b27.txt` |
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | open |  |
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
@@ -279,6 +279,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Talk to Becan at the inn before finding him at his shop (unconfirmed trigger).
 - **Code:** NPC schedule / event flags in map data.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/44070212>
+- **Found (K11l):** his shop showed him only while the flag his inn talk sets was clear (that flag otherwise only keeps
+  his potion a one-time gift), so after talking to him at the inn he never stood in his shop again. Fixed by a
+  flag-rule fix at load. `bug-b27.txt`.
 
 ### B28. Cheat Death sometimes doesn't save the character
 

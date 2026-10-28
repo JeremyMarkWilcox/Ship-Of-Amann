@@ -1,0 +1,15 @@
+# B27 (the tracker): "Becan stays at the Erromon inn instead of returning to his shop". K11l: his shop (Erromon cell
+# (5,3)) shows him by flag 5551, "neither 71 nor 194"; flag 71 is set by his inn talk ("you can stop by the shop
+# whenever you like"), so after it he never stood in his shop again. The port's flag fix (src/port/flag_patch.cpp)
+# makes 5551 "not 194". This sets the shop meeting's and the inn talk's flags and visits the shop: Becan is there
+# (vanilla: not). About 30 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b27.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+flag 131 on                          # met at his shop (dialogue 963)
+flag 71 on                           # talked to at the inn (dialogue 927)
+warp 7 5 3 10 14                     # his shop in Erromon
+wait 600
+where shop
+expect npc 0242 on                   # Becan behind his counter (vanilla: gone for good)

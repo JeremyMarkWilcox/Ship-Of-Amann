@@ -11,6 +11,12 @@
 // (neither set), so he is met at the inn until the Ardra talk, and is away while the party is in the desert, as 5398
 // has it. (The input lists are shared and read only: 5606 reads one of 5397's own, so they can't be changed in
 // place; 5397 is pointed at 5398's instead.)
+//
+// B27, Becan (Erromon). His shop (Erromon cell (5,3), dialogue 964) is shown by 5551: neither 71 nor 194; his table at
+// the inn (MiscInteriors (9,7), dialogue 927) by 5003: 131 (met at the shop, dialogue 963) and neither 194 nor 375.
+// Flag 71 is set by the inn talk itself ("...you can stop by the shop whenever you like") and otherwise only keeps
+// his healing potion a one-time gift (927 line 219); in the shop's rule it took him out of his shop for good once the
+// player had talked to him at the inn. The fix: 5551 reads only the second slot of its own list, 194.
 
 #include "port/flag_patch.h"
 
@@ -25,12 +31,14 @@ struct RulePatch {
     u8 length;
     u16 inputs[8];        // the ROM's inputs
     u16 useInputsOf;      // the flag whose input list it reads from now
+    u8 skip;              // from that list's slot `skip` on
     u8 newLength;
-    u16 newInputs[8];     // what that list must hold
+    u16 newInputs[8];     // what those slots must hold
 };
 
 const RulePatch kPatches[] = {
-    {5397, FLAG_LOG, FLAG_MSK, 0, 5, {372, 400, 399, 402, 3149}, 5398, 2, {372, 481}},   // B21
+    {5397, FLAG_LOG, FLAG_MSK, 0, 5, {372, 400, 399, 402, 3149}, 5398, 0, 2, {372, 481}},   // B21
+    {5551, FLAG_LOG, FLAG_MSK, 0, 2, {71, 194}, 5551, 1, 1, {194}},                      // B27
 };
 
 bool InputsAre(const GameStateFunnel* g, u16 at, u8 length, const u16* want) {
@@ -52,8 +60,8 @@ int Port_PatchFlagRules(GameStateFunnel* g) {
         if (s.type != p.type || s.command != p.command || s.shortA != p.value || s.length != p.length ||
             !InputsAre(g, s.shortB, s.length, p.inputs))
             continue;   // not the ROM's rule (or fixed already)
-        if (from.length < p.newLength || !InputsAre(g, from.shortB, p.newLength, p.newInputs)) continue;
-        s.shortB = from.shortB;
+        if (from.length < p.skip + p.newLength || !InputsAre(g, from.shortB + p.skip, p.newLength, p.newInputs)) continue;
+        s.shortB = from.shortB + p.skip;
         s.length = p.newLength;
         changed++;
     }

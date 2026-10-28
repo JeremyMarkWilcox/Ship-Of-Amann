@@ -1529,6 +1529,11 @@ and script names, and the sheet's Status column says the same.
   `use <object>` (use a map object of the cell as A beside it does); `AMANN_LIST_MAP` shows containers' flags, loot and
   traps. `bug-b26.txt`. B09 (Sholeh talks as if met in the desert when she wasn't): her inn talk has no lines for that
   case, so it needs new text: left open, `needs text`.
+- [x] **K11l. B27 Becan leaves his shop for good** (2026-10-27): reproduced and fixed. His shop (Erromon (5,3),
+  dialogue 964) shows him by 5551, "neither 71 nor 194"; 71 is set by his inn talk (MiscInteriors (9,7), dialogue 927:
+  "you can stop by the shop whenever you like") and otherwise only makes his potion a one-time gift. A flag-rule fix
+  points 5551 at the second slot of its own list (194 alone): he is back in his shop after the inn talk. Check 355.
+  `bug-b27.txt`.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

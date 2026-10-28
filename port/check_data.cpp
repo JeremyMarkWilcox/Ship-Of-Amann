@@ -680,7 +680,7 @@ void CheckEventFlags() {
         for (int i = 0; i < 5001 + 626; i++) {
             const Struct_State& s = g->states[i];
             const u8* r = rom + 0x20 + 8 * i;
-            if (i == 5397) continue;
+            if (i == 5397 || i == 5551) continue;
             if (s.shortA != Port_ReadBe16(r) || s.shortB != Port_ReadBe16(r + 2) || s.type != r[4] || s.command != r[5] ||
                 s.length != r[7])
                 same = false;
@@ -688,7 +688,7 @@ void CheckEventFlags() {
         for (int i = 0; i < 1372; i++)
             if (g->unklist[i] != Port_ReadBe16(rom + 0xAFF8 + 2 * i)) same = false;
         Check(same, "every flag record and input list matches the ROM (the Flag bytes may change: computed at load; "
-                    "5397 is fixed)");
+                    "5397 and 5551 are fixed)");
         {   // K11h (B21): Tamberlain's first-meeting flag
             const u8* r = rom + 0x20 + 8 * 5397;
             u16 romAt = Port_ReadBe16(r + 2);
@@ -699,6 +699,16 @@ void CheckEventFlags() {
             const Struct_State& t = g->states[5397];
             bool fixed = t.type == FLAG_LOG && t.command == FLAG_MSK && t.shortA == 0 && t.length == 2 &&
                          g->unklist[t.shortB] == 372 && g->unklist[t.shortB + 1] == 481 && t.shortB == g->states[5398].shortB;
+            {   // K11l (B27): Becan's shop flag
+                const u8* rb = rom + 0x20 + 8 * 5551;
+                u16 at = Port_ReadBe16(rb + 2);
+                bool romB = rb[4] == FLAG_LOG && rb[5] == FLAG_MSK && Port_ReadBe16(rb) == 0 && rb[7] == 2 &&
+                            Port_ReadBe16(rom + 0xAFF8 + 2 * at) == 71 && Port_ReadBe16(rom + 0xAFF8 + 2 * (at + 1)) == 194;
+                const Struct_State& b = g->states[5551];
+                bool fixedB = b.length == 1 && b.shortB == at + 1 && g->unklist[b.shortB] == 194 && b.shortA == 0;
+                Check(romB && fixedB, "flag fixes: 5551 (Becan at his shop) is \"neither 71 nor 194\" in the ROM and \"not 194\" "
+                      "now (the second slot of its own list)");
+            }
             Check(romRule && fixed, "flag fixes: 5397 (Tamberlain met at the inn) is \"none of 372 400 399 402 3149\" in the ROM "
                   "and \"neither 372 nor 481\" now (5398's list; no list changed)");
         }
