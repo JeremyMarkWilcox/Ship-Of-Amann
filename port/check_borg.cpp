@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <cctype>
 #include <string>
 #include <vector>
 
@@ -448,6 +449,16 @@ std::vector<std::pair<u16, u16>> gDialogueSetFlags;
 std::vector<bool> gDataValues(65536);
 u32 gFreeFlagCount;
 std::string gFindText;   // K11m
+// Does `text` hold `word`, in any case? (portable: MSVC has no strcasestr)
+bool ContainsNoCase(const char* text, const std::string& word) {
+    if (word.empty()) return false;
+    for (const char* t = text; *t; t++) {
+        size_t k = 0;
+        while (k < word.size() && t[k] && tolower((unsigned char)t[k]) == tolower((unsigned char)word[k])) k++;
+        if (k == word.size()) return true;
+    }
+    return false;
+}
 struct Placement { u16 file, object, kind, dialogue; vec3f pos; float size; u16 bits, a, b, c; };   // K11m
 std::vector<Placement> gPlacements;   // K11k: every 16-bit value the dialogues and map objects hold (a flag could be any)   // K11k: (flag, dialogue file) of every SetFlag command
 bool InList(const std::vector<u16>& v, u32 x) {
@@ -506,7 +517,7 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
                     Line("    value %u (0x%04X): dialogue %u line %u, command %u", c.ops[o].val, c.ops[o].val, header->index, i, c.ops[o].com);
         if (gSweepFirstOfFile && header->index >= 0 && !gFindText.empty()) {   // K11m: AMANN_FIND_TEXT=<words>
             const char* txt = get_borg_13_text((Borg13Data*)&d, (u8)i);
-            if (strcasestr(txt, gFindText.c_str())) Line("    text: dialogue %u line %u: %.120s", header->index, i, txt);
+            if (ContainsNoCase(txt, gFindText)) Line("    text: dialogue %u line %u: %.120s", header->index, i, txt);
         }
         if (gSweepFirstOfFile && header->index >= 0 && InList(gDumpDialogues, (u32)header->index)) {   // K11e: the dump
             char ops[200] = "", kids[64] = "";
