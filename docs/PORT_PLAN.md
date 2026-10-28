@@ -1543,6 +1543,13 @@ and script names, and the sheet's Status column says the same.
   later does: `map data` (more trigger spots need a map editor). B15 (Shamsuk's Tower destroyed): the party's own plan
   (dialogue 1114, "destroy the tower. Then we kill him"): `not a bug`. Research tools: `AMANN_FIND_TEXT=<word>`
   (dialogue lines with it), the dumped dialogues' placements on the maps, and the flag finder lists a scene's end flag.
+- [x] **K11n. B20 the Lighthouse Scroll's rank, B29 Mirror, B32 the shields; B19 looked at** (2026-10-27). B20 fixed:
+  four scrolls have no spell (Know Aspect, Detect Traps, Detect Chaos, the Lighthouse Scroll) and the item detail read
+  the wizard rank of "spell -1"; it shows none for them now. B29 fixed: Mirror's soak (level x 3 of spell power) was
+  never taken off when the spell ended, so Mirror lasted until it had soaked that much; it ends with the spell now.
+  B32 (new, found here) fixed: the Spirit and Starlight Shields gave back only half their protection when they ended
+  (a lasting +level per cast, stacking). B19: the banner is a story event (a flag); nothing gives the "Banner of
+  Gwernia" item, which has no effect: `not a bug (cut content)`, a possible enhanced row. Checks 357-358.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

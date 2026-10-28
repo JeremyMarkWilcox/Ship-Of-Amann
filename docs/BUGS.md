@@ -16,7 +16,7 @@ command so the harness can test both ways. A row is done when a script reaches t
 `toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
 a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
 
-## Bugs (31)
+## Bugs (32)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -38,8 +38,8 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346) |  |
 | B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
-| B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | open |  |
-| B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | open |  |
+| B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | not a bug (K11n: the banner is a story event; nothing gives the Banner of Gwernia item, which has no effect: cut content) |  |
+| B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | fixed K11n (four scrolls have no spell and the detail read the rank of "spell -1"; none is shown for them now; check 357) |  |
 | B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Fixed (port, K11h) | fixed K11h (after the troll bridge fight without the Ardra talk neither of his inn objects' flags held; `src/port/flag_patch.cpp` makes the first meeting's flag "neither the Ardra talk nor the desert"; check 351) | `bug-b21.txt` |
 | B22 | Negative gold hangs any dialogue that checks money | bug | fixes | Low | Any money check in dialogue (e.g. boat rental, Port Saiid) | `FIX_GOLD_CLAMP` | Fixed (port, K11j) | fixed K11j (a dialogue's gold check cut the gold to 16 bits: 65535 in the low half was the script's "no value" and the game stopped; 65536 read as none; capped at 65000 now) | `bug-b22.txt` |
 | B23 | Saving in glitchy spots corrupts the save | bug | fixes | High | Chaos Island; east side of Darkling Bog; under the desert; near the hole in the sky / floating tree | `FIX_SAVE_POSITION_CHECK` | Fixed (port, K11a) | fixed 4303261 (K11a: past the world's edge the game crashed and a save there crashed on every load; held inside the cell, such a save loads; the edge's void and fall loop: B13) | `bug-b23.txt` |
@@ -48,9 +48,10 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B26 | Chests found already open on a new game | bug | fixes | Low | Unknown | — | Fixed (port, K11k) | fixed K11k (three pairs of different chests shared an opened flag: opening one showed the other opened, its loot gone; `src/port/map_patch.cpp` gives the second of each its own; checks 353-354) | `bug-b26.txt` |
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Fixed (port, K11l) | fixed K11l (the shop showed him only while his inn talk's flag was clear; a flag-rule fix drops it; check 355) | `bug-b27.txt` |
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
-| B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | open |  |
+| B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | fixed K11n (Mirror's soak was never taken off when the spell ended; it ends with it now; check 358) |  |
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
 | B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Not started | open |  |
+| B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
 
 ## Exploits (7)
 
@@ -221,12 +222,17 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Obtain the banner; it is not listed in the inventory. Players disagree: one says it is a party-wide +2 damage bonus with no inventory item, so this may be intended.
 - **Code:** Unknown: item list/sort or a quest-only item flag. Start with src/gameclasses/PartyInventory.cpp and src/ui/menus/party/DollMenuLists.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69709917>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/72137012>
+- **Found (K11n):** finding the banner is a story event (the Goblin Camp scene, then a campfire talk that sets a flag);
+  nothing gives the "Banner of Gwernia" item, which has no spell or stat, and no code gives a damage bonus. Not a bug:
+  cut content; an enhanced row could restore it.
 
 ### B20. Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0
 
 - **Repro:** Check the scroll's requirement; use it by pressing A at the unlit lamp regardless.
 - **Code:** Spell/scroll data (src/data/SpellDB.cpp) and the item detail screen (src/ui/menus/party/ItemDetail.cpp).
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>
+- **Found (K11n):** four scrolls have no spell (Know Aspect, Detect Traps, Detect Chaos, the Lighthouse Scroll); the
+  detail panel showed the wizard rank of "spell -1", whatever lies before the spell table. It shows none now.
 
 ### B21. Tamberlain never appears in Terminor except in the inn cutscene
 
@@ -305,6 +311,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Cast Mirror; it blocked several rounds for one player; players disagree which area spells it stops.
 - **Code:** Spell effects in src/gameclasses/Entity.cpp; spell resolution in src/combat/CombatEntity.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/60767587>
+- **Found (K11n):** Mirror adds a soak of level x 3 spell power that was never taken off when the spell ended, so it
+  lasted until it had soaked that much. It ends with the spell now. Which spells it meets is the game's rule: those
+  the target can resist, when the resist roll succeeds.
 
 ### B30. Escape spell soft-locks the game when used (unused spell)
 
@@ -317,6 +326,14 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Face east from the spot in the bog; walk clockwise around the tree on Chaos Island.
 - **Code:** Map data (borg9) and sky rendering (src/world/Sky.cpp).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
+
+### B32. Spirit Shield and Starlight Shield leave lasting protection when they end
+
+- **Repro:** Found in the code (K11n): cast either shield, let it end: protection is higher than before; recast to
+  stack it.
+- **Code:** `Entity::ReverseSpellEffect` (src/gameclasses/Entity.cpp) took back level x 1 of the level x 2 the shields
+  add (the Air Shield's was right).
+- **Found (K11n):** fixed; check 358.
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

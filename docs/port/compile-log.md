@@ -2922,3 +2922,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   also lists where each dumped dialogue is placed (dialogue objects and talking NPCs, with flags and cells); the flag
   finder lists a dialogue whose end sets the flag (the file's own flag). 356 checks.
 
+## K11n: B20, B29, B32 (fixed); B19 (not a bug)
+
+- **B20:** `WidgetItemDetail` (src/ui/menus/party/ItemDetail.cpp) shows a scroll's "Wizard n" from
+  `gSpellDBp->spells[gear->spell]`; four scrolls have spell -1 (Know Aspect, Detect Traps, Detect Chaos, the
+  Lighthouse Scroll), so it read the record before the table (the "Wizard 11" or 0 reported). Now: no wizard line, and
+  the footer isn't moved, for a scroll without a spell. Check 357 (63 scrolls; all but those four name a spell).
+- **B29:** `ApplySpellEffect` adds level x 3 to the fighter's `mirrorVal`; `VSMagic` spends it on resisted spells; no
+  code took it off when the effect ended. `ReverseSpellEffect` now takes the level x 3 back (not below 0) for Mirror.
+  Which spells Mirror meets is the game's: only those `MagicCheck` passes (enemy-targeted, or aspect flag 0x10, or Wind
+  on a foe), and only when the target's resist roll succeeds.
+- **B32 (new):** the Air, Spirit and Starlight Shields add level x 2 protection; `ReverseSpellEffect` took back level x 2
+  for the Air Shield but level x 1 for the other two (the decomp's own comment: "only half of the bonus"). Now level x 2.
+  Check 358 (each shield at level 3: 0 -> 6 -> 0; Mirror at level 2: soak 6, then 0).
+- **B19:** the banner is found in the Goblin Camp scene (977) and talked of at a campfire (978, flag 158); no dialogue or
+  code adds item 0D00 (the "Banner of Gwernia", a gear record with no spell or stat). Not a bug: cut content (an enhanced
+  row could give it). 358 checks.
+

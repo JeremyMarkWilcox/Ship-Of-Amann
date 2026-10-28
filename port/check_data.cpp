@@ -34,6 +34,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/data_image.h"
 #include "dialogue/cinematics.h"
 #include "gameclasses/entity.h"
+#include "combat/CombatEntity.h"
 #include "ui/menuImages.h"
 #include "world/borgMaps.h"
 #include "world/skyObjects.h"
@@ -439,6 +440,21 @@ u32 CheckDatabases() {
                     ok = false;
             }
             Check(ok, "gear: %u in 11 groups, every name readable, every ID a gear type", db->total);
+            {   // K11n (B20): every scroll names a spell of the table, but a few with none (the Lighthouse Scroll among them) (the detail
+                // panel now shows no wizard line for it; the ROM read "spell -1")
+                u32 scrolls = 0, bad = 0, none = 0;
+                std::string noneName;
+                for (u32 i = 0; i < db->total; i++) {
+                    if (IdType(db->Gear[i].ID) != DB_SCROLL) continue;
+                    scrolls++;
+                    s8 sp = db->Gear[i].spell;
+                    if (sp < 0) { none++; noneName += std::string(none > 1 ? ", " : "") + db->Gear[i].name; }
+                    else if ((u32)sp >= gSpellDBp->Total) bad++;
+                }
+                Check(scrolls > 0 && bad == 0 && noneName.find("Lighthouse") != std::string::npos,
+                      "scrolls: %u; every one names a spell of the table but %u without one, whose detail shows no wizard "
+                      "rank now (%s)", scrolls, none, noneName.c_str());
+            }
             for (u32 i = 0; i < db->total; i++)
                 Line("    gear %3u  %04X  %-22s price %u%s", i, db->Gear[i].ID, db->Gear[i].name, db->Gear[i].price,
                      SpellNote(db->Gear[i].spell, "val1", db->Gear[i].spellVal1, "val2", db->Gear[i].spellVal2).c_str());
@@ -1071,6 +1087,44 @@ void CheckCheatDeath() {
     });
 }
 
+// K11n (B29, B32): spell effects end cleanly: the shields give back all the protection they added (the Spirit and
+// Starlight Shields gave back half in the ROM: a lasting bonus per cast), and Mirror's soak ends with it.
+void CheckSpellEnds() {
+    Guarded("spell effects end", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        CharSheet* c;
+        ALLOC(c, 952);
+        Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+        u8 p0 = c->EXP->protection;
+        bool shields = true;
+        char line[96] = "";
+        for (u8 sp : {(u8)SpellInd_AirShield, (u8)SpellInd_SpiritShield, (u8)SpellInd_StarlightShield}) {
+            Entity::ApplySpellEffect(c, sp, 3, 30 * 60, 5, nullptr);
+            u8 on = c->EXP->protection;
+            for (u32 i = 0; i < MAGIC_FXMAX; i++)
+                if (c->effects[i]) Entity::ClearSpellEffect(c, (u8)i, nullptr);
+            u8 off = c->EXP->protection;
+            snprintf(line + strlen(line), sizeof line - strlen(line), " %u>%u>%u", p0, on, off);
+            if (on != p0 + 6 || off != p0) shields = false;
+        }
+        alignas(CombatEntity) static u8 store[sizeof(CombatEntity)];   // only mirrorVal is used by these two
+        memset(store, 0, sizeof store);
+        CombatEntity* ce = (CombatEntity*)store;
+        Entity::ApplySpellEffect(c, SpellInd_Mirror, 2, 30 * 60, 5, ce);
+        u8 mirrorOn = ce->mirrorVal;
+        for (u32 i = 0; i < MAGIC_FXMAX; i++)
+            if (c->effects[i]) Entity::ClearSpellEffect(c, (u8)i, ce);
+        u8 mirrorOff = ce->mirrorVal;
+        Entity::Free(c);
+        HFREE(c, __LINE__);
+        Check(shields && mirrorOn == 6 && mirrorOff == 0 && get_memUsed() == before,
+              "spell ends: the Air, Spirit and Starlight Shields at level 3 give +6 protection and take it all back "
+              "(protection%s); Mirror at level 2 soaks %u and %u after it ends", line, mirrorOn, mirrorOff);
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -1184,6 +1238,7 @@ void CheckTables() {
     if (gItemDBp) CheckInventoryCharges();                 // K10a
     if (gEntityDB) CheckEntityLeak();                       // K11c (B24)
     if (gEntityDB) CheckCheatDeath();                       // K11i (B28)
+    if (gEntityDB) CheckSpellEnds();                        // K11n (B29, B32)
     CheckJournal();
 }
 

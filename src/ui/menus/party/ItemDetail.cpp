@@ -157,12 +157,16 @@ WidgetItemDetail::WidgetItemDetail(ItemInstance* item) : WidgetMenu() {
         this->bottom += w->GetHeight();
         RomString::Free(text);
         if (ITEMIDTYPE(item->id) == DB_SCROLL) {
-            this->bottom = DETAIL_FOOTER;
             Gear_RAM* gear = &gItemDBp->Gear[search_item_array(item->id)];
             s8 spell = gear->spell;
-            SpellRAM* spellData = &gSpellDBp->spells[spell];
-            Gsprintf(Cstring(WinWizard), spellData->wizard);
-            AddLeftText(gGlobals.text);
+            // PORT (K11n, B20): a scroll with no spell (the Lighthouse Scroll, a key) has no wizard rank to show; the ROM
+            // read the rank of "spell -1", the bytes before the spell table (shown as Wizard 11 or 0)
+            if (spell >= 0) {
+                this->bottom = DETAIL_FOOTER;
+                SpellRAM* spellData = &gSpellDBp->spells[spell];
+                Gsprintf(Cstring(WinWizard), spellData->wizard);
+                AddLeftText(gGlobals.text);
+            }
         }
     }
     NormalFont;

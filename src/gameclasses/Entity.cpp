@@ -904,7 +904,14 @@ void Entity::ReverseSpellEffect(CharSheet* chara, u8 slot, CombatEntity* cEnt) {
             break;
         case SpellInd_SpiritShield:
         case SpellInd_StarlightShield:
-            chara->EXP->protection -= ench->lv;   // (a bug: only half of the bonus)
+            // PORT (K11n, B32): the whole bonus (ApplySpellEffect adds level x 2, as for the Air Shield); the ROM took
+            // off only level x 1, so every cast left a lasting +level protection and recasting stacked it
+            chara->EXP->protection -= ench->lv * 2;
+            break;
+        case SpellInd_Mirror:
+            // PORT (K11n, B29): the soak Mirror gave (level x 3 of spell power) ends with it; the ROM never took it off,
+            // so Mirror lasted until it had soaked that much, however long
+            if (cEnt) cEnt->mirrorVal = cEnt->mirrorVal > ench->lv * 3 ? cEnt->mirrorVal - ench->lv * 3 : 0;
             break;
         case SpellInd_Dexterity: RemoveStatBuff(chara, STAT_DEX, ench->lv * 2); break;
         case SpellInd_Clumsiness: RemoveStatBuff(chara, STAT_DEX, -(ench->lv * 2)); break;
