@@ -1534,6 +1534,15 @@ and script names, and the sheet's Status column says the same.
   "you can stop by the shop whenever you like") and otherwise only makes his potion a one-time gift. A flag-rule fix
   points 5551 at the second slot of its own list (194 alone): he is back in his shop after the inn talk. Check 355.
   `bug-b27.txt`.
+- [x] **K11m. B11 the gate scene after the gate; B08 and B15 looked at** (2026-10-27). B11 fixed: Pandara's beach
+  scene before the Jundar Gate (dialogue 1188, flag 5158: 458, 4239, not 479) never tested 480 (the riddle solved, the
+  gate passed), so a party that skirted the beach met her later as if still on the way. A flag implication
+  (`src/port/flag_patch.cpp`: 480 sets 479, in `setEventFlag` and when a save loads) marks her scene done once the gate
+  is passed. Check 356, `bug-b11.txt`. B08 (Farris): his farewell (dialogue 1174) is one dialogue object on the forest
+  road, Overworld (9,8), staged on that spot's reference points: another route out never plays it, and passing it much
+  later does: `map data` (more trigger spots need a map editor). B15 (Shamsuk's Tower destroyed): the party's own plan
+  (dialogue 1114, "destroy the tower. Then we kill him"): `not a bug`. Research tools: `AMANN_FIND_TEXT=<word>`
+  (dialogue lines with it), the dumped dialogues' placements on the maps, and the flag finder lists a scene's end flag.
 - [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
 - [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".

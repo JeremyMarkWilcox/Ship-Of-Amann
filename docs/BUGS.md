@@ -12,7 +12,7 @@ command so the harness can test both ways. A row is done when a script reaches t
 
 **The order:** B01, B03, B02, B06, E02, E07, Q02, Q01, B07, B17 (with E04), then the rest by severity.
 
-**Our status words:** `open` (nothing done), `not a bug` (works as the game designs it), `needs text` (a fix needs new dialogue lines), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
+**Our status words:** `open` (nothing done), `not a bug` (works as the game designs it), `needs text` (a fix needs new dialogue lines), `map data` (a fix needs map changes), `script` (reproduced by a script, not yet fixed), `fixed <commit>`,
 `toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
 a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
 
@@ -27,14 +27,14 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open (K10 fixed a leak: every item with a spell leaked its spell record when freed; a likely part of the cause on a 4 MB N64. K11f fixed a use of a freed widget: a chosen dialogue answer's line was read after the answers were deleted, which crashed on Windows) |  |
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
-| B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | open |  |
+| B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | map data (K11m: his farewell is one trigger spot on the forest road, Overworld (9,8); other routes need more spots) |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | needs text (K11k: her inn talk has no lines for a first meeting there; new text needs a dialogue editor) |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
-| B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | open |  |
+| B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | fixed K11m (Pandara's pre-gate scene never tested the gate being passed; passing it now marks her scene done; check 356) | `bug-b11.txt` |
 | B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open (K11a: past the world's edge no longer crashes; the holes in the walls are map data) |  |
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Not started | open |  |
-| B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | open |  |
+| B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
 | B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346) |  |
 | B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
@@ -139,6 +139,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Beat Shamsuk and leave the forest by an indirect route: Farris stays. Walking through Oisin Wood later can make him leave.
 - **Code:** Story trigger in map/dialogue data, not engine code. Party changes run from dialogue commands (src/dialogue/DialogueFuncs.cpp).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/47544439>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/55910170>
+- **Found (K11m):** his farewell is one scene on one trigger spot on the forest road (Overworld (9,8)), shown once
+  Shamsuk is dead; leaving by another route never plays it, passing the spot much later does. The scene is staged on
+  that spot, so a fix needs more trigger spots: map data.
 
 ### B09. Sholeh acts as if you rescued her even when you skipped the desert scene
 
@@ -165,6 +168,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Pass the desert gate while skirting the beach trigger, then walk back into it: Alaron and Abrecan talk about the gate as if not yet through.
 - **Code:** Trigger in map data; the zone engine runs triggers (src/world/ZoneEngine.cpp).
 - **Sources:** <https://flyingomelette.com/glitches.html>
+- **Found (K11m):** Pandara's beach scene before the gate is shown once Shamsuk is dead and the gate was tried, until
+  it has played; it never checks that the riddle was solved and the gate passed. Fixed: passing the gate marks her
+  scene done (also for saves made before). `bug-b11.txt`.
 
 ### B12. Walk through walls / under the map
 
@@ -189,6 +195,8 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Go through the portal in the tower; reporter found the tower destroyed and did not know why. May be intended.
 - **Code:** Unknown.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/71377917>
+- **Found (K11m):** destroying the tower is the party's plan ("We go into the bog and we destroy the tower. Then we
+  kill him."); not a bug.
 
 ### B16. Farris agrees to hand over the Necromancy staff, but it can't be obtained
 

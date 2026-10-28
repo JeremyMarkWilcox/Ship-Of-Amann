@@ -12,6 +12,7 @@
 // =============================================================================
 // BUILD: gamestatefilehandler cc020   (yaml file name, ROM start: this file is finished and built into the ROM)
 
+#include "port/flag_patch.h"
 #include "game/eventFlag.h"
 #include "engine/crash.h"
 #include "lib/stringN64.h"
@@ -43,6 +44,7 @@ void LoadGameState(GameStateFunnel *states, u8 *bits) {
 
     for (i = 0; i < states->bitFlags; i++)
         states->States_pointer[i].Flag = getBit(bits, i, masks);
+    Port_ApplyFlagImplications(states);   // PORT (K11m): flags that follow from others (port/flag_patch.h)
     set_gamestateFunnel_f(states);
 }
 

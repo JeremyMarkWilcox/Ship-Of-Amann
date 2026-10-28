@@ -1,0 +1,16 @@
+# B11 (the tracker): "Gate cutscene plays after you have already passed the gate". K11m: Pandara's scene on the beach
+# by the Jundar Gate (Overworld (15,24)-(16,24), dialogue 1188, "I have to answer a riddle at the Jundar gate") is
+# shown once Shamsuk is dead (458) and the gate was tried (4239), until it has played (479); it never checks 480 (the
+# riddle solved, the gate passed). The port marks her scene done when the gate is passed (src/port/flag_patch.cpp).
+# This sets the gate's flags as a party that skirted the beach has them: her scene's condition is off (vanilla:
+# on, and walking onto the beach starts it). About 20 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b11.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+flag 458 on                          # Shamsuk killed
+flag 4239 on                         # the gate tried
+expect flag 479 off
+flag 480 on                          # the riddle solved, the gate passed
+expect flag 479 on                   # her scene counts as done (the port's)
+expect flag 5158 off                 # her scene's condition (vanilla: on, so walking onto the beach starts it)

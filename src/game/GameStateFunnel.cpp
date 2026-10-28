@@ -142,6 +142,7 @@ u8 getEventFlag(u16 flag) {
 void setEventFlag(u16 flag, u8 state) {
     if (flag > FLAG_True && flag < gameStates->bitFlags) set_journalentry_flag(gameStates, flag, state);
     if (state) Port_TheatreFlagSet(flag);   // PORT (K4, B06): a cinematic's flag is noted beside the pak at once
+    if (state) Port_FlagSetImplies(flag);   // PORT (K11m, B11): flags that follow from it (port/flag_patch.h)
 }
 
 // Store the time of day, the calendar and the moon phase in their flag groups.

@@ -2,6 +2,7 @@
 
 #include <functional>
 #include "check_data.h"
+#include "port/flag_patch.h"
 #include "check_report.h"
 #include "check_borg.h"
 #include "check_sched.h"
@@ -699,6 +700,20 @@ void CheckEventFlags() {
             const Struct_State& t = g->states[5397];
             bool fixed = t.type == FLAG_LOG && t.command == FLAG_MSK && t.shortA == 0 && t.length == 2 &&
                          g->unklist[t.shortB] == 372 && g->unklist[t.shortB + 1] == 481 && t.shortB == g->states[5398].shortB;
+            {   // K11m (B11): Pandara's pre-gate scene: 5158 = 458 and 4239 set, 479 clear (no test of 480, the gate passed)
+                const Struct_State& p = g->states[5158];
+                bool rule = p.type == FLAG_LOG && p.command == FLAG_MSK && p.shortA == 5 && p.length == 3 &&
+                            g->unklist[p.shortB] == 458 && g->unklist[p.shortB + 1] == 479 && g->unklist[p.shortB + 2] == 4239;
+                g->states[480].Flag = 1;   // the gate passed, as a loaded save has it
+                g->states[479].Flag = 0;
+                Port_ApplyFlagImplications(g);
+                bool follows = g->states[479].Flag == 1;
+                g->states[480].Flag = 0;
+                g->states[479].Flag = 0;
+                set_gamestateFunnel_f(g);
+                Check(rule && follows, "flag fixes: Pandara's pre-gate scene (5158) tests 458, 479 and 4239 but not 480 (the gate "
+                      "passed); a save with 480 set loads with 479 (her scene done) set too");
+            }
             {   // K11l (B27): Becan's shop flag
                 const u8* rb = rom + 0x20 + 8 * 5551;
                 u16 at = Port_ReadBe16(rb + 2);

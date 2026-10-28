@@ -21,6 +21,7 @@
 #include "port/flag_patch.h"
 
 #include "game/eventFlag.h"
+#include "port/port_log.h"
 
 namespace {
 
@@ -67,3 +68,30 @@ int Port_PatchFlagRules(GameStateFunnel* g) {
     }
     return changed;
 }
+
+// B11, the Jundar Gate (Overworld (15,24)-(16,24)). Pandara's scene on the beach (dialogue 1188, "I have to answer a
+// riddle at the Jundar gate") is shown by 5158: 458 (Shamsuk killed), 4239 (the gate tried, set by its scene 1187)
+// and not 479 (her scene's own flag, set when it ends). It doesn't check 480 (the riddle solved, the gate passed:
+// 1187 line 116), so a party that skirted the beach and solved the riddle met her later as if still on the way to
+// the gate. Passing the gate (480) now marks her scene done (479).
+namespace {
+struct Implication { u16 flag, implies; };
+const Implication kImplications[] = {
+    {480, 479},   // B11
+};
+} // namespace
+
+void Port_FlagSetImplies(unsigned short flag) {
+    for (const Implication& i : kImplications)
+        if (i.flag == flag && !getEventFlag(i.implies)) setEventFlag(i.implies, true);
+}
+
+void Port_ApplyFlagImplications(GameStateFunnel* g) {
+    if (!g) return;
+    for (const Implication& i : kImplications)
+        if (i.flag < g->bitFlags && i.implies < g->bitFlags && g->States_pointer[i.flag].Flag && !g->States_pointer[i.implies].Flag) {
+            g->States_pointer[i.implies].Flag = 1;
+            Port_Log("flags: %u follows from %u (a save from before the fix)", i.implies, i.flag);
+        }
+}
+

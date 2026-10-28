@@ -446,7 +446,10 @@ struct ChestNote { u16 file, object, openFlag, explodeFlag; vec3f pos; };   // K
 std::vector<ChestNote> gChests;
 std::vector<std::pair<u16, u16>> gDialogueSetFlags;
 std::vector<bool> gDataValues(65536);
-u32 gFreeFlagCount;   // K11k: every 16-bit value the dialogues and map objects hold (a flag could be any)   // K11k: (flag, dialogue file) of every SetFlag command
+u32 gFreeFlagCount;
+std::string gFindText;   // K11m
+struct Placement { u16 file, object, kind, dialogue; vec3f pos; float size; u16 bits, a, b, c; };   // K11m
+std::vector<Placement> gPlacements;   // K11k: every 16-bit value the dialogues and map objects hold (a flag could be any)   // K11k: (flag, dialogue file) of every SetFlag command
 bool InList(const std::vector<u16>& v, u32 x) {
     for (u16 f : v) if (f == x) return true;
     return false;
@@ -501,6 +504,10 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
             for (int o = 0; o < 4; o++)
                 if (c.ops[o].com && InList(gFindValues, c.ops[o].val))
                     Line("    value %u (0x%04X): dialogue %u line %u, command %u", c.ops[o].val, c.ops[o].val, header->index, i, c.ops[o].com);
+        if (gSweepFirstOfFile && header->index >= 0 && !gFindText.empty()) {   // K11m: AMANN_FIND_TEXT=<words>
+            const char* txt = get_borg_13_text((Borg13Data*)&d, (u8)i);
+            if (strcasestr(txt, gFindText.c_str())) Line("    text: dialogue %u line %u: %.120s", header->index, i, txt);
+        }
         if (gSweepFirstOfFile && header->index >= 0 && InList(gDumpDialogues, (u32)header->index)) {   // K11e: the dump
             char ops[200] = "", kids[64] = "";
             for (int o = 0; o < 4; o++)
@@ -511,6 +518,8 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
             Line("    dialogue %u line %3u type %u range %u-%u ops%s next%s: %.90s", header->index, i, c.bitmask & 7, c.minValue,
                  c.maxValue, ops, kids, txt);
         }
+        if (gSweepFirstOfFile && header->index >= 0 && i == 0 && !gFindFlags.empty() && FindFlag(d.flag))   // K11m: a scene's end flag
+            gFlagRefs.push_back({(u16)header->index, -1, 0xFFFF, B13Com_SetFlag, d.flag});
         if (gSweepFirstOfFile && header->index >= 0) {   // K11k: every value a command holds
             for (int o = 0; o < 4; o++) gDataValues[c.ops[o].val] = true;
             gDataValues[d.flag] = true;
@@ -949,6 +958,11 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
         }
         if (gSweepFirstOfFile && header->index >= 0 && H.type == VOXEL_Container)   // K11k
             gChests.push_back({(u16)header->index, (u16)i, V.container.openFlag, V.container.explodeFlag, H.pos});
+        if (gSweepFirstOfFile && header->index >= 0 && !gDumpDialogues.empty() &&   // K11m: where a dumped dialogue is placed
+            ((H.type == VOXEL_Dialouge && InList(gDumpDialogues, V.dialoug.borg_13)) ||
+             (H.type == VOXEL_MonsterParty && V.monster.borg_13 && InList(gDumpDialogues, V.monster.borg_13))))
+            gPlacements.push_back({(u16)header->index, (u16)i, H.type, (u16)(H.type == VOXEL_Dialouge ? V.dialoug.borg_13 : V.monster.borg_13),
+                                   H.pos, H.size, H.Bitfeild, H.flagA, H.flagB, H.flagC});
         if (gSweepFirstOfFile && header->index >= 0 && InList(gListMaps, (u32)header->index)) {   // K11h: one map's objects
             static const char* kKinds[] = {"scene", "container", "light", "audio", "wander node", "monster party", "refpoint",
                                            "teleporter", "camera", "dialogue", "trigger", "savepoint", "code"};
@@ -1289,7 +1303,8 @@ void ListFlagRefs() {
     if (gFindFlags.empty()) return;
     for (const FlagRef& f : gFlagRefs) {
         if (f.kind == 0xFFFF) {
-            Line("    flag %u: dialogue %u line %d, %s", f.b, f.file, f.line, f.a == B13Com_CheckEventFlag ? "checked" : f.a == B13Com_SetFlag ? "set" : "unset");
+            if (f.line < 0) Line("    flag %u: dialogue %u, set when the scene ends (its file's flag)", f.b, f.file);
+            else Line("    flag %u: dialogue %u line %d, %s", f.b, f.file, f.line, f.a == B13Com_CheckEventFlag ? "checked" : f.a == B13Com_SetFlag ? "set" : "unset");
             continue;
         }
         std::string whereS = MapFileWhere(f.file);
@@ -1428,6 +1443,14 @@ void CheckMapPatches() {
         Check(ok && get_memUsed() == used0, "map fixes: the three pairs of chests that shared an opened flag have one each "
               "when loaded (the first of each keeps the ROM's); freed again%s", bad);
     });
+}
+
+// K11m: where the dumped dialogues (AMANN_DUMP_DIALOGUE) are placed on the maps: dialogue objects and talking NPCs.
+void ListPlacements() {
+    for (const Placement& p : gPlacements)
+        Line("    placed: dialogue %u as map file %u object %u (%s) at (%.1f, %.1f, %.1f) size %.1f, bits %04X, flags A %u B %u C %u:%s",
+             p.dialogue, p.file, p.object, p.kind == VOXEL_Dialouge ? "dialogue object" : "talking NPC", p.pos.x, p.pos.y, p.pos.z,
+             p.size, p.bits, p.a, p.b, p.c, MapFileWhere(p.file).c_str());
 }
 
 void CheckDialogueBattles() {
@@ -1586,6 +1609,7 @@ void CheckPipeline() {
     CheckMapPatches();
     CheckDialoguePatches();
     ListFlagRefs();
+    ListPlacements();
     CheckRejection();
 }
 
@@ -1670,6 +1694,7 @@ void CheckBorgAssets() {
                 list->push_back((u16)strtoul(p, (char**)&p, 0));
                 while (*p == ',' || *p == ' ') p++;
             }
+    if (const char* ft = getenv("AMANN_FIND_TEXT")) gFindText = ft;   // K11m
     if (const char* ff = getenv("AMANN_FIND_FLAGS"))   // K11d
         for (const char* p = ff; *p;) {
             gFindFlags.push_back((u16)strtoul(p, (char**)&p, 10));

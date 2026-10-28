@@ -2902,3 +2902,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
   check skips 5551 as it does 5397).
 - `bug-b27.txt` (131 and 71 on, the shop: 0242 shown) passes; with the fix taken out it fails. 355 checks.
 
+## K11m: B11, the gate scene (fixed); B08 (map data); B15 (not a bug)
+
+- **B11:** the Jundar Gate's scenes (Overworld (16,24)): the riddle scene 1187 (dialogue object 6 at (4.3, 77.5),
+  flag 5157: 477 and 458 set, 480 clear) sets 4239 when the riddle is tried and 480 when it is solved (line 116);
+  Pandara's scene 1188 (objects at (15,24) (96, 50) and (16,24) (0, 59), (12, 60), flag 5158 = MSK 5 over (458, 479,
+  4239): Shamsuk dead and the gate tried, not yet played) ends by setting its file flag 479. Nothing in 5158 tests 480.
+  The fix: a flag implication table in `src/port/flag_patch.cpp` (`Port_FlagSetImplies`, called by `setEventFlag`
+  when a flag is set; `Port_ApplyFlagImplications`, called by `LoadGameState` before the computed flags are worked
+  out): 480 -> 479. Check 356 (the ROM rule as described; a loaded 480 brings 479). `bug-b11.txt` (458, 4239, then 480:
+  479 on and 5158 off; vanilla: 479 stays off). A scripted walk onto the beach from (5, 66) didn't move the player.
+- **B08:** Farris joins in 1168 (Ehud Tower (7,17), AddMember 0299 at line 68) and leaves in 1174 (line 117 checks
+  he's in the party, 118 removes him), a dialogue object at Overworld (9,8) (18.9, 39.6), size 14, flag 5144 = MSK 2
+  over (462, 458, 450): Shamsuk killed (458, `FLAG_KilledShamsuk`), not played (462, its end flag), Farris not dead
+  (450, `FLAG_PartyFarrisDeath`). The scene places its actors and camera on that map's reference points, so it can't
+  be started elsewhere; more trigger spots on the other ways out need map data. `map data`.
+- **B15:** the tower's destruction is the plan (1114 lines 67, 73, 126). `not a bug`.
+- **Tools:** `AMANN_FIND_TEXT=<word>` lists every dialogue line whose text holds it (any case); `AMANN_DUMP_DIALOGUE`
+  also lists where each dumped dialogue is placed (dialogue objects and talking NPCs, with flags and cells); the flag
+  finder lists a dialogue whose end sets the flag (the file's own flag). 356 checks.
+
