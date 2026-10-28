@@ -1666,5 +1666,6 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
 - [x] **B16 researched: not a bug (cut content), left as shipped.** The Staff of Necromancy is Ehud's Staff (`0739`),
   never given (Farris's dialogue 1176, Shamsuk's 0% drop, props only). Jeremy's branch for it went to a new list,
   **Reimagined** (the tracker's new tab, mirrored in `docs/REIMAGINE.md`): R01. **B08** (Farris's farewell) closed the
-  same way: left as shipped (no story changes in the original), his arc in R01.
+  same way: left as shipped (no story changes in the original), his arc in R01. **B09** (Sholeh's inn talk) too: R02.
+  B12 and B31 stay open: map geometry, waiting for a map tool (a viewer to see and patch collision triangles).
 

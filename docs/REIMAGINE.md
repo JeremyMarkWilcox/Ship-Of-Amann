@@ -10,6 +10,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | ID | Idea | Related | Status |
 |---|---|---|---|
 | R01 | Farris and the Staff of Necromancy: kill him for it, or let him keep it and recruit him | B16, B08 | Idea |
+| R02 | Sholeh's first meeting at the Ugarit inn: lines for when the desert scene was skipped | B09, B10 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -35,3 +36,13 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
     checks, command 25).
   - Design it together with B08 (Farris stays after Shamsuk, or leaves without warning: his farewell is one trigger
     spot on the forest road, Overworld (9,8), K11m; left as shipped in the port).
+
+## R02. Sholeh's first meeting at the Ugarit inn
+
+- **Where:** the Ugarit inn; the Jundar Desert scene before it.
+- **What the ROM has (K11k):** her inn talk, dialogue 1220, checks the desert meeting only for its greeting; every later
+  branch is written as a second meeting ("Once again I've brought my questions", "I still owe you the life debt"). No
+  lines exist for a first meeting there. Recruiting her works either way (K11f, B10 fixed in the port: a dialogue data
+  fix in `src/port/dialogue_patch.cpp` adds her at line 12).
+- **Design:** new lines for a first meeting at the inn (no life debt), branching off the existing greeting check.
+- **Open questions:** the tone of a first meeting; whether the life debt the desert scene gives gets another way in.
