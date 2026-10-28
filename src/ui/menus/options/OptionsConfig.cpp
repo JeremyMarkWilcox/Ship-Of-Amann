@@ -27,6 +27,9 @@
 
 #include "port/sprint.h"    // PORT (stage I3): the sprint line
 #include "port/pad.h"       // PORT (stage I4): the bindings
+#include "port/enhance.h"   // PORT (stage L0): the enhancements
+#include <array>
+#include <utility>
 #include <cstdio>
 #include "audio/SFX.h"
 
@@ -81,6 +84,22 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
              listening ? "PRESS A BUTTON" : Port_PadActionBinding(line->action));
     return sBindLineText;
 }
+// PORT (stage L0): the ENHANCEMENTS group, a line for each row of port/enhance.h's table (its text and help come from
+// the table, by the row in `action`): adding a row there adds its line here.
+static const char* OptionsText_Enhancements() { return "ENHANCEMENTS"; }
+template <size_t... I>
+static constexpr std::array<OptionsLineDef, sizeof...(I)> OptionsEnhanceLines(std::index_sequence<I...>) {
+    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }... }};
+}
+static constexpr std::array<OptionsLineDef, PORT_ENH_COUNT> kEnhanceLines =
+    OptionsEnhanceLines(std::make_index_sequence<PORT_ENH_COUNT>());
+static_assert(PORT_ENH_COUNT <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
+// A line's text: a bind's or an enhancement's is made from its row, the others' by their function.
+static const char* OptionsLineText(const OptionsLineDef* line, bool listening) {
+    if (line->kind == OptionsLine_Bind) return OptionsBindText(line, listening);
+    if (line->kind == OptionsLine_Enhance) return Port_EnhanceOptionText(line->action);
+    return line->text();
+}
 static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
 };
@@ -88,6 +107,7 @@ static const OptionsGroupDef kGroups[] = {
     { OptionsText_Audio, kAudioLines, 2, 0 },
     { OptionsText_Graphics, kGraphicsLines, 2, 0 },
     { OptionsText_Controls, kControlsLines, 17, 0 },
+    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_COUNT, 0 },
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
@@ -301,7 +321,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     sub->lineCount = def->count < OPTIONS_MAX_LINES ? def->count : OPTIONS_MAX_LINES;
     for (u8 i = 0; i < sub->lineCount; i++) {
         const OptionsLineDef* line = &def->lines[i];
-        const char* text = line->kind == OptionsLine_Bind ? OptionsBindText(line, false) : line->text();
+        const char* text = OptionsLineText(line, false);
         sub->optionTitles[i] = WClipTXTSafe((char*)text);
         sub->optionTitles[i]->SetCoords(OPTIONS_LEFT + 16, y);
         sub->optionTitles[i]->boundX1 = SCREEN_WIDTH - 8;   // (a long binding may run to the page's edge)
@@ -326,7 +346,11 @@ void WidgetOptionsConfig::RefreshHelp() {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     if (!sub->HelpText) return;
     const char* help = "";
-    if (sub->selected < sub->lineCount) help = OptionsHelpFor(&OptionsConfig_Group(sub)->lines[sub->selected], sub->listening);
+    if (sub->selected < sub->lineCount) {
+        const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
+        help = line->kind == OptionsLine_Enhance ? Port_EnhanceOptionHelp(line->action, !sub->fromTitle)   // (stage L0)
+                                                 : OptionsHelpFor(line, sub->listening);
+    }
     Utilities::ChangeWidgetText(sub->HelpText, (char*)help, true);
 }
 
@@ -353,8 +377,7 @@ void WidgetOptionsConfig::RefreshLine(u8 line) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     if (line >= sub->lineCount) return;
     const OptionsLineDef* def = &OptionsConfig_Group(sub)->lines[line];
-    const char* text = def->kind == OptionsLine_Bind ? OptionsBindText(def, sub->listening && line == sub->selected)
-                                                     : def->text();
+    const char* text = OptionsLineText(def, sub->listening && line == sub->selected);
     Utilities::ChangeWidgetText(sub->optionTitles[line], (char*)text, true);
 }
 

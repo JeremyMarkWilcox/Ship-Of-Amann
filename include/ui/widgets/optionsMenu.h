@@ -62,14 +62,16 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 #define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
 #define OPTIONS_ROWS 8             // the lines shown at once; the rest scroll (stage I4)
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
-enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind };
+enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind,
+                            OptionsLine_Enhance };   // (stage L0: an enhancement, `action` its row in port/enhance.h)
 enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction };
 struct OptionsLineDef {
     OptionsLineKind kind;
     const char* (*text)();      // the line's text (a toggle's shows its value)
     void (*flip)();             // a toggle: Left or Right
     float* volume;              // a slider: the volume it sets
-    u8 action;                  // an action: Options_RenameAction, Options_DefaultsAction; a bind: the pad action
+    u8 action;                  // an action: Options_RenameAction, Options_DefaultsAction; a bind: the pad action;
+                                // an enhancement: its row (stage L0)
     const char* help;           // a line about it, shown at the page's foot while selected (stage I4)
 };
 struct OptionsGroupDef {

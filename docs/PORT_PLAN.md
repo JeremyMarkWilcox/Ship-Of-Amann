@@ -1582,34 +1582,55 @@ and script names, and the sheet's Status column says the same.
 **Goal (Jeremy):** the tracker's `enhanced` rows (B07, B16, B18, B30, E01, E03, E05, E06, Q01-Q19) as changes a
 player turns on, vanilla the default. Bugs first, then exploits, then quality of life (Jeremy's order).
 
-**Decisions (proposed; Jeremy to confirm in L0)**
-- One table for them all, `src/port/enhance.cpp` / `include/port/enhance.h`: each entry an ID (the tracker's), the
-  sheet's flag name, a CVar `gAmannEnh<Name>` (0 off, the default), a short line of text. The game's code asks
-  `Port_Enhanced(PORT_ENH_X)`, so a change sits behind one `if` in the game's code.
-- An "Enhancements" page in the options menu (as stage G's 2D filter line and I3's Sprint line) lists the table: one
-  line each, saved at once (the CVar `Save()` after each change, as Sprint).
-- A script command `enhance <name> on|off` (and `expect enhance`), so every row's script runs both ways: vanilla
-  shows the old behaviour, on shows the new one.
-- A preset later (all on, "as the tracker's Preset column says") is one more line; not before the rows exist.
-- A toggle that changes the save (B07's revival, larger parties) carries the save-layout version (K1); a save made
-  with it on still loads with it off.
-- Each row: research what the game does, a few-line plan for Jeremy's OK, the change behind its toggle, a script, the
-  docs, the sheet's Status (`toggle <CVar>`, the row green).
+**Decisions (agreed with Jeremy in L0, 2026-10-27)**
+- One table for them all, `src/port/enhance.cpp` / `include/port/enhance.h`: each row the tracker's ID, its flag name,
+  a script name (the flag name in lower case, without its prefix: `FIX_POTION_PRICES` -> `potion-prices`), a CVar
+  `gAmannEnh<Name>`, the options line's label, and its **settings**: two for a toggle, more for a scale (Jeremy: "like
+  difficulties"). **Setting 0 is ORIGINAL on every row** ("as the game shipped"), the default. Each setting has a help
+  line; where the original is a bug the help says so (E01's: "A BUG: BREWED POTIONS PAY UP TO 8X").
+- The game's code asks `Port_EnhanceLevel(PORT_ENH_X)` (0 ORIGINAL) or `Port_Enhanced(PORT_ENH_X)` (not ORIGINAL), so
+  a change sits behind one `if`.
+- An **ENHANCEMENTS** group on the options page (title and pause menu), built from the table (line kind
+  `OptionsLine_Enhance`, the row in `action`): adding a row adds its line. Right or A steps to the next setting, Left to
+  the one before, both wrap; saved at once (CVar `Save()`). A row can be `titleOnly` (changed only from the title
+  screen; from the pause menu its help says so): none is yet.
+- Scripts: `enhance <name> <setting>` (by name, number, `off`; `on` only for a two-setting row) and
+  `expect enhance <name> <setting>`. **A script starts with every row ORIGINAL and never saves** (not even the options
+  page's steps), so the player's settings can't change a script's result or the recorded sound.
+- The settings are **not kept in the save**: a save made with a row on loads with it off. A row that must change the
+  save (Q19) gets its own save-layout version (K1).
+- The existing settings (Sprint, Wide, the 2D filter) stay where they are: presentation and controls, not tracker rows.
+- A preset later (all on) is one more line; not before the rows exist.
+- Each row: research what the game does, a few-line plan for Jeremy's OK, the change behind its row, a check or
+  script, the docs, the sheet's Status (`toggle <CVar>`, the row green).
 
-**Order (proposed)**
-1. **L0** the framework (table, options page, script command), with one small row to prove it (B30's Escape spell, or
-   E01's potion prices).
-2. **Bugs:** B07 revival (Life Gems cut late; `Party::BringOutYourDead`), B16 the Necromancy staff (cut content?),
-   B18 key NPCs gone at night, B30 Escape's soft-lock (and restoring the spell), B19 the banner restored (optional,
-   it was closed as cut content).
-3. **Exploits:** E01 potion prices, E03 Wall of Bones and stat drains, E05 respawning enemies and gold, E06 chest
-   rerolls on reload.
-4. **Quality of life**, by severity: Q01 fast combat and Q02 accuracy (High); Q03 run speed (stage I0's sprint may
-   already answer it), Q04 camera control, Q07 (pak in any port: moot on PC, saves are files?), Q08 draw distance,
-   Q09 shop stock, Q18 point-of-no-return warnings (Medium); then Q05, Q06, Q10-Q17, Q19 (Low; Q19, a bigger party,
-   is the largest: party arrays, the menus, combat, the save).
+**Answered without a row:** Q03 (run speed) by stage I0's sprint (2x, the button; `gAmannSprint`); Q07 (the pak in
+controller 1 only) moot on PC: the pak is a file. Its 28 blocks mean one pak file holds four saves: **Q20** (more save
+slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancement could give the item a use later.
+
+**Order (agreed)**
+1. **L0** the framework, with E01 (potion prices) to prove it.
+2. **Bugs:** B07 revival (Life Gems cut late; `Party::BringOutYourDead`), B16 the Necromancy staff (research first:
+   is it an item, does a dialogue offer it?), B18 key NPCs gone at night, B30 Escape's soft-lock (needs a way to learn
+   and cast the spell in a script).
+3. **Exploits:** E03 Wall of Bones and stat drains, E05 respawning enemies and gold, E06 chest rerolls on reload.
+4. **Quality of life**, by severity: Q01 fast combat and Q02 accuracy (High); Q04 camera control, Q08 draw distance,
+   Q09 shop stock, Q18 point-of-no-return warnings (Medium); then Q05, Q06, Q10-Q17 (Low; Q12's flag name proposed
+   `QOL_MUSIC`), Q20 if wanted, and Q19 (a bigger party, `QOL_PARTY_SIZE` proposed) last: the party arrays, the menus,
+   combat, the save. B19 last of all, if ever.
 
 ### Tasks
 
-- [ ] **L0. The enhancement toggles' framework**, and its first row.
+- [x] **L0. The enhancements' framework**, and E01 (potion prices). `include/port/enhance.h`, `src/port/enhance.cpp`
+  (the table, settings, saver, script mode); the ENHANCEMENTS group (`OptionsConfig.cpp`, `OptionsConfigControl.cpp`,
+  `optionsMenu.h`); the CVars read at start (`port/main.cpp`, not in a script); the F2 window's "Enhancements" section
+  (a setting per row, this run only); `enhance` / `expect enhance` (`src/port/script.cpp`).
+  **E01:** a potion's sell price (`WidgetInvShop::GetGoldPrice`) comes from a base capped by its recipe's
+  ingredients' list price (spice 50, herb 10, gemstone 25, the gear table; recipes `potionRecipies`): ORIGINAL the
+  game's (Restore, ingredients 150, sells for 1250), GENEROUS at most twice the ingredients (300), FAIR at most their
+  price (150), STRICT at most what they sell for (75). Potions without a recipe (Aspect, Jumping: cut) keep their
+  price; the cap only lowers. Bought potions sell under the same cap (a brewed potion and a bought one are the same
+  item). The item's own price (shown in its details) is unchanged. Checks 359-360 (the table; every potion in the four
+  settings, listed in the report). `tools/port/scripts/enhance-options.txt` (the group from the pause menu, each
+  setting by Right, Left and A, four screenshots); `menus.txt` pages the new group (its sound changes: one more chirp).
 

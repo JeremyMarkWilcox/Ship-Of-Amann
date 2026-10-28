@@ -1,0 +1,58 @@
+// PORT (stage L0): the enhancements, the tracker's `enhanced` rows as settings a player picks (Jeremy, 2026-10-27).
+// One table (src/port/enhance.cpp): each row the tracker's ID, its flag name, a script name, a CVar and its settings,
+// the first always ORIGINAL ("as the game shipped", the default). A row with two settings is a plain toggle; one with
+// more is a scale (E01's potion prices: ORIGINAL, GENEROUS, FAIR, STRICT). The game's code asks Port_EnhanceLevel(row)
+// (0 ORIGINAL) or Port_Enhanced(row) (not ORIGINAL), so a change sits behind one `if`.
+// The settings: the options page's ENHANCEMENTS group (one line a row, Left/Right/A step through its settings, saved
+// at once through the saver, port/main.cpp); the F2 window; scripts `enhance <name> <setting>` and
+// `expect enhance <name> <setting>`. A script starts with every row ORIGINAL and never saves (the player's settings
+// can't change a script's result). The settings are not kept in the save: a save made with a row on loads with it off.
+#pragma once
+
+#include "typedefs.h"
+
+enum PortEnhance : u8 {
+    PORT_ENH_POTION_PRICES,   // E01: a potion sells for at most a multiple of its ingredients' list price
+    PORT_ENH_COUNT
+};
+
+#define PORT_ENH_MAX_SETTINGS 6
+
+struct PortEnhanceDef {
+    const char* id;          // the tracker's row (E01)
+    const char* flag;        // the tracker's flag name (FIX_POTION_PRICES)
+    const char* name;        // the script name (potion-prices)
+    const char* cvar;        // gAmannEnh<Name>: 0 ORIGINAL (the default) .. settings - 1
+    const char* label;       // the options line's label (POTION PRICES)
+    u8 titleOnly;            // changed only from the title screen (a row that can't change mid-game)
+    u8 settings;             // how many (2: a toggle)
+    const char* settingNames[PORT_ENH_MAX_SETTINGS];   // [0] ORIGINAL
+    const char* help[PORT_ENH_MAX_SETTINGS];           // the options page's help line for each setting
+};
+
+const PortEnhanceDef* Port_EnhanceDef(u8 row);   // NULL past the end
+u8 Port_EnhanceLevel(u8 row);                    // 0 ORIGINAL
+inline bool Port_Enhanced(u8 row) { return Port_EnhanceLevel(row) != 0; }
+// Set a row's setting (clamped); `save`: through the saver (the options page), else for this run only.
+void Port_EnhanceSet(u8 row, u8 level, bool save);
+void Port_EnhanceStep(u8 row, int dir, bool save);   // the next (+1) or the one before (-1), wrapping round
+void Port_EnhanceResetAll();                         // every row ORIGINAL, not saved
+// Scripts: no saving from now on (the options page's steps included), every row ORIGINAL; the config isn't read.
+void Port_EnhanceScripted();
+bool Port_EnhanceIsScripted();
+// The program's start: a row's setting from the config (ignored in a script), and the saver for the options page.
+void Port_EnhanceSetSaver(void (*saver)(const char* cvar, int level));
+// A row by its script name, ID or flag name (any case); -1 if none.
+int Port_EnhanceFind(const char* name);
+// A setting of a row by name (any case), number, `off` (ORIGINAL) or `on` (a two-setting row's second); -1 if none.
+int Port_EnhanceParseSetting(u8 row, const char* text);
+// The options line: "POTION PRICES: FAIR"; its help for the setting shown (from the pause menu, a title-only row says so).
+const char* Port_EnhanceOptionText(u8 row);
+const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
+
+// E01 (PORT_ENH_POTION_PRICES): the list price a potion is sold from (WidgetInvShop::GetGoldPrice halves it, less the
+// barter). ORIGINAL: `price`. Else capped by its recipe's ingredients' list price (spice, herb, gemstone from the gear
+// table): GENEROUS sells for at most twice that, FAIR for at most that, STRICT for at most half (what the ingredients
+// themselves sell for). A potion without a recipe, or not a potion: `price`.
+u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level);
+u32 Port_EnhanceIngredientCost(u8 potion);   // its recipe's ingredients at list price; 0 if it has no recipe

@@ -2967,3 +2967,35 @@ no-op on PC (measured on the A5 screenshots; written up there).
   The sheet: B14 fixed (green), B12 and B31 map data.
 - `docs/PORT_PLAN.md`: K12 done, "K result: what later stages inherit", and stage L (the `enhanced` rows as
   toggles) planned: decisions and order proposed, to be confirmed in L0. Docs only; no code.
+
+## L0: the enhancements' framework; E01 (potion prices)
+
+- **The table** (`include/port/enhance.h`, `src/port/enhance.cpp`): a row per tracker row (ID, flag name, script
+  name, CVar `gAmannEnh<Name>`, label, settings with a help line each; setting 0 ORIGINAL). `Port_EnhanceLevel` /
+  `Port_Enhanced` for the game's code; `Port_EnhanceSet(row, level, save)`, `Port_EnhanceStep` (wraps);
+  `Port_EnhanceScripted()` (called by `Port_ScriptLoad`): every row ORIGINAL, nothing saved, the config not read.
+- **The options page:** an ENHANCEMENTS group after Controls (title and pause menu), its lines made from the table at
+  compile time (`kEnhanceLines`, line kind `OptionsLine_Enhance` with the row in `action`); Right/A step on, Left
+  back; the help line follows the setting; a `titleOnly` row can't be changed from the pause menu.
+- **Start-up** (`port/main.cpp`): each row's CVar read unless a script runs; the saver sets the CVar and `Save()`s.
+- **F2:** an "Enhancements" section, a combo per row (this run only).
+- **Scripts:** `enhance <name> <setting>`, `expect enhance <name> <setting>` (a setting by name, number or `off`;
+  `on` only for two-setting rows; an unknown row or setting fails at load).
+- **E01:** the research (a throwaway check build): spice 50, herb 10, gemstone 25; shops sell them at 0.5x-3x; the 15
+  recipes' ingredients against the potions' prices (Restore 150 -> 1250). `WidgetInvShop::GetGoldPrice` now sells a
+  potion from `Port_EnhancePotionSellBase(id, price, level)`: the list price capped at 4x, 2x or 1x the ingredients'
+  list price (GENEROUS, FAIR, STRICT: the shop pays at most 2x, 1x, 0.5x of them). Ingredient prices through
+  `search_item_array` and the gear table, as `ItemInstance::GetPrice`. Checks 359 (the table) and 360 (every potion in
+  the four settings, listed; Restore 1250/300/150/75; none above its cap or raised; the cut potions have no recipe).
+- **Scripts:** `enhance-options.txt` (new) passes on Linux; `menus.txt` pages the new group (a screenshot
+  `menus-05e-enhancements`; its sound changes by the extra chirps).
+- **The recorded sound SHA-1s** (HANDOFF) were already out of date at HEAD 09c7c71: a copy of HEAD built in the
+  session gives the same dumps as L0 for new-game, pause, late-skip, video-modes and fight (so L0 changes none of
+  them). The values now: new-game `5a416d9e18a69b2273f92ea150e2473f9567a178`, pause
+  `05da7a08e72ce4ae0531c5019b2c958b0b89fa14`, late-skip `a7555c2a4fef166a81035352247b2df5f9d0b9e7`, video-modes
+  `1146ad863cb3815f925660f3e5d6a7b47390ec53`, fight `fae9a4f3638cf52de456365b5abec232a7da1c78`, menus (L0)
+  `ec04cfc367543ea6833d63a59820388e12197da6`. When they changed is not looked into.
+- Found on the way: a copy of the repo made with `git archive` on a case-sensitive disk doesn't build:
+  `src/port/tools.cpp` includes `world/Sky.h` and `world/World.h`, the repo has `sky.h` and `world.h` (Windows and the
+  mounted folder don't mind; a Linux checkout would). Left as it is; noted for the Linux build.
+- 360 checks on Linux.

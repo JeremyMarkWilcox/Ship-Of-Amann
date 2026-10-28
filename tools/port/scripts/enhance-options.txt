@@ -1,0 +1,56 @@
+# L0: the ENHANCEMENTS group of the options page, from the pause menu: a screenshot of the group (POTION PRICES:
+# ORIGINAL, its help line saying the original prices are a bug), then each setting in turn with Right (GENEROUS,
+# FAIR, STRICT, round to ORIGINAL) and back with Left, the setting checked after each press. A script starts with
+# every enhancement ORIGINAL and never saves a setting, so the config's gAmannEnhPotionPrices is not changed.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\enhance-options.txt
+# It closes by itself; the screenshots are build/dev44/screens/enhance-*.png.
+
+skip-splash
+start-game
+expect enhance potion-prices original   # (whatever the config says: a script starts ORIGINAL)
+press Start                             # the pause menu opens on its options page
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                             # Save Game
+wait 20
+press DDown                             # Options: the settings page
+wait 20
+press A
+wait-until options 1 timeout 120
+wait 60
+press CRight                            # Audio -> Graphics -> Controls -> Enhancements
+wait 20
+press CRight
+wait 20
+press CRight
+wait 60
+screenshot enhance-01-original
+press DRight
+wait 30
+expect enhance potion-prices generous
+screenshot enhance-02-generous
+press DRight
+wait 30
+expect enhance potion-prices fair
+screenshot enhance-03-fair
+press DRight
+wait 30
+expect enhance potion-prices strict
+screenshot enhance-04-strict
+press DRight                            # round to the first again
+wait 30
+expect enhance potion-prices original
+press DLeft                             # and back: Left steps the other way
+wait 30
+expect enhance potion-prices strict
+press A                                 # A steps on, as Right
+wait 30
+expect enhance potion-prices original
+enhance potion-prices fair              # the script command, for this run only
+expect enhance potion-prices fair
+press B                                 # out of the page and the pause menu
+wait 60
+press B
+wait-until game 1 timeout 300
+expect game 1

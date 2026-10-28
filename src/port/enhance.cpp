@@ -1,0 +1,129 @@
+// PORT (stage L0): the enhancements' table and settings. See include/port/enhance.h.
+
+#include "port/enhance.h"
+#include "port/port_log.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cctype>
+#include "globals.h"
+#include "gameclasses/itemID.h"
+#include "gameclasses/potion.h"
+#include "data/itemDB.h"
+#include "ui/menus/crafting/potion.h"
+
+namespace {
+
+// The table: one row per tracker row (the order is the options page's). Setting 0 is ORIGINAL on every row. A help
+// line fits the page's foot (the data check holds it to 38 characters; a line's text to 30).
+const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
+    { "E01", "FIX_POTION_PRICES", "potion-prices", "gAmannEnhPotionPrices", "POTION PRICES", 0, 4,
+      { "ORIGINAL", "GENEROUS", "FAIR", "STRICT" },
+      { "A BUG: BREWED POTIONS PAY UP TO 8X",   // (as shipped: Restore's ingredients cost 150, it sells for 1250)
+        "SELLS FOR 2X ITS INGREDIENTS AT MOST",
+        "SELLS FOR WHAT ITS INGREDIENTS COST",
+        "NO PROFIT: WHAT ITS INGREDIENTS SELL" } },
+};
+
+u8 sLevel[PORT_ENH_COUNT];
+bool sScripted = false;
+void (*sSaver)(const char* cvar, int level) = nullptr;
+
+bool SameText(const char* a, const char* b) {
+    for (; *a && *b; a++, b++)
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return false;
+    return *a == *b;
+}
+
+} // namespace
+
+const PortEnhanceDef* Port_EnhanceDef(u8 row) { return row < PORT_ENH_COUNT ? &kRows[row] : nullptr; }
+
+u8 Port_EnhanceLevel(u8 row) { return row < PORT_ENH_COUNT ? sLevel[row] : 0; }
+
+void Port_EnhanceSet(u8 row, u8 level, bool save) {
+    if (row >= PORT_ENH_COUNT) return;
+    if (level >= kRows[row].settings) level = 0;   // (a config value past the row's settings: ORIGINAL)
+    sLevel[row] = level;
+    Port_Log("enhancement %s (%s): %s%s", kRows[row].id, kRows[row].name, kRows[row].settingNames[level],
+             save && !sScripted ? " (saved)" : "");
+    if (save && !sScripted && sSaver) sSaver(kRows[row].cvar, level);
+}
+
+void Port_EnhanceStep(u8 row, int dir, bool save) {
+    if (row >= PORT_ENH_COUNT) return;
+    int n = kRows[row].settings;
+    Port_EnhanceSet(row, (u8)(((sLevel[row] + dir) % n + n) % n), save);
+}
+
+void Port_EnhanceResetAll() {
+    for (u8 i = 0; i < PORT_ENH_COUNT; i++) sLevel[i] = 0;
+}
+
+void Port_EnhanceScripted() {
+    sScripted = true;
+    Port_EnhanceResetAll();
+}
+bool Port_EnhanceIsScripted() { return sScripted; }
+
+void Port_EnhanceSetSaver(void (*saver)(const char* cvar, int level)) { sSaver = saver; }
+
+int Port_EnhanceFind(const char* name) {
+    for (u8 i = 0; i < PORT_ENH_COUNT; i++)
+        if (SameText(name, kRows[i].name) || SameText(name, kRows[i].id) || SameText(name, kRows[i].flag)) return i;
+    return -1;
+}
+
+int Port_EnhanceParseSetting(u8 row, const char* text) {
+    if (row >= PORT_ENH_COUNT) return -1;
+    const PortEnhanceDef& d = kRows[row];
+    if (SameText(text, "off")) return 0;
+    if (SameText(text, "on")) return d.settings == 2 ? 1 : -1;   // (a scale names its setting)
+    for (u8 i = 0; i < d.settings; i++)
+        if (SameText(text, d.settingNames[i])) return i;
+    char* end = nullptr;
+    long n = strtol(text, &end, 10);
+    if (end != text && *end == 0 && n >= 0 && n < d.settings) return (int)n;
+    return -1;
+}
+
+const char* Port_EnhanceOptionText(u8 row) {
+    static char buf[64];
+    if (row >= PORT_ENH_COUNT) return "";
+    snprintf(buf, sizeof buf, "%s: %s", kRows[row].label, kRows[row].settingNames[sLevel[row]]);
+    return buf;
+}
+
+const char* Port_EnhanceOptionHelp(u8 row, bool fromPause) {
+    if (row >= PORT_ENH_COUNT) return "";
+    if (fromPause && kRows[row].titleOnly) return "CHANGE THIS ONE FROM THE TITLE SCREEN";
+    return kRows[row].help[sLevel[row]];
+}
+
+// ---- E01: potion prices ----
+
+u32 Port_EnhanceIngredientCost(u8 potion) {
+    potionRecipie* r = get_potion_recipie(potion);
+    if (!r || !gItemDBp || !gItemDBp->Gear) return 0;
+    const u8 counts[3] = { r->spice, r->herb, r->gemstone };
+    const u8 kinds[3] = { ItemInd_Spice, ItemInd_Herb, ItemInd_Gemstone };
+    u32 cost = 0;
+    for (int k = 0; k < 3; k++) {
+        if (!counts[k]) continue;
+        u16 index = search_item_array(itemID_array[kinds[k]]);
+        if (index >= gItemDBp->total) return 0;   // (not found: leave the price alone)
+        cost += counts[k] * gItemDBp->Gear[index].price;
+    }
+    return cost;
+}
+
+u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level) {
+    if (level == 0 || ITEMIDTYPE(item) != DB_POTION) return price;
+    u32 cost = Port_EnhanceIngredientCost((u8)(item & 0xFF));
+    if (cost == 0) return price;
+    // the shop pays half the base (less the barter): the base capped at 4x, 2x or 1x the ingredients' list price
+    // sells for at most 2x, 1x or 0.5x of it
+    u32 cap = level == 1 ? cost * 4 : level == 2 ? cost * 2 : cost;
+    return price < cap ? price : cap;
+}

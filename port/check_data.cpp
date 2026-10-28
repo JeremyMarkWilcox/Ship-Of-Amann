@@ -44,6 +44,10 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "data/dialougEnt.h"
 #include "data/itemDB.h"
 #include "data/shopdb.h"
+#include "port/enhance.h"
+extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
+#include "ui/menus/crafting/potion.h"
+#include "gameclasses/potion.h"
 #include "data/weapondb.h"
 #include "game/eventFlag.h"
 #include "game/romstring.h"
@@ -820,6 +824,79 @@ void CheckBarter() {
           worst, loopsFloored, pairs, loopsRaw);
 }
 
+// L0: the enhancements' table (port/enhance.h): every row found by its script name, ID and flag name; unique names
+// and CVars; the first setting ORIGINAL; each setting found by its name; the texts fit the options page; a step wraps
+// round. Then E01 (potion prices): the recipes against the ROM's prices, and the four settings.
+void CheckEnhancements() {
+    bool ok = PORT_ENH_COUNT > 0;
+    std::string why;
+    for (u8 i = 0; i < PORT_ENH_COUNT; i++) {
+        const PortEnhanceDef* r = Port_EnhanceDef(i);
+        auto bad = [&](const char* what) { ok = false; why += std::string(r->id) + ": " + what + "; "; };
+        if (Port_EnhanceFind(r->name) != i || Port_EnhanceFind(r->id) != i || Port_EnhanceFind(r->flag) != i) bad("not found by name");
+        for (u8 j = 0; j < i; j++)
+            if (!strcmp(r->cvar, Port_EnhanceDef(j)->cvar) || !strcmp(r->name, Port_EnhanceDef(j)->name)) bad("name or CVar taken");
+        if (strncmp(r->cvar, "gAmannEnh", 9)) bad("CVar not gAmannEnh...");
+        if (r->settings < 2 || r->settings > PORT_ENH_MAX_SETTINGS) bad("settings");
+        if (strcmp(r->settingNames[0], "ORIGINAL")) bad("setting 0 not ORIGINAL");
+        if (Port_EnhanceParseSetting(i, "off") != 0) bad("off");
+        if (Port_EnhanceParseSetting(i, "on") != (r->settings == 2 ? 1 : -1)) bad("on");
+        for (u8 k = 0; k < r->settings && k < PORT_ENH_MAX_SETTINGS; k++) {
+            if (!r->settingNames[k] || !r->help[k]) { bad("a setting without a name or help"); continue; }
+            if (Port_EnhanceParseSetting(i, r->settingNames[k]) != k) bad("a setting not found by its name");
+            if (strlen(r->label) + 2 + strlen(r->settingNames[k]) > 30) bad("the line is longer than 30");
+            if (strlen(r->help[k]) > 38) bad("a help line is longer than 38");
+        }
+        Line("    enhancement %s %-18s %-22s %-24s %u settings", r->id, r->flag, r->name, r->cvar, r->settings);
+    }
+    // a step wraps round both ways; nothing is left on
+    Port_EnhanceStep(PORT_ENH_POTION_PRICES, -1, false);
+    u8 back = Port_EnhanceLevel(PORT_ENH_POTION_PRICES);
+    Port_EnhanceStep(PORT_ENH_POTION_PRICES, 1, false);
+    u8 round = Port_EnhanceLevel(PORT_ENH_POTION_PRICES);
+    Port_EnhanceResetAll();
+    bool allOff = true;
+    for (u8 i = 0; i < PORT_ENH_COUNT; i++) allOff = allOff && !Port_Enhanced(i);
+    Check(ok && back == Port_EnhanceDef(PORT_ENH_POTION_PRICES)->settings - 1 && round == 0 && allOff,
+          "enhancements: %u row(s), each found by name, ID and flag; texts fit; a step wraps round (%u, %u) %s",
+          (unsigned)PORT_ENH_COUNT, back, round, why.c_str());
+
+    // E01: what each potion sells for (the shop's arithmetic at barter 0) in each setting, and its ingredients' cost
+    auto sell = [](u32 base) { return (u16)(base * (1.0f - 0.0f) * 0.5f); };
+    u32 overFair = 0, overStrict = 0, overGenerous = 0, raised = 0, recipes = 0;
+    for (u8 p = 0; p < MAXPOTIONS; p++) {
+        ItemID id = (ItemID)((DB_POTION << 8) | p);
+        u32 cost = Port_EnhanceIngredientCost(p);
+        u32 s0 = sell(potion_prices[p]);
+        u32 s[4];
+        for (u8 l = 0; l < 4; l++) {
+            s[l] = sell(Port_EnhancePotionSellBase(id, potion_prices[p], l));
+            if (s[l] > s0) raised++;
+        }
+        if (cost) {
+            recipes++;
+            if (s[1] > 2 * cost) overGenerous++;
+            if (s[2] > cost) overFair++;
+            if (s[3] > cost / 2) overStrict++;
+        }
+        Line("    potion %2u  ingredients %4u  sells for %4u / %4u / %4u / %4u (original, generous, fair, strict)", p, cost,
+             s[0], s[1], s[2], s[3]);
+    }
+    const ItemID restore = (ItemID)((DB_POTION << 8) | POTION_RESTORE);
+    u32 r0 = sell(Port_EnhancePotionSellBase(restore, potion_prices[POTION_RESTORE], 0));
+    u32 r1 = sell(Port_EnhancePotionSellBase(restore, potion_prices[POTION_RESTORE], 1));
+    u32 r2 = sell(Port_EnhancePotionSellBase(restore, potion_prices[POTION_RESTORE], 2));
+    u32 r3 = sell(Port_EnhancePotionSellBase(restore, potion_prices[POTION_RESTORE], 3));
+    bool cut = Port_EnhanceIngredientCost(POTION_ASPECT) == 0 && Port_EnhanceIngredientCost(POTION_JUMPING) == 0;
+    ItemID spice = itemID_array[ItemInd_Spice];
+    u32 notPotion = Port_EnhancePotionSellBase(spice, 50, 3);
+    Check(recipes == 15 && r0 == 1250 && r1 == 300 && r2 == 150 && r3 == 75 && overGenerous == 0 && overFair == 0 &&
+              overStrict == 0 && raised == 0 && cut && notPotion == 50,
+          "E01 potion prices: %u recipes; Restore sells for %u / %u / %u / %u; none above its setting's cap (%u, %u, %u), "
+          "none raised (%u); the cut potions have no recipe; other items untouched",
+          recipes, r0, r1, r2, r3, overGenerous, overFair, overStrict, raised);
+}
+
 // K6 (E07): gear requirements are measured against the trained stat, not a buffed one. Alaron's sheet, the first
 // weapon whose Strength requirement is above his: too weak (3); +10 Strength by magic (a Strength potion): still 3;
 // +10 trained: allowed.
@@ -1233,6 +1310,7 @@ void CheckTables() {
     CheckAudioKeys();
     if (gEntityDB) CheckCampAmbushes();
     CheckBarter();   // K5 (E02)
+    if (gItemDBp) CheckEnhancements();   // L0 (E01)
     if (gEntityDB && gWeaponsDB) CheckEquipRequirement();   // K6 (E07)
     if (gEntityDB && gItemDBp) CheckGearCharges();          // K10 (B17/E04)
     if (gItemDBp) CheckInventoryCharges();                 // K10a

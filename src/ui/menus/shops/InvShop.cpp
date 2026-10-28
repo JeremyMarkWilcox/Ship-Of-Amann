@@ -31,6 +31,7 @@
 #include "borg/freeQueue.h"
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
+#include "port/enhance.h"   // PORT (stage L0): E01, the potion prices
 
 #define MEMBER_ITEMS 15            // other items a party member can carry
 
@@ -223,6 +224,8 @@ u32 WidgetInvShop::GetGoldPrice(u16 index) {
     // to $v0 at the end; no source shape gave that (u16/s32/u32 result, a ternary, a copy
     // before the return, the permuter), so the result is pinned (PROCEDURES 1.4, last resort).
     u32 ret IN_REG("$3");
+    // PORT (stage L0, E01): with the potion-prices enhancement a potion sells from a base capped by its ingredients
+    if (selling) price = Port_EnhancePotionSellBase(item->id, price, Port_EnhanceLevel(PORT_ENH_POTION_PRICES));
     if (selling) ret = (u16)(price * (1.0f - barter) * 0.5f);
     else {
         float gold = price;

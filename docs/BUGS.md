@@ -3,7 +3,7 @@
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
 `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "script",
-and writes the sheet's Status column back after each fix. Last mirrored 2026-10-27: 57 rows.
+and writes the sheet's Status column back after each fix. Last mirrored 2026-10-27: 58 rows (Q20 added in L0).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -69,7 +69,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
-| E01 | Alchemy money exploit: potions sell for far more than their ingredients cost | exploit | enhanced | Medium | Any shop, with an Alchemist | `FIX_POTION_PRICES` | Code found | open |  |
+| E01 | Alchemy money exploit: potions sell for far more than their ingredients cost | exploit | enhanced | Medium | Any shop, with an Alchemist | `FIX_POTION_PRICES` | Toggle (port, L0) | toggle `gAmannEnhPotionPrices` (L0: ORIGINAL, GENEROUS, FAIR, STRICT: a potion sells for at most 2x, 1x or 0.5x its ingredients' list price; checks 359-360) | `enhance-options.txt` |
 | E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Fixed (port, K5) | fixed K5 (`Party::Barter` floored at -0.30: 30% off at most, the shop buys back at 65%; check 339) |  |
 | E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not started | open |  |
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 with B17 (a wand after slot 0 came back full on every load) |  |
@@ -77,17 +77,17 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (19)
+## Quality of life (20)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
 | Q01 | Combat is very slow (10+ s per turn, big fights 30 min) | QoL | enhanced | High | Every battle | `QOL_FAST_COMBAT` | Not started | open |  |
 | Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Code found | open |  |
-| Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Not started | open |  |
+| Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Done (port, I0) | toggle `gAmannSprint` (stage I0: the sprint button, twice as far a stride; the travel half is Q15) | `sprint.txt` |
 | Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Not started | open |  |
 | Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Code found | open |  |
 | Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
-| Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Code found | open |  |
+| Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Moot on PC (L0) | moot on PC (L0: the pak is a file, `saves/controller-pak-1.mpk`; no controller to plug it into. 28 blocks: one file holds four saves, Q20) |  |
 | Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Not started | open |  |
 | Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Not started | open |  |
 | Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Not started | open |  |
@@ -100,6 +100,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Not started | open |  |
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
+| Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 
 ## Details
 
@@ -358,6 +359,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Buy herbs/spices/gems, brew potions in camp, sell them.
 - **Code:** Recipes: src/ui/menus/crafting/PotionCraft.cpp (potionRecipies). Sell price: src/ui/menus/shops/InvShop.cpp WidgetInvShop::GetGoldPrice = price * (1 - barter) * 0.5. Fix is item price data.
 - **Sources:** <https://www.mdoulos.com/projects/aidyn-chronicles-action-edition/>
+- **Found (L0):** a shop pays half an item's list price (less the barter); the ingredients' list prices are spice 50,
+  herb 10, gemstone 25 (shops sell them at 0.5x to 3x, and a shop's stock is whole each time it opens). Restore takes
+  ingredients worth 150 and sells for 1250 (8.3x); Stamina 20 -> 150, Defence 50 -> 250, Dexterity 70 -> 250; Sleep
+  and Antidote sell at a loss. The data check lists every potion in the four settings.
+- **Done (L0):** the `potion-prices` enhancement: ORIGINAL (the help line says the prices are a bug), GENEROUS,
+  FAIR, STRICT (at most 2x, 1x, 0.5x the ingredients' list price). The potions without a recipe keep their price.
 
 ### E02. Buy/sell loop: some shops buy items back for more than they sell them
 
@@ -507,4 +514,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 - **Repro:** Every battle
 - **Code:** ????
+- **Sources:** ----
+
+### Q20. More save slots: one pak file holds four saves (28 blocks each)
+
+- **Repro:** by the numbers (not played yet): a 32 KB pak has 123 pages for files and a save takes 28, so four saves fill it.
+- **Code:** src/save/contpak/ (the game's pak pages); src/port/contpak.cpp (the pak file). Added in L0 from Q07 (on
+  PC the pak is a file, so only the slot count is left of that row).
 - **Sources:** ----

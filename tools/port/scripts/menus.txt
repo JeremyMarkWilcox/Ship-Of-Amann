@@ -130,12 +130,16 @@ screenshot menus-05c3-defaults
 press A                              # the layout back to the defaults
 wait 30
 press DUp                            # (back to the top for the groups beside)
+press CRight                         # the Enhancements group (stage L0: Potion Prices)
+wait 30
+screenshot menus-05e-enhancements
 press CRight                         # the Game group (Rename Character)
 wait 30
 screenshot menus-05d-game
 press CRight                         # (no group after it: stays)
 wait 30
-press CLeft                          # back to Controls
+press CLeft                          # back to Enhancements
+press CLeft                          # Controls
 press CLeft                          # Graphics
 press CLeft                          # Audio
 wait 30

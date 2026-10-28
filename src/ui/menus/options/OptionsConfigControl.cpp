@@ -21,6 +21,7 @@
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
 #include "port/picture.h"   // PORT (stage H): the picture line
 #include "port/pad.h"       // PORT (stage I4): the bindings
+#include "port/enhance.h"   // PORT (stage L0): the enhancements
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
@@ -64,6 +65,17 @@ static void OptionsFlipLine(OptionsConfigSubstruct* sub, const OptionsLineDef* l
     PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
 }
 
+// An enhancement's line steps to its next (dir 1) or previous setting, saved at once, unless it can be changed only
+// from the title screen and the page was opened from the pause menu (PORT, stage L0).
+static void OptionsStepEnhance(BaseWidget* w1, OptionsConfigSubstruct* sub, const OptionsLineDef* line, int dir) {
+    const PortEnhanceDef* row = Port_EnhanceDef(line->action);
+    if (!row || (row->titleOnly && !sub->fromTitle)) return;
+    Port_EnhanceStep(line->action, dir, true);
+    ((WidgetOptionsConfig*)w1)->RefreshLine(sub->selected);
+    ((WidgetOptionsConfig*)w1)->RefreshHelp();   // (the help explains the setting shown)
+    PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
+}
+
 // Left: lower the chosen volume, or flip the chosen toggle.
 BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
     OptionsConfigSubstruct* sub = OptionsSub;
@@ -75,6 +87,7 @@ BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
         else *line->volume = 0.0;
     }
     else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
+    else if (line->kind == OptionsLine_Enhance) OptionsStepEnhance(w1, sub, line, -1);
     return NULL;
 }
 
@@ -89,6 +102,7 @@ BaseWidget* options_func_Right(BaseWidget* w0, BaseWidget* w1) {
         else *line->volume = 1.0;
     }
     else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
+    else if (line->kind == OptionsLine_Enhance) OptionsStepEnhance(w1, sub, line, 1);
     return NULL;
 }
 
@@ -163,6 +177,7 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
             sub->listening = 1;   // (the page's Tick drives the steps and refreshes the lines when done)
             Port_PadBindDefaults();
         }
+        else if (line->kind == OptionsLine_Enhance) OptionsStepEnhance(w1, sub, line, 1);   // (stage L0)
         else if (line->kind == OptionsLine_Bind) {   // (stage I4): listen for the press
             sub->listening = 1;
             Port_PadBindBegin(line->action);

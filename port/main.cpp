@@ -61,6 +61,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"
+#include "port/enhance.h"   // PORT (stage L0)
 #include "port/pad.h"
 #include "libultraship/bridge/audiobridge.h"
 
@@ -441,6 +442,18 @@ int main(int argc, char** argv) {
         Port_SprintSetAllowed(sCvars2d->GetInteger("gAmannSprint", 1) != 0);
         Port_SprintSetSaver([](bool allowed) {
             sCvars2d->SetInteger("gAmannSprint", allowed ? 1 : 0);
+            sCvars2d->Save();
+        });
+        // the enhancements (port/enhance.h, stage L0): each row's setting from its CVar (0 ORIGINAL, the default); a
+        // script leaves them ORIGINAL (Port_ScriptLoad) and never saves; the options page's steps are saved at once
+        if (!Port_EnhanceIsScripted())
+            for (u8 i = 0; i < PORT_ENH_COUNT; i++) {
+                const PortEnhanceDef* row = Port_EnhanceDef(i);
+                int level = sCvars2d->GetInteger(row->cvar, 0);
+                if (level != 0) Port_EnhanceSet(i, (u8)(level > 0 && level < 256 ? level : 0), false);
+            }
+        Port_EnhanceSetSaver([](const char* cvar, int level) {
+            sCvars2d->SetInteger(cvar, level);
             sCvars2d->Save();
         });
     }

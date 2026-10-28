@@ -15,6 +15,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"
+#include "port/enhance.h"
 #include "port/report.h"
 #include "port/tools.h"
 #include <sstream>
@@ -238,6 +239,22 @@ class DebugWindow : public Ship::GuiWindow {
             if (ImGui::Checkbox("Sprint (Shift / the left stick's click)", &on)) Port_SprintSet(on);
             ImGui::SameLine();
             ImGui::Text("pace %.2f", Port_SprintFactor());
+        }
+        // the enhancements (port/enhance.h, stage L0): each row's setting, for this run (the options page saves)
+        if (ImGui::TreeNode("Enhancements")) {
+            for (u8 i = 0; i < PORT_ENH_COUNT; i++) {
+                const PortEnhanceDef* row = Port_EnhanceDef(i);
+                int level = Port_EnhanceLevel(i);
+                ImGui::PushID(i);
+                ImGui::SetNextItemWidth(120);
+                if (ImGui::Combo("##setting", &level, row->settingNames, row->settings))
+                    Port_EnhanceSet(i, (u8)level, false);
+                ImGui::SameLine();
+                ImGui::Text("%s %s (%s)", row->id, row->label, row->name);
+                ImGui::PopID();
+            }
+            ImGui::TextDisabled("for this run; the options page's ENHANCEMENTS group saves them");
+            ImGui::TreePop();
         }
         // cheats, god mode, time and weather, noclip (port/tools.h, stages T8-T11)
         if (ImGui::TreeNode("Cheats and the world")) {

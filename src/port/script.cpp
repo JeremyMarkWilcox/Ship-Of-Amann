@@ -21,6 +21,7 @@
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
 #include "port/tools.h"     // PORT (stage T)
+#include "port/enhance.h"   // PORT (stage L0)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -29,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
@@ -206,6 +207,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
             c->value = word == "on";
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "enhance") {   // expect enhance <name> <setting> (stage L0)
+            c->op = Op::ExpectEnhance;
+            std::string setting;
+            ok = (bool)(in >> c->name >> setting) && !(in >> a);
+            c->count = ok ? Port_EnhanceFind(c->name.c_str()) : -1;
+            c->value = c->count >= 0 ? Port_EnhanceParseSetting((u8)c->count, setting.c_str()) : -1;
+            ok = ok && c->count >= 0 && c->value >= 0;
         } else if (ok && a == "flag") {   // expect flag <n|name> on|off (stage T6)
             c->op = Op::ExpectFlag;
             std::string word;
@@ -278,6 +286,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "enhance") {   // enhance <name> <setting> (stage L0): for this run, not saved
+        c->op = Op::Enhance;
+        std::string setting;
+        ok = (bool)(in >> c->name >> setting) && !(in >> a);
+        c->count = ok ? Port_EnhanceFind(c->name.c_str()) : -1;
+        c->value = c->count >= 0 ? Port_EnhanceParseSetting((u8)c->count, setting.c_str()) : -1;
+        ok = ok && c->count >= 0 && c->value >= 0;   // (an unknown row or setting: `on` names a toggle's only)
     } else if (op == "turbo") {   // turbo <n> (stage T1): n retraces per drawn frame (1 normal)
         c->op = Op::Turbo;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 16 && !(in >> c->name);
@@ -434,6 +449,7 @@ bool Port_ScriptSkipSplash() { return gRun.skipSplash; }
 
 bool Port_ScriptLoad(const std::string& path, std::string* why) {
     gRun = Run();
+    Port_EnhanceScripted();   // (stage L0): every enhancement ORIGINAL, nothing saved, the config not read
     std::ifstream in(path);
     if (!in) {
         *why = "can't read the script " + path;
@@ -573,6 +589,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             int now = Port_ToolsNpc(c.count);
             if (now < 0) Fail(c, "no talking NPC %s in this cell (on=%d, %d)", c.name.c_str(), c.value, now);
             else if (now != c.value) Fail(c, "NPC %s is not shown=%d (it is %d)", c.name.c_str(), c.value, now);
+            done = true;
+            break;
+        }
+        case Op::ExpectEnhance: {   // (stage L0)
+            int now = Port_EnhanceLevel((u8)c.count);
+            if (now != c.value)
+                Fail(c, "enhancement %s is not setting %d (it is %d)", c.name.c_str(), c.value, now);
             done = true;
             break;
         }
@@ -817,6 +840,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Report:   // (stage J): as F11; written at the next frame, with its screenshot
             Port_ReportRequest();
+            done = true;
+            break;
+        case Op::Enhance:   // (stage L0)
+            Port_EnhanceSet((u8)c.count, (u8)c.value, false);
             done = true;
             break;
         case Op::Sprint:   // (stage I0)
