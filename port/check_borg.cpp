@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <map>
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <vector>
@@ -449,6 +451,9 @@ std::vector<std::pair<u16, u16>> gDialogueSetFlags;
 std::vector<bool> gDataValues(65536);
 u32 gFreeFlagCount;
 std::string gFindText;   // K11m
+struct Floater { u16 file, object; vec3f pos; float gap; u32 model; };   // K11o (B14)
+std::vector<Floater> gFloaters;
+std::map<u32, u32> gModelUses;   // K11o: scene objects per model
 // Does `text` hold `word`, in any case? (portable: MSVC has no strcasestr)
 bool ContainsNoCase(const char* text, const std::string& word) {
     if (word.empty()) return false;
@@ -967,6 +972,26 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             gDataValues[H.flagA] = gDataValues[H.flagB] = gDataValues[H.flagC] = true;
             for (int k = 0; k + 1 < 68; k += 2) gDataValues[(u16)(V.dat[k] | (V.dat[k + 1] << 8))] = true;
         }
+        if (gSweepFirstOfFile && header->index >= 0 && H.type == VOXEL_Scene && d.borghpys_count) {   // K11o (B14): floating models
+            // the highest ground triangle under the object's (x, z) that isn't above it
+            float best = -1e9f;
+            bool any = false;
+            for (u32 t = 0; t < d.borghpys_count; t++) {
+                const borg9_phys& p = d.phys_pointer[t];
+                if (p.normal.y < 0.3f) continue;   // walls and ceilings
+                const vec3f &a = *p.verts[0], &b = *p.verts[1], &c = *p.verts[2];
+                float d0 = (b.x - a.x) * (H.pos.z - a.z) - (b.z - a.z) * (H.pos.x - a.x);
+                float d1 = (c.x - b.x) * (H.pos.z - b.z) - (c.z - b.z) * (H.pos.x - b.x);
+                float d2 = (a.x - c.x) * (H.pos.z - c.z) - (a.z - c.z) * (H.pos.x - c.x);
+                if (!((d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0))) continue;
+                if (p.normal.y == 0) continue;
+                float y = a.y - (p.normal.x * (H.pos.x - a.x) + p.normal.z * (H.pos.z - a.z)) / p.normal.y;
+                if (y <= H.pos.y + 0.25f && y > best) { best = y; any = true; }
+            }
+            gModelUses[V.scene.borgArray[0].borgIndex]++;
+            if (any && H.pos.y - best > 1.5f)
+                gFloaters.push_back({(u16)header->index, (u16)i, H.pos, H.pos.y - best, V.scene.borgArray[0].borgIndex});
+        }
         if (gSweepFirstOfFile && header->index >= 0 && H.type == VOXEL_Container)   // K11k
             gChests.push_back({(u16)header->index, (u16)i, V.container.openFlag, V.container.explodeFlag, H.pos});
         if (gSweepFirstOfFile && header->index >= 0 && !gDumpDialogues.empty() &&   // K11m: where a dumped dialogue is placed
@@ -1451,8 +1476,14 @@ void CheckMapPatches() {
             }
             remove_borg_9(h);
         }
-        Check(ok && get_memUsed() == used0, "map fixes: the three pairs of chests that shared an opened flag have one each "
-              "when loaded (the first of each keeps the ROM's); freed again%s", bad);
+        Borg9Header* tree = loadBorg9(4418);   // K11o (B14): the floating palm, on the ground
+        float treeY = tree->dat.voxelObjs[11].header.pos.y;
+        bool treeType = tree->dat.voxelObjs[11].header.type == VOXEL_Scene;
+        remove_borg_9(tree);
+        Check(ok && treeType && treeY > -27.5f && treeY < -27.48f && get_memUsed() == used0,
+              "map fixes: the three pairs of chests that shared an opened flag have one each when loaded (the first of each "
+              "keeps the ROM's); the floating palm of Overworld (17,18) stands at y %.2f (the ROM's -24.91); freed again%s",
+              treeY, bad);
     });
 }
 
@@ -1462,6 +1493,24 @@ void ListPlacements() {
         Line("    placed: dialogue %u as map file %u object %u (%s) at (%.1f, %.1f, %.1f) size %.1f, bits %04X, flags A %u B %u C %u:%s",
              p.dialogue, p.file, p.object, p.kind == VOXEL_Dialouge ? "dialogue object" : "talking NPC", p.pos.x, p.pos.y, p.pos.z,
              p.size, p.bits, p.a, p.b, p.c, MapFileWhere(p.file).c_str());
+}
+
+// K11o (B14): scene objects (models: trees, rocks, props) standing more than 1.5 units above the ground triangle
+// under them, by gap; a lead for "floating" reports (some hang on purpose: lamps, signs, birds).
+void ListFloaters() {
+    std::sort(gFloaters.begin(), gFloaters.end(), [](const Floater& a, const Floater& b) { return a.gap > b.gap; });
+    u32 n = 0;
+    for (const Floater& f : gFloaters) {
+        std::string where = MapFileWhere(f.file);
+        if (where.find("Overworld") == std::string::npos) continue;
+        if (n++ >= 40) break;
+        u32 floatingUses = 0;
+        for (const Floater& g : gFloaters) floatingUses += g.model == f.model;
+        Line("    floating: map file %u object %u (model %u: %u of its %u uses float) at (%.1f, %.4f, %.1f), %.4f above the ground:%s", f.file, f.object, f.model,
+             floatingUses, gModelUses[f.model],
+             f.pos.x, f.pos.y, f.pos.z, f.gap, where.c_str());
+    }
+    Line("    floating models: %zu above the ground by more than 1.5 (Overworld ones listed, largest gap first)", gFloaters.size());
 }
 
 void CheckDialogueBattles() {
@@ -1621,6 +1670,7 @@ void CheckPipeline() {
     CheckDialoguePatches();
     ListFlagRefs();
     ListPlacements();
+    if (getenv("AMANN_FLOATERS")) ListFloaters();
     CheckRejection();
 }
 

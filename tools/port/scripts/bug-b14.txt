@@ -1,0 +1,17 @@
+# B14 (the tracker): "Floating palm tree" where the bog meets the beach to its east. K11o: the data check's floating-
+# model listing (AMANN_FLOATERS=1) finds Overworld (17,18), map 4418 object 11: a tree model used 263 times, the only
+# one off the ground, 2.6 above it. The port's map fix sets it on the ground (src/port/map_patch.cpp). This warps
+# beside it and takes two screenshots (screens/bug-b14-*.png; Windows only): the tree stands on the sand.
+# About 30 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b14.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+warp 0 17 18 85 86                   # south of the tree
+wait 300
+where tree
+screenshot bug-b14-south
+stick 0 70 for 20                    # turn and step towards it
+wait 120
+screenshot bug-b14-near
+expect game 1

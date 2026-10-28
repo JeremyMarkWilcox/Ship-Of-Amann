@@ -161,3 +161,28 @@ void Config::Save() {
         return;
     }
     std::ofstream file(mPath);]=] 1)
+
+# ---- Fix 5: modify-vertex colours stopped the Debug build (found in K11o: the particles on the beach at (17,18)) ----
+# gSPModifyVertex can change a loaded vertex's colour (G_MWO_POINT_RGBA) as well as its texture coordinates
+# (G_MWO_POINT_ST); Fast3D handled only the coordinates and asserted on anything else. The game's particles
+# (Particles.cpp) set their four corners' colours this way as they fade, so a Windows Debug build stopped where they
+# were drawn. The colour is now written as the N64 does (r, g, b, a from the high byte down); the screen-position
+# forms, which the game doesn't use, are left alone instead of asserting.
+set(fix "modify-vertex colours")
+amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
+    [=[    SUPPORT_CHECK(where == G_MWO_POINT_ST);
+
+    int16_t s = (int16_t)(val >> 16);]=]
+    [=[    if (where == G_MWO_POINT_RGBA) { /* ship-of-amann fix: vertex colours */
+        LoadedVertex* cv = &mRsp->loaded_vertices[vtx_idx];
+        cv->color.r = (uint8_t)(val >> 24);
+        cv->color.g = (uint8_t)(val >> 16);
+        cv->color.b = (uint8_t)(val >> 8);
+        cv->color.a = (uint8_t)val;
+        return;
+    }
+    if (where != G_MWO_POINT_ST) { /* ship-of-amann fix: screen-position forms left alone */
+        return;
+    }
+
+    int16_t s = (int16_t)(val >> 16);]=] 1)

@@ -1550,6 +1550,66 @@ and script names, and the sheet's Status column says the same.
   B32 (new, found here) fixed: the Spirit and Starlight Shields gave back only half their protection when they ended
   (a lasting +level per cast, stacking). B19: the banner is a story event (a flag); nothing gives the "Banner of
   Gwernia" item, which has no effect: `not a bug (cut content)`, a possible enhanced row. Checks 357-358.
-- [ ] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
+- [x] **K11o. B14 the floating palm; B12, B31 looked at** (2026-10-27). B14 fixed: a floating-model listing in the
+  data check (`AMANN_FLOATERS=1`: scene objects above the ground triangle under them) finds a tree at Overworld
+  (17,18), map 4418 object 11, model 2888 (263 uses, the only one off the ground), 2.59 above the sand; the map fix
+  sets it on the ground (y -27.49). `bug-b14.txt` (screenshots). B12 (walls you walk through) and B31 (the hole in the
+  sky, a texture wall): map geometry, `map data`. B05 closed as moot on PC (likely fixed; Jeremy).
+  libultraship fix 5: modify-vertex colours (`G_MWO_POINT_RGBA`, the beach's particles) asserted in the Windows Debug
+  build at that spot; Fast3D now writes the vertex colour.
+- [x] **K11. The rest of the tracker** by severity (B23, B24, B04, B05 need reproductions; the map-data rows wait
   for a map editor), each with the same shape.
-- [ ] **K12. Wrap-up.** `docs/BUGS.md` final, the sheet's Status, "K result".
+- [x] **K12. Wrap-up** (2026-10-27). `docs/BUGS.md` final (a "K result" section; the sheet's Status columns in
+  step), this section closed.
+
+### K result: what later stages inherit
+
+- **Every `fixes` row answered:** 17 bugs and 3 exploits fixed, 4 moot on PC, 3 not a bug, 3 map data (B08, B12,
+  B31: a map editor), 1 needs text (B09). Tallies in `docs/BUGS.md` "K result". Left: the `enhanced` rows (B07,
+  B16, B18, B30, E01, E03, E05, E06, Q01-Q19), stage L.
+- **Data fix tables**, each checked against the ROM's bytes before it applies and covered by the data check:
+  `src/port/dialogue_patch.cpp` (borg13 lines), `src/port/flag_patch.cpp` (computed-flag rules, implications),
+  `src/port/map_patch.cpp` (object flags, heights). Free event flags start at 4990 and go down (4990-4987 used).
+- **Research tools:** `AMANN_FIND_FLAGS`, `AMANN_FIND_VALUES`, `AMANN_FIND_TEXT`, `AMANN_DUMP_DIALOGUE`,
+  `AMANN_EXPLAIN_FLAGS`, `AMANN_LIST_MAP`, `AMANN_FLOATERS=1`; the script commands `skip-splash`, `start-game`, `talk`,
+  `use`, `gold`, `expect party|npc|gold`, `line`, `where`.
+- **Windows-only failures** (the Linux check never draws a frame): Fast3D asserts (libultraship fixes in
+  `cmake/patch-libultraship.cmake`) and reads of freed memory, which a Debug build on Windows meets and Linux may not.
+- 358 checks on Linux.
+
+## Stage L: the enhancements (toggles)
+
+**Goal (Jeremy):** the tracker's `enhanced` rows (B07, B16, B18, B30, E01, E03, E05, E06, Q01-Q19) as changes a
+player turns on, vanilla the default. Bugs first, then exploits, then quality of life (Jeremy's order).
+
+**Decisions (proposed; Jeremy to confirm in L0)**
+- One table for them all, `src/port/enhance.cpp` / `include/port/enhance.h`: each entry an ID (the tracker's), the
+  sheet's flag name, a CVar `gAmannEnh<Name>` (0 off, the default), a short line of text. The game's code asks
+  `Port_Enhanced(PORT_ENH_X)`, so a change sits behind one `if` in the game's code.
+- An "Enhancements" page in the options menu (as stage G's 2D filter line and I3's Sprint line) lists the table: one
+  line each, saved at once (the CVar `Save()` after each change, as Sprint).
+- A script command `enhance <name> on|off` (and `expect enhance`), so every row's script runs both ways: vanilla
+  shows the old behaviour, on shows the new one.
+- A preset later (all on, "as the tracker's Preset column says") is one more line; not before the rows exist.
+- A toggle that changes the save (B07's revival, larger parties) carries the save-layout version (K1); a save made
+  with it on still loads with it off.
+- Each row: research what the game does, a few-line plan for Jeremy's OK, the change behind its toggle, a script, the
+  docs, the sheet's Status (`toggle <CVar>`, the row green).
+
+**Order (proposed)**
+1. **L0** the framework (table, options page, script command), with one small row to prove it (B30's Escape spell, or
+   E01's potion prices).
+2. **Bugs:** B07 revival (Life Gems cut late; `Party::BringOutYourDead`), B16 the Necromancy staff (cut content?),
+   B18 key NPCs gone at night, B30 Escape's soft-lock (and restoring the spell), B19 the banner restored (optional,
+   it was closed as cut content).
+3. **Exploits:** E01 potion prices, E03 Wall of Bones and stat drains, E05 respawning enemies and gold, E06 chest
+   rerolls on reload.
+4. **Quality of life**, by severity: Q01 fast combat and Q02 accuracy (High); Q03 run speed (stage I0's sprint may
+   already answer it), Q04 camera control, Q07 (pak in any port: moot on PC, saves are files?), Q08 draw distance,
+   Q09 shop stock, Q18 point-of-no-return warnings (Medium); then Q05, Q06, Q10-Q17, Q19 (Low; Q19, a bigger party,
+   is the largest: party arrays, the menus, combat, the save).
+
+### Tasks
+
+- [ ] **L0. The enhancement toggles' framework**, and its first row.
+

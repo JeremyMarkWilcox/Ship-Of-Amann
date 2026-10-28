@@ -16,6 +16,18 @@ command so the harness can test both ways. A row is done when a script reaches t
 `toggle <CVar>` (an `enhanced` row done as a toggle), `moot on PC` (cannot happen in the port), `map data` (waits for
 a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the sheet's own Status column.
 
+## K result (stage K closed 2026-10-27)
+
+Every `fixes` row has an answer; what is left is the `enhanced` rows, which stage L makes toggles.
+
+- **Bugs (32):** 17 fixed (B01, B02, B06, B10, B11, B13, B14, B17, B20, B21, B22, B23, B25, B26, B27, B29, B32);
+  4 moot on PC (B03, B04, B05, B24: the N64's 4 MB, by every test); 3 not a bug (B15, B19, B28); 3 map data (B08,
+  B12, B31: wait for a map editor); 1 needs text (B09: new dialogue lines); 4 `enhanced`, open (B07, B16, B18, B30).
+- **Exploits (7):** 3 fixed (E02, E04, E07); 4 `enhanced`, open (E01, E03, E05, E06).
+- **Quality of life (19):** all `enhanced`, open.
+- Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
+  K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
+
 ## Bugs (32)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
@@ -24,16 +36,16 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B02 | Controller Pak saves corrupted, or the whole pak erased | bug | fixes | Critical | Saving / loading; title-screen pak checks | `FIX_CONTPAK_SAFETY` | Fixed (port, K3) | fixed K3 (`src/port/contpak.cpp`: atomic writes since A4, `<pak>.bak` on every write, recovery from it at start-up, repairs and erases logged; checks 333-336) |  |
 | B03 | Giant Rat battle crashes the game ('System Crash') | bug | fixes | Critical | Road from Talewok/Gwernia to Erromon: past the lake with 3 signposts, giant rat on a hill in the pines | `FIX_COMBAT_REFPOINT_NULL` | Moot on PC (K2) | moot on PC (K2: the spawn-point, terrain and dialogue data all check out, checks 330-332; the pine rat parties fight clean; likely the N64's 4 MB) | `bug-b03.txt` (the 10-rat fight) |
 | B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Moot on PC (K11d) | moot on PC (K11d: the entry trigger, the journal notice and three of the party conversations run to the end) | `bug-b04.txt` |
-| B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Researching | open (K10 fixed a leak: every item with a spell leaked its spell record when freed; a likely part of the cause on a 4 MB N64. K11f fixed a use of a freed widget: a chosen dialogue answer's line was read after the answers were deleted, which crashed on Windows) |  |
+| B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Moot on PC (likely fixed) | moot on PC (Jeremy, 2026-10-27: likely fixed; the port's heap is 256 MB, not 4; K10 fixed a spell-record leak and K11f a read of a deleted dialogue answer that crashed on Windows; no random crash in any run since. A crash seen in play gets its own row with its crash report) |  |
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
 | B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | map data (K11m: his farewell is one trigger spot on the forest road, Overworld (9,8); other routes need more spots) |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | needs text (K11k: her inn talk has no lines for a first meeting there; new text needs a dialogue editor) |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | fixed K11m (Pandara's pre-gate scene never tested the gate being passed; passing it now marks her scene done; check 356) | `bug-b11.txt` |
-| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Needs repro | open (K11a: past the world's edge no longer crashes; the holes in the walls are map data) |  |
+| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Map data | map data (K11o: the walls' collision; K11a: walking past the world's edge no longer crashes) |  |
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
-| B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Not started | open |  |
+| B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Fixed (port, K11o) | fixed K11o (a tree at Overworld (17,18) stood 2.6 above the sand, the only one of its model's 263 uses; set on the ground by a map fix) | `bug-b14.txt` |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
 | B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346) |  |
@@ -50,7 +62,7 @@ a map editor), `needs repro` (no way to reach it yet). "Sheet status" is the she
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | fixed K11n (Mirror's soak was never taken off when the spell ended; it ends with it now; check 358) |  |
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
-| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Not started | open |  |
+| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Map data | map data (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
 | B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
 
 ## Exploits (7)
@@ -178,6 +190,8 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Run into the wall at either spot; you end up in empty space or under the map, and can get stuck.
 - **Code:** Map collision data; src/engine/collision/MapCollision.cpp.
 - **Sources:** <https://flyingomelette.com/glitches.html>; <https://www.moviemistakes.com/game6631/bug>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
+- **Found (K11o):** map geometry (the walls' collision triangles); needs a map editor. Walking past the world's edge no
+  longer crashes (K11a) and the fall rescue works (K11b).
 
 ### B13. Falling through the ground, reset to start point
 
@@ -190,6 +204,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Walk to the spot; one palm hangs at head height.
 - **Code:** Map data (borg9), cosmetic.
 - **Sources:** <https://flyingomelette.com/glitches.html>; <https://davidwonn.kontek.net/n64.html>; <https://www.moviemistakes.com/game6631/bug>
+- **Found (K11o):** a tree at Overworld (17,18) (map 4418 object 11) stands 2.6 above the ground triangle under it, the
+  only one of its model's 263 uses off the ground (the data check's floating-model listing, `AMANN_FLOATERS=1`). A map
+  fix sets it on the sand. `bug-b14.txt` takes screenshots.
 
 ### B15. Shamsuk's Tower 'destroyed' after using its portal
 
@@ -326,6 +343,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Face east from the spot in the bog; walk clockwise around the tree on Chaos Island.
 - **Code:** Map data (borg9) and sky rendering (src/world/Sky.cpp).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
+- **Found (K11o):** map geometry (the sky's model, the Chaos Island collision); needs a map editor.
 
 ### B32. Spirit Shield and Starlight Shield leave lasting protection when they end
 

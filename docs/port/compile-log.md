@@ -2939,3 +2939,31 @@ no-op on PC (measured on the A5 screenshots; written up there).
   code adds item 0D00 (the "Banner of Gwernia", a gear record with no spell or stat). Not a bug: cut content (an enhanced
   row could give it). 358 checks.
 
+## K11o: B14, the floating palm (fixed); B12, B31 (map data)
+
+- **The finder** (`AMANN_FLOATERS=1`, `ListFloaters`): for every scene object of every map, the highest ground triangle
+  (normal y above 0.3) under its (x, z) that isn't above it; objects more than 1.5 above it are listed (Overworld ones,
+  largest gap first) with how many of their model's uses float. 388 in all (lamps, signs, birds and bridges among
+  them). The reported spot ("where the bog meets the beach to its east, facing the ocean"): Overworld (17,18), map 4418
+  object 11, model 2888, at y -24.9058, 2.5859 above the sand; the model is used 263 times and this is the only use off
+  the ground. Other leads, not reported: a boulder (model 2062, 1 of 74 floats) 5.0 up at Overworld (1,15) (49, 47); model
+  2288 (1 of 21) 18.3 up at (5,23) (33, 57); model 2196 (2 of 16) 5.7 up at (4,23).
+- **The fix** (`src/port/map_patch.cpp`, a `kPosY` field): that object's height -24.9058 -> -27.49, if it reads as the
+  ROM's (to 0.001). The scene is drawn from `header.pos` every frame (`RenderVoxelScenes`), so the map's load is enough.
+  Check 354 now also loads map 4418 and finds the tree at -27.49; the player stands at y -27.5 beside it.
+- `bug-b14.txt`: warp beside it, two screenshots (Windows), `expect game 1`.
+- **B12, B31:** walls you can walk through and under the map, a hole in the sky, a texture wall across a path: the
+  maps' geometry (collision triangles, models). `map data`.
+- **The crash at that spot (Windows):** the first `bug-b14.txt` run stopped while drawing a frame, an assert in Fast3D's
+  `GfxSpModifyVertex`: it handled only `G_MWO_POINT_ST`, and the game's particles (`Particles.cpp`, the beach's spray)
+  set their corners' colours with `G_MWO_POINT_RGBA` too. libultraship **fix 5** (cmake/patch-libultraship.cmake):
+  the colour is written (r, g, b, a from the high byte), the screen-position forms are left alone. Linux never draws
+  a frame, so only Windows met it. Checked on Linux by replaying the replacement on a copy (found once) and running
+  the function on stub types (colour 11 22 33 44, ST 64 32).
+
+## K12: stage K closed
+
+- `docs/BUGS.md`: a "K result" section (the tallies); the Sheet status column for B12, B14 and B31 brought in step.
+  The sheet: B14 fixed (green), B12 and B31 map data.
+- `docs/PORT_PLAN.md`: K12 done, "K result: what later stages inherit", and stage L (the `enhanced` rows as
+  toggles) planned: decisions and order proposed, to be confirmed in L0. Docs only; no code.
