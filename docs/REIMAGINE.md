@@ -1,0 +1,37 @@
+# Reimagined: ideas for the reimagined game
+
+The ideas that go beyond the shipped game: new branches, cut content brought back with new design, story changes.
+They are not enhancements of the port (those keep ORIGINAL the default, stage L); they belong to the reimagined
+version (Jeremy, 2026-10-28). **The sheet is the source**: the "Reimagined" tab of the tracker
+("Aidyn_B1_Bug_Tracker", id `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`, sheetId 1846299041; columns ID, Idea, Where
+in game, What the ROM has, Design, Open questions, Related rows, Status). This file mirrors it and keeps the
+code-side notes (dialogue numbers, flags, item IDs) found while researching.
+
+| ID | Idea | Related | Status |
+|---|---|---|---|
+| R01 | Farris and the Staff of Necromancy: kill him for it, or let him keep it and recruit him | B16, B08 | Idea |
+
+## R01. Farris and the Staff of Necromancy
+
+- **Where:** the Eastern Beaches north of Ugarit, Overworld cells (17,19) and (18,19), after Shamsuk dies.
+- **What the ROM has (L, 2026-10-28, from B16's research):**
+  - The staff is **Ehud's Staff** (weapon `0739`: class 5, hit 50, damage 4, Control Zombies x10 at level 6, price
+    0). Shamsuk carries it; his loot table (table 52, "Ehud") drops weapons 0%.
+  - Farris's beach talk is **dialogue 1176** (map files 4424 and 4458, object 1), shown while computed flag 5146 holds:
+    not met yet (464, set when the talk ends), Farris alive (450 `PartyFarrisDeath`), Shamsuk killed (458
+    `KilledShamsuk`). Three answers: "What happened?" (he can't control the zombies), "Let me help you." ("Look for me
+    tomorrow"), "Then give it up." (he refuses, threatens). None gives the staff; nothing follows up.
+  - Dialogues 1173, 1174, 1241, 1250 and 1251 show the staff as a prop (commands 51 `ShowItem`, 52 `HideItem`); command
+    38 `AddItem` is never used with it. No shop or chest has it.
+  - Farris (entity 151, `0299`, level 25) joins with the Jester's Mace (`073F`).
+  - The late story's "destroy the staff" lines: dialogues 1146 (line 218), 1148 (line 27).
+- **Design (Jeremy):** two branches.
+  1. Fight Farris and take the staff from him. His death flag 450 is set, and the show rules already treat him as dead.
+  2. Let him keep it: he can be recruited, and the staff stays equipped on him (can't be taken off).
+- **Open questions:**
+  - A weapon slot that can't be unequipped is new: it must survive saves and a dismiss and re-recruit.
+  - The "destroy the staff" lines assume the enemy holds it: a line or two of new text per branch.
+  - Maybe a third path: talk him out of it with a Diplomat or Merchant skill check (dialogue already has skill
+    checks, command 25).
+  - Design it together with B08 (Farris stays after Shamsuk, or leaves without warning: his farewell is one trigger
+    spot on the forest road, Overworld (9,8), K11m; left as shipped in the port).

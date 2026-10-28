@@ -39,7 +39,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Moot on PC (likely fixed) | moot on PC (Jeremy, 2026-10-27: likely fixed; the port's heap is 256 MB, not 4; K10 fixed a spell-record leak and K11f a read of a deleted dialogue answer that crashed on Windows; no random crash in any run since. A crash seen in play gets its own row with its crash report) |  |
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
 | B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Toggle (port, L1) | toggle `gAmannEnhRevival` (L1: ORIGINAL, AFTER BATTLE: the fallen get up after the battle with 1 HP) | `bug-b07.txt` |
-| B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | map data (K11m: his farewell is one trigger spot on the forest road, Overworld (9,8); other routes need more spots) |  |
+| B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Left as shipped (Farris's arc to Reimagined R01) | left as shipped (Jeremy: no story changes in the original; K11m: his farewell is one trigger spot on the forest road, Overworld (9,8)); Farris's arc in R01 |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | needs text (K11k: her inn talk has no lines for a first meeting there; new text needs a dialogue editor) |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | fixed K11m (Pandara's pre-gate scene never tested the gate being passed; passing it now marks her scene done; check 356) | `bug-b11.txt` |
@@ -47,7 +47,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Fixed (port, K11o) | fixed K11o (a tree at Overworld (17,18) stood 2.6 above the sand, the only one of its model's 263 uses; set on the ground by a map fix) | `bug-b14.txt` |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
-| B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Researching | open |  |
+| B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Not a bug (cut content; moved to Reimagined R01) | not a bug (cut content: the staff, Ehud's Staff 0739, is never given; left as shipped; R01 in `docs/REIMAGINE.md`) |  |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346) |  |
 | B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
 | B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | not a bug (K11n: the banner is a story event; nothing gives the Banner of Gwernia item, which has no effect: cut content) |  |
@@ -163,6 +163,8 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Found (K11m):** his farewell is one scene on one trigger spot on the forest road (Overworld (9,8)), shown once
   Shamsuk is dead; leaving by another route never plays it, passing the spot much later does. The scene is staged on
   that spot, so a fix needs more trigger spots: map data.
+- **Closed (L, 2026-10-28):** left as shipped (Jeremy: the original's story stays as it is). Farris's arc, with B16's
+  staff, is R01 in `docs/REIMAGINE.md`.
 
 ### B09. Sholeh acts as if you rescued her even when you skipped the desert scene
 
@@ -229,6 +231,10 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Meet Farris there; he promises the staff 'tomorrow, if you can find him'. No known way to get it.
 - **Code:** Dialogue/quest data. Possibly cut content.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/78228266>
+- **Found (L):** the staff is Ehud's Staff (`0739`), carried by Shamsuk (0% weapon drop); Farris's talk (dialogue
+  1176) never offers it ("Look for me tomorrow" leads nowhere); dialogue only shows it as a prop. Not a bug: cut
+  content, left as shipped. Jeremy's branch (kill Farris for it, or recruit him with it equipped) is **R01** in
+  `docs/REIMAGINE.md` (the tracker's "Reimagined" tab).
 
 ### B17. Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0)
 

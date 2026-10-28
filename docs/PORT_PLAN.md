@@ -1663,4 +1663,8 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   are cleared in `clear_combat_func`. Alaron too (no game over). Tools `give <hex item> [<n>]`, `expect item <hex>
   <n>`. Check 361: Item_Sapphire is the ROM's "Sapphire Gem". `bug-q22.txt`. Rejected for now: B, the gem used on a
   fallen member (rebuild the fighter on the field), and a gear slot to wear it.
+- [x] **B16 researched: not a bug (cut content), left as shipped.** The Staff of Necromancy is Ehud's Staff (`0739`),
+  never given (Farris's dialogue 1176, Shamsuk's 0% drop, props only). Jeremy's branch for it went to a new list,
+  **Reimagined** (the tracker's new tab, mirrored in `docs/REIMAGINE.md`): R01. **B08** (Farris's farewell) closed the
+  same way: left as shipped (no story changes in the original), his arc in R01.
 
