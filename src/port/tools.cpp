@@ -418,6 +418,17 @@ int Port_ToolsPartyHP(int member) {   // (B07)
         return -1;
     return Entity::getHPCurrent(PARTY->Members[member]);
 }
+bool Port_ToolsGive(u16 item, int count) {   // (Q22)
+    if (!Port_GameBooted() || !PARTY || !PARTY->Inventory || count < 1) return false;
+    PARTY->Inventory->AddItem(item, count);
+    Port_Log("tools: give %04X x%d: the pack holds %d", item, count, Port_ToolsItemCount(item));
+    return true;
+}
+int Port_ToolsItemCount(u16 item) {   // (Q22)
+    if (!Port_GameBooted() || !PARTY || !PARTY->Inventory) return -1;
+    s32 index = PARTY->Inventory->GetItemIndex(item);
+    return index < 0 ? 0 : (int)PARTY->Inventory->GetItemQuantity(index);
+}
 bool Port_ToolsPartySetHP(int member, int hp) {   // (B07)
     int now = Port_ToolsPartyHP(member);
     if (now < 0 || hp < 0) return false;

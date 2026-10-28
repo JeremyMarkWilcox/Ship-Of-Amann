@@ -12,6 +12,8 @@
 #include "gameclasses/potion.h"
 #include "data/itemDB.h"
 #include "ui/menus/crafting/potion.h"
+#include "gameclasses/party.h"
+#include "combat/CombatStruct.h"
 
 namespace {
 
@@ -32,6 +34,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "FIGHT ON" },
       { "THE BATTLE ENDS: THE GAME IS OVER",
         "THE REST FIGHT ON; HE GETS UP AFTER" } },   // (not in the goblin ambush or a fight with the Shadow)
+    { "Q22", "QOL_SAPPHIRE_REVIVE", "sapphire-gem", "gAmannEnhSapphireGem", "SAPPHIRE GEM", 0, 2,
+      { "ORIGINAL", "LIFE CRYSTAL" },
+      { "AS SHIPPED: A RARE GEM, NOTHING MORE",
+        "BREAKS TO SAVE ONE FROM A FATAL BLOW" } },   // (each member once per battle; the gem is used up)
 };
 
 u8 sLevel[PORT_ENH_COUNT];
@@ -137,3 +143,32 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level) {
     u32 cap = level == 1 ? cost * 4 : level == 2 ? cost * 2 : cost;
     return price < cap ? price : cap;
 }
+
+// ---- Q22: the Sapphire Gem as a life crystal ----
+
+namespace {
+ItemID sSaved[MAXPARTY];   // the members a gem saved in this battle
+u8 sSavedCount = 0;
+char sGemText[96];
+} // namespace
+
+bool Port_EnhanceLifeCrystal(CharSheet* chara) {
+    if (!Port_Enhanced(PORT_ENH_SAPPHIRE_GEM) || !chara || !PARTY || !PARTY->Inventory) return false;
+    if (gGlobals.gameStateA != GameStateA_Combat || !gCombatP) return false;   // (in a battle only)
+    bool member = false;
+    for (u32 i = 0; i < MAXPARTY; i++)
+        if (PARTY->Members[i] == chara) member = true;
+    if (!member) return false;
+    for (u8 i = 0; i < sSavedCount; i++)
+        if (sSaved[i] == chara->ID) return false;   // (once per battle each)
+    if (!PARTY->Inventory->HasItem(Item_Sapphire)) return false;
+    PARTY->Inventory->TakeItem(Item_Sapphire, 1);
+    if (sSavedCount < MAXPARTY) sSaved[sSavedCount++] = chara->ID;
+    Entity::addHP(chara, 1);
+    snprintf(sGemText, sizeof sGemText, "The Sapphire Gem shatters: %s stands!", chara->name);
+    copy_string_to_combat_textbox(gCombatP, sGemText, 0);
+    Port_Log("life crystal: a Sapphire Gem saves %s (%u HP)", chara->name, Entity::getHPCurrent(chara));
+    return true;
+}
+
+void Port_EnhanceBattleEnded() { sSavedCount = 0; }

@@ -67,6 +67,10 @@ const char* Port_ToolsStatName(int stat);
 // through its healing. Clamped to the member's maximum.
 int Port_ToolsPartyHP(int member);
 bool Port_ToolsPartySetHP(int member, int hp);
+// Q22: items in the party's pack: `give <hex item> [<n>]` adds n (default 1), `expect item <hex item> <n>` checks the
+// count (0 when none; -1 no game).
+bool Port_ToolsGive(u16 item, int count);
+int Port_ToolsItemCount(u16 item);
 
 // T7 Start an encounter (F2; `encounter <name> [<name>...]`, up to 12): a battle here and now with those enemies
 // (the entities of itemIDList.h: GiantRat, Wolf, Goblin, Skeleton...), set up as a camp ambush is (the encounter

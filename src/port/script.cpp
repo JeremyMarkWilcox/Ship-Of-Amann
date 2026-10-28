@@ -30,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
@@ -207,6 +207,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
             c->value = word == "on";
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "item") {   // expect item <hex item> <n> (Q22): the count in the pack
+            c->op = Op::ExpectItem;
+            ok = (bool)(in >> c->name >> c->value) && c->value >= 0 && !(in >> a);
+            c->count = (int)strtol(c->name.c_str(), nullptr, 16);
         } else if (ok && a == "hp") {   // expect hp <member> <n> (B07): a member's hit points
             c->op = Op::ExpectHP;
             ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
@@ -289,6 +293,14 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "give") {   // give <hex item> [<n>] (Q22): into the party's pack
+        c->op = Op::Give;
+        c->value = 1;
+        ok = (bool)(in >> c->name);
+        if (ok && (in >> c->value)) ok = c->value >= 1 && c->value <= 99;
+        ok = ok && !(in >> a);
+        c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        ok = ok && c->count > 0 && c->count <= 0xFFFF;
     } else if (op == "fall") {   // fall <member 0-3> (Q21): falls in the battle as from a blow
         c->op = Op::Fall;
         ok = (bool)(in >> c->count) && c->count >= 0 && c->count < 4 && !(in >> a);
@@ -605,6 +617,19 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::ExpectHP: {   // (B07)
             int now = Port_ToolsPartyHP(c.count);
             if (now != c.value) Fail(c, "member %s's HP is not %d (it is %d)", std::to_string(c.count).c_str(), c.value, now);
+            done = true;
+            break;
+        }
+        case Op::Give:   // (Q22)
+            if (!Port_ToolsGive((u16)c.count, c.value)) {
+                Port_Log("script line %d FAILED: give %s %d", c.line, c.name.c_str(), c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::ExpectItem: {   // (Q22)
+            int now = Port_ToolsItemCount((u16)c.count);
+            if (now != c.value) Fail(c, "item %s: the pack holds not %d but %d", c.name.c_str(), c.value, now);
             done = true;
             break;
         }

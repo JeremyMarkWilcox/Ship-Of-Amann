@@ -102,7 +102,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
-| Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Not started | open (new in L1; after Q21) |  |
+| Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |
 
 ## Details
 
@@ -545,4 +545,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** The Sapphire Gem does nothing (likely the cut life crystal).
 - **Code:** combat item use and targeting (src/combat/grid/Targets.cpp, src/combat/CombatEntity.cpp). After B07 and
   Q21. Wanted (Jeremy, L1): used in battle on a fallen member, who gets up; the gem is used up.
+- **Done (L3), as a life crystal** (Jeremy: no wasted turns): at a fatal blow the gem breaks and the member stays up
+  with 1 HP; each member once per battle; in `Entity::DamageToLevel` after Cheat Death. The gem is a pack item (MISC),
+  not worn.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>

@@ -1654,4 +1654,13 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   `bug-q21-fight-on.txt` (Brenna wins, Alaron back with 1 HP, party 2; both fall: the game over). `bug-b07.txt` now
   uses `fall` (the death flag set in the battle, cleared by the revival). Not scripted: the goblin ambush and the
   Shadow fights (left as shipped by the code; no script reaches them yet).
+- [x] **L3. Q22, the Sapphire Gem as a life crystal** (Jeremy chose A, a life crystal, over a gem used on a fallen
+  member: no wasted turns; "one gem each, used up when it saves": each member once per battle). The **SAPPHIRE GEM**
+  row (`gAmannEnhSapphireGem`): ORIGINAL (a rare gem, nothing more), LIFE CRYSTAL. At a fatal blow in a battle
+  (`Entity::DamageToLevel`, after Cheat Death: every blow, splash and drain in combat; not the Stamina costs of skills
+  and spells, which Cheat Death doesn't cover either) a member not yet saved in this battle, with a gem (010E) in the
+  pack: the gem is taken, they stay up with 1 HP, the combat box says "The Sapphire Gem shatters: X stands!". The marks
+  are cleared in `clear_combat_func`. Alaron too (no game over). Tools `give <hex item> [<n>]`, `expect item <hex>
+  <n>`. Check 361: Item_Sapphire is the ROM's "Sapphire Gem". `bug-q22.txt`. Rejected for now: B, the gem used on a
+  fallen member (rebuild the fighter on the field), and a gear slot to wear it.
 

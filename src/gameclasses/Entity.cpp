@@ -29,6 +29,7 @@
 #include "combat/CombatStruct.h"
 #include "ui/widgets/textPopup.h"
 #include "game/eventFlag.h"
+#include "port/enhance.h"   // PORT (Q22): the Sapphire Gem
 
 // Experience needed for each level (level 40 is the last).
 extern u32 EXP_TNL[];
@@ -249,6 +250,7 @@ void Entity::DamageToLevel(CharSheet* chara, u16 amount, CombatEntity* cEnt) {
                     return;
                 }
             }
+            if (Port_EnhanceLifeCrystal(chara)) return;   // PORT (Q22): a Sapphire Gem saves them (after Cheat Death)
             if (cEnt) cEnt->ClearSpellEffects();
             ClearAllPotionEffects(chara);
             if (!isDead(chara)) DoubleTap(chara);

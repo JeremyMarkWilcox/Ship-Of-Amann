@@ -3026,3 +3026,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the battle (`CheckDeaths`); B07's revival clears it after (bug-b07.txt now checks both).
 - Scripts pass on Linux: `bug-q21.txt`, `bug-q21-fight-on.txt`, `bug-b07.txt`, `enhance-options.txt`, `menus.txt`
   (sound unchanged). 360 checks (the table check: 3 rows).
+
+## L3: Q22, the Sapphire Gem as a life crystal
+
+- `Port_EnhanceLifeCrystal` (enhance.cpp), called in `Entity::DamageToLevel` after Cheat Death: in a battle, a party
+  member not yet saved in it, `Item_Sapphire` (010E) in the pack: `TakeItem`, `addHP(1)`, a combat box line, a log
+  line. `Port_EnhanceBattleEnded` in `clear_combat_func` clears the marks. The gem is MISC (a pack item, not worn).
+- Tools `give`, `expect item` (`Port_ToolsGive`, `Port_ToolsItemCount`). Check 361 (Item_Sapphire's gear entry is
+  "Sapphire Gem").
+- Scripts pass on Linux: `bug-q22.txt` (new), `bug-b07.txt`, `bug-q21.txt`, `bug-q21-fight-on.txt`,
+  `enhance-options.txt`, `menus.txt` (sound unchanged). 361 checks.

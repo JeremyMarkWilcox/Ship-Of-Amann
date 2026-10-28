@@ -1,0 +1,55 @@
+# Q22 (the tracker): the Sapphire Gem as a life crystal. A new game, Brenna recruited, a gem in the pack, a battle; HP
+# set by the game's damage (`hp`, through Entity::DamageToLevel, where a killing blow lands):
+#   ORIGINAL: Brenna's fatal blow leaves her at 0 HP; the gem is still in the pack (as shipped it does nothing);
+#   LIFE CRYSTAL: her fatal blow takes the gem and she stays up with 1 HP (the combat box says so); a second gem
+#   doesn't save her again in the same battle; Alaron is saved by it too; in the next battle she can be saved again.
+# The battles are on the first map; the screen shows the combat box's line when a gem breaks. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-q22.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+recruit Brenna
+give 010E                            # a Sapphire Gem
+expect item 010E 1
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200     # the player's turn
+hp 1 0                               # ORIGINAL: a fatal blow to Brenna
+expect hp 1 0
+expect item 010E 1                   # the gem did nothing
+hp 1 20                              # (healed again for the rest)
+enhance sapphire-gem life-crystal
+hp 1 0                               # LIFE CRYSTAL: the fatal blow
+expect hp 1 1                        # saved
+expect item 010E 0                   # the gem used up
+give 010E
+hp 1 0                               # a second fatal blow in the same battle
+expect hp 1 0                        # not saved again
+expect item 010E 1
+hp 1 20
+hp 0 0                               # Alaron's fatal blow
+expect hp 0 1                        # the gem saves him
+expect item 010E 0
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+give 010E                            # the next battle: the marks are cleared
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+hp 1 0
+expect hp 1 1                        # saved again
+expect item 010E 0
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+expect game 1
+quit

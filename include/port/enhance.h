@@ -15,6 +15,7 @@ enum PortEnhance : u8 {
     PORT_ENH_POTION_PRICES,   // E01: a potion sells for at most a multiple of its ingredients' list price
     PORT_ENH_REVIVAL,         // B07: a member who fell gets up after the battle with 1 HP (Party::BringOutYourDead)
     PORT_ENH_ALARON_FALL,     // Q21: Alaron's fall doesn't end the battle while others stand (CombatTurn::NextTurn)
+    PORT_ENH_SAPPHIRE_GEM,    // Q22: a Sapphire Gem in the pack saves a member from a fatal blow (Entity::DamageToLevel)
     PORT_ENH_COUNT
 };
 
@@ -58,3 +59,11 @@ const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
 // themselves sell for). A potion without a recipe, or not a potion: `price`.
 u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level);
 u32 Port_EnhanceIngredientCost(u8 potion);   // its recipe's ingredients at list price; 0 if it has no recipe
+
+// Q22 (PORT_ENH_SAPPHIRE_GEM, LIFE CRYSTAL): at a fatal blow in a battle (Entity::DamageToLevel, after Cheat Death),
+// a party member not yet saved in this battle, with a Sapphire Gem in the pack: the gem is used up, the member stays
+// up with 1 HP and the combat box says so. Each member once per battle (Jeremy: one gem each, used up when it saves).
+// True if it saved them.
+struct CharSheet;
+bool Port_EnhanceLifeCrystal(CharSheet* chara);
+void Port_EnhanceBattleEnded();   // the battle's "saved" marks cleared (clear_combat_func)

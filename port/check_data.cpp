@@ -898,6 +898,13 @@ void CheckEnhancements() {
           "E01 potion prices: %u recipes; Restore sells for %u / %u / %u / %u; none above its setting's cap (%u, %u, %u), "
           "none raised (%u); the cut potions have no recipe; other items untouched",
           recipes, r0, r1, r2, r3, overGenerous, overFair, overStrict, raised);
+
+    // Q22: the item the life crystal takes is the ROM's Sapphire Gem
+    const char* gemName = "";
+    for (u32 i = 0; i < gItemDBp->total; i++)
+        if (gItemDBp->Gear[i].ID == Item_Sapphire) gemName = gItemDBp->Gear[i].name;
+    Check(!strcmp(gemName, "Sapphire Gem"), "Q22: item %04X (Item_Sapphire, the life crystal) is the ROM's \"%s\"",
+          (unsigned)Item_Sapphire, gemName);
 }
 
 // K6 (E07): gear requirements are measured against the trained stat, not a buffed one. Alaron's sheet, the first

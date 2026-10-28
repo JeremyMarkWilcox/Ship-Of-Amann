@@ -40,6 +40,7 @@
 #include "world/vobjects.h"
 #include "engine/memaker.h"
 #include "game/gameover.h"
+#include "port/enhance.h"   // PORT (Q22)
 #include "world/ZoneEngine.h"
 #include "world/world.h"
 #include "world/sky.h"
@@ -784,6 +785,7 @@ void clear_combat_func() {
         CombatSpellMarker::Free();
         some_combat_flag_ = false;
         party->BringOutYourDead();
+        Port_EnhanceBattleEnded();   // PORT (Q22): the gems' "saved" marks
         if (!gExpPakFlag) set_AnimCache(3);
     }
 }
