@@ -2999,3 +2999,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/port/tools.cpp` includes `world/Sky.h` and `world/World.h`, the repo has `sky.h` and `world.h` (Windows and the
   mounted folder don't mind; a Linux checkout would). Left as it is; noted for the Linux build.
 - 360 checks on Linux.
+
+## L1: B07, revival after the battle
+
+- Research: `Party::BringOutYourDead` (GameCombat.cpp, after every battle) erases a fallen member (saved record, gear,
+  death flag `FLAG_Party<Name>Death` through `CheckDeaths`). No revival text in the ROM (AMANN_FIND_TEXT for crystal,
+  revive, resurrect; the item, spell and other string tables through a throwaway check build: the Sapphire Gem's
+  description is a rare gemstone). Death flags read or set by dialogue: 617 read (1167), 448 and 582 set (1167, 1263).
+- The **revival** row (`PORT_ENH_REVIVAL`, `gAmannEnhRevival`): AFTER BATTLE gives each fallen member 1 HP
+  (`Entity::addHP`) before `CheckDeaths`, so nothing is erased, stripped or flagged. Logged ("revival: X gets up").
+- Script setting names: `-` or `_` matches a space (`after-battle`); the table check parses each setting's script word.
+- Tools: `hp <member> <n>` (down through `Entity::DamageToLevel`, up through `addHP`), `expect hp <member> <n>`.
+- `bug-b07.txt` passes on Linux (ORIGINAL: Brenna gone, flag 613; AFTER BATTLE: Godric kept with 1 HP, flag 616 clear).
+  `enhance-options.txt`, `menus.txt` pass (menus' sound unchanged: `ec04cfc...`). 360 checks.
+- New rows from the talk: Q21 (Alaron's fall), Q22 (the Sapphire Gem in battle).

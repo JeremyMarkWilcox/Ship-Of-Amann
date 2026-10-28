@@ -30,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
@@ -207,6 +207,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
             c->value = word == "on";
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "hp") {   // expect hp <member> <n> (B07): a member's hit points
+            c->op = Op::ExpectHP;
+            ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
         } else if (ok && a == "enhance") {   // expect enhance <name> <setting> (stage L0)
             c->op = Op::ExpectEnhance;
             std::string setting;
@@ -286,6 +289,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "hp") {   // hp <member 0-3> <n> (B07): through the game's damage or healing
+        c->op = Op::SetHP;
+        ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && c->value <= 255 &&
+             !(in >> a);
     } else if (op == "enhance") {   // enhance <name> <setting> (stage L0): for this run, not saved
         c->op = Op::Enhance;
         std::string setting;
@@ -592,6 +599,19 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::ExpectHP: {   // (B07)
+            int now = Port_ToolsPartyHP(c.count);
+            if (now != c.value) Fail(c, "member %s's HP is not %d (it is %d)", std::to_string(c.count).c_str(), c.value, now);
+            done = true;
+            break;
+        }
+        case Op::SetHP:   // (B07)
+            if (!Port_ToolsPartySetHP(c.count, c.value)) {
+                Port_Log("script line %d FAILED: hp %d %d (no such member)", c.line, c.count, c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
         case Op::ExpectEnhance: {   // (stage L0)
             int now = Port_EnhanceLevel((u8)c.count);
             if (now != c.value)

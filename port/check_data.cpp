@@ -844,6 +844,9 @@ void CheckEnhancements() {
         for (u8 k = 0; k < r->settings && k < PORT_ENH_MAX_SETTINGS; k++) {
             if (!r->settingNames[k] || !r->help[k]) { bad("a setting without a name or help"); continue; }
             if (Port_EnhanceParseSetting(i, r->settingNames[k]) != k) bad("a setting not found by its name");
+            std::string dashed = r->settingNames[k];   // (a script's word: spaces as dashes, lower case)
+            for (char& ch : dashed) ch = ch == ' ' ? '-' : (char)tolower((unsigned char)ch);
+            if (Port_EnhanceParseSetting(i, dashed.c_str()) != k) bad("a setting not found by its script word");
             if (strlen(r->label) + 2 + strlen(r->settingNames[k]) > 30) bad("the line is longer than 30");
             if (strlen(r->help[k]) > 38) bad("a help line is longer than 38");
         }

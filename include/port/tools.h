@@ -58,6 +58,11 @@ const char* Port_ToolsPartyName(int member);
 int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. STAT_LV (0..6); base, or modded
 bool Port_ToolsPartySetStat(int member, int stat, int value);
 const char* Port_ToolsStatName(int stat);
+// B07: a member's hit points (`expect hp <member> <n>`; -1: no such member) and `hp <member> <n>` sets them: down
+// through the game's damage (Level points, then Stamina, then Endurance; 0 is a fall, Cheat Death still saves), up
+// through its healing. Clamped to the member's maximum.
+int Port_ToolsPartyHP(int member);
+bool Port_ToolsPartySetHP(int member, int hp);
 
 // T7 Start an encounter (F2; `encounter <name> [<name>...]`, up to 12): a battle here and now with those enemies
 // (the entities of itemIDList.h: GiantRat, Wolf, Goblin, Skeleton...), set up as a camp ambush is (the encounter

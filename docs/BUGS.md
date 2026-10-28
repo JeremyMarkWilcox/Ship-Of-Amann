@@ -3,7 +3,7 @@
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
 `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "script",
-and writes the sheet's Status column back after each fix. Last mirrored 2026-10-27: 58 rows (Q20 added in L0).
+and writes the sheet's Status column back after each fix. Last mirrored 2026-10-28: 60 rows (Q20 added in L0; Q21, Q22 in L1).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -38,7 +38,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B04 | Freeze on first entry to the bog | bug | fixes | High | The bog, first visit | `FIX_BOG_FREEZE` | Moot on PC (K11d) | moot on PC (K11d: the entry trigger, the journal notice and three of the party conversations run to the end) | `bug-b04.txt` |
 | B05 | Random lock-ups and crashes | bug | fixes | High | Anywhere; also when switching characters to the map screen in the menu | — | Moot on PC (likely fixed) | moot on PC (Jeremy, 2026-10-27: likely fixed; the port's heap is 256 MB, not 4; K10 fixed a spell-record leak and K11f a read of a deleted dialogue answer that crashed on Windows; no random crash in any run since. A crash seen in play gets its own row with its crash report) |  |
 | B06 | Ending cinematic never unlocks in the Theatre menu | bug | fixes | Low | Options > Theatre, after finishing the game | `FIX_THEATRE_ENDING` | Fixed (port, K4) | fixed K4 (`src/port/theatre.cpp`: cinematic flags noted in `<pak>.theatre` the moment they are set; the Theatre reads the save's flag or the list; checks 337-338) |  |
-| B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Code found | open |  |
+| B07 | Dead party members cannot be revived (revival cut at the last minute) | QoL | enhanced | Medium | Whole game; the King says life crystals revive, but nothing does | `QOL_REVIVE` | Toggle (port, L1) | toggle `gAmannEnhRevival` (L1: ORIGINAL, AFTER BATTLE: the fallen get up after the battle with 1 HP) | `bug-b07.txt` |
 | B08 | Farris stays after Shamsuk, or leaves without warning later | bug | fixes | Low | Forest after Shamsuk's Tower; Oisin Wood late game | `FIX_FARRIS_LEAVE` | Researching | map data (K11m: his farewell is one trigger spot on the forest road, Overworld (9,8); other routes need more spots) |  |
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Not started | needs text (K11k: her inn talk has no lines for a first meeting there; new text needs a dialogue editor) |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
@@ -77,7 +77,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (20)
+## Quality of life (22)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -101,6 +101,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
+| Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Not started | open (new in L1) |  |
+| Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Not started | open (new in L1; after Q21) |  |
 
 ## Details
 
@@ -147,6 +149,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Let a party member die in battle: they are removed for good. LoneSoldier's FAQ: Life Gems were cut late after a 'fatal' error that randomly killed party members while walking; only the Cheat Death spell prevents death. The Sapphire Gem (likely the leftover life crystal) does nothing.
 - **Code:** src/gameclasses/Party.cpp Party::BringOutYourDead (called after battle from src/combat/GameCombat.cpp) erases the dead member's saved record (SaveEntity::EraseEntityOfID) and removes them.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>; <https://flyingomelette.com/glitches.html>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/65743877?page=1>
+- **Found (L1):** no revival or life-crystal text in the ROM's dialogue or descriptions (the Sapphire Gem: "a rare and
+  valuable gemstone", 10000 gold, two shops); the death flags 448, 450, 582, 613-620, 622, 623; Niesen's and Dougal's
+  are set by story dialogue (1167, 1263), Rheda's read by 1167.
+- **Done (L1):** the `revival` enhancement: AFTER BATTLE gets every fallen member up with 1 HP when the battle ends.
+  Alaron's fall (Q21) and the gem in battle (Q22) are their own rows.
 
 ### B08. Farris stays after Shamsuk, or leaves without warning later
 
@@ -522,3 +529,17 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Code:** src/save/contpak/ (the game's pak pages); src/port/contpak.cpp (the pak file). Added in L0 from Q07 (on
   PC the pak is a file, so only the slot count is left of that row).
 - **Sources:** ----
+
+### Q21. Alaron's fall needn't end the battle
+
+- **Repro:** Let Alaron fall while others stand: the battle ends in a game over (or the goblin-ambush wake-up).
+- **Code:** src/combat/GameCombat.cpp (state 13, `Combat_InitGameOver`, the Shadow's merge); src/combat/Turn.cpp. The
+  goblin ambush must stay as shipped. Wanted (Jeremy, L1): the battle goes on; if the rest win he gets up with 1 HP.
+- **Sources:** ----
+
+### Q22. Sapphire Gem revives a fallen member in battle
+
+- **Repro:** The Sapphire Gem does nothing (likely the cut life crystal).
+- **Code:** combat item use and targeting (src/combat/grid/Targets.cpp, src/combat/CombatEntity.cpp). After B07 and
+  Q21. Wanted (Jeremy, L1): used in battle on a fallen member, who gets up; the gem is used up.
+- **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>

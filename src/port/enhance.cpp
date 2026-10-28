@@ -24,15 +24,21 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
         "SELLS FOR 2X ITS INGREDIENTS AT MOST",
         "SELLS FOR WHAT ITS INGREDIENTS COST",
         "NO PROFIT: WHAT ITS INGREDIENTS SELL" } },
+    { "B07", "QOL_REVIVE", "revival", "gAmannEnhRevival", "REVIVAL", 0, 2,
+      { "ORIGINAL", "AFTER BATTLE" },
+      { "CUT FROM THE GAME: THE FALLEN ARE GONE",   // (Party::BringOutYourDead erases them; the revival was cut)
+        "THE FALLEN GET UP AFTER WITH 1 HP" } },
 };
 
 u8 sLevel[PORT_ENH_COUNT];
 bool sScripted = false;
 void (*sSaver)(const char* cvar, int level) = nullptr;
 
+// Names match in any case, a '-' or '_' standing for a space (a script's `after-battle` is AFTER BATTLE).
+int Fold(char c) { return c == '-' || c == '_' ? ' ' : tolower((unsigned char)c); }
 bool SameText(const char* a, const char* b) {
     for (; *a && *b; a++, b++)
-        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return false;
+        if (Fold(*a) != Fold(*b)) return false;
     return *a == *b;
 }
 

@@ -1633,4 +1633,14 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   item). The item's own price (shown in its details) is unchanged. Checks 359-360 (the table; every potion in the four
   settings, listed in the report). `tools/port/scripts/enhance-options.txt` (the group from the pause menu, each
   setting by Right, Left and A, four screenshots); `menus.txt` pages the new group (its sound changes: one more chirp).
+- [x] **L1. B07, revival after the battle** (Jeremy, 2026-10-28: 1 HP after the battle, no gem, no healer). Research:
+  `Party::BringOutYourDead` (after every battle) erases a member at 0 HP (saved record, gear to the inventory, death
+  flag `FLAG_Party<Name>Death`); no revival text in the ROM (the Sapphire Gem's description: a rare and valuable
+  gemstone); scripted deaths (Niesen 448, Dougal 582) are set by dialogue, untouched. The **REVIVAL** row
+  (`gAmannEnhRevival`): ORIGINAL (the help: cut from the game), AFTER BATTLE (each fallen member gets up with 1 HP
+  through `Entity::addHP`, before the deaths are counted, so nothing is erased or flagged). Script names allow `-` for
+  a space (`after-battle`; checked per setting). New tools: `hp <member> <n>` (through the game's damage or healing),
+  `expect hp <member> <n>`. `bug-b07.txt`: Brenna falls with ORIGINAL (party 1, flag 613 on), Godric with AFTER BATTLE
+  (party 2, 1 HP, flag 616 off). Two new rows from the talk: **Q21** Alaron's fall needn't end the battle (next,
+  research first) and **Q22** the Sapphire Gem revives a fallen member in battle (after Q21).
 

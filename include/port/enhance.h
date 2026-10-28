@@ -13,6 +13,7 @@
 
 enum PortEnhance : u8 {
     PORT_ENH_POTION_PRICES,   // E01: a potion sells for at most a multiple of its ingredients' list price
+    PORT_ENH_REVIVAL,         // B07: a member who fell gets up after the battle with 1 HP (Party::BringOutYourDead)
     PORT_ENH_COUNT
 };
 
@@ -44,7 +45,7 @@ bool Port_EnhanceIsScripted();
 void Port_EnhanceSetSaver(void (*saver)(const char* cvar, int level));
 // A row by its script name, ID or flag name (any case); -1 if none.
 int Port_EnhanceFind(const char* name);
-// A setting of a row by name (any case), number, `off` (ORIGINAL) or `on` (a two-setting row's second); -1 if none.
+// A setting of a row by name (any case; `-` for a space: after-battle), number, `off` (ORIGINAL) or `on` (a two-setting row's second); -1 if none.
 int Port_EnhanceParseSetting(u8 row, const char* text);
 // The options line: "POTION PRICES: FAIR"; its help for the setting shown (from the pause menu, a title-only row says so).
 const char* Port_EnhanceOptionText(u8 row);

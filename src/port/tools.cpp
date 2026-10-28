@@ -388,6 +388,24 @@ bool Port_ToolsPartySetStat(int member, int stat, int value) {
 const char* Port_ToolsStatName(int stat) {
     return stat >= 0 && stat < STATCOUNT ? kStatNames[stat] : "?";
 }
+int Port_ToolsPartyHP(int member) {   // (B07)
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        !PARTY->Members[member]->Stats)
+        return -1;
+    return Entity::getHPCurrent(PARTY->Members[member]);
+}
+bool Port_ToolsPartySetHP(int member, int hp) {   // (B07)
+    int now = Port_ToolsPartyHP(member);
+    if (now < 0 || hp < 0) return false;
+    CharSheet* m = PARTY->Members[member];
+    int max = Entity::getHPMax(m);
+    if (hp > max) hp = max;
+    if (hp < now) Entity::DamageToLevel(m, (u16)(now - hp), nullptr);
+    else if (hp > now) Entity::addHP(m, (u16)(hp - now));
+    Port_Log("tools: %s's HP set to %d (was %d, max %d; now %d)", Port_ToolsPartyName(member), hp, now, max,
+             Entity::getHPCurrent(m));
+    return true;
+}
 
 // T7 an encounter
 namespace {
