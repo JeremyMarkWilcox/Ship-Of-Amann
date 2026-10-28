@@ -11,6 +11,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 |---|---|---|---|
 | R01 | Farris and the Staff of Necromancy: kill him for it, or let him keep it and recruit him | B16, B08 | Idea |
 | R02 | Sholeh's first meeting at the Ugarit inn: lines for when the desert scene was skipped | B09, B10 | Idea |
+| R03 | Terminor shop hours that aren't annoying | B18 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -46,3 +47,15 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   fix in `src/port/dialogue_patch.cpp` adds her at line 12).
 - **Design:** new lines for a first meeting at the inn (no life debt), branching off the existing greeting check.
 - **Open questions:** the tone of a first meeting; whether the life debt the desert scene gives gets another way in.
+
+## R03. Terminor shop hours that aren't annoying
+
+- **Where:** Terminor (region 8), its shopkeepers.
+- **What the ROM has (B18, L):** each keeper's figure follows computed flag 5284 ("CalendarToDNotNight"). By day only
+  (bits 0280): STTE03 cell (1,5), STTE04 (3,3), STTE05 (1,3), STTE07 (5,1), STTE09 (1,9), STTE10 (5,3). By night only
+  (0380): STTE02 (1,7), shop 65; STTE10 (5,5). Always: STTE06 (13,5), shop 69. Talks: dialogues 1128, 1129. Map files
+  5057, 5189, 5211, 5228, 5233, 5241, 5247, 5261, 6232 (object 2, 4 or 8).
+- **Design ideas:** every shop always open; or keep the schedule but make it readable (a sign or a line saying when a
+  shop opens; a night market that is clearly one); or knock to wake a closed shop for a price.
+- **Open questions:** whether the night-only shop stays special; whether other towns keep schedules too (only
+  Terminor's keepers were listed).

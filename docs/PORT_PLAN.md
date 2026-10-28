@@ -1668,4 +1668,6 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   **Reimagined** (the tracker's new tab, mirrored in `docs/REIMAGINE.md`): R01. **B08** (Farris's farewell) closed the
   same way: left as shipped (no story changes in the original), his arc in R01. **B09** (Sholeh's inn talk) too: R02.
   B12 and B31 stay open: map geometry, waiting for a map tool (a viewer to see and patch collision triangles).
+- [x] **B18 researched: not a bug.** Terminor's shops keep a day/night schedule (flag 5284); the Helm of Defense is
+  always sold at STTE06. Left as shipped; friendlier shop hours are Reimagined R03.
 

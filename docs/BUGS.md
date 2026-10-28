@@ -49,7 +49,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
 | B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Not a bug (cut content; moved to Reimagined R01) | not a bug (cut content: the staff, Ehud's Staff 0739, is never given; left as shipped; R01 in `docs/REIMAGINE.md`) |  |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346) |  |
-| B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Researching | open |  |
+| B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Not a bug (day/night shop hours; Reimagined R03) | not a bug (L: Terminor's shops keep a day/night schedule, flag 5284; the Helm of Defense is always sold at STTE06); R03 |  |
 | B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | not a bug (K11n: the banner is a story event; nothing gives the Banner of Gwernia item, which has no effect: cut content) |  |
 | B20 | Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | bug | fixes | Low | Port Saiid lighthouse | `FIX_LIGHTHOUSE_SCROLL` | Needs repro | fixed K11n (four scrolls have no spell and the detail read the rank of "spell -1"; none is shown for them now; check 357) |  |
 | B21 | Tamberlain never appears in Terminor except in the inn cutscene | bug | fixes | Medium | Terminor | `FIX_TAMBERLAIN_SPAWN` | Fixed (port, K11h) | fixed K11h (after the troll bridge fight without the Ardra talk neither of his inn objects' flags held; `src/port/flag_patch.cpp` makes the first meeting's flag "neither the Ardra talk nor the desert"; check 351) | `bug-b21.txt` |
@@ -248,6 +248,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Most Terminor shopkeepers vanish at night; a player lost the Helm of Defense purchase. Some may be intended day/night behaviour.
 - **Code:** NPC schedules in map data; time of day in src/world/ (Weather/Sky).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80695003>
+- **Found (L, 2026-10-28):** Terminor's ten shopkeepers (entities STTE01-STTE10, `02B4`-`02BD`; talks 1128, 1129)
+  follow computed flag 5284 ("CalendarToDNotNight", NOT 5283: time of day above 3). Day only (bits 0280): STTE03 cell
+  (1,5), STTE04 (3,3), STTE05 (1,3), STTE07 (5,1), STTE09 (1,9), STTE10 (5,3). Night only (0380): STTE02 (1,7), shop
+  65; STTE10 (5,5). Always: STTE06 (13,5), shop 69. STTE01 and STTE08 have no figure. The Helm of Defense (`0902`) is
+  sold by shops 65 and 69, so it is always on sale at STTE06. No NPC holding a key item vanishes. **Not a bug**, left as
+  shipped; friendlier shop hours are R03 in `docs/REIMAGINE.md`.
 
 ### B19. Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory
 
