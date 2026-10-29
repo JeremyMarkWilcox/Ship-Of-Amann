@@ -52,6 +52,7 @@ struct Command {
 
 struct Run {
     bool skipSplash = false;   // K11g: the script's `skip-splash` line
+    bool leadIn = false;       // (E5 play-here) a lead-in: at its end the player takes over, the program goes on
     std::vector<Command> commands;
     size_t next = 0;
     bool active = false;
@@ -397,7 +398,7 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "where") {   // where [<note>] (K11a): log the player's place
         c->op = Op::Where;
         std::getline(in, c->name);
-    } else if (op == "warp") {   // warp <map> <cellX> <cellY> [<x> <z>] (stage T4)
+    } else if (op == "warp") {   // warp <map> <cellX> <cellY> [<x> <z> [<y>]] (stage T4; y: E5)
         c->op = Op::Warp;
         int map, cx, cy;
         ok = (bool)(in >> map >> cx >> cy);
@@ -405,9 +406,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->count = cx;
         c->timeout = cy;
         float x = -1.0f, z = -1.0f;
-        if (ok && (in >> x)) ok = (bool)(in >> z);
+        float y = kPortWarpNoY;
+        if (ok && (in >> x)) {
+            ok = (bool)(in >> z);
+            if (ok && !(in >> y)) y = kPortWarpNoY;   // (E5: the height, optional)
+        }
         c->targetX = x;   // (the position within the cell; -1 the centre)
         c->targetZ = z;
+        c->targetY = y;
+        in.clear();
         ok = ok && !(in >> a);
     } else if (op == "save-as" || op == "load") {   // save-as <name> | load <name> (stage T5)
         c->op = op == "load" ? Op::Load : Op::SaveAs;
@@ -472,6 +479,35 @@ const char* const kStartGame[] = {
 
 bool Port_ScriptSkipSplash() { return gRun.skipSplash; }
 
+namespace {
+// One line of a script (or a lead-in): comments and blanks skipped, `skip-splash` and `start-game` expanded.
+bool AddLine(std::string raw, int line, std::string* why) {
+    size_t hash = raw.find('#');
+    if (hash != std::string::npos) raw.erase(hash);
+    while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\t' || raw.back() == '\r')) raw.pop_back();
+    size_t start = raw.find_first_not_of(" \t");
+    if (start == std::string::npos) return true;
+    raw = raw.substr(start);
+    if (raw == "skip-splash") {   // K11g: straight to the title (read at load: the splash comes before the first command)
+        gRun.skipSplash = true;
+        return true;
+    }
+    if (raw == "start-game") {   // K11g: the new game, as every bug script started, fast
+        for (const char* part : kStartGame) {
+            Command c;
+            if (!ParseLine(part, line, &c, why)) return false;
+            c.text = std::string("start-game: ") + part;
+            gRun.commands.push_back(c);
+        }
+        return true;
+    }
+    Command c;
+    if (!ParseLine(raw, line, &c, why)) return false;
+    gRun.commands.push_back(c);
+    return true;
+}
+} // namespace
+
 bool Port_ScriptLoad(const std::string& path, std::string* why) {
     gRun = Run();
     Port_EnhanceScripted();   // (stage L0): every enhancement ORIGINAL, nothing saved, the config not read
@@ -484,31 +520,26 @@ bool Port_ScriptLoad(const std::string& path, std::string* why) {
     int line = 0;
     while (std::getline(in, raw)) {
         line++;
-        size_t hash = raw.find('#');
-        if (hash != std::string::npos) raw.erase(hash);
-        while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\t' || raw.back() == '\r')) raw.pop_back();
-        size_t start = raw.find_first_not_of(" \t");
-        if (start == std::string::npos) continue;
-        raw = raw.substr(start);
-        if (raw == "skip-splash") {   // K11g: straight to the title (read at load: the splash comes before the first command)
-            gRun.skipSplash = true;
-            continue;
-        }
-        if (raw == "start-game") {   // K11g: the new game, as every bug script started, fast
-            for (const char* part : kStartGame) {
-                Command c;
-                if (!ParseLine(part, line, &c, why)) return false;
-                c.text = std::string("start-game: ") + part;
-                gRun.commands.push_back(c);
-            }
-            continue;
-        }
-        Command c;
-        if (!ParseLine(raw, line, &c, why)) return false;
-        gRun.commands.push_back(c);
+        if (!AddLine(raw, line, why)) return false;
     }
     gRun.active = true;
     Port_Log("script: %s (%zu commands)", path.c_str(), gRun.commands.size());
+    return true;
+}
+
+std::vector<std::string> Port_PlayHereLines(const std::string& warpArgs) {
+    // (A warp into another region lands on the asked spot too: measured on Linux, Terminor (3, 5) at (12, 5). A spot
+    // the game finds no ground under puts the player at the region's way in: Port Saiid (1, 1) at (30, 60).)
+    return {"start-game", "warp " + warpArgs, "wait 30"};
+}
+
+bool Port_ScriptLoadLeadIn(const std::vector<std::string>& lines, const char* name, std::string* why) {
+    gRun = Run();   // (the player's enhancements and config are left alone: this is a player's run)
+    gRun.leadIn = true;
+    for (size_t i = 0; i < lines.size(); i++)
+        if (!AddLine(lines[i], (int)i + 1, why)) return false;
+    gRun.active = true;
+    Port_Log("lead-in: %s (%zu commands)", name, gRun.commands.size());
     return true;
 }
 
@@ -874,7 +905,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         }
         case Op::Warp:   // (stage T4)
-            Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ);
+            Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ, c.targetY);
             done = true;
             break;
         case Op::SaveAs:   // (stage T5): done at the next controller read
@@ -925,6 +956,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         }
     }
     gRun.active = false;
+    if (gRun.leadIn) {   // (E5 play-here) the player takes over; the window stays open
+        Port_Log("lead-in: ended at retrace %u, %d failure(s); the player has the controls", retrace, gRun.failures);
+        return true;
+    }
     Port_AudioDumpStop();   // a dump still open ends with the script (A6 S4)
     // the display lists of the run (A5 G1: the walker is the graphics handler during a script): any finding fails it
     Port_GfxWalkReport();

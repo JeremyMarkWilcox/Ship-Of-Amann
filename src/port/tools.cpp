@@ -219,9 +219,9 @@ const char* Port_ToolsSaveName(int i) {
 namespace {
 bool sWarp = false;
 int sWarpMap, sWarpCellX, sWarpCellY;
-float sWarpX, sWarpZ;
+float sWarpX, sWarpZ, sWarpY;
 } // namespace
-void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z) {
+void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z, float y) {
     if (cellX < 0 || cellY < 0) {   // K11c: -1 -1: the region's first cell
         int fx, fy;
         if (Port_MapFirstCell(map, &fx, &fy)) {
@@ -235,6 +235,7 @@ void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z) {
     sWarpCellY = cellY;
     sWarpX = x;
     sWarpZ = z;
+    sWarpY = y;
 }
 void Port_ToolsWarpTick() {
     if (!sWarp) return;
@@ -259,7 +260,12 @@ void Port_ToolsWarpTick() {
     pos.x = sWarpX < 0.0f ? gGlobals.gameVars.mapCellSize.x * 0.5f : sWarpX;
     pos.z = sWarpZ < 0.0f ? gGlobals.gameVars.mapCellSize.y * 0.5f : sWarpZ;
     pos.y = gPlayer->collision.pos.y;   // (the teleport snaps him to the ground from there, or from 0)
-    if (sWarpMap != gGlobals.gameVars.mapDatA) {
+    const bool withY = sWarpY > kPortWarpNoY * 0.5f;
+    if (withY) pos.y = sWarpY + 1.0f;   // (E5) a height given: the ground is looked for from just above it
+    // (E5: with a height, the way a loaded game arrives, which places the player at the whole position; the teleport
+    // inside the running trek keeps his own height, and a spot whose ground is far above or below it isn't found:
+    // he fell, and the falling rescue took him back. Measured on Linux: Overworld (2, 9), ground at y 27.)
+    if (sWarpMap != gGlobals.gameVars.mapDatA || withY) {
         // K11c: into another region as a loaded game goes there (QuestData::Teleport, then the trek restarted from
         // the zone's entry): a teleport inside the running trek loaded the new region with the old cell ("Center
         // scene not in Borg")
@@ -277,7 +283,8 @@ void Port_ToolsWarpTick() {
         gGlobals.playerCharStruct.gameStateB = GameStateB_4;
     } else
         set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
-    Port_Log("tools: warp to map %d, cell (%d, %d), at (%.1f, %.1f)", sWarpMap, sWarpCellX, sWarpCellY, pos.x, pos.z);
+    Port_Log("tools: warp to map %d, cell (%d, %d), at (%.1f, %.1f)%s", sWarpMap, sWarpCellX, sWarpCellY, pos.x, pos.z,
+             withY ? (", ground looked for from y " + std::to_string(pos.y)).c_str() : "");
 }
 bool Port_ToolsCellExists(int cellX, int cellY) {
     if (!Port_GameBooted() || !gPlayer) return false;

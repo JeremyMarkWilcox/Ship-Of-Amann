@@ -1698,3 +1698,45 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   spell was resisted, Q17's movement edge, Q18 point-of-no-return warnings, Q20 save slots. The rule changes already
   built (E01, B07, Q21, Q22) stay as optional settings, ORIGINAL the default.
 
+
+## Stage M: mods
+
+**Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,
+built from his Vulkan engine: `../Game Engine v2`; its plan is `claude/EDITOR_PLAN.md` in the claude.ai project). The
+editor compiles some of this repo's files (the ROM loader, decompressors and Borg converters) and only reads them; the
+port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship of Harkinian's mods** (one file per mod).
+
+**Decisions**
+- A mod is a libultraship archive (`.o2r`, a zip) in the **`mods` folder next to the exe** (with the saves, screens and
+  logs; `build/dev44/mods` for the dev build, git-ignored with `build/`). The port makes the folder at start.
+- Inside: `manifest.json` (libultraship's: name, author, version, description), `amann/mod.json` (the editor's: format,
+  the ROM's SHA-1, the files), and **`borg/<index>.b<type>`: a Borg file in the game's N64 layout, unpacked** (what
+  `decompressBorg` gives). The port converts it as it converts the ROM's: the game can't tell the difference.
+- The mods folder comes after the exe's folder in libultraship's archive paths, so a mod's file replaces the ROM's
+  (libultraship: a later archive's file wins). Two mods changing one file: the folder's listing order decides (for now).
+- **Off in `--check-data` and `--script`**: their results must not depend on what's installed (as the enhancements).
+- Archives need no signature (libultraship validates only with scripting, which is off).
+
+### Tasks
+
+- [x] **M1. Loading mods** (2026-10-28; planned as `claude/E4_PORT_CHANGE.md`). `include/port/mods.h`,
+  `src/port/mods.cpp` (`Port_SetModFileSource`, `Port_ModBorgFile`: a file's path `borg/<n>.b<t>`, each replaced file
+  logged once, `mods: Borg file ...`); `src/port/borg_convert.cpp` (`Unpack` takes a mod's version when there is one
+  and gives its size to the converter in place of the listing's); `port/main.cpp` (`StartLibultraship(exeDir,
+  withMods)`: the mods folder made and added to the archive paths, the source set, the mods found logged
+  `mods: <path> ("<name>" <version> by <author>)`; `withMods` is false for scripts). Linux: 362 checks, `new-game.txt`
+  sound unchanged; a throwaway run with a fake mod (the start cell's collision raised by 3) put Alaron 3 units higher
+  (-16.6 -> -13.6) and logged the replaced file.
+- [x] **M3. Play here** (2026-10-29; asked for by the editor's "Play here", planned with Jeremy): `ship-of-amann.exe
+  --play-here <region> <cellX> <cellY> [<x> <z> [<y>]]` starts a new game as the scripts' `start-game` does, warps
+  there and hands the controls to the player (a script **lead-in**: `Port_ScriptLoadLeadIn`, `Port_PlayHereLines` in
+  `src/port/script.cpp`; the player's enhancements and config are kept, unlike a script's). Mods on; the saves go to the
+  scripts' throwaway pak (`saves/script-pak-1.mpk`, emptied at each start: a warp skips the story's flags). The warp
+  (T4) takes an optional height (`warp <map> <cellX> <cellY> <x> <z> <height>`, `Port_ToolsRequestWarp(..., y)`): with one, it
+  goes the loaded game's way (the whole position; the in-trek teleport keeps the player's height, so a spot whose ground
+  is far above it was missed: he fell and the rescue took him back, Overworld (2, 9)). Without one, warps are as before.
+  The Linux check has `check --play-here <frames> <exeDir> <args>`.
+- [ ] **M2. The first real mod:** B12 / B31 fixed in the editor, tried in the game.
+- Later: mods listed in the F2 panel (and turned off without moving the file); a warning when a mod names another ROM;
+  an explicit order; save compatibility when mods change map objects (the voxel chart remembers objects by number:
+  the editor never renumbers the ROM's objects, E5).

@@ -204,6 +204,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Sources:** <https://flyingomelette.com/glitches.html>; <https://www.moviemistakes.com/game6631/bug>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
 - **Found (K11o):** map geometry (the walls' collision triangles); needs a map editor. Walking past the world's edge no
   longer crashes (K11a) and the fall rescue works (K11b).
+- **Ruled out (M, 2026-10-29, with the N64 Editor's reader):** walls missing from the collision sections. The game tests
+  only the triangles listed in the sections within radius + 1 of the player (`GetSphereCells`); for radius 1 only 7 of
+  106,510 solid walls in the ROM have spots where neither they nor a wall facing the same way is tested (none in the
+  desert). Still open: the game's walls are one-sided (`SphereHitsTriangle`: a sphere more than its radius behind a
+  face isn't stopped), so a wall reached from behind, a gap between wall triangles or an untested edge are the
+  candidates; the places need finding (the editor's Play here goes there).
 
 ### B13. Falling through the ground, reset to start point
 

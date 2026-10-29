@@ -8,6 +8,7 @@
 // control deck needs the window), which CreateDefaultInstance cannot do for a caller-made window.
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
@@ -35,6 +36,8 @@
 #include "ship/events/Events.h"
 #include "ship/log/Logger.h"
 #include "ship/resource/ResourceManager.h"
+#include "ship/resource/archive/Archive.h"
+#include "ship/resource/archive/ArchiveManager.h"
 #include "ship/thread/ThreadPool.h"
 #include "ship/window/FileDrop.h"
 
@@ -43,6 +46,7 @@
 #include "pad_bind.h"
 #include "port/report.h"
 #include "port/tools.h"
+#include "port/mods.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <crtdbg.h>
@@ -208,7 +212,35 @@ int OnCrtReport(int type, char* message, int* retVal) {
 }
 #endif
 
-std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
+std::weak_ptr<Ship::ResourceManager> gResources;   // for the mods (E4)
+
+// A mod file's bytes from libultraship's archives (port/mods.h).
+bool ModFileFromArchives(const char* path, std::vector<u8>* bytes, std::string* archive) {
+    auto resources = gResources.lock();
+    auto archives = resources ? resources->GetArchiveManager() : nullptr;
+    if (!archives || !archives->HasFile(path)) return false;
+    auto file = archives->LoadFile(path);
+    if (!file || !file->IsLoaded || !file->Buffer) return false;
+    bytes->assign(file->Buffer->begin(), file->Buffer->end());
+    if (archive) {
+        auto from = archives->GetArchiveFromFile(path);
+        *archive = from ? from->GetPath() : "?";
+    }
+    return true;
+}
+
+// The mods found, in the port's log.
+void LogMods(Ship::ResourceManager& resources) {
+    auto archives = resources.GetArchiveManager();
+    if (!archives) return;
+    for (const auto& a : *archives->GetArchives()) {
+        if (a->GetPath().find("mods") == std::string::npos) continue;
+        const auto& m = a->GetManifest();
+        Port_Log("mods: %s (\"%s\" %s by %s)", a->GetPath().c_str(), m.Name.c_str(), m.Version.c_str(), m.Author.c_str());
+    }
+}
+
+std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool withMods) {
     auto context = Ship::Context::CreateInstance(kAppName, kAppName);
     // Neither CreateInstance nor CreateDefaultInstance marks the Context initialized, but the GUI
     // requires it when the window starts. Context has nothing else to initialize.
@@ -263,9 +295,21 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir) {
     // The exe's folder: libultraship opens every .o2r in it. The one there is f3d.o2r, Fast3D's shaders (made by the
     // build next to the exe, CMakeLists.txt); the game's own assets come from the ROM, not from archives. (Not
     // libultraship's app directory: that is the folder the program is started from, e.g. the repo root.)
+    std::vector<std::string> archives{ exeDir };
+    if (withMods) {
+        std::error_code ec;
+        auto mods = std::filesystem::path(exeDir) / "mods";
+        std::filesystem::create_directories(mods, ec);   // (so players see where mods go)
+        archives.push_back(mods.string());
+    }
     nlohmann::json resourceArgs;
-    resourceArgs["archivePaths"] = std::vector<std::string>{ exeDir };
+    resourceArgs["archivePaths"] = archives;
     resourceManager->Init(resourceArgs);
+    if (withMods) {
+        gResources = resourceManager;
+        Port_SetModFileSource(ModFileFromArchives);
+        LogMods(*resourceManager);
+    }
 
     console->Init();
     window->Init();
@@ -304,8 +348,9 @@ int main(int argc, char** argv) {
     std::set_terminate(OnTerminate);
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
     // --script <file> (a scripted run: port/script.h; the exit code says whether it passed), --skip-splash (straight
-    // to the title; also the CVar gAmannSkipSplash and the F2 panel).
-    std::string romPath, scriptPath;
+    // to the title; also the CVar gAmannSkipSplash and the F2 panel), --play-here <region> <cellX> <cellY> [<x> <z> [<y>]]
+    // (E5, the editor's "Play here": a new game started fast, then a warp there; mods on; a throwaway Controller Pak).
+    std::string romPath, scriptPath, playHere;
     bool checkData = false, skipSplash = false;
     float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
@@ -318,6 +363,19 @@ int main(int argc, char** argv) {
             checkData = true;
         } else if (a == "--skip-splash") {
             skipSplash = true;
+        } else if (a == "--play-here" && i + 3 < argc) {
+            playHere = std::string(argv[i + 1]) + " " + argv[i + 2] + " " + argv[i + 3];
+            i += 3;
+            if (i + 2 < argc && argv[i + 1][0] != '-' && argv[i + 2][0] != '-') {   // the position in the cell
+                playHere += std::string(" ") + argv[i + 1] + " " + argv[i + 2];
+                i += 2;
+                // and the height (may be negative: a number, not another switch)
+                if (i + 1 < argc && (isdigit((unsigned char)argv[i + 1][0]) ||
+                                     (argv[i + 1][0] == '-' && isdigit((unsigned char)argv[i + 1][1])))) {
+                    playHere += std::string(" ") + argv[i + 1];
+                    i += 1;
+                }
+            }
         } else if (a == "--wide-camera" && i + 1 < argc) {
             wideCamera = (float)atof(argv[++i]);
         }
@@ -356,7 +414,7 @@ int main(int argc, char** argv) {
 
     std::shared_ptr<Ship::Context> context;
     try {
-        context = StartLibultraship(exeDir);
+        context = StartLibultraship(exeDir, scriptPath.empty());
     } catch (const std::exception& e) {
         std::cerr << "Ship Of Amann: libultraship failed to start: " << e.what() << std::endl;
         return 1;
@@ -369,7 +427,8 @@ int main(int argc, char** argv) {
 
     // The Controller Pak (port 1): saves/controller-pak-1.mpk next to the exe, made on the first save; a script gets
     // an empty pak of its own (saves/script-pak-1.mpk, port/contpak.h)
-    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty());
+    // (play-here: the script's pak too: a warp skips the story's flags, so its saves must not reach the player's pak)
+    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty());
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
@@ -385,6 +444,17 @@ int main(int argc, char** argv) {
             std::cerr << "Ship Of Amann: " << why << std::endl;
             return 1;
         }
+    } else if (!playHere.empty()) {
+        // (E5) the editor's "Play here": New Game as `start-game` does, then the warp (port/tools.h T4); the player
+        // takes over after it (port/script.h's lead-in)
+        std::string why;
+        std::vector<std::string> lines = Port_PlayHereLines(playHere);
+        if (!Port_ScriptLoadLeadIn(lines, ("play here: warp " + playHere).c_str(), &why)) {
+            Port_Log("%s", why.c_str());
+            std::cerr << "Ship Of Amann: --play-here: " << why << std::endl;
+            return 1;
+        }
+        skipSplash = true;
     }
 
     // Boot: the init thread sets everything up and starts the game's threads, which run their set-up now.

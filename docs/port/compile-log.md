@@ -3062,3 +3062,44 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (found here: it ran the take function on a hidden pile and gave its gold).
 - `bug-e05.txt` passes (the pile stays gone after 10 door trips); a throwaway build without the E05 patches shows the
   ROM's refill (888). `bug-b26.txt`, `new-game.txt` pass (sound unchanged). 362 checks.
+
+## M1: loading mods
+
+- New `include/port/mods.h`, `src/port/mods.cpp`: the mod file source (set by `port/main.cpp`, none in the data check
+  and the Linux check) and `Port_ModBorgFile` (path `borg/<index>.b<type>`; logs each replaced file once).
+- `src/port/borg_convert.cpp`: `Unpack(index, listing, line, &n64Size)` uses the mod's bytes when there are some;
+  `Port_BorgDataSize` and `Port_LoadBorgFile` pass `n64Size` to the converter (was `listing->uncompressed`, which
+  nothing else reads).
+- `port/main.cpp`: `gResources` (a weak pointer to the resource manager), `ModFileFromArchives` (libultraship's
+  `ArchiveManager::HasFile`/`LoadFile`: the raw bytes, `O2rArchive::LoadFile`), `LogMods`; `StartLibultraship(exeDir,
+  withMods)` adds `<exe>/mods` (made if missing) after the exe's folder; called with `scriptPath.empty()`.
+- Linux: all 351 `src/` files compile, `--syntax` ok (main.cpp with the change), 362 checks, `new-game.txt` passed with
+  its sound `5a416d9e18a69b2273f92ea150e2473f9567a178` (unchanged).
+- A throwaway build of the Linux check (`$HOME/k1/main_mod.cpp`: a fake source serving one file from disk) and a map
+  made by the editor's writer (Overworld cell (9, 8), map 4059, every collision vertex +3): a script `start-game`,
+  `wait 120`, `where` logged `mods: Borg file 4059 (type 9) from fake-mod (163584 bytes)` and Alaron at y -13.6;
+  without the source -16.6.
+
+## M3: Play here
+
+- `include/port/script.h`, `src/port/script.cpp`: a **lead-in** (`Port_ScriptLoadLeadIn(lines, name, &why)`): script
+  lines (`start-game`, `warp`...) whose end hands the controls to the player instead of closing the window (`Run.leadIn`;
+  `Port_ScriptStep` returns true with the run inactive); the player's enhancements are kept (no `Port_EnhanceScripted`).
+  `Port_PlayHereLines(args)`: `start-game`, `warp <args>`, `wait 30`. The script parser's line handling moved to
+  `AddLine` (shared by both). `warp` takes an optional height.
+- `include/port/tools.h`, `src/port/tools.cpp`: `Port_ToolsRequestWarp(map, x, y, px, pz, height = kPortWarpNoY)`; with
+  a height the warp goes the loaded game's way (`MapFloatDatEntry`, as into another region) with the player at
+  height + 1, also inside a region. Without one: unchanged.
+- `port/main.cpp`: `--play-here <region> <cellX> <cellY> [<x> <z> [<y>]]` (the lead-in loaded before boot, the splash
+  skipped, the scripts' pak: `Port_ContPakPath(exeDir, true)` empties it; mods on).
+- `tools/port/linux_check/main.cpp`: `--play-here <frames> <exeDir> <args>` (logs where the player ends up).
+- Linux: 351 files (FORCE=1: tools.h changed), `--syntax` ok, 362 checks; `new-game.txt` sound unchanged (below);
+  scripts with warps passed: `bug-e05`, `bug-b21`, `bug-b10`, `bug-b22`, `tools-save-warp`. Play here: Overworld (9, 8)
+  at (30, 60): there; Terminor (3, 5) (12, 5): there; Overworld (2, 9) at (71, 66) height 27.3 (ground 44 units above
+  the start's): there (without the height: fell, rescued back to the start: why the height was added); Port Saiid
+  (1, 1) at (30, 60): the region's way in (no ground there).
+- A throwaway build with a fake mod source (`$HOME/k1/main_mod2.cpp`): the start cell with a chest copied from Overworld
+  (2, 9) (with its linked model), a tree duplicated and object 13 removed by the editor's code: `use` found the chest
+  and its model, object 13 inactive, no crash, the display lists clean. (A first try copied the chest alone: the game
+  stopped, "GetVoxelObjectFromLink: Type: 0 Not Found": a chest's first link must reach its model. The editor copies
+  links since.)

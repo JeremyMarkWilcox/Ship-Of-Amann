@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 #include "borg/borgHead.h"
 #include "borg/n64Borg.h"
 #include "engine/crash.h"
@@ -12,6 +13,7 @@
 #include "port/borg/converters.h"
 #include "port/rom_records.h"
 #include "lib/stringN64.h"   // bzero
+#include "port/mods.h"      // (E4)
 
 #define FILENAME "./src/n64borg.cpp"   // the heap's records name the game's loader, as before
 
@@ -60,20 +62,30 @@ void Port_SwapBorgListing(BorgListing* l) {
     l->Offset = (s32)Port_Swap32((u32)l->Offset);
 }
 
-// Unpack file `index` into a scratch allocation (freed by the caller).
-static u8* Unpack(const BorgListing* listing, u32 line) {
+// Unpack file `index` into a scratch allocation (freed by the caller); *n64Size: its size. A mod's version of the
+// file (port/mods.h) is used instead of the ROM's when one is installed.
+static u8* Unpack(s32 index, const BorgListing* listing, u32 line, size_t* n64Size) {
+    std::vector<u8> mod;
+    if (Port_ModBorgFile(index, listing->Type, &mod)) {
+        u8* n64 = (u8*)HALLOC(mod.size(), line);
+        memcpy(n64, mod.data(), mod.size());
+        *n64Size = mod.size();
+        return n64;
+    }
     u8* n64 = (u8*)HALLOC(listing->uncompressed, line);
     decompressBorg((u8*)borgFilesPointer + listing->Offset, listing->compressed, n64, listing->uncompressed,
                    listing->Compression);
+    *n64Size = (size_t)listing->uncompressed;
     return n64;
 }
 
 size_t Port_BorgDataSize(s32 index, const BorgListing* listing) {
     const PortBorgConverter* conv = ConverterFor(listing);
     if (!conv) Reject(index, listing->Type, "no converter", "a Borg type without a converter");
-    u8* n64 = Unpack(listing, __LINE__);
+    size_t n64Size;
+    u8* n64 = Unpack(index, listing, __LINE__, &n64Size);
     char why[160] = "";
-    size_t size = conv->pcSize(n64, listing->uncompressed, why, sizeof why);
+    size_t size = conv->pcSize(n64, n64Size, why, sizeof why);
     HFREE(n64, __LINE__);
     if (size == 0) Reject(index, listing->Type, conv->name, why);
     return size;
@@ -86,9 +98,10 @@ u8* Port_LoadBorgFile(s32 index, const BorgListing* listing, size_t headerBytes,
         // one would put N64-layout data in front of the game's func_a, so it stops here instead.
         Reject(index, listing->Type, "no converter", "a Borg type without a converter (types 0, 10 and 14 have no files)");
     }
-    u8* n64 = Unpack(listing, line);
+    size_t n64Size;
+    u8* n64 = Unpack(index, listing, line, &n64Size);
     char why[160] = "";
-    size_t dataSize = conv->pcSize(n64, listing->uncompressed, why, sizeof why);
+    size_t dataSize = conv->pcSize(n64, n64Size, why, sizeof why);
     if (dataSize == 0) {
         HFREE(n64, line);
         Reject(index, listing->Type, conv->name, why);
@@ -96,7 +109,7 @@ u8* Port_LoadBorgFile(s32 index, const BorgListing* listing, size_t headerBytes,
     size_t size = headerBytes + dataSize;
     u8* block = (u8*)HALLOC(size, line);
     bzero(block, size);
-    bool ok = conv->convert(block + headerBytes, dataSize, n64, listing->uncompressed, why, sizeof why);
+    bool ok = conv->convert(block + headerBytes, dataSize, n64, n64Size, why, sizeof why);
     HFREE(n64, line);
     if (!ok) {
         HFREE(block, line);

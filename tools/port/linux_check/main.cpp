@@ -3,6 +3,8 @@
 //   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each
 //                                      frame's display list is walked, port/gfx_walk.h, then dropped)
 //   check --script <file> <exeDir>     a scripted run (port/script.h), walking the display lists the same way
+//   check --play-here <frames> <exeDir> <region> <cellX> <cellY> [<x> <z> [<y>]]   the editor's "Play here" lead-in (as
+//                                      ship-of-amann --play-here), then <frames> retraces; logs where the player is
 // See build.sh.
 
 #include <csignal>
@@ -37,6 +39,8 @@ static void OnCrash(int sig) {
     _exit(128 + sig);
 }
 
+static std::string gPlayHere;   // --play-here: the warp's arguments (E5)
+
 static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_OpenLog((exeDir + "/logs/ship-of-amann-port.txt").c_str());
     Port_ReportSetPaths(exeDir, exeDir + "/logs/ship-of-amann-port.txt", "", "", "linux-check");   // (stage J)
@@ -51,6 +55,14 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     if (script && !Port_ScriptLoad(script, &why)) {
         Port_Log("%s", why.c_str());
         return 1;
+    }
+    if (!gPlayHere.empty()) {   // (E5) as port/main.cpp's --play-here
+        std::vector<std::string> lines = Port_PlayHereLines(gPlayHere);
+        if (!Port_ScriptLoadLeadIn(lines, ("play here: warp " + gPlayHere).c_str(), &why)) {
+            Port_Log("%s", why.c_str());
+            return 1;
+        }
+        Port_SetSkipSplash(true);
     }
     if (script && Port_ScriptSkipSplash()) {   // K11g
         Port_SetSkipSplash(true);
@@ -84,6 +96,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     for (int i = 0; i < frames; i++) {
         // a scripted run ends with its script; the retrace in which it ends still runs (as port/main.cpp)
         bool scriptEnded = script && !Port_ScriptStep(s, sched->retraceCount + 1);
+        if (!script && Port_ScriptActive()) Port_ScriptStep(s, sched->retraceCount + 1);   // (a lead-in)
         Port_SchedRetrace(sched);
         Port_ReportTakePending();   // (stage J: a script's `report`; no screenshot here)
         Port_GetGameStatus(&s);
@@ -107,6 +120,10 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         if (scriptEnded) break;
     }
     Port_Log("ran %u retraces", sched->retraceCount);
+    if (!gPlayHere.empty())
+        Port_Log("play here: lead-in %s, %d failure(s); app state %d, game state %d, walking %d, map %d cell (%d, %d) at (%.1f, %.1f) in the cell",
+                 Port_ScriptActive() ? "STILL RUNNING" : "ended", Port_ScriptFailures(), s.appState, s.gameState, s.walking ? 1 : 0,
+                 s.map, s.cellX, s.cellY, s.cellPosX, s.cellPosZ);
     if (!script) {   // (a script reports these itself, at its end)
         Port_GfxWalkReport();
         Port_TexReport();
@@ -124,6 +141,12 @@ int main(int argc, char** argv) {
     signal(SIGSEGV, OnCrash);
     signal(SIGABRT, OnCrash);
     if (argc > 3 && std::string(argv[1]) == "--boot") return Boot(atoi(argv[2]), argv[3], nullptr);
+    if (argc > 6 && std::string(argv[1]) == "--play-here") {   // (E5)
+        gPlayHere = std::string(argv[4]) + " " + argv[5] + " " + argv[6];
+        if (argc > 8) gPlayHere += std::string(" ") + argv[7] + " " + argv[8];
+        if (argc > 9) gPlayHere += std::string(" ") + argv[9];
+        return Boot(atoi(argv[2]), argv[3], nullptr);
+    }
     // --script <file> <exeDir>: a scripted run (port/script.h), at most an hour of retraces
     if (argc > 3 && std::string(argv[1]) == "--script") {
         int r = Boot(60 * 60 * 60, argv[3], argv[2]);

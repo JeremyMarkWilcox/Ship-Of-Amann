@@ -32,7 +32,10 @@ void Port_ToolsBattleTick(u16* buttons);   // (Controller.cpp, after the skip to
 // T4 Warp (F2: map, cell, position; `warp <map> <cellX> <cellY> [<x> <z>]`): the player is teleported the way a
 // loaded game places him (set_teleport_obj_loadgame: the map loaded, the player at (x, z) of the cell, snapped to
 // the ground), with the screen's fade. Verification only: the walk's story flags are skipped. Only while walking.
-void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z);   // (K11c: cell -1 -1: the region's first)
+// (K11c: cell -1 -1: the region's first) (E5: y, when given, the height to look for the ground from: the player keeps
+// his own height otherwise, and a spot whose ground is far above or below it isn't found)
+constexpr float kPortWarpNoY = -1e30f;
+void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z, float y = kPortWarpNoY);
 void Port_ToolsWarpTick();                 // (Controller.cpp)
 // The current map's cells (its table, gLoadedMapIndecies: 21 x 29, from 1): does the cell exist? (The panel's grid;
 // a warp on the current map to a missing cell is refused: the game crashes on one.)

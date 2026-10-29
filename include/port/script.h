@@ -39,7 +39,7 @@
 //   flag <n|name> on|off                     an event flag (stage T6; the names of include/game/Flagindecies.h)
 //   recruit <name>                           a character joins the party (Alaron ... Sholeh)
 //   stat <member> <stat> <n>                 a member's (0-3) base stat (INT WIL DEX END STR STAM LV) set, no cap
-//   warp <map> <cellX> <cellY> [<x> <z>]    teleport as a loaded game does (stage T4; x, z within the cell, the centre
+//   warp <map> <cellX> <cellY> [<x> <z> [<y>]]  teleport as a loaded game does (stage T4; x, z within the cell, the centre
 //                                            if left out); only while walking; verification only (story flags skipped)
 //   save-as <name> | load <name>             the save library (stage T5): the game's save record as a file, loaded as
 //                                            the pause menu's Load Game does; only while walking on a map
@@ -80,12 +80,19 @@
 #pragma once
 
 #include <string>
+#include <vector>
 #include "port/boot.h"
 #include "libultraship/libultra/controller.h"
 
 // Read a script. False (and *why, with the line) if it can't be read or a line isn't a command.
 bool Port_ScriptLoad(const std::string& path, std::string* why);
 bool Port_ScriptActive();
+// (E5, the editor's "Play here") A lead-in: script lines run as a script's (`start-game`, `warp`...), then the player
+// takes over and the program goes on (the window stays open). Unlike Port_ScriptLoad, the player's enhancements and
+// config are kept. `name` is for the log.
+bool Port_ScriptLoadLeadIn(const std::vector<std::string>& lines, const char* name, std::string* why);
+// (E5) The "Play here" lead-in's lines: New Game, then `warp <warpArgs>` ("<region> <cellX> <cellY> [<x> <z>]").
+std::vector<std::string> Port_PlayHereLines(const std::string& warpArgs);
 // K11g: the loaded script asked for the splash screens to be skipped (`skip-splash`).
 bool Port_ScriptSkipSplash();
 // Once per retrace, before it: runs the commands that are due and sets the pad for this retrace's read.
