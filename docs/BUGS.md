@@ -74,8 +74,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Fixed (port, K5) | fixed K5 (`Party::Barter` floored at -0.30: 30% off at most, the shop buys back at 65%; check 339) |  |
 | E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not a bug (strong by design) | not a bug (L: a drain or hold only stops the target moving; resist rolls; the Marquis has none against Wall of Bones, on purpose); left as shipped; found B33 |  |
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 with B17 (a wand after slot 0 came back full on every load) |  |
-| E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | In progress (L5) | fixed (L5: the four treasures without flags get their own, `map_patch.cpp`; the respawning packs and regrowing plants kept, as designed) | `bug-e05.txt` |
-| E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
+| E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Fixed (port, L5 4c07186) | fixed (L5 4c07186: the four treasures without flags get their own, `map_patch.cpp`; the respawning packs and regrowing plants kept, as designed) | `bug-e05.txt` |
+| E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
 ## Quality of life (22)
@@ -454,6 +454,10 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 - **Repro:** Save before a chest, open, reload until the wanted item appears.
 - **Code:** Chest contents rolled at open time: src/data/ChestDB.cpp, src/world/ChestBoom.cpp. Probably leave in vanilla and fixes.
+- **Found (L, 2026-10-28):** `get_chest_loot` rolls a chest's gold, a reagent chance and up to six items from its loot
+  table when it is opened, with the game's shared random-number generator (it runs every frame), so a reload rolls
+  again; wandering packs start from their wander nodes and move at random. **Not a bug: random by design**, left as
+  shipped. Loot fixed per chest is R05 in `docs/REIMAGINE.md`.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79407504>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80922251>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79382394>
 
 ### E07. Strength potions and spells let you equip weapons you're too weak for

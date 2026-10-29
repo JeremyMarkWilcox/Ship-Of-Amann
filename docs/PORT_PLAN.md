@@ -1686,4 +1686,7 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   of their own in `map_patch.cpp` (4986, 4985, 4984, 4982; the piles' bits as the others'). Tools: `doors <n>` (the
   chart counted down as n door trips), `use` refuses an inactive object (it ran the take function on a hidden pile).
   `bug-e05.txt` (the ROM: back after 10 trips, 888; fixed: stays gone). The data check's "map fixes" check covers the four.
+- [x] **E06 researched: not a bug (random by design).** Chest loot is rolled when opened, with the running generator.
+  Left as shipped; loot fixed per chest is Reimagined R05. **Stage L's bugs and exploits are done**; the Q rows next
+  (Q01, Q02 High first).
 

@@ -13,6 +13,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R02 | Sholeh's first meeting at the Ugarit inn: lines for when the desert scene was skipped | B09, B10 | Idea |
 | R03 | Terminor shop hours that aren't annoying | B18 | Idea |
 | R04 | Escape: a learnable spell that works | B30 | Idea |
+| R05 | Chest loot fixed per chest: reloading gives the same roll | E06 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -75,3 +76,14 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   animation; test it with learn and cast script tools (new).
 - **Open questions:** where the scroll is sold or found; whether Escape on the whole party ends the battle as a flight,
   and what a fled battle gives (loot, EXP).
+
+## R05. Chest loot fixed per chest
+
+- **Where:** every chest with a loot table (and its gold).
+- **What the ROM has (E06, L):** `get_chest_loot` (src/data/ChestDB.cpp) rolls a chest's gold (`GoldLo`-`GoldHi`, x2), a
+  reagent chance and up to six item drops from its loot table when it is opened, with the shared random-number
+  generator (`rand_range`), which runs every frame; a reload rolls again. The opened flag then keeps the chest empty.
+- **Design:** seed each chest's roll from its map file, object number and a seed made at a new game (kept in the save):
+  the same roll every time in one game; a new game differs.
+- **Open questions:** combat loot too (`calc_loot`, the same tables), or chests only; whether the seed is shown (shared
+  seeds for challenge runs).
