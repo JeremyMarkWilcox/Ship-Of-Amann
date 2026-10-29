@@ -756,7 +756,9 @@ u16 Entity::ApplySpellEffect(CharSheet* chara, u8 id, u8 level, u32 timer, u8 po
             }
             break;
         case SpellInd_Stamina:
-            if (isNew) EffectModStats(chara, STAT_STAM, -(level * 2));   // (a bug: it lowers Stamina)
+            // PORT (B33, stage L): the target gains 2 Stamina per rank, as the spell's description says; the ROM took
+            // them (-(level * 2)), and its end (ReverseSpellEffect, RemoveStatBuff) took them again
+            if (isNew) EffectModStats(chara, STAT_STAM, level * 2);
             break;
         case SpellInd_Dexterity:
             if (isNew) EffectModStats(chara, STAT_DEX, level * 2);

@@ -1673,4 +1673,11 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
 - [x] **B30 researched: not reachable (cut content).** Only Ardra knows Escape and trains no one; its scroll is given
   nowhere. Left as shipped; the likely soft-lock (`Escaped()` removes the target mid-animation) and making it a working
   spell are Reimagined R04. Stage L's bugs are done: E03, E05, E06 next.
+- [x] **E03 researched: not a bug (strong by design).** A drain or hold spell only stops a target moving (0 INT, WIL,
+  DEX or STR; Weakness keeps END at 1); resist rolls; the Marquis has none against Wall of Bones, on purpose. Left as
+  shipped.
+- [x] **L4. B33 (new, found in E03): the Stamina spell lowers Stamina.** `ApplySpellEffect` took 2 per rank (the decomp
+  marked it a bug) and its end took 2 per rank again; with the ROM's line repeated casts drain to 0 and the byte wraps.
+  Fixed outright (a `fixes` bug): +2 per rank, taken back when it ends. Check 362 (ranks 1-10; it fails with the ROM's
+  line: rank 1 30 > 28 > 26).
 

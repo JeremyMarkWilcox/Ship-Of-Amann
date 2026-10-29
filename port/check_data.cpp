@@ -1203,8 +1203,23 @@ void CheckSpellEnds() {
         for (u32 i = 0; i < MAGIC_FXMAX; i++)
             if (c->effects[i]) Entity::ClearSpellEffect(c, (u8)i, ce);
         u8 mirrorOff = ce->mirrorVal;
+        // B33: the Stamina spell at ranks 1-10 gives +2 per rank and takes exactly that back when it ends
+        bool stamina = true;
+        char sline[200] = "";
+        for (u8 rank = 1; rank <= 10; rank++) {
+            int s0 = CharStats::getModded(c->Stats, STAT_STAM);
+            Entity::ApplySpellEffect(c, SpellInd_Stamina, rank, 30 * 60, 5, nullptr);
+            int on = CharStats::getModded(c->Stats, STAT_STAM);
+            for (u32 i = 0; i < MAGIC_FXMAX; i++)
+                if (c->effects[i]) Entity::ClearSpellEffect(c, (u8)i, nullptr);
+            int off = CharStats::getModded(c->Stats, STAT_STAM);
+            if (rank == 1 || rank == 5 || rank == 10)
+                snprintf(sline + strlen(sline), sizeof sline - strlen(sline), " rank %u: %d>%d>%d", rank, s0, on, off);
+            if (on != s0 + 2 * rank || off != s0) stamina = false;
+        }
         Entity::Free(c);
         HFREE(c, __LINE__);
+        Check(stamina, "B33: the Stamina spell gives +2 Stamina per rank and takes it back when it ends (%s)", sline);
         Check(shields && mirrorOn == 6 && mirrorOff == 0 && get_memUsed() == before,
               "spell ends: the Air, Spirit and Starlight Shields at level 3 give +6 protection and take it all back "
               "(protection%s); Mirror at level 2 soaks %u and %u after it ends", line, mirrorOn, mirrorOff);

@@ -3036,3 +3036,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   "Sapphire Gem").
 - Scripts pass on Linux: `bug-q22.txt` (new), `bug-b07.txt`, `bug-q21.txt`, `bug-q21-fight-on.txt`,
   `enhance-options.txt`, `menus.txt` (sound unchanged). 361 checks.
+
+## L4: E03 not a bug; B33 the Stamina spell fixed
+
+- E03 research: `UpdateMoveFlag` (0 INT/WIL/DEX/STR: can't move), `LimitStatSub` (Endurance kept at 1), the hold spells
+  (unset "can move"), `MagicCheck`/`VSMagic` (resist rolls; the Marquis has none against Wall of Bones). Not a bug.
+- B33 (new): `Entity::ApplySpellEffect` `SpellInd_Stamina` now `EffectModStats(STAT_STAM, level * 2)` (was
+  `-(level * 2)`); `ReverseSpellEffect`'s `RemoveStatBuff(STAT_STAM, lv * 2)` then takes exactly that back. The spell's
+  description says the target gains 2 per rank. Reachable: the Scroll of Stamina (`1154`) in shops 32 and 70.
+- Check 362 in `CheckSpellEnds` (ranks 1-10 on Alaron's sheet: +2 per rank on, back after). A throwaway build with the
+  ROM's line fails it (rank 1: 30 > 28 > 26; Stamina reaches 0 and the byte wraps: rank 10 read 106 > 86 > 66).
+- 362 checks on Linux.

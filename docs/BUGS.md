@@ -28,7 +28,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (32)
+## Bugs (33)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -64,6 +64,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not reachable (cut content; Reimagined R04) | not reachable (L: only Ardra knows Escape and trains no one; the scroll 110C is given nowhere); left as shipped; R04 |  |
 | B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Open: waits for a map tool | map data, open: waits for a map tool (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
 | B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
+| B33 | The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends) | bug | fixes | Medium | Combat (Necromancy; the scroll in shops 32 and 70) | `FIX_STAMINA_SPELL` | In progress (L4) | fixed (L4: +2 per rank, taken back when it ends; check 362) |  |
 
 ## Exploits (7)
 
@@ -71,7 +72,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 |---|---|---|---|---|---|---|---|---|---|
 | E01 | Alchemy money exploit: potions sell for far more than their ingredients cost | exploit | enhanced | Medium | Any shop, with an Alchemist | `FIX_POTION_PRICES` | Toggle (port, L0) | toggle `gAmannEnhPotionPrices` (L0: ORIGINAL, GENEROUS, FAIR, STRICT: a potion sells for at most 2x, 1x or 0.5x its ingredients' list price; checks 359-360) | `enhance-options.txt` |
 | E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Fixed (port, K5) | fixed K5 (`Party::Barter` floored at -0.30: 30% off at most, the shop buys back at 65%; check 339) |  |
-| E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not started | open |  |
+| E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not a bug (strong by design) | not a bug (L: a drain or hold only stops the target moving; resist rolls; the Marquis has none against Wall of Bones, on purpose); left as shipped; found B33 |  |
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 with B17 (a wand after slot 0 came back full on every load) |  |
 | E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Not started | open |  |
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
@@ -382,6 +383,19 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   add (the Air Shield's was right).
 - **Found (K11n):** fixed; check 358.
 
+### B33. The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends)
+
+- **Repro:** Learn Stamina (the Scroll of Stamina, `1154`, sold in shops 32 and 70; Necromancy school) and cast it on
+  a member: their Stamina drops by 2 per rank, and by the same again when it wears off. Its description: "Target gains
+  2 Stamina for each Rank of the spell."
+- **Code:** src/gameclasses/Entity.cpp `ApplySpellEffect`, `SpellInd_Stamina`: `EffectModStats(STAT_STAM,
+  -(level * 2))` (the decomp marked it "a bug"); its end (`ReverseSpellEffect`) is `RemoveStatBuff(STAT_STAM, lv * 2)`,
+  which takes 2 per rank again.
+- **Sources:** code review (L, 2026-10-28, found while researching E03).
+- **Found (L4):** with the ROM's line the check reads rank 1: 30 > 28 > 26; repeated casts drain Stamina to 0 and past
+  it the byte wraps (rank 10 read 106 > 86 > 66). **Fixed:** the cast adds 2 per rank and the existing end takes exactly
+  that back (check 362: ranks 1-10, e.g. rank 5: 30 > 40 > 30).
+
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 
 - **Repro:** Buy herbs/spices/gems, brew potions in camp, sell them.
@@ -405,6 +419,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Cast Wall of Bones; or max Stupidity/Weakness/Exhaustion etc. Enemies die when a stat hits 0.
 - **Code:** Death at 0 stat: src/combat/CombatEntity.cpp (INT/WIL/DEX/STR == 0 check, ~line 2285). Spell data: src/data/SpellDB.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/71377917>
+- **Found (L, 2026-10-28):** nothing dies from a drain. `CombatEntity::UpdateMoveFlag`: at 0 INT, WIL, DEX or STR (or
+  petrified) the fighter can't move; Weakness can't take Endurance below 1 (`LimitStatSub`); Stupidity, Debilitation
+  can reach 0. The hold spells (Wall of Bones, Frozen Doom, Web of Starlight) unset "can move" for the effect's time;
+  the Shadow can't be held. Every hostile spell has a resist roll (`VSMagic`: WIL x 3 + END + level against its
+  power); `MagicCheck` gives the Marquis no roll against Wall of Bones, on purpose (its wand is found on the way to
+  him). **Not a bug: strong by design**, left as shipped. Found on the way: B33.
 
 ### E04. Keeping a wand equipped refills its charges at the start of every battle
 
