@@ -1670,4 +1670,7 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   B12 and B31 stay open: map geometry, waiting for a map tool (a viewer to see and patch collision triangles).
 - [x] **B18 researched: not a bug.** Terminor's shops keep a day/night schedule (flag 5284); the Helm of Defense is
   always sold at STTE06. Left as shipped; friendlier shop hours are Reimagined R03.
+- [x] **B30 researched: not reachable (cut content).** Only Ardra knows Escape and trains no one; its scroll is given
+  nowhere. Left as shipped; the likely soft-lock (`Escaped()` removes the target mid-animation) and making it a working
+  spell are Reimagined R04. Stage L's bugs are done: E03, E05, E06 next.
 

@@ -43,7 +43,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Left as shipped (moved to Reimagined R02) | left as shipped (Jeremy: no new story text in the original; K11k: her inn talk has no lines for a first meeting there); R02 |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | fixed K11m (Pandara's pre-gate scene never tested the gate being passed; passing it now marks her scene done; check 356) | `bug-b11.txt` |
-| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Map data | map data, open: waits for a map tool (to see and patch a map's collision triangles; K11o: the walls' collision; K11a: walking past the world's edge no longer crashes) |  |
+| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Open: waits for a map tool | map data, open: waits for a map tool (to see and patch a map's collision triangles; K11o: the walls' collision; K11a: walking past the world's edge no longer crashes) |  |
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Fixed (port, K11o) | fixed K11o (a tree at Overworld (17,18) stood 2.6 above the sand, the only one of its model's 263 uses; set on the ground by a map fix) | `bug-b14.txt` |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
@@ -61,8 +61,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B27 | Becan stays at the Erromon inn instead of returning to his shop | bug | fixes | Low | Erromon inn and shop | `FIX_BECAN_SHOP` | Fixed (port, K11l) | fixed K11l (the shop showed him only while his inn talk's flag was clear; a flag-rule fix drops it; check 355) | `bug-b27.txt` |
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | fixed K11n (Mirror's soak was never taken off when the spell ended; it ends with it now; check 358) |  |
-| B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not started | open |  |
-| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Map data | map data, open: waits for a map tool (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
+| B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not reachable (cut content; Reimagined R04) | not reachable (L: only Ardra knows Escape and trains no one; the scroll 110C is given nowhere); left as shipped; R04 |  |
+| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Open: waits for a map tool | map data, open: waits for a map tool (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
 | B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
 
 ## Exploits (7)
@@ -358,6 +358,14 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Data-dump finding: casting Escape from the menu soft-locks; matters only if a mod restores it.
 - **Code:** Spell data src/data/SpellDB.cpp; combat flee code src/combat/Turn.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/77367004>
+- **Found (L, 2026-10-28):** Escape is spell `033C` (school 1), its scroll `110C` (price 5000). Only Ardra (entity
+  137, `0228`) knows it; her one figure (map file 5303 object 6, dialogue 1013) has no train command (the game's 69
+  train commands belong to other figures; a trainer teaches its own spells, `init_skill_trainer`). No shop, chest,
+  loot table or dialogue gives the scroll. So no player can learn it: **not reachable, left as shipped.** The likely
+  soft-lock, from the code (not run): its effect (`Entity.cpp`, `SpellInd_Escape`) calls `CombatEntity::Escaped()`,
+  which frees the target's cell and removes its figure at once, during the spell's animation; `FinishAttack` then
+  waits on a figure that is gone. Monsters flee through the same function on their own turn, outside an animation.
+  Making it work is R04 in `docs/REIMAGINE.md`.
 
 ### B31. Hole in the sky, and a texture wall that blocks the path
 

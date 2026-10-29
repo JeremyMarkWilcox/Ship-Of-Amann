@@ -12,6 +12,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R01 | Farris and the Staff of Necromancy: kill him for it, or let him keep it and recruit him | B16, B08 | Idea |
 | R02 | Sholeh's first meeting at the Ugarit inn: lines for when the desert scene was skipped | B09, B10 | Idea |
 | R03 | Terminor shop hours that aren't annoying | B18 | Idea |
+| R04 | Escape: a learnable spell that works | B30 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -59,3 +60,18 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   shop opens; a night market that is clearly one); or knock to wake a closed shop for a price.
 - **Open questions:** whether the night-only shop stays special; whether other towns keep schedules too (only
   Terminor's keepers were listed).
+
+## R04. Escape: a learnable spell that works
+
+- **Where:** combat (a school 1 spell); a shop or chest for its scroll.
+- **What the ROM has (B30, L):** spell Escape (`033C`, school 1, stamina 8, icon 7; text and visuals present). Its
+  effect (`Entity.cpp`, `SpellInd_Escape`) calls `CombatEntity::Escaped()` on the target when the battle allows fleeing
+  (`encounterDat.canFlee`). Only Ardra knows it (level 10); her figure (Erromon school, dialogue 1013) is no trainer.
+  The Scroll of Escape (`110C`, price 5000) is in no shop, chest, loot table or dialogue.
+- **Note: the likely soft-lock** (from the code, not run): `Escaped()` frees the target's cell and removes its figure
+  at once, in the middle of the spell's animation; `FinishAttack` then waits on a figure that is gone. A monster
+  flees through the same function on its own turn, outside any animation.
+- **Design:** make the scroll obtainable (a shop or a chest); fix the timing so the target leaves after the spell's
+  animation; test it with learn and cast script tools (new).
+- **Open questions:** where the scroll is sold or found; whether Escape on the whole party ends the battle as a flight,
+  and what a fled battle gives (loot, EXP).
