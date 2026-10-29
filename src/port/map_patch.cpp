@@ -16,6 +16,17 @@
 // B14, a floating palm (K11o). Where the bog meets the beach to its east: Overworld (17,18), map 4418 object 11, a
 // scene object of model 2888 (a tree used 263 times, the only one off the ground) stands at y -24.9058, 2.59 above the
 // ground triangle under it (the data check's floating-model listing, AMANN_FLOATERS). It is set on the ground: -27.49.
+//
+// E05, treasures that refill (stage L). A treasure is gone for good by its own event flag: a chest, bag, box or barrel
+// by its "opened" flag, a loose pile or item (type misc) by its header's flag B (set when taken; VOXEL_Used says which
+// way) and flag C (read when the map loads). Without one only the voxel chart remembers it was taken, for ten door
+// trips (the chart is how the game's reagent plants regrow and its unflagged monster packs come back: kept). Four
+// treasures have none, unlike every other in the game, and refill:
+//   map 4300 object 37  Overworld (14,21)        a barrel: 1000 gold, loot 083A, item 1008      opened flag 4986
+//   map 4735 object 45  MiscInteriors (11,3)     a chest: 1500 gold, loot 0827, item 1009       opened flag 4985
+//   map 4723 object 37  MiscInteriors (9,9)      a pile of 555 gold                             flags B, C 4984
+//   map 4741 object 25  Erromon (3,1)            a pile of 444 gold (the tracker's back room)   flags B, C 4982
+// The two piles' bits also lose VOXEL_Used (4780 -> 4580, as every other pile): with it, taking one sets the flag off.
 
 #include "port/map_patch.h"
 
@@ -24,13 +35,13 @@
 
 namespace {
 
-enum Field : u8 { kOpenFlag, kExplodeFlag, kPosY };
+enum Field : u8 { kOpenFlag, kExplodeFlag, kPosY, kFlagB, kFlagC, kBits };
 
 struct ObjectPatch {
     u32 file;
     u16 object;
     Field field;
-    u16 rom;          // a flag field: the ROM's value and the new one
+    u16 rom;          // a flag or bits field: the ROM's value and the new one
     u16 now;
     float romY = 0;   // kPosY: the ROM's height (to 0.001) and the new one
     float nowY = 0;
@@ -43,6 +54,14 @@ const ObjectPatch kPatches[] = {
     {13710, 12, kOpenFlag, 1928, 4987},
     {13710, 12, kExplodeFlag, 1928, 4987},
     {4418, 11, kPosY, 0, 0, -24.9058f, -27.49f},   // B14
+    {4300, 37, kOpenFlag, 0, 4986},         // E05
+    {4735, 45, kOpenFlag, 0, 4985},
+    {4723, 37, kFlagB, 0, 4984},
+    {4723, 37, kFlagC, 0, 4984},
+    {4723, 37, kBits, 0x4780, 0x4580},
+    {4741, 25, kFlagB, 0, 4982},
+    {4741, 25, kFlagC, 0, 4982},
+    {4741, 25, kBits, 0x4780, 0x4580},
 };
 
 } // namespace
@@ -62,7 +81,14 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
             continue;
         }
         if (v.header.type != VOXEL_Container) continue;
-        u16& f = p.field == kOpenFlag ? v.container.openFlag : v.container.explodeFlag;
+        if (p.field == kBits) {   // (the activity bit, VOXEL_Active, is the game's to set: compared without it)
+            if ((u16)(v.header.Bitfeild & ~VOXEL_Active) != p.rom) continue;
+            v.header.Bitfeild = (v.header.Bitfeild & VOXEL_Active) | p.now;
+            changed++;
+            continue;
+        }
+        u16& f = p.field == kOpenFlag ? v.container.openFlag : p.field == kExplodeFlag ? v.container.explodeFlag
+                 : p.field == kFlagB ? v.header.flagB : v.header.flagC;
         if (f != p.rom) continue;   // not the ROM's value (or fixed already)
         f = p.now;
         changed++;
@@ -70,5 +96,8 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
     return changed;
 }
 
-int Port_MapPatchFlagCount() { return 4; }
-u16 Port_MapPatchFlag(int i) { return (u16)(4990 - i); }
+namespace {
+const u16 kGivenFlags[] = {4990, 4989, 4988, 4987, 4986, 4985, 4984, 4982};   // (B26: 4990-4987; E05: the rest)
+} // namespace
+int Port_MapPatchFlagCount() { return (int)(sizeof kGivenFlags / sizeof kGivenFlags[0]); }
+u16 Port_MapPatchFlag(int i) { return i >= 0 && i < Port_MapPatchFlagCount() ? kGivenFlags[i] : 0; }

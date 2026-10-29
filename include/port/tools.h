@@ -71,6 +71,9 @@ bool Port_ToolsPartySetHP(int member, int hp);
 // count (0 when none; -1 no game).
 bool Port_ToolsGive(u16 item, int count);
 int Port_ToolsItemCount(u16 item);
+// E05: `doors <n>`: the voxel chart (the short memory of used map objects: taken piles and plants, beaten packs, held
+// for a number of door trips) counted down as n trips through doors would (TeleportPlayer); in the save too.
+bool Port_ToolsDoors(int trips);
 
 // T7 Start an encounter (F2; `encounter <name> [<name>...]`, up to 12): a battle here and now with those enemies
 // (the entities of itemIDList.h: GiantRat, Wolf, Goblin, Skeleton...), set up as a camp ambush is (the encounter

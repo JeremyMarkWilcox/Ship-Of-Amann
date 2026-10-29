@@ -64,7 +64,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not reachable (cut content; Reimagined R04) | not reachable (L: only Ardra knows Escape and trains no one; the scroll 110C is given nowhere); left as shipped; R04 |  |
 | B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Open: waits for a map tool | map data, open: waits for a map tool (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
 | B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
-| B33 | The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends) | bug | fixes | Medium | Combat (Necromancy; the scroll in shops 32 and 70) | `FIX_STAMINA_SPELL` | In progress (L4) | fixed (L4: +2 per rank, taken back when it ends; check 362) |  |
+| B33 | The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends) | bug | fixes | Medium | Combat (Necromancy; the scroll in shops 32 and 70) | `FIX_STAMINA_SPELL` | Fixed (port, L4 236a55e) | fixed (L4 236a55e: +2 per rank, taken back when it ends; check 362) |  |
 
 ## Exploits (7)
 
@@ -74,7 +74,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E02 | Buy/sell loop: some shops buy items back for more than they sell them | exploit | fixes | Medium | Any shop | `FIX_BARTER_FLOOR` | Fixed (port, K5) | fixed K5 (`Party::Barter` floored at -0.30: 30% off at most, the shop buys back at 65%; check 339) |  |
 | E03 | Wall of Bones and stat-drain spells trivialise battles | exploit | enhanced | Low | Combat | — | Not a bug (strong by design) | not a bug (L: a drain or hold only stops the target moving; resist rolls; the Marquis has none against Wall of Bones, on purpose); left as shipped; found B33 |  |
 | E04 | Keeping a wand equipped refills its charges at the start of every battle | exploit | fixes | Medium | Combat (Wall of Bones wand) | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 with B17 (a wand after slot 0 came back full on every load) |  |
-| E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Not started | open |  |
+| E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | In progress (L5) | fixed (L5: the four treasures without flags get their own, `map_patch.cpp`; the respawning packs and regrowing plants kept, as designed) | `bug-e05.txt` |
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not started | open |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
@@ -437,6 +437,18 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Leave and re-enter the building/area: the gold or the enemies are back.
 - **Code:** Map/encounter data (respawn and container flags); zone loading in src/world/ZoneEngine.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+- **Found (L5, 2026-10-28):** a treasure is gone for good by its own event flag (a chest's "opened" flag; a loose
+  pile's header flags B, set when taken, and C, read when the map loads). Without one, only the **voxel chart**
+  remembers it (src/world/VoxelChart.cpp: 19 entries, 10 door trips each, counted down by `TeleportPlayer`; kept in the
+  save). The game uses that on purpose: its 85 reagent plants regrow and its 234 monster packs without a "won" flag
+  (of 1079) come back. Four real treasures have no flag, unlike every other: Overworld (14,21) barrel (1000 gold, loot
+  083A, item 1008), MiscInteriors (11,3) chest (1500 gold, loot 0827, item 1009), MiscInteriors (9,9) pile (555 gold),
+  Erromon (3,1) pile (444 gold, the tracker's back room). `bug-e05.txt` with the ROM: the pile is back after the tenth
+  door trip (taken again: 888).
+- **Fixed (L5):** the four get flags of their own (`src/port/map_patch.cpp`: opened flags 4986, 4985; the piles' flags
+  B and C 4984, 4982, and their bits as every other pile's, 4780 -> 4580); now the pile stays gone. The respawning
+  packs and regrowing plants are kept (Jeremy: respawning is a good thing). New tool `doors <n>`; `use` refuses an
+  object that isn't active.
 
 ### E06. Reloading rerolls chest loot and resets enemy positions
 

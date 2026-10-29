@@ -30,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Quit
+    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
 
@@ -293,6 +293,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "doors") {   // doors <n> (E05): the voxel chart counted down as n door trips
+        c->op = Op::Doors;
+        ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 100 && !(in >> a);
     } else if (op == "give") {   // give <hex item> [<n>] (Q22): into the party's pack
         c->op = Op::Give;
         c->value = 1;
@@ -620,6 +623,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::Doors:   // (E05)
+            Port_ToolsDoors(c.value);
+            done = true;
+            break;
         case Op::Give:   // (Q22)
             if (!Port_ToolsGive((u16)c.count, c.value)) {
                 Port_Log("script line %d FAILED: give %s %d", c.line, c.name.c_str(), c.value);

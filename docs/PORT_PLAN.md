@@ -1680,4 +1680,10 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   marked it a bug) and its end took 2 per rank again; with the ROM's line repeated casts drain to 0 and the byte wraps.
   Fixed outright (a `fixes` bug): +2 per rank, taken back when it ends. Check 362 (ranks 1-10; it fails with the ROM's
   line: rank 1 30 > 28 > 26).
+- [x] **L5. E05, treasures that refill.** Flagless objects are remembered only by the voxel chart (10 door trips, kept in
+  the save): the game's regrowing plants (85) and returning monster packs (234) use it by design (kept). Four
+  treasures have no flag, unlike every other (1000- and 1500-gold containers, 555- and 444-gold piles): they get flags
+  of their own in `map_patch.cpp` (4986, 4985, 4984, 4982; the piles' bits as the others'). Tools: `doors <n>` (the
+  chart counted down as n door trips), `use` refuses an inactive object (it ran the take function on a hidden pile).
+  `bug-e05.txt` (the ROM: back after 10 trips, 888; fixed: stays gone). The data check's "map fixes" check covers the four.
 

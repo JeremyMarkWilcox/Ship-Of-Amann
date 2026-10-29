@@ -11,6 +11,7 @@
 #include "save/QuestData.h"
 #include "save/savefiles.h"
 #include "world/Sky.h"
+#include "world/voxelChart.h"   // (E05: doors)
 #include "world/ZoneEngine.h"
 #include "world/borgMaps.h"
 #include "game/eventFlag.h"
@@ -418,6 +419,12 @@ int Port_ToolsPartyHP(int member) {   // (B07)
         return -1;
     return Entity::getHPCurrent(PARTY->Members[member]);
 }
+bool Port_ToolsDoors(int trips) {   // (E05)
+    if (!Port_GameBooted() || trips < 1) return false;
+    for (int i = 0; i < trips; i++) memset_voxelChart_entries();
+    Port_Log("tools: doors %d: the voxel chart counted down as %d door trips", trips, trips);
+    return true;
+}
 bool Port_ToolsGive(u16 item, int count) {   // (Q22)
     if (!Port_GameBooted() || !PARTY || !PARTY->Inventory || count < 1) return false;
     PARTY->Inventory->AddItem(item, count);
@@ -732,6 +739,10 @@ bool Port_ToolsUse(int object) {
         return false;
     }
     voxelObject* v = &map->voxelObjs[object];
+    if (!(v->header.Bitfeild & VOXEL_Active)) {   // (E05: gone, or not shown here: A beside it finds nothing)
+        Port_Log("tools: use %d: not active (gone or hidden): nothing to use", object);
+        return true;
+    }
     if (v->header.type == VOXEL_Container)
         Port_Log("tools: use %d: a container at (%.1f, %.1f), opened flag %u (%s), blown-up flag %u (%s), trap %u armed %u, lock %u", object, v->header.pos.x,
                  v->header.pos.z, v->container.openFlag, getEventFlag(v->container.openFlag) ? "on" : "off", v->container.explodeFlag,

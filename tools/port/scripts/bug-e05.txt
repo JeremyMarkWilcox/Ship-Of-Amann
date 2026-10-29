@@ -1,0 +1,39 @@
+# E05 (the tracker): "respawning gold allows unlimited farming". The Erromon back room's pile of 444 gold (Erromon (7)
+# cell (3,1), map file 4741 object 25) has no flags (A, B, C all 0), so only the voxel chart remembers it was taken:
+# the game's short memory of used objects, ten door trips long (TeleportPlayer counts it down; the save keeps it).
+# The ROM: after the tenth trip the pile was back (taken again: 888). Fixed (E05, src/port/map_patch.cpp): the pile has
+# flags of its own (B, C 4982), so it stays gone. A new game, gold 0; the pile taken; out and back after 9 door trips
+# (`doors`): gone; after the tenth: still gone (444). About a minute; the screen shows the room three times.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-e05.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+gold 0
+warp 7 3 1 4 14                      # the back room, beside the pile
+wait 600
+use 25                               # take it, as A beside it does
+wait 60
+press-until widgets 0 A,B,Start every 60 timeout 900   # the window closed
+expect gold 444
+expect flag 4982 on                  # (E05) taken: its own flag
+warp 0 -1 -1                         # out of Erromon (another region: loaded as a trip there is)
+wait 600
+doors 9                              # nine door trips
+warp 7 3 1 4 14                      # back in the room
+wait 600
+use 25                               # still taken: nothing (the object isn't active)
+wait 60
+press-until widgets 0 A,B,Start every 60 timeout 900
+expect gold 444
+warp 0 -1 -1
+wait 600
+doors 1                              # the tenth
+warp 7 3 1 4 14
+wait 600
+use 25                               # the ROM: the pile was back; now it stays taken
+wait 60
+press-until widgets 0 A,B,Start every 60 timeout 900
+where back in the room
+expect flag 4982 on                  # its own flag (the port's)
+expect gold 444
+quit

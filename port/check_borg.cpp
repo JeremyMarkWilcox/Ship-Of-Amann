@@ -1454,7 +1454,7 @@ void ListFreeFlags() {
     clear_gamestatefunnel();
     Line("    free event flags (4800-4990, from the top):%s", free.c_str());
     gFreeFlagCount = n;
-    Check(patchFlagsFree && n > 0, "free flags: the chest fixes' flags 4987-4990 are held by no dialogue, map object or "
+    Check(patchFlagsFree && n > 0, "free flags: the map fixes' flags (4990-4984, 4982) are held by no dialogue, map object or "
           "computed flag and start clear (%u free from 4990 down listed)", n);
 }
 
@@ -1476,13 +1476,27 @@ void CheckMapPatches() {
             }
             remove_borg_9(h);
         }
+        // E05: the four treasures that refilled have flags of their own when loaded; the piles' bits as every other pile's
+        struct { u32 file; u16 object; u16 open, b, c, bits; } refill[] = {
+            {4300, 37, 4986, 0, 0, 0}, {4735, 45, 4985, 0, 0, 0}, {4723, 37, 0, 4984, 4984, 0x4580}, {4741, 25, 0, 4982, 4982, 0x4580}};
+        bool refillOk = true;
+        for (auto& w : refill) {
+            Borg9Header* h = loadBorg9(w.file);
+            const voxelObject& v = h->dat.voxelObjs[w.object];
+            bool good = v.header.type == VOXEL_Container && v.container.openFlag == w.open && v.header.flagB == w.b &&
+                        v.header.flagC == w.c && (!w.bits || (u16)(v.header.Bitfeild & ~VOXEL_Active) == w.bits);
+            if (!good && refillOk) snprintf(bad, sizeof bad, " (refill: map %u object %u)", w.file, w.object);
+            refillOk = refillOk && good;
+            remove_borg_9(h);
+        }
+        ok = ok && refillOk;
         Borg9Header* tree = loadBorg9(4418);   // K11o (B14): the floating palm, on the ground
         float treeY = tree->dat.voxelObjs[11].header.pos.y;
         bool treeType = tree->dat.voxelObjs[11].header.type == VOXEL_Scene;
         remove_borg_9(tree);
         Check(ok && treeType && treeY > -27.5f && treeY < -27.48f && get_memUsed() == used0,
               "map fixes: the three pairs of chests that shared an opened flag have one each when loaded (the first of each "
-              "keeps the ROM's); the floating palm of Overworld (17,18) stands at y %.2f (the ROM's -24.91); freed again%s",
+              "keeps the ROM's); the four treasures that refilled (E05) have flags of their own; the floating palm of Overworld (17,18) stands at y %.2f (the ROM's -24.91); freed again%s",
               treeY, bad);
     });
 }

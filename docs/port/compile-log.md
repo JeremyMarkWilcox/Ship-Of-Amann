@@ -3047,3 +3047,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Check 362 in `CheckSpellEnds` (ranks 1-10 on Alaron's sheet: +2 per rank on, back after). A throwaway build with the
   ROM's line fails it (rank 1: 30 > 28 > 26; Stamina reaches 0 and the byte wraps: rank 10 read 106 > 86 > 66).
 - 362 checks on Linux.
+
+## L5: E05, treasures that refill
+
+- Research: `exploding_container_check` / `exploding_container_sub` (ObjectJumpTables.cpp) decide on load whether a
+  container is shown: a chest by its opened flag (`container_open_check`) or the voxel chart; a loose item (misc) by
+  header flag C (and A) or the chart. Taking one sets the opened flag, or flag B (`ref_obj_bitmask_flag`, VOXEL_Used
+  saying which way), and writes the chart for 10 door trips. The chart (`VoxelChart.cpp`) is counted down in
+  `TeleportPlayer` and saved with the game (`SET_PART(voxelChart, ...)`).
+- A throwaway sweep listed the 133 containers with opened flag 0 or 1: 85 reagent plants (types 4-6), the rest
+  remembered by flags B/C except six with none (two empty). The four with contents are patched in `map_patch.cpp`
+  (new fields kFlagB, kFlagC, kBits); `Port_MapPatchFlag` now lists the eight flags the map fixes give out.
+- Tools: `doors <n>` (`Port_ToolsDoors`: `memset_voxelChart_entries` n times); `use` now refuses an inactive object
+  (found here: it ran the take function on a hidden pile and gave its gold).
+- `bug-e05.txt` passes (the pile stays gone after 10 door trips); a throwaway build without the E05 patches shows the
+  ROM's refill (888). `bug-b26.txt`, `new-game.txt` pass (sound unchanged). 362 checks.
