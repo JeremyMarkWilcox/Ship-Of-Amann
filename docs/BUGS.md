@@ -82,8 +82,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
-| Q01 | Combat is very slow (10+ s per turn, big fights 30 min) | QoL | enhanced | High | Every battle | `QOL_FAST_COMBAT` | Not started | open |  |
-| Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Code found | open |  |
+| Q01 | Combat is very slow (10+ s per turn, big fights 30 min) | QoL | enhanced | High | Every battle | `QOL_FAST_COMBAT` | Moved to Reimagined (R06) | moved to Reimagined R06 (Jeremy: the original keeps its gameplay, minus the broken things) |  |
+| Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Moved to Reimagined (R07) | moved to Reimagined R07 (Jeremy: the original keeps its gameplay, minus the broken things) |  |
 | Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Done (port, I0) | toggle `gAmannSprint` (stage I0: the sprint button, twice as far a stride; the travel half is Q15) | `sprint.txt` |
 | Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Not started | open |  |
 | Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Code found | open |  |

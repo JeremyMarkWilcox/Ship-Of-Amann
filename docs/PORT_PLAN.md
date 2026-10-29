@@ -1689,4 +1689,7 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
 - [x] **E06 researched: not a bug (random by design).** Chest loot is rolled when opened, with the running generator.
   Left as shipped; loot fixed per chest is Reimagined R05. **Stage L's bugs and exploits are done**; the Q rows next
   (Q01, Q02 High first).
+- **Q01, Q02 moved to Reimagined (R06, R07)** (Jeremy, 2026-10-28: the original keeps its native gameplay, minus the
+  broken things). The other Q rows to sort the same way: gameplay changes to Reimagined, presentation and convenience
+  (what the player sees and is told, how the game is run on PC) as port settings.
 

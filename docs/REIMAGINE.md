@@ -1,6 +1,8 @@
 # Reimagined: ideas for the reimagined game
 
-The ideas that go beyond the shipped game: new branches, cut content brought back with new design, story changes.
+The ideas that go beyond the shipped game: new branches, cut content brought back with new design, story changes,
+and changes to the game's own rules (Jeremy, 2026-10-28: the original keeps its native gameplay, minus the broken
+things).
 They are not enhancements of the port (those keep ORIGINAL the default, stage L); they belong to the reimagined
 version (Jeremy, 2026-10-28). **The sheet is the source**: the "Reimagined" tab of the tracker
 ("Aidyn_B1_Bug_Tracker", id `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`, sheetId 1846299041; columns ID, Idea, Where
@@ -14,6 +16,8 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R03 | Terminor shop hours that aren't annoying | B18 | Idea |
 | R04 | Escape: a learnable spell that works | B30 | Idea |
 | R05 | Chest loot fixed per chest: reloading gives the same roll | E06 | Idea |
+| R06 | Faster combat | Q01 | Idea |
+| R07 | Attacks that miss less often | Q02 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -87,3 +91,18 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   the same roll every time in one game; a new game differs.
 - **Open questions:** combat loot too (`calc_loot`, the same tables), or chests only; whether the seed is shown (shared
   seeds for challenge runs).
+
+## R06. Faster combat
+
+- **From:** Q01 (turns take 10+ s, big fights 30 min; spellcasting roughly doubles a turn). Not researched yet.
+- **Where to look:** turn flow `src/combat/Turn.cpp`; actions and animations `src/combat/GameCombat.cpp`; the camera
+  `src/combat/CombatCamera.cpp`. The port's turbo test tool (F5) already runs the game faster.
+- **To decide:** faster animations and camera moves, skipped waits, a speed setting, or fewer turns (combat rules).
+
+## R07. Attacks that miss less often
+
+- **From:** Q02 (Brenna misses 90% with max DEX and Thrown 8; the party ~80% around level 7). Not researched yet.
+- **Where to look:** melee `CombatEntity::AttackCalc1`; the ranged (~line 1453: night x0.7, a moving target x0.8, rain)
+  and thrown (~line 1962) formulas in `src/combat/CombatEntity.cpp`.
+- **To decide:** the hit formula (skill and DEX weight), the penalties, or a floor on the hit chance. Measure the real
+  hit chances first (a data check over levels and skills).
