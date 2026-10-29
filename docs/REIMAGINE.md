@@ -18,6 +18,12 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R05 | Chest loot fixed per chest: reloading gives the same roll | E06 | Idea |
 | R06 | Faster combat | Q01 | Idea |
 | R07 | Attacks that miss less often | Q02 | Idea |
+| R08 | Party formations at the start of a battle | Q05 | Idea |
+| R09 | Richer shop stock (Ugarit sells no reagents) | Q09 | Idea |
+| R10 | Recruits' magic schools | Q10 | Idea |
+| R11 | Fast travel between portals you have found | Q15 | Idea |
+| R12 | A bigger party | Q19 | Idea |
+| R13 | Area spells that hit reliably | Q17 (first half) | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -106,3 +112,18 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   and thrown (~line 1962) formulas in `src/combat/CombatEntity.cpp`.
 - **To decide:** the hit formula (skill and DEX weight), the penalties, or a floor on the hit chance. Measure the real
   hit chances first (a data check over levels and skills).
+
+## R08-R13 (moved from the tracker's Q rows, 2026-10-28; not researched yet)
+
+- **R08, party formations (Q05):** the party's places at a battle's start are random (`Combat_GetSpawnPoint`,
+  src/combat/Encounter.cpp, a `rand_range` row choice). To decide: a formation the player sets.
+- **R09, richer shop stock (Q09):** src/data/ShopDB.cpp (75 shops; their lists were dumped for E01 and B18). Ugarit
+  sells no reagents.
+- **R10, recruits' magic schools (Q10):** src/data/EntityDB.cpp; four of the 14 recruits can't learn magic.
+- **R11, fast travel between found portals (Q15):** `TeleportPlayer` (src/world/ZoneEngine.cpp); a visited portal would
+  need remembering (a flag each, in the save).
+- **R12, a bigger party (Q19):** MAXPARTY is 4, the bench (SaveEntity) 9; combat places, the party menu and the save
+  are sized for it (a save-layout version, as K1). B07's revival and Q21's fall already loop over the whole party.
+  Jeremy mentioned 8.
+- **R13, area spells that hit reliably (Q17's first half):** src/combat/grid/Targets.cpp, CombatGrid.cpp. The
+  movement area's edge (display) stays in the port as Q17.

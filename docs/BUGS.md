@@ -86,21 +86,21 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Moved to Reimagined (R07) | moved to Reimagined R07 (Jeremy: the original keeps its gameplay, minus the broken things) |  |
 | Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Done (port, I0) | toggle `gAmannSprint` (stage I0: the sprint button, twice as far a stride; the travel half is Q15) | `sprint.txt` |
 | Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Not started | open |  |
-| Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Code found | open |  |
+| Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Moved to Reimagined (R08) | moved to Reimagined R08 (the original keeps its gameplay) |  |
 | Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
 | Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Moot on PC (L0) | moot on PC (L0: the pak is a file, `saves/controller-pak-1.mpk`; no controller to plug it into. 28 blocks: one file holds four saves, Q20) |  |
 | Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Not started | open |  |
-| Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Not started | open |  |
-| Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Not started | open |  |
+| Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Moved to Reimagined (R09) | moved to Reimagined R09 (the original keeps its gameplay) |  |
+| Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Moved to Reimagined (R10) | moved to Reimagined R10 (the original keeps its gameplay) |  |
 | Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Not started | open |  |
 | Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
 | Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Code found | open |  |
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Code found | open |  |
-| Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Not started | open |  |
+| Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
 | Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
-| Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Not started | open |  |
+| Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Split | area-spell accuracy moved to Reimagined R13; the movement edge (display) open |  |
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
-| Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Not Started | open |  |
+| Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Moved to Reimagined (R12) | moved to Reimagined R12 (the original keeps its gameplay) |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |

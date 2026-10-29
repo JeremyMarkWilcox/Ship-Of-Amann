@@ -1692,4 +1692,9 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
 - **Q01, Q02 moved to Reimagined (R06, R07)** (Jeremy, 2026-10-28: the original keeps its native gameplay, minus the
   broken things). The other Q rows to sort the same way: gameplay changes to Reimagined, presentation and convenience
   (what the player sees and is told, how the game is run on PC) as port settings.
+- **The Q rows sorted (Jeremy agreed, 2026-10-28).** To Reimagined: Q05 (R08), Q09 (R09), Q10 (R10), Q15 (R11), Q19
+  (R12), and Q17's area-spell half (R13). Staying as port settings: Q04 camera, Q06 HUD stamina and components, Q08
+  draw distance, Q11 map markers, Q12 music gaps, Q13 the Merchant discount shown, Q14 Troubadour explained, Q16 why a
+  spell was resisted, Q17's movement edge, Q18 point-of-no-return warnings, Q20 save slots. The rule changes already
+  built (E01, B07, Q21, Q22) stay as optional settings, ORIGINAL the default.
 
