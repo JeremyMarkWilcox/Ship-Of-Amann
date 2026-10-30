@@ -81,7 +81,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (26)
+## Quality of life (27)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -111,6 +111,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | Done (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
 | Q25 | Conversation pans, gestures and walks can't be sped up | QoL | enhanced | Medium | Every conversation and scene | `QOL_FAST_CUTSCENES` | Done (L8) | toggle `gAmannEnhCutsceneSpeed` (ORIGINAL, FAST x1.5, FASTER x2: only while the menu is hidden) | `cutscene-speed.txt` |
 | Q26 | A conversation can't be skipped | QoL | enhanced | Medium | Every conversation and scene | `QOL_CONVERSATION_SKIP` | Done (L9) | always available: hold Start 3 s, it skips to the next question | `conversation-skip.txt` |
+| Q27 | PC controls: menus mix the move keys and the C keys; the mouse doesn't turn the camera | QoL | port | Medium | Every menu, walking | `QOL_PC_CONTROLS` | Done (I5) | layout 3 (port/main.cpp), the mouse (src/port/pad.cpp) | check 365 |
 
 ## Details
 
@@ -690,3 +691,20 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   battles); it stops at a question or when the conversation is over; Start must be let go before the next hold. The
   opening scene skipped and read through end with saves differing in 15 of 7176 bytes (the play time, the checksum and
   one small field). Also for the Reimagined version.
+
+### Q27. PC controls: menus mix the move keys and the C keys; the mouse doesn't turn the camera
+
+- **Repro (Jeremy, 2026-10-30):** menus "sometimes use the move keys and sometimes use the C keys"; in some the C keys
+  show details; Q and E don't page sideways; the mouse doesn't turn the camera like the right stick.
+- **Found (I5):** the N64's menus move with the stick or the D-pad (`BaseWidget::Control`); the C buttons do each
+  menu's extra jobs: C-down held for an item's details (closed when let go), C-up an appraisal (shops), C-left/right
+  another party member (inventory), group (options) or the first / last page (long lists), L + C-up/down a page; in
+  combat C-up / C-down held open the items / skills menus, C-left/right pick a throw target; nothing on the map. The
+  pause menu's sections page with L / Z (left) and R (right). Layout 2 put the C buttons on the arrows and the pad's
+  D-pad, L on E, R on R, nothing on Q; the mouse was read for nothing.
+- **Done (I5): layout 3**, set once over port 1's bindings (`gAmannPadLayout` 3), rebindable on the Controls page as
+  before. Keyboard: arrows = D-pad (they move through menus like WASD), C on **I/J/K/L**, L / R on **Q / E**, the rest
+  as before (X A, C B, Space Start, Z, Shift sprint; T/F/G/H freed, R freed). Xbox pad: D-pad = D-pad, C on the
+  **right stick** (pushed) and **Y = C-up, X = C-down**, LB / RB L / R, LT Z; walking, the right stick still turns the
+  camera (C does nothing there). Mouse: **right button = C-down**; held while walking it captures the mouse and its
+  movement turns and tilts the camera (`Port_PadSetMouse`; 1 px = 0.04 / 0.03 of the camera stick's push).

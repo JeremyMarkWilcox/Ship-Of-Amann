@@ -5,6 +5,7 @@
 #include "port/port_log.h"
 #include "port/tools.h"   // (stage T1)
 #include "port/dialog_skip.h"   // (L9)
+#include "port/volume.h"        // (MASTER)
 #include "port/script.h"
 #include "port/rom.h"
 
@@ -166,7 +167,12 @@ int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
         int32_t before = sSink.buffered();
         if (sStarted && before <= 0) sStats.underruns++;
         if (before >= sTarget) sStarted = true;
-        sSink.play((const uint8_t*)buf, len);
+        if (gAmannVolMaster < 0.999f) {   // MASTER (port/volume.h): after the levels and the dump, so they stay the game's
+            static std::vector<int16_t> sScaled;
+            sScaled.assign(s, s + samples * 2);
+            for (int16_t& v : sScaled) v = (int16_t)(v * gAmannVolMaster);
+            sSink.play((const uint8_t*)sScaled.data(), len);
+        } else sSink.play((const uint8_t*)buf, len);
         sStats.buffered = sSink.buffered();
         if (sStats.buffered < sMinBuf) sMinBuf = sStats.buffered;
         if (sStats.buffered > sMaxBuf) sMaxBuf = sStats.buffered;

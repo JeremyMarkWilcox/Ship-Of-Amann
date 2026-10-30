@@ -45,6 +45,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "data/itemDB.h"
 #include "data/shopdb.h"
 #include "port/enhance.h"
+#include "port/pad.h"
 extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
@@ -935,6 +936,24 @@ void CheckEnhancements() {
           "FAST walk %d, 10 frames of 1 -> %d (at most %d a frame); SHORT fades: in %d, victory %d, game over %d, the map's "
           "fade 1/30 -> %.3f", originalSum, aiWalk, aiDecide, aiHit, playerPause, playerHitWait, playerWalk, playerChoose,
           fastWalk, fastSum, fastMax, fadeIn, victory, gameOver, fade);
+
+    // Layout 3 (the mouse, port/pad.h): the right button is C-down; with `look` (held while walking) 100 pixels right
+    // and 50 up turn the camera as 4 and 1.5 of the camera stick's push (once: the next read without movement is 0 but
+    // still holds the camera); let go, nothing
+    Port_PadSetMouse(false, true, true, 100, -50);
+    Port_PadRead(0.0f, 0.0f, 0);
+    float mouseCamX = Port_PadCameraX(), mouseCamY = Port_PadCameraY();
+    u16 mouseBits = Port_PadMouseButtons();
+    Port_PadSetMouse(false, true, true, 0, 0);
+    Port_PadRead(0.0f, 0.0f, 0);
+    bool stillHeld = Port_PadCameraHeld() && Port_PadCameraX() == 0.0f;
+    Port_PadSetMouse(false, false, false, 0, 0);
+    Port_PadRead(0.0f, 0.0f, 0);
+    bool released = !Port_PadCameraHeld() && Port_PadMouseButtons() == 0;
+    Check(mouseCamX > 3.99f && mouseCamX < 4.01f && mouseCamY > 1.49f && mouseCamY < 1.51f && mouseBits == 0x0004 &&
+              stillHeld && released,
+          "layout 3 mouse: right button -> 0x%04X (C-down); 100 px right, 50 up -> camera %.2f, %.2f; held still: %s; "
+          "let go: %s", mouseBits, mouseCamX, mouseCamY, stillHeld ? "holds" : "NOT held", released ? "free" : "STILL HELD");
 
     // L8 (Q25): CUTSCENE SPEED scales a conversation frame only while it is locked (the menu hidden): ORIGINAL as
     // shipped; FAST 10 locked frames of 1 -> 15 (at most 2 a frame); FASTER 10 of 1 -> 20; unlocked always as shipped

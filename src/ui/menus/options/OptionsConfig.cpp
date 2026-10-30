@@ -28,6 +28,7 @@
 #include "port/sprint.h"    // PORT (stage I3): the sprint line
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
+#include "port/volume.h"    // PORT: MASTER, AMBIENCE
 #include <array>
 #include <utility>
 #include <cstdio>
@@ -36,15 +37,19 @@
 // PORT (stage I3): the groups and their lines. The texts are the game's strings where it has them (upper case, as
 // its font shows them); the port's lines carry their value in the text (ChangeWidgetText refreshes it).
 static const char* OptionsText_Audio() { return gGlobals.CommonStrings[0xA3]; }
-static const char* OptionsText_Sound() { return gGlobals.CommonStrings[0xA4]; }
+static const char* OptionsText_Sound() { return "SFX"; }   // (the game's text says SOUND for the effects; Jeremy: SFX)
+static const char* OptionsText_Master() { return "MASTER"; }       // (port/volume.h)
+static const char* OptionsText_Ambience() { return "AMBIENCE"; }
 static const char* OptionsText_Music() { return gGlobals.CommonStrings[0xA5]; }
 static const char* OptionsText_Graphics() { return gGlobals.CommonStrings[0xA6]; }
 static const char* OptionsText_Game() { return gGlobals.CommonStrings[0xAA]; }
 static const char* OptionsText_Rename() { return gGlobals.CommonStrings[0xAB]; }
 static const char* OptionsText_Controls() { return "CONTROLS"; }
 static const OptionsLineDef kAudioLines[] = {
-    { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
+    { OptionsLine_Slider, OptionsText_Master, NULL, &gAmannVolMaster, 0, "EVERY SOUND'S VOLUME" },
     { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
+    { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
+    { OptionsLine_Slider, OptionsText_Ambience, NULL, &gAmannVolAmbience, 0, "BACKGROUND SOUNDS: WATER, WIND" },
 };
 static const OptionsLineDef kGraphicsLines[] = {
     { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS THE N64, OR FILL THE WINDOW" },
@@ -68,9 +73,9 @@ static const OptionsLineDef kControlsLines[] = {
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
     "CONFIRM. TALK. ATTACK",            "BACK. CANCEL",                     "SNEAK (HOLD). IN COMBAT: END TURN",
     "THE PAUSE MENU",                   "MENUS: THE PAGE BEFORE",           "NEXT PAGE. HOLD: TURN THE CAMERA",
-    "THE N64'S C-UP",                   "THE N64'S C-DOWN",                 "OPTIONS: THE GROUP BEFORE",
-    "OPTIONS: THE GROUP AFTER",         "THE N64'S D-PAD UP",               "THE N64'S D-PAD DOWN",
-    "THE N64'S D-PAD LEFT",             "THE N64'S D-PAD RIGHT",            "SPRINT. PRESS AGAIN TO STOP",
+    "APPRAISE. IN COMBAT: ITEMS (HOLD)", "DETAILS (HOLD). COMBAT: SKILLS",  "THE MEMBER OR GROUP BEFORE",
+    "THE NEXT MEMBER OR GROUP",         "MENUS: UP",                        "MENUS: DOWN",
+    "MENUS: LEFT",                      "MENUS: RIGHT",                     "SPRINT. PRESS AGAIN TO STOP",
 };
 static const char* OptionsHelpFor(const OptionsLineDef* line, bool listening) {
     if (listening) return "PRESS A BUTTON. VIEW / ESC: CANCEL";
@@ -104,14 +109,14 @@ static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
 };
 static const OptionsGroupDef kGroups[] = {
-    { OptionsText_Audio, kAudioLines, 2, 0 },
+    { OptionsText_Audio, kAudioLines, 4, 0 },
     { OptionsText_Graphics, kGraphicsLines, 2, 0 },
     { OptionsText_Controls, kControlsLines, 17, 0 },
     { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_COUNT, 0 },
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
-#define OPTIONS_HELP_Y 222   // the help line's y: a gap under the eighth row
+#define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
 // The page's accent (the group arrows, the rule and the help line): the header outline's purple, lighter
 // (K3 follow-up, Jeremy: the gold looked wrong there). One place to tune.
 #define OPTIONS_ACCENT 175, 130, 240
@@ -192,6 +197,7 @@ WidgetOptionsConfig::~WidgetOptionsConfig() {
     }
     delete sub;
     substruct = NULL;
+    Port_VolumeSaveIfChanged();   // PORT: MASTER and AMBIENCE kept for every save (port/volume.h)
     if (SFXSlider) {
         delete SFXSlider;
         SFXSlider = NULL;
@@ -393,7 +399,7 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     const OptionsGroupDef* def = OptionsConfig_Group(sub);
     for (u8 i = 0; i < sub->lineCount; i++) {
         if (def->lines[i].kind != OptionsLine_Slider) continue;
-        WidgetBorg8* slider = i == 0 ? SFXSlider : BGMSlider;
+        WidgetBorg8* slider = SFXSlider;   // (one bar drawn for each slider line in turn)
         s16 x = sub->optionTitles[i]->posX;
         s16 y = sub->optionTitles[i]->posY + sub->optionTitles[i]->GetHeight();
         slider->col.A = col.A;

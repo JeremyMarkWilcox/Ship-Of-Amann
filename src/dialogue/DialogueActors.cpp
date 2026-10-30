@@ -275,17 +275,17 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
             break;
         case B13Com_AddGold:
             party->Gold += val;
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CoinJingle, 0, gGlobals.VolSFX, 300, 0);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CoinJingle, 0, 1.0f, 300, 0);   // PORT: 1.0 (the effect carries the SFX volume itself; was VolSFX: scaled again)
             break;
         case B13Com_TakeGold:
             if (party->Gold < val) return;
             party->Gold -= val;
-            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CoinJingle2, 0, gGlobals.VolSFX, 300, 0);
+            PlayAudioSound(&gGlobals.SFXStruct, BORG12_CoinJingle2, 0, 1.0f, 300, 0);   // PORT: 1.0 (the effect carries the SFX volume itself; was VolSFX: scaled again)
             break;
         case B13Com_AddExp: {
             CharSheet *member = PARTY->GetMemberById(inst->Entid);
             if (member) {
-                PlayAudioSound(&gGlobals.SFXStruct, BORG12_ChimeScale, 0, gGlobals.VolSFX, 300, 0);
+                PlayAudioSound(&gGlobals.SFXStruct, BORG12_ChimeScale, 0, 1.0f, 300, 0);   // PORT: 1.0 (the effect carries the SFX volume itself; was VolSFX: scaled again)
                 Entity::AddExp(member, val);
             }
             break;
@@ -311,7 +311,7 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
             DialogStimulus(val);
             break;
         case B13Com_PlaySFX:
-            PlayAudioSound(&gGlobals.SFXStruct, dialoug_SFX[val], 0, gGlobals.VolSFX, 300, 0);
+            PlayAudioSound(&gGlobals.SFXStruct, dialoug_SFX[val], 0, 1.0f, 300, 0);   // PORT: 1.0 (the effect carries the SFX volume itself; was VolSFX: scaled again)
             break;
         case B13Com_Shop:
             InitShop();

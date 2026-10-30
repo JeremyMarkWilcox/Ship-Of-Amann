@@ -3179,3 +3179,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   line 17; a 3 s hold stops at line 19 (answers 20, 27, 33). Opening skipped vs read: the saves differ in 15 of 7176
   bytes (play time, checksum, one small field). `new-game`, `menus`, `fight`, `late-skip`, `pause` sounds unchanged;
   `bug-b22`, `cutscene-speed` pass; `--syntax` ok. The bar itself is only seen on Windows (Linux draws no frames).
+
+## I5: controls, layout 3 (Q27)
+
+- Audit of the C buttons' jobs (`grep` of the widgets' C/L/R/Z functions and of `C_UP`.. in `src/`): C-down details
+  (`WidgetDollMenu`, `WidgetInvShop`, `WidgetBarter`, the trainers, `WidgetPotionCraft`, `WidgetArmorCraft`;
+  `WidgetItemDetail` closes when C-down is let go), C-up an appraisal (`WidgetBarter`), C-left/right another member
+  (`WidgetDollMenu::CHorizontal`), the options groups (I3), the first / last page (`WidgetBufferedMenu`), L + C-up/down
+  a page; combat C-up / C-down held (items / skills, `CVertMenus.cpp`), C-left/right a throw target; the pause menu
+  pages with L/Z and R (`bigAssMenu_LZFunc`, `bigAssMenu_RFunc`). No C use on the map.
+- `MakePadDefaults` layout 3; libultraship's axis-to-button mappings put the right stick on the C buttons (its own
+  default; layout 2 had left them out), the right stick's raw values still reach `right_stick_x/y` (the camera). The
+  mouse: the program loop reads `Fast3dWindow::GetMouseState(LUS_MOUSE_BTN_RIGHT)` and `GetMouseDelta()` each frame (not
+  while libultraship's GUI has the mouse: `ControlDeck::MouseGameInputBlocked`), captures the mouse while the right
+  button is held in game state 1, and hands it to `Port_PadSetMouse`; `Port_PadRead` adds the movement to the camera
+  stick once; `Port_PadCameraHeld` stays true while looking (the camera holds still instead of swinging back).
+- Check 365 (the mouse's C-down bit, 100 px -> 4.0 / 1.5, held still, let go). `camera`, `sprint`, `pause`, `new-game`,
+  `menus`, `conversation-skip` pass, sounds unchanged; `--syntax` ok. The keyboard, pad and mouse are only seen on
+  Windows.

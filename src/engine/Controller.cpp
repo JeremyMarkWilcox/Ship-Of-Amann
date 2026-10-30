@@ -153,6 +153,7 @@ void Controller::ReadInput() {
     osRecvMesg(&gContManager.SIMesgQ, NULL, OS_MESG_BLOCK);
     osContGetReadData(pads);
     Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
+    pads[0].button |= Port_PadMouseButtons();   // PORT (layout 3): the right mouse button is C-down
     Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
     Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question

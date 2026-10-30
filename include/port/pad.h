@@ -15,6 +15,13 @@
 // Each read of port 1 (Controller::ReadInput): the camera stick -1..1 (0 inside a small dead zone) and the extra
 // buttons' bits; a Sprint press toggles sprinting here.
 void Port_PadRead(float cameraX, float cameraY, u32 buttons);
+// The mouse (layout 3, 2026-10-30; the program's loop, port/main.cpp, each frame): the right button is C-down (an
+// item's details, the skills menu in combat), the left button A except while walking free (menus, conversations,
+// combat); `look` (walking free: the program captures the mouse then) makes the mouse's movement (pixels since the
+// last frame) turn and tilt the camera, as the camera stick does.
+void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy);
+u16 Port_PadMouseButtons();   // the N64 bits the mouse holds (Controller.cpp adds them to port 1)
+bool Port_PadFreeWalking();   // on the map, no menu, conversation or fade: the mouse turns the camera
 float Port_PadCameraX();
 float Port_PadCameraY();
 bool Port_PadCameraHeld();   // the camera stick is pushed

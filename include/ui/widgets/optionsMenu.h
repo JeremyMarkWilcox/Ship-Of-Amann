@@ -60,7 +60,7 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 // group; each group's lines come from a table in OptionsConfig.cpp. The page keeps the game's look: the title
 // picture, the group's header (with arrows) and its lines below; the highlighted line pulses.
 #define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
-#define OPTIONS_ROWS 8             // the lines shown at once; the rest scroll (stage I4)
+#define OPTIONS_ROWS 11            // the lines shown at once; the rest scroll (stage I4; 8 until Jeremy, 2026-10-30)
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
 enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind,
                             OptionsLine_Enhance };   // (stage L0: an enhancement, `action` its row in port/enhance.h)

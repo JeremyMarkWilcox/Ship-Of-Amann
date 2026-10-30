@@ -68,6 +68,7 @@
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/dialog_skip.h"   // PORT (L9)
 #include "port/pad.h"
+#include "port/volume.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -92,29 +93,38 @@ const std::string kConfigFile = "ship-of-amann.cfg.json";
 // (ControlDeck fills the pad's right_stick from it by its own stick defaults), the D-pad is the C buttons, A/B = A/B,
 // Start, LT = Z (sneak), RB/LB = R/L, the left stick's click = Sprint. (libultraship's own defaults had the right
 // stick on the C buttons and R on RT.) The N64's D-pad has no pad buttons: the stick serves in menus.
+std::shared_ptr<Ship::GuiWindow> sDebugPanel;   // (the F2 panel: the mouse isn't captured while it shows)
 std::shared_ptr<Ship::ControllerDefaultMappings> MakePadDefaults() {
     using Ship::KbScancode;
     return std::make_shared<LUS::ControllerDefaultMappings>(
+    // Layout 3 (2026-10-30, Jeremy: menus "sometimes use the move keys and sometimes the C keys"): the arrows and the
+    // pad's D-pad are the N64 D-pad, so they move through every menu as WASD / the left stick do; the C buttons (the
+    // menus' extra jobs: C-down held for details, C-left/right another member or group) on I/J/K/L and the right stick
+    // (pushed; Y = C-up and X = C-down too); L / R (the pause menu's pages) on Q / E. The mouse (pad.cpp, the loop
+    // below): walking free it turns the camera; elsewhere the left button is A and the right C-down.
         std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<KbScancode>>{
             { BTN_A, { KbScancode::LUS_KB_X } },           { BTN_B, { KbScancode::LUS_KB_C } },
-            { BTN_L, { KbScancode::LUS_KB_E } },           { BTN_R, { KbScancode::LUS_KB_R } },
+            { BTN_L, { KbScancode::LUS_KB_Q } },           { BTN_R, { KbScancode::LUS_KB_E } },
             { BTN_Z, { KbScancode::LUS_KB_Z } },           { BTN_START, { KbScancode::LUS_KB_SPACE } },
-            { BTN_CUP, { KbScancode::LUS_KB_ARROWKEY_UP } },     { BTN_CDOWN, { KbScancode::LUS_KB_ARROWKEY_DOWN } },
-            { BTN_CLEFT, { KbScancode::LUS_KB_ARROWKEY_LEFT } }, { BTN_CRIGHT, { KbScancode::LUS_KB_ARROWKEY_RIGHT } },
-            { BTN_DUP, { KbScancode::LUS_KB_T } },         { BTN_DDOWN, { KbScancode::LUS_KB_G } },
-            { BTN_DLEFT, { KbScancode::LUS_KB_F } },       { BTN_DRIGHT, { KbScancode::LUS_KB_H } },
+            { BTN_CUP, { KbScancode::LUS_KB_I } },         { BTN_CDOWN, { KbScancode::LUS_KB_K } },
+            { BTN_CLEFT, { KbScancode::LUS_KB_J } },       { BTN_CRIGHT, { KbScancode::LUS_KB_L } },
+            { BTN_DUP, { KbScancode::LUS_KB_ARROWKEY_UP } },     { BTN_DDOWN, { KbScancode::LUS_KB_ARROWKEY_DOWN } },
+            { BTN_DLEFT, { KbScancode::LUS_KB_ARROWKEY_LEFT } }, { BTN_DRIGHT, { KbScancode::LUS_KB_ARROWKEY_RIGHT } },
             { PORT_BTN_SPRINT, { KbScancode::LUS_KB_SHIFT, KbScancode::LUS_KB_RSHIFT } } },
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, KbScancode>>>{},   // (WASD: the default)
         std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<SDL_GamepadButton>>{
             { BTN_A, { SDL_GAMEPAD_BUTTON_SOUTH } },           { BTN_B, { SDL_GAMEPAD_BUTTON_EAST } },
             { BTN_L, { SDL_GAMEPAD_BUTTON_LEFT_SHOULDER } },   { BTN_R, { SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER } },
             { BTN_START, { SDL_GAMEPAD_BUTTON_START } },
-            { BTN_CUP, { SDL_GAMEPAD_BUTTON_DPAD_UP } },       { BTN_CDOWN, { SDL_GAMEPAD_BUTTON_DPAD_DOWN } },
-            { BTN_CLEFT, { SDL_GAMEPAD_BUTTON_DPAD_LEFT } },   { BTN_CRIGHT, { SDL_GAMEPAD_BUTTON_DPAD_RIGHT } },
+            { BTN_CUP, { SDL_GAMEPAD_BUTTON_NORTH } },         { BTN_CDOWN, { SDL_GAMEPAD_BUTTON_WEST } },
+            { BTN_DUP, { SDL_GAMEPAD_BUTTON_DPAD_UP } },       { BTN_DDOWN, { SDL_GAMEPAD_BUTTON_DPAD_DOWN } },
+            { BTN_DLEFT, { SDL_GAMEPAD_BUTTON_DPAD_LEFT } },   { BTN_DRIGHT, { SDL_GAMEPAD_BUTTON_DPAD_RIGHT } },
             { PORT_BTN_SPRINT, { SDL_GAMEPAD_BUTTON_LEFT_STICK } } },
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, SDL_GamepadButton>>>{},
         std::unordered_map<CONTROLLERBUTTONS_T, std::vector<std::pair<SDL_GamepadAxis, int32_t>>>{
-            { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } } },
+            { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } },
+            { BTN_CUP, { { SDL_GAMEPAD_AXIS_RIGHTY, -1 } } },   { BTN_CDOWN, { { SDL_GAMEPAD_AXIS_RIGHTY, 1 } } },
+            { BTN_CLEFT, { { SDL_GAMEPAD_AXIS_RIGHTX, -1 } } }, { BTN_CRIGHT, { { SDL_GAMEPAD_AXIS_RIGHTX, 1 } } } },
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, std::pair<SDL_GamepadAxis, int32_t>>>>{});   // (both sticks: the default)
 }
 std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
@@ -126,7 +136,8 @@ std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
 // Port 1's saved mapping predates this layout (a config from before stage I, with libultraship's defaults: the
 // right stick on the C buttons): replaced by the layout above once, remembered by the CVar.
 void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
-    const int kLayout = 2;   // 2: one button per action (I4e); a config from before is reset once
+    const int kLayout = 3;   // 2: one button per action (I4e); 3: arrows / D-pad navigate, C on I/J/K/L and the right stick,
+                             // L/R on Q/E (2026-10-30); a config from before is reset once
     if (cvars.GetInteger("gAmannPadLayout", 0) >= kLayout) return;
     auto controller = deck.GetControllerByPort(0);
     if (controller) {
@@ -134,7 +145,7 @@ void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Keyboard);
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Mouse);
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::SDLGamepad);
-        Port_Log("pad: port 1's layout set to the game's defaults (stage I)");
+        Port_Log("pad: port 1's layout set to the game's defaults (layout %d)", kLayout);
     }
     cvars.SetInteger("gAmannPadLayout", kLayout);
     cvars.Save();
@@ -314,7 +325,8 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
 
     console->Init();
     window->Init();
-    window->GetGui()->AddGuiWindow(Port_MakeDebugWindow(cvars, window));   // F2 (port/debug_window.h)
+    sDebugPanel = Port_MakeDebugWindow(cvars, window);
+    window->GetGui()->AddGuiWindow(sDebugPanel);   // F2 (port/debug_window.h)
     fileDrop->Init();
     audio->Init();
     bridge->UpdateCaches(context);   // as CreateDefaultInstance does last (the Context clears them when it closes)
@@ -527,6 +539,14 @@ int main(int argc, char** argv) {
             sCvars2d->SetInteger(cvar, level);
             sCvars2d->Save();
         });
+        // MASTER and AMBIENCE (port/volume.h): from the config, unless a script runs (its sound stays the game's)
+        if (!Port_EnhanceIsScripted())
+            Port_VolumeLoaded(sCvars2d->GetFloat("gAmannVolMaster", 1.0f), sCvars2d->GetFloat("gAmannVolAmbience", 1.0f));
+        Port_VolumeSetSaver([](float master, float ambience) {
+            sCvars2d->SetFloat("gAmannVolMaster", master);
+            sCvars2d->SetFloat("gAmannVolAmbience", ambience);
+            sCvars2d->Save();
+        });
     }
     Port_Log("2D filter: %s; picture %s", Port_Image2DFilterName(Port_Image2DGetSetting()),
              Port_PictureIsWide() ? "wide" : "4:3");
@@ -553,10 +573,29 @@ int main(int argc, char** argv) {
     u32 lastButtons = 0;
     int buttonLines = 0;
     auto started = std::chrono::steady_clock::now();
+    auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
+    bool mouseLooking = false;   // (walking free: the mouse captured for the camera)
     while (window->IsRunning()) {
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
         context->Tick();
+        {   // The mouse (layout 3, port/pad.h): walking free it is captured (the cursor hidden) and its movement turns
+            // the camera; in menus, conversations and combat it is let go: the left button is A, the right C-down. Not
+            // while the F2 panel shows or libultraship's own windows have the mouse.
+            Ship::Coords delta = window->GetMouseDelta();
+            bool panel = sDebugPanel && sDebugPanel->IsVisible();
+            bool look = Port_PadFreeWalking() && !panel;
+            if (look != mouseLooking) {
+                if (look && !window->IsMouseCaptured()) window->SetMouseCapture(true);
+                else if (!look && window->IsMouseCaptured()) window->SetMouseCapture(false);
+                mouseLooking = look;
+                delta = { 0, 0 };   // (the jump of the capture's start or end)
+            }
+            bool forGame = look || !deck || !deck->MouseGameInputBlocked();
+            bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
+            bool right = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_RIGHT);
+            Port_PadSetMouse(left, right, look, look ? delta.x : 0, look ? delta.y : 0);
+        }
         // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
         // runs (its last commands may have asked for something of this frame: a screenshot).
         bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);

@@ -18,6 +18,7 @@
 #include "globals.h"
 #include "audio/SFX.h"
 #include "world/vobjects.h"
+#include "port/volume.h"   // PORT: AMBIENCE
 #include "engine/heapN64.h"
 #include "engine/crash.h"
 #include "borg/freeQueue.h"
@@ -275,6 +276,15 @@ void clear_sfx_on_map(SFX_Struct *sfx, s32 mapTally) {
     }
 }
 
+// PORT: the bubble is a one-shot effect's (its voxel is one of the 16 sounds' own), not a map sound object.
+static bool IsOneShotBubble(SoundStructA *bubble) {
+    SFX_Struct *sfx = &gGlobals.SFXStruct;
+    if (!sfx->pointerB) return false;
+    for (int i = 0; i < 16; i++)
+        if (bubble->voxel == &sfx->pointerB[i].voxel) return true;
+    return false;
+}
+
 // Start a bubble's song, or update its volume and pan.
 void renderAudioVoxel(SoundStructA *bubble) {
     u8 repeat = false;
@@ -286,7 +296,9 @@ void renderAudioVoxel(SoundStructA *bubble) {
         CLAMP(pan, 0, 0xFF);
         // scaled by the music or the sound volume setting
         if (bubble->voxel->audio.soundFlag & VoxAudio_BGM) vol *= gGlobals.VolBGM;
-        else vol *= gGlobals.VolSFX;
+        // PORT (2026-10-30): a one-shot effect has the SFX volume as its own already (PlayAudioSound): the ROM scaled
+        // it twice (SFX 50% gave 25%). The maps' background sounds: SFX x AMBIENCE (port/volume.h)
+        else if (!IsOneShotBubble(bubble)) vol *= gGlobals.VolSFX * gAmannVolAmbience;
         if (DCM::search(bubble->voxelDat->dcmIndex, bubble->voxelDat->dcmId) == 0) {
             // not playing: start it (once, or again and again)
             if (run_voxelFuncs2(bubble->voxel, NULL) && (bubble->flag & 1)) {

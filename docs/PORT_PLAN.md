@@ -1774,3 +1774,8 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
 - Later: mods listed in the F2 panel (and turned off without moving the file); a warning when a mod names another ROM;
   an explicit order; save compatibility when mods change map objects (the voxel chart remembers objects by number:
   the editor never renumbers the ROM's objects, E5).
+- [x] **I5. Controls, layout 3 (Q27; Jeremy, 2026-10-30: the menus mixed the move keys and the C keys; Q/E; the mouse
+  camera).** Arrows and the pad's D-pad are the N64 D-pad (menus move with them); C buttons on I/J/K/L, the right stick
+  (pushed; the camera while walking) and Y / X (C-up / C-down); L / R on Q / E; the right mouse button C-down, held
+  while walking a mouse camera (captured while held). `port/main.cpp` (`MakePadDefaults`, `kLayout` 3, the loop's
+  mouse), `src/port/pad.cpp` (`Port_PadSetMouse`, `Port_PadMouseButtons`), `src/engine/Controller.cpp`. Check 365.
