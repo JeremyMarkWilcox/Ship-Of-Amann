@@ -28,6 +28,7 @@
 #include "game/title/titlesplash.h"
 #include "save/contpak/ContPakInit.h"
 #include "port/threads.h"   // PORT: the app thread as a step (A4 M1)
+#include "port/draw_distance.h"   // PORT (N1): the display list's size
 
 #define FILENAME "./src/app.cpp"
 #define APP_MESGS 180   // size of the app thread's message queue
@@ -119,6 +120,8 @@ static bool appProc_Step() {
                 u32 maxCommands = 0x3200;
                 u32 size = (u32)((uintptr_t)g - (uintptr_t)start);   // in bytes, then in commands (PORT: the difference of the full pointers)
                 if (gExpPakFlag) maxCommands = 0x6400;
+                maxCommands = kPortGfxListCommands;   // PORT (N1): the list Graphics::initGfx made
+                Port_DrawDistanceNoteList(size / sizeof(Gfx));   // PORT (N1)
                 if (maxCommands * sizeof(Gfx) < size) {
                     size /= sizeof(Gfx);
                     sprintf(gGlobals.text, "GLIST OVERWRITE!!\nCurrent: %lu\nAllocated: %lu\nOverwrite: %lu",

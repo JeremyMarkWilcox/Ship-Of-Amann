@@ -218,9 +218,18 @@ u8 PauseMenuClose2(BaseWidget* w) {
 #define PARTY_MENU_BUSY(sub) ((sub)->PauseMenuSection == SECTION_PARTY && (sub)->dollmenu->IsAnimated())
 
 // L or Z: scroll to the section on the left.
+// PORT (N1): is the Options section's settings page (not its scroll menu) open? Then L / R (Z) page its groups, as
+// they do on the title screen (stage I4), instead of doing nothing (the ROM: L never left the Options section).
+static bool PauseOptionsPageOpen(pause_Substruct* sub) {
+    if (sub->PauseMenuSection != SECTION_OPTIONS || sub->isScrolling) return false;
+    WidgetOptionsSubstruct* options = (WidgetOptionsSubstruct*)sub->optionsMenu->substruct;
+    return options->page != options->ScrollMenu;
+}
+
 BaseWidget* bigAssMenu_LZFunc(BaseWidget* w0, BaseWidget* w1) {
     if (DefaultPauseState || CombatPauseState) {
         pause_Substruct* sub = (pause_Substruct*)w1->substruct;
+        if (PauseOptionsPageOpen(sub)) { sub->pauseMenuSections[sub->PauseMenuSection]->CLeftFunc(); return NULL; }   // PORT (N1): L pages the settings' groups, as C-left
         if (sub->PauseMenuSection == SECTION_OPTIONS) return NULL;
         if (sub->isScrolling) return NULL;
         if (PARTY_MENU_BUSY(sub)) return NULL;
@@ -250,6 +259,7 @@ BaseWidget* bigAssMenu_RFunc(BaseWidget* w0, BaseWidget* w1) {
     pause_Substruct* sub = (pause_Substruct*)w1->substruct;
     if (sub->PauseMenuSection == SECTION_CALENDAR) return NULL;
     if (CombatPauseState && sub->PauseMenuSection == SECTION_PARTY) return NULL;
+    if (PauseOptionsPageOpen(sub)) { sub->pauseMenuSections[sub->PauseMenuSection]->CRightFunc(); return NULL; }   // PORT (N1): R pages the settings' groups, as C-right
     if (sub->isScrolling) return NULL;
     if (PARTY_MENU_BUSY(sub)) return NULL;
     if (sub->PauseMenuSection == SECTION_OPTIONS) {

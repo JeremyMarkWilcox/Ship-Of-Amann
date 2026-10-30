@@ -574,7 +574,7 @@ int main(int argc, char** argv) {
     int buttonLines = 0;
     auto started = std::chrono::steady_clock::now();
     auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
-    bool mouseLooking = false;   // (walking free: the mouse captured for the camera)
+    bool panelShown = false;   // (the F2 panel was showing last frame: the cursor forced visible)
     while (window->IsRunning()) {
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
@@ -588,12 +588,17 @@ int main(int argc, char** argv) {
             bool panel = sDebugPanel && sDebugPanel->IsVisible();
             bool walking = Port_PadFreeWalking();
             bool capture = walking && !panel;
-            if (capture != mouseLooking) {
-                if (capture && !window->IsMouseCaptured()) window->SetMouseCapture(true);
-                else if (!capture && window->IsMouseCaptured()) window->SetMouseCapture(false);
-                mouseLooking = capture;
+            // Asserted every frame, not only when our rule changes: libultraship lets the mouse go by itself on Escape
+            // and F1 (Gui::DrawMenu -> UpdateMouseCapture) and toggles it on Scroll Lock, which left the cursor free
+            // while walking until something else changed (I5, third round: "the bool flips").
+            if (capture != window->IsMouseCaptured()) {
+                window->SetMouseCapture(capture);
                 delta = { 0, 0 };   // (the jump of the capture's start or end)
             }
+            // With the panel showing the cursor stays visible: libultraship hides an idle cursor after 3 s and shows it
+            // again on a move, which looked like the F2 toggle working only sometimes.
+            if (panel != panelShown) window->SetForceCursorVisibility(panel);
+            panelShown = panel;
             bool overGui = !capture && deck && deck->MouseGameInputBlocked();
             bool look = walking && !overGui;
             bool forGame = capture || !overGui;

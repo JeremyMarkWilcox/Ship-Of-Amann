@@ -92,7 +92,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Moved to Reimagined (R08) | moved to Reimagined R08 (the original keeps its gameplay) |  |
 | Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
 | Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Moot on PC (L0) | moot on PC (L0: the pak is a file, `saves/controller-pak-1.mpk`; no controller to plug it into. 28 blocks: one file holds four saves, Q20) |  |
-| Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Not started | open |  |
+| Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Done (N1) | DRAW DISTANCE (Graphics): ORIGINAL / FAR / FARTHER (src/port/draw_distance.cpp) | `draw-distance.txt` |
 | Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Moved to Reimagined (R09) | moved to Reimagined R09 (the original keeps its gameplay) |  |
 | Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Moved to Reimagined (R10) | moved to Reimagined R10 (the original keeps its gameplay) |  |
 | Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Moved to Reimagined (R15) | 2026-10-30, Jeremy: "a huge undertaking and changes the game" |  |
@@ -546,6 +546,15 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 - **Repro:** Travel in open areas.
 - **Code:** src/engine/Gfx.cpp (video modes), src/world/Sky.cpp and Terrain.cpp. Mostly a port (A1) question.
+- **Found (N1, 2026-10-30):** three things, none of them the fog itself: scenery is drawn only within its own draw
+  distance (`header.size`: median 40 units, 90% at most 50 over the ROM's 8,447 objects: the pop-in); the far plane
+  is 180 and the fog, linear in screen depth, starts at ~105 on a clear day (weather fog 0.1-0.75 brings it to 25-43:
+  design); only 3 x 3 cells are loaded, so the land ends 101 units out near a cell's edge. The Expansion Pak only keeps
+  models in memory. The stutter is the N64's (60 on PC).
+- **Done (N1):** **DRAW DISTANCE** in the options' Graphics group, ORIGINAL by default. FAR: scenery reaches 2x, the
+  far plane 240, the ring of cells outside the 3 x 3 drawn (models only). FARTHER: 3x, 330, two rings. The fog keeps
+  the game's own planes (weather fog looks the same). `src/port/draw_distance.cpp`; the display list and the
+  transparent-model table bigger on PC. Script `draw-distance.txt` (screenshots `draw-distance-*.png`).
 - **Sources:** <https://www.gamebits.net/aidyn/>
 
 ### Q09. Shops are thin; Ugarit sells no reagents

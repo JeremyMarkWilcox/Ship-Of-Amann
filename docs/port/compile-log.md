@@ -3218,3 +3218,56 @@ no-op on PC (measured on the A5 screenshots; written up there).
 
 - Q27, Q28 done (commits `2fbff8b`, `d8af905`, `3cef4b6`); Q11 moved to Reimagined as R15 (the sheet's Reimagined tab
   and `docs/REIMAGINE.md`). The remaining Q rows planned as stage N in `docs/PORT_PLAN.md` (N1 Q08 ... N9 Q20).
+
+## 2026-10-30: N1, Q08 DRAW DISTANCE (ORIGINAL / FAR / FARTHER)
+
+- **Research (the ROM and the code):** scenery (trees, rocks, houses) is drawn only within its own `header.size`:
+  over the 8,447 scenery objects, median 40 units, 90% at most 50, 2.5% at 100-120 (7,163 one level of detail, 1,284
+  two; the last level's `renderProx` equals the size). The far plane is 180 while walking (`RenderZones`), 125 in
+  conversations; the fog is `996 - fogTime x 40 .. 1000` of the screen-depth range (`SetSceneColors`), and N64 fog is
+  linear in screen depth (1/distance): on a clear day it starts at ~105 units, in weather fog (0.1-0.75) at 25-43 (the
+  "heavy fog" is design). Only the 3 x 3 cells are loaded: near a cell's edge the land ends 101 units out. The
+  Expansion Pak only keeps models loaded. The Overworld is a thin strip (172 cells over 20 x 25, mostly 2-4 wide; the
+  widest part around (7, 13): 39 cells within 3).
+- **Built:** `include/port/draw_distance.h`, `src/port/draw_distance.cpp`. A row of the enhancements' table
+  (`PORT_ENH_DRAW_DISTANCE`, script `draw-distance`, CVar `gAmannEnhDrawDistance`) shown in the options' **Graphics**
+  group (presentation): rows from `PORT_ENH_FIRST_GRAPHICS` on are listed by hand in `kGraphicsLines`, the
+  ENHANCEMENTS group counts `PORT_ENH_FIRST_GRAPHICS`. FAR: scenery x2, far plane 240, one ring of cells (5 x 5);
+  FARTHER: x3, 330, two rings (7 x 7). `RenderVoxelScenes` multiplies `size` and the `renderProx` ranges by
+  `Port_DrawDistanceScenery()`; `Port_FarSceneryRender` (after the game's centre pass) runs the same function over every
+  section of the 9 cells in view (the game tests one section per cell; objects are drawn once a frame by their
+  timestamp). The far cells are models only (`BorgAnimLoadScene` of the cell's two models, placed as
+  `ZoneMoveSceneDat` places the neighbours), rebuilt at the end of `loadGameBorgScenes`, loaded one a frame (in view
+  first), faded in like the game's neighbours, drawn first in `RenderZones` and with the second models in
+  `renderTransZones_`, freed through the free queue when out of range, at once (`borganim_free`) when the engine
+  starts over (`zonedat_clear_all`, `FreeZoneEngineMemory`), and dropped once the game's own 3 x 3 has the cell (a
+  far cell that comes inside the 3 x 3 is kept until then: no gap). Cells behind a neighbour the centre's map hides
+  (byte 0x1A) are skipped; outdoors only (the sky type). The far cells' view test (`InView`): the game's cone (a
+  little wider, 50 degrees) out to the far plane, a Liang-Barsky ray test plus corners in the cone.
+- **Limits raised on PC:** the display list `kPortGfxListCommands` (0x6400 x 4; `Gfx.cpp`, `App.cpp`'s overwrite
+  check, `check_gfx.cpp`'s walks) and `gTransparentModels` (`kPortTransparentModels` 0x400, with a bounds check: a
+  full table draws the model in place).
+- **Checks:** 365 pass; `draw-distance.txt` passes (far cells: 2 at the start cell, 18 within two rings at (7, 13));
+  `new-game` and `video-modes` sounds unchanged; `enhance-options`, `filter-2d-quick`, `picture-wide` pass;
+  `--syntax` ok. Only Windows draws a frame: Jeremy judges the look.
+- **Known:** the far cells use the map table's model, not the lit lighthouse variant (`checkToggleZoneScene`) until
+  the cell comes into the 3 x 3; the editor's game view still shows the 3 x 3 (its own option, later).
+- **Jeremy's first build and look (2026-10-30):** the first build failed on MSVC: `struct Gfx;` in the new header
+  (`Gfx` is a union; g++ with `-fpermissive` let it pass: a forward declaration must say `union`). The first run at
+  FARTHER fell to 18 frames a second: the extra scenery pass called `RenderVoxelScenes` once per section of nine
+  cells, and the game's loop formats a debug line (`Gsprintf`) for every entry before the once-a-frame check: tens of
+  thousands of `sprintf` a frame. Now `RenderVoxelScenesList` (the body over a given list) runs once per cell over
+  every scenery object the sections list; 0.34 ms a frame on Windows, 3 frames dropped in the whole script (317
+  before). Logged every 600 frames: the pass's cost and the longest display list (7,509 of 102,400 at FARTHER). Jeremy:
+  FARTHER "appears to look good"; the values stay.
+- **L / R in the in-game settings (Jeremy):** in the pause menu L and R page the pause menu's own tabs, and the ROM made
+  L do nothing in the Options section at all; only the title's settings paged the groups with L / R (I4). Now
+  `bigAssMenu_LZFunc` / `bigAssMenu_RFunc` pass L (and Z, the pause menu's other L) and R to the settings page's
+  C-left / C-right when it is open (`PauseOptionsPageOpen`, `BigAssMenuOpen.cpp`).
+- **The F2 mouse (Jeremy: "coming on and off with F2 still isn't working right"):** two of libultraship's own habits.
+  Escape and F1 run `MouseStateManager::UpdateMouseCapture` (`Gui::DrawMenu`), which lets the mouse go, and Scroll
+  Lock toggles it; our loop acted only when its own rule changed, so a release behind its back stuck. Now the
+  capture is asserted every frame against `IsMouseCaptured()`. And an uncaptured cursor is hidden by libultraship
+  after 3 s idle and shown on a move (`CursorVisibilityTimeoutTick`): with the panel showing the cursor is forced
+  visible (`Window::SetForceCursorVisibility`), off again when it closes.
+

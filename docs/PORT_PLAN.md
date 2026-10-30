@@ -1738,11 +1738,12 @@ ROM), a plan for Jeremy's OK, then code; a new behaviour is a setting with ORIGI
 changes nothing unless used, like the right stick); information shown is still a setting unless Jeremy says otherwise.
 The order: by severity, then the ones the research has already found.
 
-- [ ] **N1. Q08 draw distance (Medium).** Fog from 996 - fog x 40 to 1000 (`SetSceneColors`), the camera's far plane 180
-  while walking, only the 3 x 3 cells around the player loaded (minus those a map hides: Borg 9 byte 0x1A). The
-  stutter is the N64's (moot at 60 on PC). Research: how far the fog can go before the edge of the loaded cells shows;
-  whether more cells can be loaded (heap, `loadGameBorgScenes`). Likely a setting: ORIGINAL / FAR (fog pushed out, far
-  plane matched) / maybe FARTHER with a 5 x 5 load.
+- [x] **N1. Q08 draw distance (Medium).** (2026-10-30) Found: scenery is drawn within its own `header.size` (median
+  40 units, 90% at most 50: the pop-in), the far plane 180, the fog 996 - fog x 40 to 1000 in screen depth (from ~105
+  on a clear day; weather fog 25-43: design), the 3 x 3 cells (the land ends 101 units out at a cell's edge). Built:
+  **DRAW DISTANCE** in the Graphics group (a table row, `draw-distance`): ORIGINAL / FAR (scenery x2, far plane 240,
+  one ring of draw-only cells) / FARTHER (x3, 330, two rings): `src/port/draw_distance.cpp`; the display list and the
+  transparent-model table bigger on PC. Script `draw-distance.txt`. The stutter is the N64's.
 - [ ] **N2. Q18 point-of-no-return warnings (Medium).** Port Saiid's bridge, Chaos Island, Shamsuk's Tower: find the
   triggers (teleporters, dialogue spots, flags) and what can't be undone; a prompt before ("You can't come back from
   here. Go on?") with the game's own prompt widget (`src/ui/menus/MenuPrompt.cpp`). A setting, ORIGINAL by default.

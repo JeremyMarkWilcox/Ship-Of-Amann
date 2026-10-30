@@ -31,6 +31,7 @@
 #include <cstring>
 #include <vector>
 #include "port/picture.h"   // PORT (stage H): the picture's shape
+#include "port/draw_distance.h"   // PORT (N1): the display list's size
 
 #define FILENAME "./src/gfx.cpp"
 
@@ -48,6 +49,7 @@ gfxManager gGfxManager;   // in the data block (not split yet)  // PORT: was ext
 void Graphics::initGfx(OSSched *sched) {
     u32 listSize = 0x3200 * sizeof(Gfx);
     if (gMemCheckStruct.RamSize > 0x400000) listSize = 0x6400 * sizeof(Gfx); // Expansion Pak: twice as big
+    listSize = kPortGfxListCommands * sizeof(Gfx);   // PORT (N1): bigger on PC (DRAW DISTANCE draws more); App.cpp checks the same
     CLEAR(&gGfxManager);
     gGfxManager.sched = sched;
     gGfxManager.DepthBuffer = gMemCheckStruct.DepthBuffer;

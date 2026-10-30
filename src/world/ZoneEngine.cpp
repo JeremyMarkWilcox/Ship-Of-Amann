@@ -30,6 +30,7 @@
 #include "engine/mathN64.h"
 #include "debug/N64Print.h"
 #include "port/picture.h"   // PORT (stage H3): the view's width
+#include "port/draw_distance.h"   // PORT (stage N1, Q08): the far plane, scenery reach, far cells
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -41,7 +42,7 @@ struct TransparentModel {
     };
     u16 flags;
 };
-TransparentModel gTransparentModels[0x20];   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too
+TransparentModel gTransparentModels[kPortTransparentModels];   // in the data block (not split yet)  // PORT: was extern (N64 data block). zero-filled (bss) on the N64 too; 0x20 on the N64, more for DRAW DISTANCE (N1)
 
 // Without the Expansion Pak: when memory runs low, free all actors (at most
 // every 180 frames). Returns true when it did.
@@ -484,6 +485,7 @@ void ZoneMoveSceneDat(SceneData *scene, u8 index) {
 // Free all 9 cells.
 void zonedat_clear_all() {
     ZoneDat (*cells)[3] = gGlobals.gameVars.ZoneDatMtx;
+    Port_FarCellsClear();   // PORT (N1)
     for (s16 i = 0; i < 3; i++)
         for (s16 j = 0; j < 3; j++) Zonedat_clear(&cells[i][j], 1, 0);
 }
@@ -497,6 +499,7 @@ void FreeZoneEngineMemory() {
     if (FreeZoneEngineTimestamp == handeZoneEngineTimestamp)
         CRASH("FreeZoneEngineMemory", "HandleZoneEngineFrame AND\nFreeZoneEngineMemory called on\nthe same frame!");
     FreeZoneEngineTimestamp = gGlobals.ticker;
+    Port_FarCellsClear();   // PORT (N1)
     for (s16 i = 0; i < 3; i++) {
         for (s16 j = 0; j < 3; j++) {
             if (i == j) Zonedat_clear(&cells[i][i], 0, 1); // (meant only the centre: [1][1])
@@ -609,6 +612,7 @@ void loadGameBorgScenes(s16 cellX, s16 cellY) {
     }
     if (gGlobals.gameVars.gamemodeType == GameMode_Trek && !MINIMAP.active && gGlobals.sky.Type == SkyTypeOutdoor)
         set_map_event_flag(vars->mapShort1, vars->mapShort2);
+    Port_FarCellsCentre(cellX, cellY);   // PORT (N1): the cells outside the 3 x 3, when DRAW DISTANCE asks for them
 }
 
 // Move <player>, the camera and the particles by <v> (into a neighbouring cell).
@@ -953,6 +957,12 @@ void NoExpPak_ClearSceneVoxel(Scene_obj_dat *scene) {
 // pick the level of detail by distance, fade objects at the edge of the view
 // and those between the camera and its aim, and load models as needed.
 Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 secY, float cellX, float cellZ) {
+    return RenderVoxelScenesList(gfx, map, posLocal, getCollideSection(map, secX, secY), cellX, cellZ);
+}
+
+// PORT (N1): the body of RenderVoxelScenes over a given list of objects (<section>), so DRAW DISTANCE can run it
+// once per cell over every scenery object (Port_FarSceneryRender) instead of once per section.
+Gfx *RenderVoxelScenesList(Gfx *gfx, Borg9Data *map, vec3f *posLocal, CollideSection *section, float cellX, float cellZ) {
     float viewEdge = Port_PictureViewCos(__cosf(0.6544875f), 0.6544875f);   // PORT (stage H3): wider in a wide window
     float viewFade = Port_PictureViewCos(__cosf(0.7417525f), 0.7417525f);
     vec3f pos;
@@ -968,7 +978,6 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
     pos.x = posLocal->x + cellX;
     pos.y = posLocal->y;
     pos.z = posLocal->z + cellZ;
-    CollideSection *section = getCollideSection(map, secX, secY);
     for (s16 n = 0; n < section->voxelSceneCount; n++) {
         u16 objIndex = section->voxelIndecies[n];
         voxelObject *obj = &map->voxelObjs[objIndex];
@@ -981,7 +990,8 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
         if (obj->header.timestamp >= gGlobals.ticker) continue;
         obj->header.timestamp = gGlobals.ticker;
         float dist = Vec3Dist(&pos, &obj->header.pos);
-        float size = obj->header.size;
+        float reach = Port_DrawDistanceScenery();   // PORT (N1): 1 as shipped
+        float size = obj->header.size * reach;
         if (dist < size) {
             vec2f objPos2;   // (for the camera test below)
             STACK_PAD(objPos2);
@@ -1015,8 +1025,8 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
             u16 shownLevel = 0;
             for (s16 level = sceneObj->BorgCount - 1; level >= 0; level--) {
                 float nearDist = 0.0f;
-                float farDist = sceneObj->borgArray[level].renderProx;
-                if (level != 0) nearDist = sceneObj->borgArray[level - 1].renderProx;
+                float farDist = sceneObj->borgArray[level].renderProx * reach;   // PORT (N1)
+                if (level != 0) nearDist = sceneObj->borgArray[level - 1].renderProx * reach;
                 nearDist -= 2.0f;   // (overlap the previous level by 2)
                 if (nearDist <= dist && dist <= farDist) {
                     u8 levelAlpha = 0xFF; // fade between the levels of detail
@@ -1025,7 +1035,7 @@ Gfx *RenderVoxelScenes(Gfx *gfx, Borg9Data *map, vec3f *posLocal, s16 secX, s16 
                     if (dist < fadeStart) levelAlpha = (1.0f - (fadeStart - dist)) * 255.0f;
                     u8 drawAlpha = (levelAlpha < alpha) ? levelAlpha : alpha;
                     TransparentModel *later;   // drawn after the opaque ones
-                    if (drawAlpha < 0xFF || (sceneObj->sceneflags & SceneObj_0040)) {
+                    if ((drawAlpha < 0xFF || (sceneObj->sceneflags & SceneObj_0040)) && voxel_counter < kPortTransparentModels) {   // PORT (N1): the table full: drawn in place
                         later = &gTransparentModels[voxel_counter++];
                         later->SceneDat = NULL;
                         later->flags = 0;
@@ -1255,9 +1265,11 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     Gfx *g = *GG;
     Scene::UnsetFlag40(vars->ZoneDatMtx[1][1].sceneDat0x4);
     if (gGlobals.gameStateA == GameStateA_Dialog) Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 0.1f, 125.0f);
-    else Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 1.0f, 180.0f);
+    else Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 1.0f, Port_DrawDistanceFar());   // PORT (N1): 180 as shipped
     TickSceneAnimation(vars->ZoneDatMtx[1][1].sceneDat0x4);
     g = gsAnimationDataMtx(g, vars->ZoneDatMtx[1][1].sceneDat0x4);
+    Port_FarCellsTick(delta);   // PORT (N1): the far cells, drawn first (behind everything)
+    g = Port_FarCellsRender(g);
     if (gPlayerRenderTimer) g = renderPlayers(&vars->playerHandler, g, delta, true, false);
     // is the camera inside the centre cell?
     float camX = gCamera.pos.x;
@@ -1369,6 +1381,7 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     Gsprintf("RenderVoxelScenesInZone[1][1]\n");
     getZonePositionShorts(&vars->ZoneDatMtx[1][1].mapPointer->dat, pos, &sectionX, &sectionY);
     g = RenderVoxelScenes(g, &vars->ZoneDatMtx[1][1].mapPointer->dat, pos, sectionX, sectionY, 0.0f, 0.0f);
+    g = Port_FarSceneryRender(g, pos);   // PORT (N1): every section's scenery when it reaches farther (nothing as shipped)
     Gsprintf("Render Players(trans)\n");
     g = renderPlayers(&vars->playerHandler, g, delta, true, true);
     Gsprintf("Finished Render Zones\n");
@@ -1394,6 +1407,7 @@ void renderTransZones_(Gfx **GG) {
     Gfx *g = *GG;
     u8 bit = 1;
     u8 alwaysShown = vars->borg9DatPointer->byte0x1b; // bit i: cell i is drawn even out of view
+    g = Port_FarCellsRenderTrans(g);   // PORT (N1)
     for (s16 i = 0; i < 9; i++) {
         if (!IsCellOutOfView(cells[i][0], cells[i][1]) || (alwaysShown & bit)) {
             ZoneDat *cell = &vars->ZoneDatMtx[cells[i][0]][cells[i][1]];

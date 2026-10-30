@@ -1,0 +1,37 @@
+# N1 (Q08): DRAW DISTANCE. From the start of the game, a walk at each setting (ORIGINAL, FAR, FARTHER) with a
+# screenshot of the same view each time, then a camera turn at FARTHER (the far cells in every direction) and a
+# warp into the Overworld's middle. The port's log says which far cells were loaded.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\draw-distance.txt
+# It closes by itself; the screenshots are build/dev44/screens/draw-distance-*.png.
+
+skip-splash
+start-game
+expect enhance draw-distance original
+wait 60
+screenshot draw-distance-01-original
+enhance draw-distance far
+expect enhance draw-distance far
+wait 120                                 # the far cells load one a frame
+screenshot draw-distance-02-far
+enhance draw-distance farther
+expect enhance draw-distance farther
+wait 120
+screenshot draw-distance-03-farther
+camera 1 0 for 90                        # a turn round
+wait 30
+camera 1 0 for 90
+wait 30
+screenshot draw-distance-04-farther-turned
+walk-to 5 75 timeout 600                 # the way out of the first map, at FARTHER
+wait 60
+expect-standing
+where farther after the walk
+warp 0 7 13                              # the Overworld's widest part (39 cells within 3): the most far cells there are
+wait 180
+expect-standing
+where farther in the middle
+screenshot draw-distance-05-farther-middle
+enhance draw-distance original
+wait 60
+expect game 1
+quit

@@ -19,7 +19,11 @@ enum PortEnhance : u8 {
     PORT_ENH_ENEMY_TURNS,     // Q23 (L7): computer-controlled turns and the waits between turns at x1.5 / x2 (Combat_GameState)
     PORT_ENH_BATTLE_FADES,    // Q24 (L7): the fades into and out of a battle at x3
     PORT_ENH_CUTSCENE_SPEED,  // Q25 (L8): a conversation's locked moments (pans, gestures, walks) at x1.5 / x2 (Dialog_GameState)
-    PORT_ENH_COUNT
+    // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
+    // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
+    PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)
+    PORT_ENH_COUNT,
+    PORT_ENH_FIRST_GRAPHICS = PORT_ENH_DRAW_DISTANCE
 };
 
 #define PORT_ENH_MAX_SETTINGS 6

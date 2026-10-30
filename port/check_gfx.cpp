@@ -30,6 +30,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include "port/draw_distance.h"   // PORT (N1): the display list's size
 
 using namespace CheckReport;
 
@@ -70,7 +71,7 @@ void CheckWalker() {
     gDPPipeSync(g++);
     gSPEndDisplayList(g++);
     {
-        const Port_GfxWalkStats& s = Walk(top, 5 * sizeof(Gfx), 0x6400 * sizeof(Gfx));
+        const Port_GfxWalkStats& s = Walk(top, 5 * sizeof(Gfx), kPortGfxListCommands * sizeof(Gfx));
         u32 findings = Port_GfxWalkFindingCount();
         u32 commands = s.maxCommands;
         Check(findings == 0 && commands == 7, "a clean list: no findings (%u), 7 commands followed (%u)", findings,
@@ -214,7 +215,7 @@ void CheckFrame() {
     u8 op0 = (u8)(frame[0].words.w0 >> 24), op1 = (u8)(frame[1].words.w0 >> 24);
     bool callsGame = op0 == G_DL && (Gfx*)frame[0].words.w1 == game && ((frame[0].words.w0 >> 16) & 0xFF) == G_DL_PUSH;
     Check(callsGame && op1 == G_ENDDL, "the frame calls the game's list (push), then ends (0x%02X 0x%02X)", op0, op1);
-    const Port_GfxWalkStats& s = Walk(frame, sizeof(game), 0x6400 * sizeof(Gfx));
+    const Port_GfxWalkStats& s = Walk(frame, sizeof(game), kPortGfxListCommands * sizeof(Gfx));
     u32 commands = s.maxCommands;
     Check(Port_GfxWalkFindingCount() == 0 && commands == 5, "the frame walks clean: the game's 3 commands and its 2 (%u)",
           commands);

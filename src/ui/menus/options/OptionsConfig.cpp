@@ -51,9 +51,11 @@ static const OptionsLineDef kAudioLines[] = {
     { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
     { OptionsLine_Slider, OptionsText_Ambience, NULL, &gAmannVolAmbience, 0, "BACKGROUND SOUNDS: WATER, WIND" },
 };
+static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {
     { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS THE N64, OR FILL THE WINDOW" },
     { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S BLUR" },
+    { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, PORT_ENH_DRAW_DISTANCE, NULL },   // PORT (N1): a table row shown here (its text and help from the table)
 };
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
@@ -96,9 +98,9 @@ template <size_t... I>
 static constexpr std::array<OptionsLineDef, sizeof...(I)> OptionsEnhanceLines(std::index_sequence<I...>) {
     return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }... }};
 }
-static constexpr std::array<OptionsLineDef, PORT_ENH_COUNT> kEnhanceLines =
-    OptionsEnhanceLines(std::make_index_sequence<PORT_ENH_COUNT>());
-static_assert(PORT_ENH_COUNT <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
+static constexpr std::array<OptionsLineDef, PORT_ENH_FIRST_GRAPHICS> kEnhanceLines =   // (N1: the rows from PORT_ENH_FIRST_GRAPHICS on sit in the Graphics group)
+    OptionsEnhanceLines(std::make_index_sequence<PORT_ENH_FIRST_GRAPHICS>());
+static_assert(PORT_ENH_FIRST_GRAPHICS <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
 // A line's text: a bind's or an enhancement's is made from its row, the others' by their function.
 static const char* OptionsLineText(const OptionsLineDef* line, bool listening) {
     if (line->kind == OptionsLine_Bind) return OptionsBindText(line, listening);
@@ -110,9 +112,9 @@ static const OptionsLineDef kGameLines[] = {
 };
 static const OptionsGroupDef kGroups[] = {
     { OptionsText_Audio, kAudioLines, 4, 0 },
-    { OptionsText_Graphics, kGraphicsLines, 2, 0 },
+    { OptionsText_Graphics, kGraphicsLines, 3, 0 },
     { OptionsText_Controls, kControlsLines, 17, 0 },
-    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_COUNT, 0 },
+    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_FIRST_GRAPHICS, 0 },
     { OptionsText_Game, kGameLines, 1, 1 },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))

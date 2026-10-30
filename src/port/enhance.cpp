@@ -53,6 +53,11 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "AS SHIPPED: THE ORIGINAL PACE",
         "1.5X: QUICKER, STILL EASY TO FOLLOW",
         "2X: QUICKEST, PANS GO BY FAST" } },   // (only while the menu is hidden: pans, gestures, walks; reading time as shipped)
+    { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
+      { "ORIGINAL", "FAR", "FARTHER" },
+      { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)
+        "TREES 2X AS FAR, LAND TO 240",
+        "TREES 3X AS FAR, LAND TO 330" } },
 };
 
 u8 sLevel[PORT_ENH_COUNT];

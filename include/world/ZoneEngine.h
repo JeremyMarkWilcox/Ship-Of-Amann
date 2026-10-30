@@ -118,6 +118,7 @@ u8 get_scene_obj_proximity(vec2f *obj,vec2f *cam,vec2f *aim,float *outx,float *o
 void NoExpPak_ClearSceneVoxelIndex(Scene_obj_dat *scene,u16 index);
 void NoExpPak_ClearSceneVoxel(Scene_obj_dat *scene);
 Gfx * RenderVoxelScenes(Gfx *gfx,Borg9Data *borg9,vec3f *v3,s16 secX,s16 secY,float posx,float posz);
+Gfx * RenderVoxelScenesList(Gfx *gfx,Borg9Data *borg9,vec3f *v3,CollideSection *section,float posx,float posz);   // PORT (N1)
 void RenderZones(Gfx **GG,vec3f *pos,s16 delta);
 void RenderTransZones__(Gfx **GG);
 void renderTransZones_(Gfx**GG);
