@@ -97,7 +97,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Moved to Reimagined (R10) | moved to Reimagined R10 (the original keeps its gameplay) |  |
 | Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Moved to Reimagined (R15) | 2026-10-30, Jeremy: "a huge undertaking and changes the game" |  |
 | Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
-| Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Done (N3) | PRICE DETAILS: ORIGINAL / SHOWN (the value line says what the haggle did) | `price-details.txt` |
+| Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Done (N3) | PRICE DETAILS: ORIGINAL / SHOWN (a line under the value says what the haggle did) | `price-details.txt` |
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Code found | open |  |
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
 | Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
@@ -589,9 +589,9 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Found (N3, 2026-10-30):** the skill works: the party's best Merchant haggles when a shop opens, (shopkeeper's
   skill - yours) x 5% off (floored at -30%), buying at list x (1 + b) and selling at list x (1 - b) / 2, for 15 - skill
   Stamina; nothing on screen says so (only "Value: N").
-- **Done (N3):** **PRICE DETAILS** (Enhancements), ORIGINAL by default; SHOWN adds the haggle to the value line:
-  "Value: 200 (Merchant -20%)" buying, "(Merchant +20%)" selling, "(shop +15%)" when the shopkeeper wins, "(too tired
-  to haggle)" without the Stamina. Script `price-details.txt`.
+- **Done (N3):** **PRICE DETAILS** (Enhancements), ORIGINAL by default; SHOWN adds a line under the value:
+  "Merchant -20 percent" buying, "Merchant +20 percent" selling, "Shop +15 percent" when the shopkeeper
+  wins, "Too tired to haggle" without the Stamina (the font has no % sign). Script `price-details.txt`.
 
 
 ### Q14. Troubadour skill's effect is never explained

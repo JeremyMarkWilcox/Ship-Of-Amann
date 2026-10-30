@@ -1,8 +1,8 @@
 # N3 (Q13): PRICE DETAILS. Becan's shop in Erromon (cell (5, 3); his inn and shop flags set so he stands there, as
 # bug-b27) opened through his talk (964: the second answer, "Do you have any potions?"). At ORIGINAL the value line
-# is the game's "Value: N". At SHOWN with Alaron's Merchant at 4 (Becan's is 0) it reads "Value: N (Merchant -20%)"
-# buying and "(Merchant +20%)" selling; with his Stamina at 1 he can't pay the haggle's 11 Stamina: "(too tired to
-# haggle)". The port's log quotes each line ("price details: ...").
+# is the game's "Value: N" alone. At SHOWN with Alaron's Merchant at 4 (Becan's is 0) a line under it reads
+# "Merchant -20 percent" buying and "Merchant +20 percent" selling; with his Stamina at 1 he can't pay the
+# haggle's 11 Stamina: "Too tired to haggle". The port's log quotes each line ("price details: ...").
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\price-details.txt
 # It closes by itself.
 
@@ -35,10 +35,10 @@ wait 30
 press A
 press-until game 7 A every 60 timeout 1200
 wait 120
-screenshot price-details-02-buying        # "Value: N (Merchant -20%)"
+screenshot price-details-02-buying        # "Merchant -20 percent"
 press DRight                             # the party's list: selling
 wait 60
-screenshot price-details-03-selling       # "Value: N (Merchant +20%)"
+screenshot price-details-03-selling       # "Merchant +20 percent"
 press-until game 1 B every 60 timeout 1200
 wait 120
 stat 0 STAM 1                            # too tired to haggle (it costs 15 - 4 = 11)
@@ -50,7 +50,7 @@ wait 30
 press A
 press-until game 7 A every 60 timeout 1200
 wait 120
-screenshot price-details-04-tired         # "Value: N (too tired to haggle)"
+screenshot price-details-04-tired         # "Too tired to haggle"
 press-until game 1 B every 60 timeout 1200
 wait 60
 quit

@@ -3333,4 +3333,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   way) or a real cell-model problem players would meet in Terminor?
 - **Checks:** 365 pass; `price-details`, `new-game`, `pause` (sounds unchanged), `enhance-options`, `bug-b27` pass;
   `--syntax` ok.
+- **Jeremy's screenshots (first build):** the note ran past the panel's edge (clipped) and the game's font has no `%`
+  glyph (`textIndexies`: `%` shares cell 0x37 with `&`). Now a line of its own under the value (`WidgetBarter::portNote`,
+  a second `WidgetClipText` at (30, 178), red), in words: "Merchant -20 percent" buying / "Merchant +20 percent"
+  selling / "Shop +15 percent" ("-15" selling) / "Too tired to haggle"; " " when there is nothing to say. (A first
+  wording, "Merchant: 20 percent more", reached the parchment's edge: 20 characters at most.)
 

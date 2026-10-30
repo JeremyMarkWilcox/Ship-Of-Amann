@@ -94,6 +94,10 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
     this->goldText->SetColor(COLOR_RED1);
     this->goldText->SetCoords(30, 169);
     this->Link(this->goldText);
+    this->portNote = new WidgetClipText(NULL, 32);   // PORT (N3, Q13): the haggle, under the value (" " when none)
+    this->portNote->SetColor(COLOR_RED1);
+    this->portNote->SetCoords(30, 178);
+    this->Link(this->portNote);
     this->itemWidget->boundX0 = 20;
     this->itemWidget->boundX1 = 157;
     this->itemWidget->boundY0 = 88;
@@ -125,14 +129,14 @@ void WidgetBarter::UpdateGoldText() {
         Utilities::ChangeWidgetText(this->goldText, gGlobals.text, true);
     } else if (item) {
         s32 price = this->description->GetGoldPrice(item->varU16);
-        // PORT (N3, Q13): the note on the haggle after the value, and the text's buffer grown to fit (the ROM wrote
-        // "Value: %lu" into the 10 bytes the widget was made with: up to 13 with a five-figure price, saved by the
-        // heap's 8-byte rounding)
+        // PORT (N3, Q13): the text's buffer grown to fit (the ROM wrote "Value: %lu" into the 10 bytes the widget was
+        // made with: up to 13 with a five-figure price, saved by the heap's 8-byte rounding), and the haggle's line
         sprintf(gGlobals.text, Cstring(ItemGoldValue), price);
-        Port_PriceDetailsNote(gGlobals.text, 64, this->description == this->partyList);
         Utilities::ChangeWidgetText(this->goldText, gGlobals.text, true);
+        Utilities::ChangeWidgetText(this->portNote, (char*)Port_PriceDetailsNote(this->description == this->partyList), true);
     } else {
         sprintf(Utilities::GetWidgetText(this->goldText), " ");
+        Utilities::ChangeWidgetText(this->portNote, (char*)" ", true);
     }
 }
 
