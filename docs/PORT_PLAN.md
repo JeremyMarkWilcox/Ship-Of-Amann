@@ -1701,6 +1701,15 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   conversations every shot is the developers' (logged 2026-10-29): turn toward who you talk to. A **Watch list**
   (`docs/WATCHLIST.md`, the tracker's "Watch list" tab) collects places for testers to pin down with F11: unfound
   collision spots (B12, B31), floating-model leads, bad conversation shots.
+- [x] **L7. Combat speed (Q23, Q24; Jeremy, 2026-10-29: "a PC port, not an N64").** Timed: loading a battle is 1.6 ms;
+  the time goes to the walks, a fixed 2 s pause after a move (state 24), a 1 s wait after hits (state 4) and the fades.
+  The game is delta-based (the N64 ran with 2-3), so **ENEMY TURNS** (ORIGINAL, FAST x2, FASTER x3) multiplies the delta
+  in a computer-controlled turn and the waits (`Port_EnhanceCombatTimeScale` in `Combat_GameState`), and **BATTLE
+  FADES** (ORIGINAL, SHORT) the four fades x3 (`FadeToTrekState`, `initGameTrek`, states 31 and 12). Walks speed up
+  ~2x (steering once per drawn frame), the rest 3x: the enemies' opening turns 606 -> 270 frames. The port's log times
+  each part ("battle: ... after N ms"). Check 363 (the scale per state and setting), `combat-speed.txt`; `fight`'s
+  sound unchanged. **Next (agreed):** CUTSCENE SPEED in conversations (the pans and gestures you can't click through,
+  x3), then holding a button 5 s to skip a conversation **to its next question** (the lines' effects still happen).
 
 
 ## Stage M: mods

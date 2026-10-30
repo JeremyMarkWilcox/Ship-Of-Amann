@@ -628,6 +628,18 @@ u8 Combat_GameState(Gfx** gg) {
         gCombatStateTimer = 0;
     else gCombatStateTimer++;
     int delta = combat_controls();
+    {   // PORT (L7): with ENEMY TURNS / BATTLE FADES a frame counts for 2-3 of the game's frames in the waits, the
+        // computer-controlled turns and the fades (the game is built for it: the N64 often ran with delta 2-3)
+        CombatEntity* acting = gCombatP ? gCombatP->current_Ent : NULL;
+        delta *= Port_EnhanceCombatTimeScale(combat->combatBytes[0], acting && acting->aiP);
+        static u8 sMarkedState = 0xFF;   // (timing marks for the port's log)
+        u8 st = combat->combatBytes[0];
+        if (st != sMarkedState) {
+            if (sMarkedState == CombatState_31) Port_BattleTimeMark("first turn");
+            if (st == CombatState_12) Port_BattleTimeMark("victory");
+            sMarkedState = st;
+        }
+    }
     gGlobals.delta = delta;
     if (fleeing_reinforcements_func()) return CombatStateFunc_1(gg, delta);
     u8 ret = gCombatStateFuncs[combat->combatBytes[0]](gg, delta);
@@ -648,6 +660,7 @@ void combat_start_turn_() {
 // Set up a fight (once, at its start): combat data, battlefield, fighters, camera, visuals.
 void init_combat_struct() {
     if (gCombatNeedsInit) {
+        Port_BattleTimeMark("loading");   // PORT (L7): the port's log times a battle's parts
         u8 i;
         some_combat_flag_ = true;
         MemoryMaker::Unload();
@@ -785,7 +798,8 @@ void clear_combat_func() {
         CombatSpellMarker::Free();
         some_combat_flag_ = false;
         party->BringOutYourDead();
-        Port_EnhanceBattleEnded();   // PORT (Q22): the gems' "saved" marks
+        Port_EnhanceBattleEnded();   // PORT (Q22): the gems' "saved" marks; L7: the map's fade-in after a battle
+        Port_BattleTimeMark("results closed");
         if (!gExpPakFlag) set_AnimCache(3);
     }
 }

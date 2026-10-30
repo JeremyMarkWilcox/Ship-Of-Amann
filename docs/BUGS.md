@@ -81,7 +81,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (22)
+## Quality of life (24)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -107,6 +107,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |
+| Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | In progress (L7) | toggle `gAmannEnhEnemyTurns` (L7: ORIGINAL, FAST x2, FASTER x3: computer-controlled turns and the waits) | `combat-speed.txt` |
+| Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | In progress (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
 
 ## Details
 
@@ -634,3 +636,22 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   with 1 HP; each member once per battle; in `Entity::DamageToLevel` after Cheat Death. The gem is a pack item (MISC),
   not worn.
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
+
+### Q23. Enemy turns and the pauses between turns take long
+
+- **Repro:** watch the enemies' turns (Jeremy, 2026-10-29: "a PC port, not an N64").
+- **Found (L7):** one battle (a Giant Rat and two Wolves) timed state by state: loading the battle is 1.6 ms of computing;
+  an enemy's turn is a walk (0-3 s), then either a fixed 2-second pause (`EndTurnAfterWait`, state 24, 120 frames) or an
+  attack (~2 s) and a 1-second wait for the hit animations (state 4, 60 frames). Three enemies: 10-12 s a round, mostly
+  pauses. The game measures time in elapsed frames (`delta`; the N64 often ran with 2-3).
+- **Done (L7):** the `enemy-turns` enhancement (ORIGINAL, FAST, FASTER): `Combat_GameState` multiplies the delta by 2 or
+  3 during a computer-controlled fighter's turn (`aiP`: enemies, charmed monsters) and the waits anyone's turn ends
+  with (states 4, 24, 26); the player's choosing, walking and attacks as shipped. Walks speed up about 2x (the steering
+  turns once per drawn frame), the pauses and attacks 3x: the enemies' opening turns 606 -> 270 frames.
+
+### Q24. Fades into and out of battle take long
+
+- **Found (L7):** the map fades out over 30 frames (`FadeToTrekState`), the battle fades in over 60 (state 31), the
+  victory fades out (state 12) and the map fades back in over 30 (`initGameTrek`). Loading itself takes milliseconds.
+- **Done (L7):** the `battle-fades` enhancement (ORIGINAL, SHORT): all four x3. The port's log times each part of a
+  battle ("battle: loading / first turn / victory / results closed / back on the map after N ms").

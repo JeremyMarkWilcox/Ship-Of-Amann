@@ -3116,3 +3116,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Found: `talk` from far across a cell (the NPC out of reach of the scripted shot's reference point) crashed in
   `processVoxelCamera` (`Vec3Copy` of a null point) in dialogue 913; likely only the tool (in play the player walks up to
   the NPC). Keep `talk` scripts near their NPCs. Not looked into further.
+
+## L7: combat speed (Q23 ENEMY TURNS, Q24 BATTLE FADES)
+
+- Timing (a throwaway `GameCombat.cpp` logging each combat state with its frame count): `init_combat_struct` 1.6 ms of
+  CPU on Linux; per enemy turn state 8 (decide, 1 frame), 5 (walk, 0-195 frames), 6 (turn), then 24 (a fixed
+  `gCombatEndWaitTimer` = 120) or 2 (attack, 116) and 4 (hits, 60); state 31 the fade-in (61), 12 the victory's fade.
+  Map side: `FadeToTrekState` 1/30, `initGameTrek` 1/30. Everything advances by `delta` (combat: `combat_controls`'
+  input count; the fades use `gGlobals.delta`).
+- `Port_EnhanceCombatTimeScale(state, aiTurn)` (enhance.cpp) multiplies the delta in `Combat_GameState`: x2/x3 for a
+  fighter with `aiP` in states 2-8, 19, and for anyone in 4, 24, 26 (ENEMY TURNS); x3 in 31 and 12 (BATTLE FADES; 13, the
+  game over, never). `Port_EnhanceBattleFadeSpeed` x3 for the map's fade into a battle (`FadeToTrekState(GameStateB_2)`)
+  and after one (`initGameTrek`, once, flagged by `Port_EnhanceBattleEnded`). `Port_BattleTimeMark` logs "battle:
+  encounter / loading / first turn / victory / results closed / back on the map after N ms".
+- Tested at x2/x3 (a throwaway multiplier first): no crash, walks end where they did (the first walk within 0.3 units at
+  x1/x2/x3), attacks land; afterwards battles differ (the dice roll every frame). Walks ~2x only: `Actor::MoveTo` and
+  `Actor::Move` steer once per drawn frame while the animation ticks per elapsed frame (left as the game does).
+- Check 363 (the scale per state and setting). `combat-speed.txt` (FASTER, SHORT: the enemies' opening turns within 300
+  frames; ORIGINAL took 606, FASTER 270). `fight` (sound unchanged `fae9a4f...`), `bug-b07`, `bug-q21-fight-on`,
+  `bug-q22`, `tools-fight`, `enhance-options`, `menus` (sound unchanged) pass. 363 checks.

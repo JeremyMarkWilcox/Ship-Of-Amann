@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cctype>
+#include <chrono>
 #include "globals.h"
 #include "gameclasses/itemID.h"
 #include "gameclasses/potion.h"
@@ -38,6 +39,15 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "LIFE CRYSTAL" },
       { "AS SHIPPED: A RARE GEM, NOTHING MORE",
         "BREAKS TO SAVE ONE FROM A FATAL BLOW" } },   // (each member once per battle; the gem is used up)
+    { "Q23", "QOL_FAST_ENEMY_TURNS", "enemy-turns", "gAmannEnhEnemyTurns", "ENEMY TURNS", 0, 3,
+      { "ORIGINAL", "FAST", "FASTER" },
+      { "ENEMY TURNS AND PAUSES AS SHIPPED",
+        "ENEMY TURNS AND PAUSES TWICE AS FAST",
+        "ENEMY TURNS AND PAUSES 3X AS FAST" } },   // (your choosing, walking and attacks stay as shipped)
+    { "Q24", "QOL_SHORT_BATTLE_FADES", "battle-fades", "gAmannEnhBattleFades", "BATTLE FADES", 0, 2,
+      { "ORIGINAL", "SHORT" },
+      { "BATTLE FADES IN AND OUT AS SHIPPED",
+        "BATTLE FADES IN AND OUT 3X FASTER" } },
 };
 
 u8 sLevel[PORT_ENH_COUNT];
@@ -144,6 +154,14 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level) {
     return price < cap ? price : cap;
 }
 
+// ---- L7 state (used by the battle end below too) ----
+
+namespace {
+bool sBattleReturn = false;
+std::chrono::steady_clock::time_point sMark;
+bool sMarked = false;
+} // namespace
+
 // ---- Q22: the Sapphire Gem as a life crystal ----
 
 namespace {
@@ -171,4 +189,41 @@ bool Port_EnhanceLifeCrystal(CharSheet* chara) {
     return true;
 }
 
-void Port_EnhanceBattleEnded() { sSavedCount = 0; }
+void Port_EnhanceBattleEnded() {
+    sSavedCount = 0;
+    sBattleReturn = true;   // (L7: the map's fade-in that follows)
+}
+
+// ---- L7: combat speed ----
+
+int Port_EnhanceCombatTimeScale(u8 state, bool aiTurn) {
+    // the fades: 31 the battle fading in, 12 the victory fading out (the game over, 13, stays as shipped)
+    if (state == 31 || state == 12) return Port_Enhanced(PORT_ENH_BATTLE_FADES) ? 3 : 1;
+    u8 level = Port_EnhanceLevel(PORT_ENH_ENEMY_TURNS);
+    if (level == 0) return 1;
+    int scale = level == 1 ? 2 : 3;
+    // the waits anyone's turn ends with: 4 the hit animations, 24 and 26 the pause before the next turn
+    if (state == 4 || state == 24 || state == 26) return scale;
+    // a computer-controlled fighter's whole turn: 8 deciding, 5-7 walking and turning, 2-3 attacking, 19 ending
+    if (aiTurn && ((state >= 2 && state <= 8) || state == 19)) return scale;
+    return 1;
+}
+
+float Port_EnhanceBattleFadeSpeed(float shipped) {
+    return Port_Enhanced(PORT_ENH_BATTLE_FADES) ? shipped * 3.0f : shipped;
+}
+
+bool Port_EnhanceTakeBattleReturn() {
+    bool r = sBattleReturn;
+    sBattleReturn = false;
+    return r;
+}
+
+void Port_BattleTimeMark(const char* what) {
+    auto now = std::chrono::steady_clock::now();
+    if (sMarked && strcmp(what, "encounter") != 0)
+        Port_Log("battle: %s after %.0f ms", what, std::chrono::duration<double, std::milli>(now - sMark).count());
+    else Port_Log("battle: %s", what);
+    sMark = now;
+    sMarked = true;
+}

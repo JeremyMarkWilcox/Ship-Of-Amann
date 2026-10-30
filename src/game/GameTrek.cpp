@@ -39,6 +39,7 @@
 #include "borg/allocQueue.h"
 #include "borg/freeQueue.h"
 #include "port/image2d.h"   // PORT (stage F)
+#include "port/enhance.h"   // PORT (L7): battle fades
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -51,6 +52,10 @@ void FadeToTrekState(u16 state) {
         gTrekStateAfterFade = state;
         gGlobals.screenFadeMode = ScreenFade_Out;
         gGlobals.screenFadeSpeed = 1.0f / 30;
+        if (state == GameStateB_2) {   // PORT (L7): into a battle (BATTLE FADES: x3)
+            gGlobals.screenFadeSpeed = Port_EnhanceBattleFadeSpeed(gGlobals.screenFadeSpeed);
+            Port_BattleTimeMark("encounter");
+        }
     }
 }
 

@@ -899,6 +899,31 @@ void CheckEnhancements() {
           "none raised (%u); the cut potions have no recipe; other items untouched",
           recipes, r0, r1, r2, r3, overGenerous, overFair, overStrict, raised);
 
+    // L7 (Q23, Q24): the combat time scale. ORIGINAL: 1 everywhere. FASTER: x3 for a computer-controlled turn (8, 5, 2)
+    // and the waits anyone's turn ends with (4, 24); the player's choosing (1) and walk (5) as shipped; SHORT fades:
+    // x3 for the fade-in (31) and the victory (12), never the game over (13)
+    Port_EnhanceResetAll();
+    bool scaleOk = true;
+    for (u8 st = 0; st < 32; st++)
+        if (Port_EnhanceCombatTimeScale(st, true) != 1 || Port_EnhanceCombatTimeScale(st, false) != 1) scaleOk = false;
+    Port_EnhanceSet(PORT_ENH_ENEMY_TURNS, 2, false);
+    Port_EnhanceSet(PORT_ENH_BATTLE_FADES, 1, false);
+    int aiWalk = Port_EnhanceCombatTimeScale(5, true), aiDecide = Port_EnhanceCombatTimeScale(8, true);
+    int aiHit = Port_EnhanceCombatTimeScale(2, true), playerWalk = Port_EnhanceCombatTimeScale(5, false);
+    int playerChoose = Port_EnhanceCombatTimeScale(1, false), playerPause = Port_EnhanceCombatTimeScale(24, false);
+    int playerHitWait = Port_EnhanceCombatTimeScale(4, false), fadeIn = Port_EnhanceCombatTimeScale(31, false);
+    int victory = Port_EnhanceCombatTimeScale(12, false), gameOver = Port_EnhanceCombatTimeScale(13, true);
+    float fade = Port_EnhanceBattleFadeSpeed(1.0f / 30);
+    Port_EnhanceSet(PORT_ENH_ENEMY_TURNS, 1, false);
+    int fastWalk = Port_EnhanceCombatTimeScale(5, true);
+    Port_EnhanceResetAll();
+    Check(scaleOk && aiWalk == 3 && aiDecide == 3 && aiHit == 3 && playerWalk == 1 && playerChoose == 1 && playerPause == 3 &&
+              playerHitWait == 3 && fadeIn == 3 && victory == 3 && gameOver == 1 && fastWalk == 2 && fade > 0.099f && fade < 0.101f,
+          "L7 combat time scale: ORIGINAL 1 in every state; FASTER x3 for a computer's turn (walk %d, decide %d, attack %d) and "
+          "the waits (pause %d, hits %d), the player's walk %d and choosing %d as shipped; FAST walk x%d; SHORT fades: in %d, "
+          "victory %d, game over %d, the map's fade 1/30 -> %.3f", aiWalk, aiDecide, aiHit, playerPause, playerHitWait, playerWalk,
+          playerChoose, fastWalk, fadeIn, victory, gameOver, fade);
+
     // Q22: the item the life crystal takes is the ROM's Sapphire Gem
     const char* gemName = "";
     for (u32 i = 0; i < gItemDBp->total; i++)
