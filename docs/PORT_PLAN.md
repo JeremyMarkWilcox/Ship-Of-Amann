@@ -1721,6 +1721,13 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   (`Port_EnhanceCutsceneDelta` in `Dialog_GameState`); reading time as shipped; the scene's closing fade as shipped.
   Opening scene, A every half second: 1179 / 867 / 741 frames. Check 364, `cutscene-speed.txt`; `new-game`'s sound
   unchanged. **Next:** holding a button 5 s to skip a conversation to its next question.
+  (Found in L9: talks with people on the map run in the walking state, not `Dialog_GameState`: CUTSCENE SPEED covers
+  scenes only. Extending it to map talks is a later option.)
+- [x] **L9. Hold Start 3 s to skip a conversation to its next question (Q26; Jeremy: Start, held; 3 seconds after trying 5).** Always available, no setting. `src/port/dialog_skip.cpp`: the hold counted in the controller read (after
+  the script's and the tools' pads), a bar drawn over scenes (`Dialog_GameState`) and map talks (`tick_trek_features`),
+  then turbo x8 (main loop, audio dropped) with A fed one read in eight until a question (2+ answers) or the end. Script
+  `conversation-skip.txt` (the opening to the map; a 1.5 s hold does nothing; Tamberlain stops at his question). Sounds
+  unchanged (new-game, menus, fight, late-skip, pause).
 
 
 ## Stage M: mods

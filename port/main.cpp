@@ -66,6 +66,7 @@
 #include "port/picture.h"
 #include "port/sprint.h"
 #include "port/enhance.h"   // PORT (stage L0)
+#include "port/dialog_skip.h"   // PORT (L9)
 #include "port/pad.h"
 #include "libultraship/bridge/audiobridge.h"
 
@@ -570,6 +571,7 @@ int main(int argc, char** argv) {
         Port_SetPhase("the game's retrace");
         // T1 turbo (port/tools.h): n retraces this frame, only the last one drawn (the draw side skips the others)
         int turbo = Port_ToolsTurbo();
+        if (Port_DialogSkipRetraces() > turbo) turbo = Port_DialogSkipRetraces();   // L9: skipping a conversation
         for (int t = 1; t < turbo; t++) {
             Port_DrawSetSkip(true);
             Port_SchedRetrace(sched);

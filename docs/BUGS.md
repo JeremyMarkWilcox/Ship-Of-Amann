@@ -81,7 +81,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (25)
+## Quality of life (26)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -110,6 +110,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | Done (L7, L7b) | toggle `gAmannEnhEnemyTurns` (ORIGINAL, FAST x1.5, FASTER x2: computer-controlled turns and the waits) | `combat-speed.txt` |
 | Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | Done (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
 | Q25 | Conversation pans, gestures and walks can't be sped up | QoL | enhanced | Medium | Every conversation and scene | `QOL_FAST_CUTSCENES` | Done (L8) | toggle `gAmannEnhCutsceneSpeed` (ORIGINAL, FAST x1.5, FASTER x2: only while the menu is hidden) | `cutscene-speed.txt` |
+| Q26 | A conversation can't be skipped | QoL | enhanced | Medium | Every conversation and scene | `QOL_CONVERSATION_SKIP` | Done (L9) | always available: hold Start 3 s, it skips to the next question | `conversation-skip.txt` |
 
 ## Details
 
@@ -673,3 +674,19 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   (`Port_EnhanceCutsceneDelta`, half steps, a spare half frame carried); reading time and choosing as shipped. The
   opening scene with A every half second: ORIGINAL 1179 frames, FAST 867, FASTER 741. The fade at a scene's end is
   left as shipped.
+
+### Q26. A conversation can't be skipped
+
+- **Asked (Jeremy, 2026-10-29):** "a great QoL for both versions if someone just wants to play"; held 5 seconds "so no
+  one does it by mistake" (made 3 seconds on trying it: "5 seconds is longer than I thought"); it skips **to the next question** (agreed), so no choice is made for the player.
+- **Found (L9):** Start does nothing in a conversation (the dialogue box has no Start function), in scenes (the dialogue
+  game state) and in talks on the map (those run in the walking state, the box a widget; the player's controls are off
+  while it is open). A question is a box with two or more answers (the scroll menu's `numChoices`; one answer is a
+  "go on").
+- **Done (L9), always available (no setting: nothing happens without a deliberate 3-second hold):**
+  `src/port/dialog_skip.cpp`. Holding Start shows "HOLD START TO SKIP" and a purple bar at the top after half a second;
+  letting go cancels. Full, the conversation runs on at turbo speed (8 retraces a frame, silent, as the test tools'
+  turbo) with A pressed one read in eight, so every line takes the game's own path (flags, items, members, shops,
+  battles); it stops at a question or when the conversation is over; Start must be let go before the next hold. The
+  opening scene skipped and read through end with saves differing in 15 of 7176 bytes (the play time, the checksum and
+  one small field). Also for the Reimagined version.

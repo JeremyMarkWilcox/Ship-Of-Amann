@@ -4,6 +4,7 @@
 #include "port/libaudio.h"
 #include "port/port_log.h"
 #include "port/tools.h"   // (stage T1)
+#include "port/dialog_skip.h"   // (L9)
 #include "port/script.h"
 #include "port/rom.h"
 
@@ -159,7 +160,7 @@ int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
         sModelOverflows++;
     }
     sModelFifo[sModelCount++] = samples;
-    if (sHaveSink && Port_ToolsTurbo() > 1) {   // T1 turbo (port/tools.h): the samples are dropped; the output runs dry
+    if (sHaveSink && (Port_ToolsTurbo() > 1 || Port_DialogSkipRetraces() > 1)) {   // T1 turbo (port/tools.h), L9 skipping a conversation: the samples are dropped; the output runs dry
         sStats.buffered = sSink.buffered();
     } else if (sHaveSink) {
         int32_t before = sSink.buffered();

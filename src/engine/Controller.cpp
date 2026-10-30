@@ -29,6 +29,7 @@
 #include "port/pad.h"       // PORT (stage I): the camera stick and the extra buttons
 #include "port/tools.h"     // PORT (stage T): the skip tool
 #include "port/script.h"    // PORT: scripted input (A4 M8)
+#include "port/dialog_skip.h"   // PORT (L9): the conversation skip
 
 #define FILENAME "./src/controller.cpp"
 #define INPUT_LOG_SIZE 128     // inputs kept per port (a ring buffer)
@@ -154,6 +155,7 @@ void Controller::ReadInput() {
     Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
     Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
+    Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question
     Port_ToolsSaveTick();                    // PORT (stage T5): quick save / load
     Port_ToolsWarpTick();                    // PORT (stage T4): the warp
     Port_ToolsEncounterTick();               // PORT (stage T7): an encounter

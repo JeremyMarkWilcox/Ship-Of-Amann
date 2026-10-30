@@ -45,6 +45,7 @@
 #include "ui/widgets/PauseWidget.h"
 #include "gameclasses/GenericInventory.h"
 #include "port/enhance.h"   // PORT (L8): CUTSCENE SPEED
+#include "port/dialog_skip.h"   // PORT (L9): the hold bar
 
 // PORT: declared before use (defined below)
 bool dialougmode_struct_init(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 MapShortB, u16 voxIndex);
@@ -145,6 +146,7 @@ int Dialog_GameState(Gfx **GG) {
             gGlobals.delta = delta;
             DialogWorldFrame(&g, delta);
             g = DialogDrawWidgets(g, delta, false);
+            g = Port_DialogSkipDraw(g);   // PORT (L9): holding Start to skip
             *GG = g;
             break;
         case 2: {

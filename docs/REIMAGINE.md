@@ -134,3 +134,8 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 - Label the game's areas with their names, shown in the game. Jeremy expects to set them by hand: the map files carry
   no names (the N64 Editor's region names are its own labels). To decide: how they show (on entering an area, on the
   map screen) and how an area's edges are set (by cell, by region).
+
+## Port features carried over
+
+- The conversation skip (Q26, L9: hold Start 3 s, to the next question) is wanted in the Reimagined version too
+  (Jeremy, 2026-10-29); it is port code (`src/port/dialog_skip.cpp`), so a Reimagined build has it as is.

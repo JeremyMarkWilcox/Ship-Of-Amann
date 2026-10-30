@@ -3161,3 +3161,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the presses hide the difference: 2019 / 1767 / 1761). `new-game` (sound unchanged `5a416d9e...`), `menus`
   (`ec04cfc...`), `enhance-options`, `fight`, `bug-b22` pass; `--syntax` ok. Header change: the files including
   `port/enhance.h` rebuilt (FORCE with a list).
+
+## L9: hold Start 3 s to skip a conversation (Q26)
+
+- Talks with people on the map (kind 0) don't enter `Dialog_GameState`: `dialoug_func` opens the box as a widget over
+  the walking state (game state 1, trek state 3); `small_debug_menu_check` hands the controller to it (`isPaused`),
+  `tick_trek_features` runs `run_dialougemode_funcs1`. So the skip's "in a conversation" is `dialougemode_pointer` set
+  and either the dialogue state's state 1 or game state 1 / trek state 3. (CUTSCENE SPEED, in `Dialog_GameState`,
+  covers scenes only.)
+- `Port_DialogSkipPad` (Controller.cpp, after `Port_ToolsBattleTick`): 180 reads of Start (3 s; first 300) -> skipping; skipping feeds A
+  one read in eight and stops when the box shows 2+ answers (`WSMSub::numChoices`), or when no conversation runs;
+  `sNeedRelease` until Start is let go. `Port_DialogSkipRetraces` (8) raises the main loop's turbo and drops the audio
+  as T1 does (`port/main.cpp`, `audio_out.cpp`); the Linux check has no turbo loop (the skip runs at x1 there).
+  `Port_DialogSkipDraw`: `DrawRectangle` and `Font::PrintMain`, after the widgets.
+- `conversation-skip.txt` passes: the opening skipped from its start to the map at retrace 1798 (read through with A every
+  30: ~1180 frames of scene; the Linux skip, with the hold and no turbo, ~1000); a 1.5 s hold on Tamberlain leaves
+  line 17; a 3 s hold stops at line 19 (answers 20, 27, 33). Opening skipped vs read: the saves differ in 15 of 7176
+  bytes (play time, checksum, one small field). `new-game`, `menus`, `fight`, `late-skip`, `pause` sounds unchanged;
+  `bug-b22`, `cutscene-speed` pass; `--syntax` ok. The bar itself is only seen on Windows (Linux draws no frames).

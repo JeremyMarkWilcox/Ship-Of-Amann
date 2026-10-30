@@ -1,0 +1,54 @@
+# L9 (hold Start 3 s to skip a conversation to its next question): three parts.
+# 1. The opening scene (waking up, Oriana): Start held from its start; after 3 seconds the bar is full and the scene runs
+#    on by itself (silent, at turbo speed on Windows; A pressed for the player) to the first map: it has no question.
+# 2. Tamberlain at the Staggering Ogre (a talk on the map): Start held 1.5 seconds and let go: nothing happens (still his
+#    first line, 17).
+# 3. Start held again: after 3 seconds the talk runs on and stops at his question (line 19, three answers to choose).
+# About a minute and a half. On screen: "HOLD START TO SKIP" and a purple bar at the top filling, then "SKIPPING TO THE
+# NEXT CHOICE"; the opening flashes by to the map; later the inn, the bar filling halfway and vanishing, then filling and
+# the talk jumping to his question.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\conversation-skip.txt
+
+skip-splash                          # (no splash screens)
+wait-until game 15 timeout 1800      # the title
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300       # the start menu (New Game is first)
+wait 180
+press A
+wait-until title 2 timeout 300       # the name entry
+wait 180
+press Start
+wait 60
+press A
+wait-until title 6 timeout 600       # a new game
+wait-until game 14 timeout 600       # the opening cinematic
+wait 120
+press Start                          # skip it
+wait-until game 12 timeout 1200      # the opening scene
+hold Start                           # 1. held: 3 s, then it skips (read through it takes ~1180 frames with A every 30)
+wait-until game 1 timeout 1200       # on the map (Linux, without turbo: ~1000 frames from here)
+release
+wait 60
+expect game 1
+expect party 1
+
+turbo 8
+warp 8 3 5 12 4                      # the Staggering Ogre, in front of the counter
+wait 300
+turbo 1
+talk 0214                            # Tamberlain
+wait 120
+hold Start                           # 2. 1.5 s: nothing
+wait 90
+release
+wait 60
+wait-until line 17 timeout 1         # still his first line
+hold Start                           # 3. 3 s: on to his question
+wait-until line 19 timeout 600
+wait 60
+release
+wait 60
+wait-until line 19 timeout 1         # it stopped there (three answers)
+quit
