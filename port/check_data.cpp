@@ -63,6 +63,7 @@ class Party; struct StatMod;
 void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s8 charges);   // Party.cpp (K10)
 #include "lib/stringDecrypt.h"
 #include "game/Flagindecies.h"
+#include "port/skill_details.h"   // N4
 
 #define FILENAME "port/check_data.cpp"
 
@@ -864,6 +865,28 @@ void CheckEnhancements() {
     Check(ok && back == Port_EnhanceDef(PORT_ENH_POTION_PRICES)->settings - 1 && round == 0 && allOff,
           "enhancements: %u row(s), each found by name, ID and flag; texts fit; a step wraps round (%u, %u) %s",
           (unsigned)PORT_ENH_COUNT, back, round, why.c_str());
+
+    // N4 (Q14): the skill texts with the numbers: one for each of the 18 lines when WITH NUMBERS (the Ranger's and
+    // the Thief's follow their fix rows), none when ORIGINAL, each under 280 characters (the panel's twelve lines)
+    {
+        bool none = true;
+        for (int i = 0; i < 18; i++) none = none && Port_SkillDetailsText(i) == NULL;
+        Port_EnhanceSet(PORT_ENH_SKILL_DETAILS, 1, false);
+        bool all = true;
+        size_t longest = 0;
+        for (int i = 0; i < 18; i++) {
+            const char* t = Port_SkillDetailsText(i);
+            if (!t) all = false;
+            else if (strlen(t) > longest) longest = strlen(t);
+        }
+        const char* ranger0 = Port_SkillDetailsText(6);
+        const char* thief0 = Port_SkillDetailsText(8);
+        Port_EnhanceSet(PORT_ENH_RANGER_HARVEST, 1, false);
+        Port_EnhanceSet(PORT_ENH_THIEF_HIT, 1, false);
+        bool follow = Port_SkillDetailsText(6) != ranger0 && Port_SkillDetailsText(8) != thief0 && strstr(Port_SkillDetailsText(6), "1 + skill / 10") && strstr(Port_SkillDetailsText(8), "from behind only");
+        Port_EnhanceResetAll();
+        Check(none && all && longest <= 280 && follow, "skill details: none at ORIGINAL, all 18 with numbers (the longest %zu characters), the Ranger's and Thief's texts follow their fix rows", longest);
+    }
 
     // E01: what each potion sells for (the shop's arithmetic at barter 0) in each setting, and its ingredients' cost
     auto sell = [](u32 base) { return (u16)(base * (1.0f - 0.0f) * 0.5f); };

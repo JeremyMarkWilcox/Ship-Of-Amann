@@ -28,6 +28,7 @@
 #include "ui/menuImages.h"
 #include "game/romstring.h"
 #include "gameclasses/CharStats.h"
+#include "port/skill_details.h"   // PORT (N4, Q14)
 #include "combat/CombatStruct.h"
 #include "engine/Controller.h"
 #include "ui/font.h"
@@ -290,7 +291,8 @@ WidgetItemDetail::WidgetItemDetail(CharSkills* sk, u16 type) : WidgetMenu() {
         break;
     }
     char** text = RomString::Load(skilldetails_ROM_START, skilldetails_ROM_END - skilldetails_ROM_START);
-    WidgetClipText* w = AddLeftText(text[line]);
+    const char* port = Port_SkillDetailsText(line);   // PORT (N4, Q14): the text with the numbers, when asked for
+    WidgetClipText* w = AddLeftText(port ? (char*)port : text[line]);
     Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
     this->bottom += w->GetHeight();
     RomString::Free(text);

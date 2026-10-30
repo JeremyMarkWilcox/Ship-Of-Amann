@@ -61,6 +61,18 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "SHOWN" },
       { "AS SHIPPED: THE PRICE ALONE",   // (the Merchant skill's haggle is never shown)
         "VALUE LINE: WHAT YOUR MERCHANT DID" } },
+    { "Q14", "QOL_SKILL_DESCRIPTIONS", "skill-details", "gAmannEnhSkillDetails", "SKILL DETAILS", 0, 2,
+      { "ORIGINAL", "WITH NUMBERS" },
+      { "AS SHIPPED: WHAT A SKILL IS FOR",
+        "WHAT EACH SKILL DOES, IN NUMBERS" } },
+    { "N4a", "FIX_THIEF_HIT", "thief-hit", "gAmannEnhThiefHit", "THIEF HIT BONUS", 0, 2,
+      { "ORIGINAL", "FROM BEHIND" },
+      { "A BUG: +10 PER LEVEL FROM ANY SIDE",   // (TheifBackstabMod adds the skill outside the backstab factor)
+        "ONLY FROM BEHIND, AS DESCRIBED" } },
+    { "N4b", "FIX_RANGER_HARVEST", "ranger-harvest", "gAmannEnhRangerHarvest", "RANGER HARVEST", 0, 2,
+      { "ORIGINAL", "SCALED" },
+      { "A BUG: THE SKILL CHANGES NOTHING",   // (HarvestSkill is clamped to 1.0, which any Intelligence above 10 reaches)
+        "A PLANT GIVES X(1 + SKILL/10)" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

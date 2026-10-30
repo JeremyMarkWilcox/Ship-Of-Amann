@@ -3339,3 +3339,32 @@ no-op on PC (measured on the A5 screenshots; written up there).
   selling / "Shop +15 percent" ("-15" selling) / "Too tired to haggle"; " " when there is nothing to say. (A first
   wording, "Merchant: 20 percent more", reached the parchment's edge: 20 characters at most.)
 
+## 2026-10-30: N4, Q14 SKILL DETAILS (ORIGINAL / WITH NUMBERS); two skill bugs as fix rows
+
+- **The audit (Jeremy: "look over all of the skills and see if the displayed info is true"):** every skill's code
+  read against its description: `docs/SKILLS.md` (the table, with the numbers; the Reimagined redesign's input).
+  The descriptions are true but silent about size; the odd ones out: the **Thief's hit bonus** (+10 per level) comes
+  from any side while the text says "from behind" (`TheifBackstabMod(chance, backstab, 1, 20)` adds `skill * 10`
+  outside the backstab factor; ranged and thrown attacks pass factor 0, so it is melee only); the **Ranger's
+  harvest** is dead (`Party::HarvestSkill` clamps `(INT + skill x 7) x d100 / 100` to 1.0, which any Intelligence
+  above 10 reaches on nearly every roll: `get_loot_reagent` gives the plant's `Gold` amount whatever the skill); the
+  **Diplomat never fails** (`Party::SkillCheck` returns at least 2: the lines for 0 and 1 of its 45 dialogue checks
+  never play; Jeremy: design, "it has to be OP to be chosen"); eight dialogue checks (`AlchemistCheck`... `WizardCheck`)
+  score `gSkillCheck(roll - target)`, backwards, but no dialogue uses them (only Diplomat, Loremaster and Troubadour
+  are checked, the right way round). Jeremy (2026-10-30): the Thief's and the Ranger's are bugs; the Diplomat's floor
+  stays.
+- **Built:** three rows. `PORT_ENH_SKILL_DETAILS` ("SKILL DETAILS", `skill-details`): `src/port/skill_details.cpp`
+  gives `WidgetItemDetail(CharSkills*, type)` a text with the numbers for each of the 18 SkillDetails lines (12 skills,
+  5 weapon classes, the shield), under 280 characters (the panel's twelve lines of the narrow font); the Ranger's and
+  the Thief's texts say what the current fix setting does. `PORT_ENH_THIEF_HIT` ("THIEF HIT BONUS", ORIGINAL / FROM
+  BEHIND, `thief-hit`): `TheifBackstabMod` adds the skill only with the backstab. `PORT_ENH_RANGER_HARVEST` ("RANGER
+  HARVEST", ORIGINAL / SCALED, `ranger-harvest`): `HarvestSkill` returns 1 + skill / 10 (Ranger 10 doubles a plant's
+  amount; skill 0 as shipped). Both ORIGINAL by default with the help saying the original is a bug, as E01: they
+  change the balance a player may remember. **Check 366:** none of the texts at ORIGINAL, all 18 with numbers, the
+  longest 280, the two texts following their rows.
+- The skills popup: the party menu's skill list, C-down (or the right mouse button) on a skill (`WidgetSkillTrain::CDownFunc`).
+- **Checks:** 366 pass; `enhance-options`, `new-game`, `fight` (sounds unchanged), `price-details` pass; `--syntax` ok.
+  The texts' fit in the panel is Jeremy's to judge.
+- Jeremy's screenshots: the Troubadour's text (the longest) takes twelve of the panel's thirteen lines, the Thief's
+  ten; both read well. The font draws `;` as `:` (`textIndexies` gives both cell 0x0a): the texts use full stops.
+

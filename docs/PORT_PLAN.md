@@ -1756,8 +1756,12 @@ The order: by severity, then the ones the research has already found.
   (ORIGINAL / SHOWN, `price-details`): a line under the shop's value: "Merchant -20 percent" / "Shop +15 percent" /
   "Too tired to haggle" (the font has no % glyph). Script `price-details.txt`; the `skill` script command. Open: `warp 8 13 5` (Terminor (13, 5)) crashes
   in `BorgAnimDrawSceneRaw`, before N1 too.
-- [ ] **N4. Q14 Troubadour explained (Low; code found).** `CombatEntity::TroubadorMod`: one side's hit chances x (1.05 +
-  L/100), the other's x (0.95 - L/100). Explain it in the skill's description or help.
+- [x] **N4. Q14 Troubadour explained (Low).** (2026-10-30) Grown into an audit of every skill against its description
+  (`docs/SKILLS.md`). Built: **SKILL DETAILS** (ORIGINAL / WITH NUMBERS, `skill-details`): the skills popup's text with
+  the numbers for all 18 lines (`src/port/skill_details.cpp`); two bugs found as fix rows, ORIGINAL by default:
+  **THIEF HIT BONUS** (FROM BEHIND: the +10 per level only with a backstab, as described) and **RANGER HARVEST**
+  (SCALED: a plant's amount x (1 + skill / 10); as shipped the skill changed nothing). The Diplomat's floor of 2 stays
+  (design, Jeremy). Check 366.
 - [ ] **N5. Q16 why a spell was resisted (Low).** The resist roll (`CombatEntity.cpp` ~1754) and the combat text box:
   name the reason (magery, spell level, Intelligence).
 - [ ] **N6. Q06 stamina and spell components on screen (Low).** The combat HUD (`src/combat/ui/Gui.cpp`) and the

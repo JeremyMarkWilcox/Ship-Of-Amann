@@ -98,7 +98,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Moved to Reimagined (R15) | 2026-10-30, Jeremy: "a huge undertaking and changes the game" |  |
 | Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
 | Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Done (N3) | PRICE DETAILS: ORIGINAL / SHOWN (a line under the value says what the haggle did) | `price-details.txt` |
-| Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Code found | open |  |
+| Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Done (N4) | SKILL DETAILS: ORIGINAL / WITH NUMBERS, every skill (src/port/skill_details.cpp; docs/SKILLS.md); THIEF HIT BONUS and RANGER HARVEST fix rows | check 366 |
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
 | Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
 | Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Split | area-spell accuracy moved to Reimagined R13; the movement edge (display) open |  |
@@ -599,6 +599,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** In-game text: 'improves party performance and lowers enemy performance'; players can't tell what it does.
 - **Code:** src/combat/CombatEntity.cpp CombatEntity::TroubadorMod: with a song level L, one side's hit chances are multiplied by 1.05 + L/100 and the other's by 0.95 - L/100 (applied in AttackCalc1 and the ranged/thrown formulas).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79378692>
+- **Found (N4, 2026-10-30):** every skill audited against its text: `docs/SKILLS.md`. Troubadour: Play Music
+  succeeds on (skill x 5 + Intelligence) x 2 percent for 3 Stamina; while the song lasts the party's hit and casting
+  chances are x (1.05 + level / 100) and the enemies' x (0.95 - level / 100). Two bugs on the way: the Thief's +10 to
+  hit per level comes from any side (the text says from behind); the Ranger's harvest bonus is dead (clamped to 1.0).
+  The Diplomat never fails a dialogue check (floored at 2): design, says Jeremy.
+- **Done (N4):** **SKILL DETAILS** (ORIGINAL / WITH NUMBERS): the skills popup (party menu, skill list, C-down)
+  shows each skill's numbers for all 12 skills, the 5 weapon classes and the shield. **THIEF HIT BONUS** (ORIGINAL /
+  FROM BEHIND) and **RANGER HARVEST** (ORIGINAL / SCALED: a plant's amount x (1 + skill / 10)) as fix rows, ORIGINAL by
+  default with the help saying the original is a bug. Check 366.
+
 
 ### Q15. Fast travel between portals you have already found
 

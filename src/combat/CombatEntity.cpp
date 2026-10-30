@@ -22,6 +22,7 @@
 #include "combat/Visuals.h"
 #include "gameclasses/CharStats.h"
 #include "data/armordb.h"
+#include "port/enhance.h"   // PORT (N4): THIEF HIT BONUS
 
 #define FILENAME "../combatengine/combatEntity.cpp"
 
@@ -1439,6 +1440,9 @@ s16 CombatEntity::TheifBackstabMod(s16 chance, s32 backstab, s32 factor, s16 bon
     s16 total = chance + bonus * backstab;
     s32 skill = charSheetP->Skills->getModdedSkill(SKILL_Theif);
     s32 scale = factor * 10;
+    // PORT (N4): as shipped the skill's bonus comes from any side, against the skill's description ("from behind");
+    // THIEF HIT BONUS: FROM BEHIND ties it to the backstab, as the damage bonus is
+    if (Port_Enhanced(PORT_ENH_THIEF_HIT) && !backstab) return total;
     return total + skill * scale;
 }
 

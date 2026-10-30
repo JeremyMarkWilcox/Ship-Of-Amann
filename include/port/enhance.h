@@ -21,6 +21,9 @@ enum PortEnhance : u8 {
     PORT_ENH_CUTSCENE_SPEED,  // Q25 (L8): a conversation's locked moments (pans, gestures, walks) at x1.5 / x2 (Dialog_GameState)
     PORT_ENH_NO_RETURN,       // Q18 (N2): a question before a trip that can't be undone (port/no_return.h, teleporter_func)
     PORT_ENH_PRICE_DETAILS,   // Q13 (N3): the shop's value line says what the Merchant skill did (WidgetBarter::UpdateGoldText)
+    PORT_ENH_SKILL_DETAILS,   // Q14 (N4): the skills' descriptions with the numbers (port/skill_details.h, WidgetItemDetail)
+    PORT_ENH_THIEF_HIT,       // N4: the Thief's +10 to hit per level only from behind, as described (TheifBackstabMod)
+    PORT_ENH_RANGER_HARVEST,  // N4: a plant gives its amount x (1 + Ranger / 10) (Party::HarvestSkill; as shipped the skill changed nothing)
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)

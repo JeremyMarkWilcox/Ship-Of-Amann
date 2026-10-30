@@ -1255,6 +1255,10 @@ float Party::HarvestSkill() {
     CharSheet* chara;
     if (slot == 0xFF || !(chara = Members[slot])) return 0.0f;
     s32 intel = CharStats::getModded(chara->Stats, STAT_INT);
+    // PORT (N4): RANGER HARVEST: SCALED: the plant's amount x (1 + skill / 10). As shipped the value below is
+    // clamped to 1.0, which (Intelligence + skill x 7) x d100 / 100 reaches on nearly every roll once Intelligence
+    // is above 10: the skill changed nothing.
+    if (Port_Enhanced(PORT_ENH_RANGER_HARVEST)) return 1.0f + chara->Skills->getModdedSkill(SKILL_Ranger) * 0.1f;
     float amount = intel + chara->Skills->getModdedSkill(SKILL_Ranger) * 7;
     amount *= RollD(1, 100) / 100.0f;
     if (amount > 1.0f) return 1.0f;
