@@ -60,14 +60,18 @@ wait-until options 1 timeout 120
 wait 90
 screenshot menus-05-settings
 expect audio loud                    # the map's sounds go on under the pause menu
-expect effects 100                   # the options' volumes (A6 S5): effects first, then music
+expect effects 100                   # the options' volumes (A6 S5; since 2026-10-30 MASTER, MUSIC, SFX, AMBIENCE)
 expect music 65
+press DDown                          # MUSIC
+wait 30
+press DDown                          # SFX
+wait 30
 hold DLeft                           # effects to 0 (0.01 a step)
 wait 200
 release
 wait 30
 expect effects 0
-press DDown                          # music
+press DUp                            # music
 wait 30
 hold DLeft                           # music to 0
 wait 200
@@ -81,13 +85,17 @@ release
 wait 120
 expect music 100
 expect audio loud                    # heard again
-press DUp                            # effects back to 100
+press DDown                          # effects back to 100
 wait 30
 hold DRight
 wait 200
 release
 wait 30
 expect effects 100
+press DUp                            # (back to the top)
+wait 30
+press DUp
+wait 30
 press CRight                         # the Graphics group (stage I3: a page per group, C-left/right between them)
 wait 30
 screenshot menus-05a-graphics

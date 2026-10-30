@@ -3197,3 +3197,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Check 365 (the mouse's C-down bit, 100 px -> 4.0 / 1.5, held still, let go). `camera`, `sprint`, `pause`, `new-game`,
   `menus`, `conversation-skip` pass, sounds unchanged; `--syntax` ok. The keyboard, pad and mouse are only seen on
   Windows.
+
+- I5, second round (Jeremy tried it): the mouse captured whenever `Port_PadFreeWalking` (game state 1, trek state 3,
+  no fade, `!isPaused()`) and the F2 panel hidden; the left button A when not walking free (`Port_PadMouseButtons`).
+  `OPTIONS_ROWS` 11 (the help line still has a gap under the last). The Controls page's help (`kBindHelp`) for C and
+  the D-pad.
+- Q28 audio: `src/port/volume.cpp` (`gAmannVolMaster`, `gAmannVolAmbience`, saved by the options page's destructor
+  when changed); `audio_out.cpp` scales a copy of the buffer just before the sink (the levels, the dump and the summary
+  stay the game's); `renderAudioVoxel`: BGM x MUSIC, a one-shot's bubble (its voxel one of `pointerB`'s 16) as is (it
+  carries SFX from `PlayAudioSound`), a map's object x SFX x AMBIENCE; `DialogueActors.cpp`'s four `PlayAudioSound(...,
+  VolSFX, ...)` pass 1.0. Sounds unchanged: new-game, fight, pause, late-skip (all at SFX 100%); `menus.txt` changed:
+  it now pages MASTER, MUSIC, SFX and its effects at SFX < 100% are scaled once: `7948a5c80fe506d1488fe2f6e3f7a83947f45f18`.
+  Check 365; `enhance-options` passes; `--syntax` ok.

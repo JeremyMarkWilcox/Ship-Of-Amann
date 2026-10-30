@@ -81,7 +81,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (27)
+## Quality of life (28)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -112,6 +112,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q25 | Conversation pans, gestures and walks can't be sped up | QoL | enhanced | Medium | Every conversation and scene | `QOL_FAST_CUTSCENES` | Done (L8) | toggle `gAmannEnhCutsceneSpeed` (ORIGINAL, FAST x1.5, FASTER x2: only while the menu is hidden) | `cutscene-speed.txt` |
 | Q26 | A conversation can't be skipped | QoL | enhanced | Medium | Every conversation and scene | `QOL_CONVERSATION_SKIP` | Done (L9) | always available: hold Start 3 s, it skips to the next question | `conversation-skip.txt` |
 | Q27 | PC controls: menus mix the move keys and the C keys; the mouse doesn't turn the camera | QoL | port | Medium | Every menu, walking | `QOL_PC_CONTROLS` | Done (I5) | layout 3 (port/main.cpp), the mouse (src/port/pad.cpp) | check 365 |
+| Q28 | Audio: no master volume; ambience shares the SFX slider; SFX applied twice; labelled SOUND | QoL | port | Low | Options, Audio | `QOL_AUDIO_VOLUMES` | Done (I5) | MASTER, MUSIC, SFX, AMBIENCE (port/volume.h); the double SFX fixed | `menus.txt` |
 
 ## Details
 
@@ -708,3 +709,22 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   **right stick** (pushed) and **Y = C-up, X = C-down**, LB / RB L / R, LT Z; walking, the right stick still turns the
   camera (C does nothing there). Mouse: **right button = C-down**; held while walking it captures the mouse and its
   movement turns and tilts the camera (`Port_PadSetMouse`; 1 px = 0.04 / 0.03 of the camera stick's push).
+- **I5, after Jeremy tried it:** the mouse turns the camera by itself while walking free (captured, the cursor hidden:
+  "you don't click anything in the game world"); in menus, conversations and combat it is let go, the **left button is
+  A** and the right C-down. Not while the F2 panel shows. The options page shows 11 rows (was 8). The Controls page's
+  help lines say what the C buttons and the D-pad do now.
+
+### Q28. Audio: no master volume; ambience shares the SFX slider; SFX applied twice; labelled SOUND
+
+- **Asked (Jeremy, 2026-10-30):** the Audio group says "SOUND" for the effects; a master volume; the background noise
+  "can be very loud".
+- **Found:** two sliders, the game's own (saved in each save). The maps' sound objects are music zones (the MUSIC
+  volume) or background sounds (water, wind, crowds: the SFX volume, like every effect); nothing scales the whole mix.
+  A one-shot effect is made with the SFX volume as its own (`PlayAudioSound`) and `renderAudioVoxel` multiplied by SFX
+  again (four dialogue sounds passed SFX in as well: three times): SFX 50% gave 25%. At 100% (the default) no
+  difference.
+- **Done (I5):** the group is **MASTER, MUSIC, SFX, AMBIENCE**. MASTER scales the output at the very end
+  (`audio_out.cpp`, after the levels and the test dump); AMBIENCE the maps' background sounds on top of SFX
+  (`renderAudioVoxel`, telling a one-shot's bubble from a map object's by its voxel). Both PC settings for every save
+  (CVars `gAmannVolMaster`, `gAmannVolAmbience`, saved when the options page closes; a script keeps them at 1.0).
+  The double SFX fixed (one-shots scaled once; the dialogue's four sounds pass 1.0).

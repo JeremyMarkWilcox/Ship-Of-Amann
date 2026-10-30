@@ -1779,3 +1779,7 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
   (pushed; the camera while walking) and Y / X (C-up / C-down); L / R on Q / E; the right mouse button C-down, held
   while walking a mouse camera (captured while held). `port/main.cpp` (`MakePadDefaults`, `kLayout` 3, the loop's
   mouse), `src/port/pad.cpp` (`Port_PadSetMouse`, `Port_PadMouseButtons`), `src/engine/Controller.cpp`. Check 365.
+  After Jeremy tried it: the mouse turns the camera by itself while walking free (captured), the left button is A in
+  menus, conversations and combat; 11 rows on the options page; the Controls page's help lines. **Audio (Q28):**
+  MASTER, MUSIC, SFX (was "SOUND"), AMBIENCE (`src/port/volume.cpp`, `audio_out.cpp`, `Sfx.cpp`); the double SFX
+  volume on one-shot effects fixed. `menus.txt` walks the new order; its recording changed (`7948a5c8...`).
