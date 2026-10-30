@@ -60,6 +60,9 @@ int Port_ToolsPartyCount();               // the party's slots (MAXPARTY)
 int Port_ToolsPartySize();
 // K11j: the party's gold (`expect gold <n>`; -1: no game), and `gold <n>` sets it (B22: wrapped values).
 int Port_ToolsGold();
+// N3: `skill <member 0-3> <skill 0-11 | name> <n>`: the member's skill (base and modded) set to n (0-15).
+bool Port_ToolsPartySetSkill(int member, int skill, int value);
+int Port_ToolsSkillByName(const char* name);   // -1 if none (Alchemist, Diplomat, Healer, Loremaster, Mechanic, Merchant, Ranger, Stealth, Thief, Troubadour, Warrior, Wizard)
 int Port_ToolsRegion();   // N2: `expect region <n>` (mapDatA; -1 no game)
 int Port_ToolsCell();     // N2: `expect cell <x * 100 + y>` (-1 no game)
 bool Port_ToolsSetGold(u32 gold);                // K11f: its members (`expect party <n>`; 0: no game)

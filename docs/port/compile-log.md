@@ -3307,3 +3307,30 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `enhance-options`, `bug-e05` (the `use` tool), `draw-distance` pass; `--syntax` ok. The look (the box's text and
   position) is Jeremy's to judge on Windows.
 
+## 2026-10-30: N3, Q13 PRICE DETAILS (ORIGINAL / SHOWN)
+
+- **Found:** `Party::Barter`: the party's best living Merchant haggles when a shop opens: the factor is (the
+  shopkeeper's Merchant - the party's) x 0.05, floored at -0.30 (K5); it costs that member 15 - skill Stamina, and
+  without it the shop's own markup applies (shop skill x 0.05, as with no Merchant at all). `WidgetInvShop::GetGoldPrice`:
+  buying list x (1 + b), selling list x (1 - b) / 2. Shown to the player: only "Value: N" (`WidgetBarter::UpdateGoldText`,
+  `COMMONSTRING_ItemGoldValue`, red, the narrow font, at (30, 169)); C-up's Appraise gives one of seven words.
+- **Built:** row `PORT_ENH_PRICE_DETAILS` ("PRICE DETAILS", `price-details`, `gAmannEnhPriceDetails`; Enhancements).
+  `Port_PriceDetailsNote` (enhance.cpp) appends to the value line from `gBarterFloat`: " (Merchant -20%)" buying /
+  " (Merchant +20%)" selling (the gain over the shop's usual half), " (shop +15%)" when the shopkeeper won, " (+15%, too
+  tired)" / " (too tired to haggle)" when the Stamina wasn't there (`gPortBarterTired`, set in `Party::Barter`);
+  nothing at an even trade. The log quotes each new line ("price details: ..."). **The value line's buffer:** the
+  widget was made with 10 bytes and the ROM wrote "Value: %lu" into it (up to 13 bytes with a five-figure price;
+  the heap's 8-byte rounding saved it): the line now goes through `Utilities::ChangeWidgetText(..., true)`, which
+  sizes the buffer to the text, ORIGINAL included.
+- **Tools:** script command `skill <member> <skill name|0-11> <n>` (`Port_ToolsPartySetSkill`, base and modded; a
+  case-insensitive name compare of our own: MSVC has no `strcasecmp`).
+- **Script `price-details.txt`:** Becan's shop in Erromon (as bug-b27; his talk 964's second answer opens the shop, game
+  state 7): ORIGINAL plain; SHOWN with Alaron's Merchant 4 against Becan's 0: "Value: 200 (Merchant -20%)" buying,
+  "Value: 120 (Merchant +20%)" selling; Stamina 1: "Value: 250 (too tired to haggle)".
+- **Found, not fixed (for a K-style pass):** `warp 8 13 5` (Terminor's cell (13, 5), the always-open shopkeeper STTE06)
+  **crashes in `BorgAnimDrawSceneRaw` from `RenderCellModel`** on Linux, also on the build before N1 (`6c56d3f`:
+  not the draw-distance work). Terminor (3, 5) is fine. To look at: is it the warp (a cell the game never enters that
+  way) or a real cell-model problem players would meet in Terminor?
+- **Checks:** 365 pass; `price-details`, `new-game`, `pause` (sounds unchanged), `enhance-options`, `bug-b27` pass;
+  `--syntax` ok.
+

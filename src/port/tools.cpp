@@ -28,6 +28,7 @@
 #include "ui/widgets/PauseWidget.h"
 #include <cstdio>
 #include <cstring>
+#include <cctype>
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -421,6 +422,31 @@ bool Port_ToolsPartySetStat(int member, int stat, int value) {
     st->magicMod[stat] = (u8)(st->magicMod[stat] + d);
     CharStats::addModdedHealth(st, (u8)stat, d);
     Port_Log("tools: %s's %s set to %d (base)", Port_ToolsPartyName(member), kStatNames[stat], value);
+    return true;
+}
+static const char* const kSkillNames[SKILLCOUNT] = {"Alchemist", "Diplomat", "Healer", "Loremaster", "Mechanic", "Merchant",
+                                                    "Ranger", "Stealth", "Thief", "Troubadour", "Warrior", "Wizard"};
+static bool SameNoCase(const char* a, const char* b) {   // (MSVC has no strcasecmp)
+    for (; *a && *b; a++, b++)
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return false;
+    return *a == 0 && *b == 0;
+}
+int Port_ToolsSkillByName(const char* name) {   // N3
+    for (int i = 0; i < SKILLCOUNT; i++)
+        if (SameNoCase(name, kSkillNames[i])) return i;
+    char* end = nullptr;
+    long n = strtol(name, &end, 10);
+    return end && *end == 0 && n >= 0 && n < SKILLCOUNT ? (int)n : -1;
+}
+bool Port_ToolsPartySetSkill(int member, int skill, int value) {   // N3: `skill <member> <skill> <n>`
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        !PARTY->Members[member]->Skills || skill < 0 || skill >= SKILLCOUNT || value < 0 || value > SKILLMAXMOD)
+        return false;
+    CharSkills* sk = PARTY->Members[member]->Skills;
+    s8 d = (s8)(value - sk->SkillBase[skill]);
+    sk->SkillBase[skill] = (s8)value;
+    sk->SkillModded[skill] = (s8)(sk->SkillModded[skill] + d);
+    Port_Log("tools: %s's %s skill set to %d (base)", Port_ToolsPartyName(member), kSkillNames[skill], value);
     return true;
 }
 const char* Port_ToolsStatName(int stat) {

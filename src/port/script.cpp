@@ -30,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, Quit
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
 
@@ -387,6 +387,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "recruit") {   // recruit <name> (stage T6)
         c->op = Op::Recruit;
         ok = (bool)(in >> c->name) && !(in >> a);
+    } else if (op == "skill") {   // skill <member 0-3> <skill name|0-11> <n> (N3): the member's skill set to n
+        c->op = Op::Skill;
+        ok = (bool)(in >> c->count >> c->name >> c->value) && c->count >= 0 && c->count < 4 && !(in >> a);
     } else if (op == "stat") {   // stat <member 0-3> <INT|WIL|DEX|END|STR|STAM|LV> <n> (stage T6)
         c->op = Op::Stat;
         int member, n;
@@ -903,6 +906,15 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 if (c.name == Port_ToolsStatName(i)) stat = i;
             if (stat < 0 || !Port_ToolsPartySetStat(c.count, stat, c.value)) {
                 Port_Log("script line %d FAILED: stat %d %s %d", c.line, c.count, c.name.c_str(), c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        }
+        case Op::Skill: {   // (N3)
+            int skill = Port_ToolsSkillByName(c.name.c_str());
+            if (skill < 0 || !Port_ToolsPartySetSkill(c.count, skill, c.value)) {
+                Port_Log("script line %d FAILED: skill %d %s %d", c.line, c.count, c.name.c_str(), c.value);
                 gRun.failures++;
             }
             done = true;

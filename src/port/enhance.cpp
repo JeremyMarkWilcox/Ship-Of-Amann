@@ -57,6 +57,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "WARN" },
       { "AS SHIPPED: NO WARNING AT A ONE-WAY",   // (Shamsuk's Tower, the ships to Chaos Island and Cradawgh's Isle)
         "ASKS BEFORE A TRIP YOU CAN'T UNDO" } },
+    { "Q13", "QOL_SHOW_DISCOUNT", "price-details", "gAmannEnhPriceDetails", "PRICE DETAILS", 0, 2,
+      { "ORIGINAL", "SHOWN" },
+      { "AS SHIPPED: THE PRICE ALONE",   // (the Merchant skill's haggle is never shown)
+        "VALUE LINE: WHAT YOUR MERCHANT DID" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)
@@ -264,4 +268,26 @@ void Port_BattleTimeMark(const char* what) {
     else Port_Log("battle: %s", what);
     sMark = now;
     sMarked = true;
+}
+
+// ---- Q13 (N3): the shop's value line ----
+bool gPortBarterTired = false;
+extern float gBarterFloat;
+void Port_PriceDetailsNote(char* text, size_t size, bool selling) {
+    if (!Port_Enhanced(PORT_ENH_PRICE_DETAILS)) return;
+    float b = gBarterFloat;
+    int pct = (int)(b * 100.0f + (b < 0 ? -0.5f : 0.5f));   // the factor in whole percent
+    if (pct == 0 && !gPortBarterTired) return;
+    size_t len = strlen(text);
+    if (len >= size) return;
+    int shown = selling ? -pct : pct;   // buying: the price moves with the factor; selling: against it
+    if (gPortBarterTired && pct == 0) snprintf(text + len, size - len, " (too tired to haggle)");
+    else if (gPortBarterTired) snprintf(text + len, size - len, " (%+d%%, too tired)", shown);
+    else if (b < 0) snprintf(text + len, size - len, " (Merchant %+d%%)", shown);
+    else snprintf(text + len, size - len, " (shop %+d%%)", shown);
+    static char last[64];
+    if (strcmp(last, text) != 0) {   // (once per line shown: the scripts' log)
+        snprintf(last, sizeof last, "%s", text);
+        Port_Log("price details: \"%s\" (%s, factor %.2f)", text, selling ? "selling" : "buying", b);
+    }
 }

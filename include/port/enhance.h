@@ -20,6 +20,7 @@ enum PortEnhance : u8 {
     PORT_ENH_BATTLE_FADES,    // Q24 (L7): the fades into and out of a battle at x3
     PORT_ENH_CUTSCENE_SPEED,  // Q25 (L8): a conversation's locked moments (pans, gestures, walks) at x1.5 / x2 (Dialog_GameState)
     PORT_ENH_NO_RETURN,       // Q18 (N2): a question before a trip that can't be undone (port/no_return.h, teleporter_func)
+    PORT_ENH_PRICE_DETAILS,   // Q13 (N3): the shop's value line says what the Merchant skill did (WidgetBarter::UpdateGoldText)
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)
@@ -66,6 +67,13 @@ const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
 // table): GENEROUS sells for at most twice that, FAIR for at most that, STRICT for at most half (what the ingredients
 // themselves sell for). A potion without a recipe, or not a potion: `price`.
 u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level);
+// Q13 (PORT_ENH_PRICE_DETAILS, N3): the note after the shop's "Value: N": what the haggle did, from the barter factor
+// (gBarterFloat: the shop sells at list x (1 + b), buys at list x (1 - b) / 2). " (Merchant -10%)" when the party's
+// Merchant won the haggle (buying 10% off; selling, 10% more than the usual half), " (shop +15%)" when the shopkeeper
+// did, " (+15%, too tired)" (or " (too tired to haggle)" at an even price) when the best Merchant lacked the Stamina to
+// haggle (15 - skill); nothing at an even trade or with the row ORIGINAL. Appended to `text` (at most `size` bytes in all).
+void Port_PriceDetailsNote(char* text, size_t size, bool selling);
+extern bool gPortBarterTired;   // Party::Barter: the best Merchant couldn't pay the Stamina (the shop's full markup)
 u32 Port_EnhanceIngredientCost(u8 potion);   // its recipe's ingredients at list price; 0 if it has no recipe
 
 // Q22 (PORT_ENH_SAPPHIRE_GEM, LIFE CRYSTAL): at a fatal blow in a battle (Entity::DamageToLevel, after Cheat Death),

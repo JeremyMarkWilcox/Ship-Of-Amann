@@ -777,10 +777,11 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
             }
         }
     }
+    gPortBarterTired = false;   // PORT (N3, Q13): for the value line's note
     if (best != MAXPARTY) {
         CharSheet* member = Members[best];
         s16 cost = 15 - bestSkill;
-        if (CharStats::getModded(member->Stats, STAT_STAM) < cost) return merchSkill * 0.05f;
+        if (CharStats::getModded(member->Stats, STAT_STAM) < cost) { gPortBarterTired = true; return merchSkill * 0.05f; }
         Entity::DecreaseHP(member, cost);
         return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
     }

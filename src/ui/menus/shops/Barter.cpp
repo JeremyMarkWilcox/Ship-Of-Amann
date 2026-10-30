@@ -39,6 +39,7 @@
 #include "game/Flagindecies.h"
 #include "ui/font.h"
 #include "lib/stringN64.h"
+#include "port/enhance.h"   // PORT (N3, Q13)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -124,7 +125,12 @@ void WidgetBarter::UpdateGoldText() {
         Utilities::ChangeWidgetText(this->goldText, gGlobals.text, true);
     } else if (item) {
         s32 price = this->description->GetGoldPrice(item->varU16);
-        sprintf(Utilities::GetWidgetText(this->goldText), Cstring(ItemGoldValue), price);
+        // PORT (N3, Q13): the note on the haggle after the value, and the text's buffer grown to fit (the ROM wrote
+        // "Value: %lu" into the 10 bytes the widget was made with: up to 13 with a five-figure price, saved by the
+        // heap's 8-byte rounding)
+        sprintf(gGlobals.text, Cstring(ItemGoldValue), price);
+        Port_PriceDetailsNote(gGlobals.text, 64, this->description == this->partyList);
+        Utilities::ChangeWidgetText(this->goldText, gGlobals.text, true);
     } else {
         sprintf(Utilities::GetWidgetText(this->goldText), " ");
     }

@@ -1,0 +1,56 @@
+# N3 (Q13): PRICE DETAILS. Becan's shop in Erromon (cell (5, 3); his inn and shop flags set so he stands there, as
+# bug-b27) opened through his talk (964: the second answer, "Do you have any potions?"). At ORIGINAL the value line
+# is the game's "Value: N". At SHOWN with Alaron's Merchant at 4 (Becan's is 0) it reads "Value: N (Merchant -20%)"
+# buying and "(Merchant +20%)" selling; with his Stamina at 1 he can't pay the haggle's 11 Stamina: "(too tired to
+# haggle)". The port's log quotes each line ("price details: ...").
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\price-details.txt
+# It closes by itself.
+
+skip-splash
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+skill 0 Merchant 4
+warp 7 5 3 10 14                         # his shop
+wait 300
+expect enhance price-details original
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # "Most everything you'll need, lad." (the answers)
+wait 30
+press DDown                              # "Do you have any potions?"
+wait 30
+press A
+press-until game 7 A every 60 timeout 1200   # the shop
+wait 120
+screenshot price-details-01-original
+press-until game 1 B every 60 timeout 1200   # out of the shop and the talk
+wait 120
+enhance price-details shown
+expect enhance price-details shown
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+press DDown
+wait 30
+press A
+press-until game 7 A every 60 timeout 1200
+wait 120
+screenshot price-details-02-buying        # "Value: N (Merchant -20%)"
+press DRight                             # the party's list: selling
+wait 60
+screenshot price-details-03-selling       # "Value: N (Merchant +20%)"
+press-until game 1 B every 60 timeout 1200
+wait 120
+stat 0 STAM 1                            # too tired to haggle (it costs 15 - 4 = 11)
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+press DDown
+wait 30
+press A
+press-until game 7 A every 60 timeout 1200
+wait 120
+screenshot price-details-04-tired         # "Value: N (too tired to haggle)"
+press-until game 1 B every 60 timeout 1200
+wait 60
+quit

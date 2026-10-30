@@ -1751,8 +1751,11 @@ The order: by severity, then the ones the research has already found.
   the two voyage spots and the later ships (`src/port/no_return.cpp`, hooks in `teleporter_func` and
   `dialouge_vobject_func`). Fixed on the way: `gVoxelUseFuncs` had 11 of the ROM's 13 entries (a disarmed door
   crashed). Script `no-return.txt`.
-- [ ] **N3. Q13 the Merchant discount shown (Low; code found).** `Party::Barter` (the price factor),
-  `Party::ApraisePrice`, `src/ui/menus/shops/Barter.cpp`: show the factor or the saving in the shop.
+- [x] **N3. Q13 the Merchant discount shown (Low).** (2026-10-30) Found: the haggle factor is (the shopkeeper's
+  Merchant - the party's best) x 5%, floored at -30%, for 15 - skill Stamina; never shown. Built: **PRICE DETAILS**
+  (ORIGINAL / SHOWN, `price-details`): the shop's value line gains " (Merchant -20%)" / " (shop +15%)" / " (too tired
+  to haggle)". Script `price-details.txt`; the `skill` script command. Open: `warp 8 13 5` (Terminor (13, 5)) crashes
+  in `BorgAnimDrawSceneRaw`, before N1 too.
 - [ ] **N4. Q14 Troubadour explained (Low; code found).** `CombatEntity::TroubadorMod`: one side's hit chances x (1.05 +
   L/100), the other's x (0.95 - L/100). Explain it in the skill's description or help.
 - [ ] **N5. Q16 why a spell was resisted (Low).** The resist roll (`CombatEntity.cpp` ~1754) and the combat text box:
