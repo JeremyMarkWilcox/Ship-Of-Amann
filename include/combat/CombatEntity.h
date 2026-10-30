@@ -139,7 +139,7 @@ class CombatEntity {
     void PrintSpellFailCause(char *message);
     void PrintSpellCast(CombatEntity *target, SpellInstance *spell);
     void PrintSpellFail(SpellInstance *unused); // the callers pass the spell
-    void PrintSpellResist(CombatEntity *target, SpellInstance *spell);
+    void PrintSpellResist(CombatEntity *target, SpellInstance *spell, const char *reason = NULL);   // PORT (N5): reason replaces the resist line
     void PrintSpellError(CombatEntity* target, s32 error, s32 quiet); // quiet unmasked in the ROM
     u8 IsControlMagic(u8 index);
     u8 isPetrify(u8 index);

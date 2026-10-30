@@ -64,6 +64,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "lib/stringDecrypt.h"
 #include "game/Flagindecies.h"
 #include "port/skill_details.h"   // N4
+#include "port/spell_details.h"   // N5
 
 #define FILENAME "port/check_data.cpp"
 
@@ -402,8 +403,8 @@ u32 CheckDatabases() {
                 if (!GoodName(db->spells[i].name, sizeof db->spells[i].name) || IdType(db->spells[i].Id) != DB_SPELL) ok = false;
             Check(ok, "spells: %u in %u schools, every name readable, every ID a spell", db->Total, 6);
             for (u32 i = 0; i < db->Total && i < 400; i++)
-                Line("    spell %3u  %04X  %-22s school %u damage %u stamina %u", i, db->spells[i].Id, db->spells[i].name,
-                     db->spells[i].school, db->spells[i].damage, db->spells[i].stamina);
+                Line("    spell %3u  %04X  %-22s school %u damage %u stamina %u target %u range %u aspect %02X", i, db->spells[i].Id, db->spells[i].name,
+                     db->spells[i].school, db->spells[i].damage, db->spells[i].stamina, db->spells[i].target, db->spells[i].range, db->spells[i].aspectFlag);   // (N5: target, range per cast level, the aspect bits)
         }
         // weapons
         {
@@ -886,6 +887,41 @@ void CheckEnhancements() {
         bool follow = Port_SkillDetailsText(6) != ranger0 && Port_SkillDetailsText(8) != thief0 && strstr(Port_SkillDetailsText(6), "1 + skill / 10") && strstr(Port_SkillDetailsText(8), "from behind only");
         Port_EnhanceResetAll();
         Check(none && all && longest <= 280 && follow, "skill details: none at ORIGINAL, all 18 with numbers (the longest %zu characters), the Ranger's and Thief's texts follow their fix rows", longest);
+    }
+
+    // N5 (Q16): SPELL DETAILS: none at ORIGINAL, every message with numbers (under 80 characters: three box lines)
+    {
+        Port_EnhanceResetAll();
+        Port_SpellChanceParts(12, 2, 3, "day", 0.75f, 1.0f, 38);
+        bool none = !Port_SpellFailText("Brenna", 38, 71, 5, 2) && !Port_SpellNoChargesText("Alaron") &&
+                    !Port_SpellResistText("Goblin", 36, 12, 2, 1, 0) && !Port_SpellCapText("Goblin", 3);
+        Port_SpellBegin("Brenna", "Fireball", "Goblin");
+        Port_SpellWeakened(3, 2);
+        Port_SpellMultiplier(0.5f);
+        none = none && !*Port_SpellNotes();
+        Port_EnhanceSet(PORT_ENH_SPELL_DETAILS, 1, false);
+        size_t longest = 0;
+        bool all = true, digits = true;
+        auto take = [&](const char* t, const char* needle) {
+            if (!t || !strstr(t, needle)) all = false;
+            else {
+                if (strlen(t) > longest) longest = strlen(t);
+                if (strchr(t, '%') || strchr(t, ';')) digits = false;
+            }
+        };
+        take(Port_SpellFailText("Brenna", 38, 71, 5, 2), "rolled 71 vs 38 (INT 12, spell lv 2 of 5, day x0.75)");
+        take(Port_SpellNoChargesText("Alaron"), "no spell charges");
+        take(Port_SpellResistText("Goblin", 36, 12, 2, 1, 12), "will 36 vs roll 12, strength 2 holds off power 1 (Vs +12)");
+        take(Port_SpellCapText("Goblin", 3), "3 foes already controlled or stone");
+        Port_SpellBegin("Brenna", "Fireball", "Goblin");
+        Port_SpellWeakened(3, 2);
+        Port_SpellMultiplier(0.5f);
+        char line[256] = "Fireball cast on Goblin";
+        Port_SpellNotesAppend(line);
+        take(line, "Fireball cast on Goblin, power 3 - 2, resists: damage x0.50");
+        bool cleared = !*Port_SpellNotes();
+        Port_EnhanceResetAll();
+        Check(none && all && digits && cleared && longest < 80, "spell details: none at ORIGINAL, every message with its numbers (the longest %zu characters, the box holds about 66), the notes appended once", longest);
     }
 
     // E01: what each potion sells for (the shop's arithmetic at barter 0) in each setting, and its ingredients' cost

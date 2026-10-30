@@ -23,6 +23,7 @@
 #include "gameclasses/CharStats.h"
 #include "data/armordb.h"
 #include "port/enhance.h"   // PORT (N4): THIEF HIT BONUS
+#include "port/spell_details.h"   // PORT (N5): SPELL DETAILS
 
 #define FILENAME "../combatengine/combatEntity.cpp"
 
@@ -1562,6 +1563,7 @@ void CombatEntity::PrintSpellCast(CombatEntity* target, SpellInstance* spell) {
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     CSprintf(SpellXCastOnY, spell->base.name, target->charSheetP->name);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
+    Port_SpellNotesAppend(gCombatP->textboxes[1]);   // PORT (N5): "weakened" / the resistances
 }
 
 // "<caster> fails to cast the spell".
@@ -1572,10 +1574,12 @@ void CombatEntity::PrintSpellFail(SpellInstance* unused) {
 }
 
 // "<caster> casts <spell>", "<target> resists the spell".
-void CombatEntity::PrintSpellResist(CombatEntity* target, SpellInstance* spell) {
+// PORT (N5): `reason` (SPELL DETAILS) replaces the resist line when given.
+void CombatEntity::PrintSpellResist(CombatEntity* target, SpellInstance* spell, const char* reason) {
     CSprintf(SpellXCastsY, charSheetP->name, spell->base.name);
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
-    CSprintf(SpellResist, target->charSheetP->name);
+    if (reason) N64strcpy(gGlobals.text, (char*)reason);
+    else CSprintf(SpellResist, target->charSheetP->name);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
@@ -1619,7 +1623,7 @@ u8 CombatEntity::IsControlSpellBlocked(CombatEntity* target, SpellInstance* spel
         if (ent && !Entity::isDead(ent->charSheetP) && (!ent->Flag4() || ent->HasPetrifyEffect())) standing++;
     }
     if (standing < 3) return true;
-    PrintSpellResist(target, spell);
+    PrintSpellResist(target, spell, Port_SpellCapText(target->charSheetP->name, standing));   // PORT (N5)
     return false;
 }
 
@@ -1659,10 +1663,21 @@ s16 CombatEntity::AspectMulti_check(u8 wizard) {
     STACK_PAD(dayMod);
     u16 chance = intelligence * 4 + wizard * 6 + level;
     // (the scaling is written in both branches: that keeps the ROM's 16-bit trim of chance)
-    if (charSheetP->EXP->GetAspect() == ASPECT_LUNAR) chance = (s32)(chance * moonMod[TerrainPointer->moonPhases]);
-    else chance = (s32)(chance * dayMod[TerrainPointer->partOfDay]);
+    const char* timeWord;   // PORT (N5)
+    float timeMult;
+    if (charSheetP->EXP->GetAspect() == ASPECT_LUNAR) {
+        timeWord = "moon";
+        timeMult = moonMod[TerrainPointer->moonPhases];
+        chance = (s32)(chance * moonMod[TerrainPointer->moonPhases]);
+    } else {
+        static const char* const kDayWords[5] = { "morning", "midday", "afternoon", "evening", "night" };   // TIME_OF_DAY
+        timeWord = TerrainPointer->partOfDay < 5 ? kDayWords[TerrainPointer->partOfDay] : "day";
+        timeMult = dayMod[TerrainPointer->partOfDay];
+        chance = (s32)(chance * dayMod[TerrainPointer->partOfDay]);
+    }
     s32 result = TroubadorMod(chance);
     if ((u16)result < 5) result = 5;  // (an unsigned 16-bit test in the ROM)
+    Port_SpellChanceParts(intelligence, wizard, level, timeWord, timeMult, chance ? (float)result / chance : 1.0f, result);   // PORT (N5)
     return result;
 }
 
@@ -1676,10 +1691,16 @@ u8 CombatEntity::SpellIngredientCheck(SpellInstance* spell, s16 result, s16 chan
     if (result < chance) {
         charSheetP->spellVal = gSkillCheck(chance - result);
         success = true;
+        Port_SpellCastRoll(charSheetP->name, chance, result, charSheetP->spellVal, charSheetP->Skills->getModdedSkill(SKILL_Wizard));   // PORT (N5): the log
     }
     else {
         if (!Flag5() && spell->cost) PARTY->Inventory->AddItem(TempSpell::GetIngredient(spell), 1);
-        PrintSpellFail(spell);
+        // PORT (N5): SPELL DETAILS says the roll and the chance's parts
+        const char* why = Port_SpellFailText(charSheetP->name, chance, result, spell->level, charSheetP->Skills->getModdedSkill(SKILL_Wizard));
+        if (why) {
+            copy_string_to_combat_textbox(gCombatP, (char*)why, 0);
+            print_combat_textbox(gCombatP, (char*)why, 0);
+        } else PrintSpellFail(spell);
         learn >>= 1;
         charSheetP->spellVal = -1;
     }
@@ -1719,7 +1740,9 @@ u8 CombatEntity::UseSpellCharge(CombatEntity* target, SpellInstance* spell, s32 
             goto casting;
         }
         if (!Entity::GetSpellCharges(charSheetP)) {
-            CSprintf(SpellFail, charSheetP->name);
+            const char* why = Port_SpellNoChargesText(charSheetP->name);   // PORT (N5)
+            if (why) N64strcpy(gGlobals.text, (char*)why);
+            else CSprintf(SpellFail, charSheetP->name);
             copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
             print_combat_textbox(gCombatP, gGlobals.text, 0);
             charSheetP->spellVal = -2;
@@ -1768,7 +1791,12 @@ u8 CombatEntity::VSMagic(SpellInstance* spell, CombatEntity* target, u8* power) 
         else resist *= 0.75f;
     }
     s16 roll = RollD(1, 100);
-    if (resist < roll) return true;
+    if (resist < roll) {
+        Port_SpellResistMissed(target->charSheetP->name, resist, roll);   // PORT (N5): the log
+        return true;
+    }
+    s16 resistPercent = resist;   // PORT (N5)
+    s16 rolled = roll;
     resist = gSkillCheck(resist - roll);   // now: how much of the spell was resisted
     if (resist < charSheetP->spellVal && target->mirrorVal) {
         roll = charSheetP->spellVal - resist;   // (roll reused for the rest: written this way to match the original)
@@ -1777,9 +1805,10 @@ u8 CombatEntity::VSMagic(SpellInstance* spell, CombatEntity* target, u8* power) 
         resist = charSheetP->spellVal;
     }
     if (resist >= charSheetP->spellVal) {
-        PrintSpellResist(target, spell);
+        PrintSpellResist(target, spell, Port_SpellResistText(target->charSheetP->name, resistPercent, rolled, resist, charSheetP->spellVal, vs));   // PORT (N5)
         return false;
     }
+    Port_SpellWeakened(*power, resist);   // PORT (N5)
     *power -= resist;
     return true;
 }
@@ -1841,6 +1870,7 @@ s16 CombatEntity::CalcSpellDamage(SpellInstance* spell, CombatEntity* target, u8
 // Cast `spell` at `target`: -2 if it can't be cast, -1 if resisted, -3 for
 // an effect, else the damage.
 u16 CombatEntity::MagicDamageResistCalc(CombatEntity* target, SpellInstance* spell, s32 fixedLevel) {
+    Port_SpellBegin(charSheetP->name, spell->base.name, target->charSheetP->name);   // PORT (N5)
     if (!GetSpellError(target, spell, fixedLevel)) return -2;
     u8 level;
     if (fixedLevel) level = spell->level;
@@ -1858,6 +1888,8 @@ u16 CombatEntity::MagicDamageResistCalc(CombatEntity* target, SpellInstance* spe
 s16 CombatEntity::CalcMagicResist(CombatEntity* target, s16 damage, SpellInstance* spell) {
     float multiplier = 0.0f;
     if (!target->MagicResistChecks(spell, &multiplier)) return damage;
+    Port_SpellMultiplier(multiplier);   // PORT (N5)
+    Port_SpellNotesAppend(gCombatP->textboxes[1]);
     damage = damage * multiplier;
     if (multiplier != 0.0f) damage = damage < 1 ? 1 : damage;  // never 0 unless immune
     if (multiplier <= 1.0f) return damage;

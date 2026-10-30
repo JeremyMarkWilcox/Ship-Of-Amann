@@ -1,0 +1,73 @@
+# Q16 (N5): SPELL DETAILS (ORIGINAL / WITH NUMBERS). The battle text box says "X fails to cast the spell" or
+# "Y resists the spell" and never why. WITH NUMBERS puts the rolls' numbers in the same messages: a failed cast
+# (the roll against the chance, with its parts: Intelligence, the spell's level as the Wizard skill caps it, the time
+# of day or the moon), a resisted spell (the target's will number against its roll; the resist strength against the
+# spell's power) and, on the "<spell> cast on <target>" line, a weakened spell ("power 6 - 2") and the target's
+# resistances ("resists: damage x0.50"). This script forces the dice (`roll <n>`, a test tool) so each message comes
+# up by name: Alaron (INT 1, Wizard 10) casts Lightning at a Bandit Boss at night (chance 48): with every die at 70
+# the cast fails; with every die at 5 the Wizard skill rescues the roll (power 3) and the boss (will 57) resists
+# with strength 3; then the boss's Tap Stamina on Alaron lands weakened. Screenshots spell-fail / spell-resist /
+# spell-weakened (build/dev44/screens/spell-details-*.png) show the fit in the box (three lines). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-details.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+spell 0 9 10                         # Alaron learns Lightning at level 10 (range 20: the boss stands far)
+give 0111 9                          # the ingredients (spice, herb, gemstone)
+give 0112 9
+give 0113 9
+stat 0 INT 1
+skill 0 Wizard 10                    # chance = (1 x 4 + 10 x 6 + 1) x 0.75 (night) = 48
+time 23
+wait 60
+encounter BanditBoss
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+
+# 1. a failed cast: every die shows 70 (70 is not under 48)
+roll 70
+hold CDown                           # the spells and skills menu (Perform first, then Lightning)
+wait 20
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 30
+wait-until combat 10 timeout 60      # aiming (the cursor on the boss)
+press A
+wait 60
+expect text fails to cast: rolled 70 vs 48
+screenshot spell-details-01-fail
+wait-until combat 1 timeout 2400     # the boss's turn passes
+
+# 2. resisted: every die shows 5: the Wizard skill rescues a roll at or under 9 (power 3); the boss's will 57 against
+# a 5 gives strength 3, which holds off power 3
+roll 5
+hold CDown                           # (the menu remembers Lightning)
+wait 20
+press A
+wait 10
+release CDown
+wait 30
+wait-until combat 10 timeout 60
+press A
+expect text resists: will 57 vs roll 5, strength 3 holds off power 3 timeout 300
+screenshot spell-details-02-resist
+
+# 3. weakened: the boss's Tap Stamina (power 6 with every die at 5) on Alaron, whose will takes 2 off it
+expect text cast on Alaron, power 6 - 2 timeout 1200
+screenshot spell-details-03-weakened
+roll off
+wait-until combat 1 timeout 2400
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+god off
+quit

@@ -30,7 +30,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, Quit
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, ExpectText, TeachSpell, Roll, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
 
@@ -212,6 +212,19 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
             c->value = word == "on";
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "text") {   // expect text <words...> [timeout <n>] (N5): the battle text box shows the words
+            c->op = Op::ExpectText;         // (any case) now, or within n retraces (0: now)
+            std::string word;
+            c->name.clear();
+            c->timeout = 0;
+            std::vector<std::string> words;
+            while (in >> word) words.push_back(word);
+            if (words.size() >= 2 && words[words.size() - 2] == "timeout") {
+                c->timeout = atoi(words.back().c_str());
+                words.resize(words.size() - 2);
+            }
+            for (const std::string& w : words) c->name += (c->name.empty() ? "" : " ") + w;
+            ok = !c->name.empty() && c->timeout >= 0;
         } else if (ok && a == "item") {   // expect item <hex item> <n> (Q22): the count in the pack
             c->op = Op::ExpectItem;
             ok = (bool)(in >> c->name >> c->value) && c->value >= 0 && !(in >> a);
@@ -389,6 +402,18 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> c->name) && !(in >> a);
     } else if (op == "skill") {   // skill <member 0-3> <skill name|0-11> <n> (N3): the member's skill set to n
         c->op = Op::Skill;
+        ok = (bool)(in >> c->count >> c->name >> c->value) && c->count >= 0 && c->count < 4 && !(in >> a);
+    } else if (op == "roll") {   // roll <1-100> | roll off (N5): every die the game rolls shows n
+        c->op = Op::Roll;
+        std::string word;
+        ok = (bool)(in >> word) && !(in >> a);
+        if (ok && word == "off") c->value = 0;
+        else {
+            c->value = atoi(word.c_str());
+            ok = ok && c->value >= 1 && c->value <= 100;
+        }
+    } else if (op == "spell") {   // spell <member 0-3> <spell 0-58> <level 1-10> (N5): learnt (the SpellInd order; Fireball 8)
+        c->op = Op::TeachSpell;
         ok = (bool)(in >> c->count >> c->name >> c->value) && c->count >= 0 && c->count < 4 && !(in >> a);
     } else if (op == "stat") {   // stat <member 0-3> <INT|WIL|DEX|END|STR|STAM|LV> <n> (stage T6)
         c->op = Op::Stat;
@@ -655,6 +680,22 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::ExpectText: {   // (N5)
+            std::string have = Port_ToolsCombatText(), want = c.name;
+            for (char& ch : have) ch = (char)tolower((unsigned char)ch);
+            for (char& ch : want) ch = (char)tolower((unsigned char)ch);
+            if (have.find(want) != std::string::npos) {
+                Port_Log("script line %d: the battle text has \"%s\" at retrace %u: %s", c.line, c.name.c_str(), retrace, have.c_str());
+                done = true;
+            } else if ((int)elapsed >= c.timeout) {
+                Port_Log("script line %d FAILED: the battle text has no \"%s\" (it is \"%s\")", c.line, c.name.c_str(), have.c_str());
+                gRun.failures++;
+                done = true;
+            } else {
+                return true;
+            }
+            break;
+        }
         case Op::ExpectHP: {   // (B07)
             int now = Port_ToolsPartyHP(c.count);
             if (now != c.value) Fail(c, "member %s's HP is not %d (it is %d)", std::to_string(c.count).c_str(), c.value, now);
@@ -906,6 +947,19 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 if (c.name == Port_ToolsStatName(i)) stat = i;
             if (stat < 0 || !Port_ToolsPartySetStat(c.count, stat, c.value)) {
                 Port_Log("script line %d FAILED: stat %d %s %d", c.line, c.count, c.name.c_str(), c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        }
+        case Op::Roll: {   // (N5)
+            Port_ToolsForceRoll(c.value);
+            done = true;
+            break;
+        }
+        case Op::TeachSpell: {   // (N5)
+            if (!Port_ToolsPartyTeachSpell(c.count, atoi(c.name.c_str()), c.value)) {
+                Port_Log("script line %d FAILED: spell %d %s %d", c.line, c.count, c.name.c_str(), c.value);
                 gRun.failures++;
             }
             done = true;

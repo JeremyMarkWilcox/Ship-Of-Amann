@@ -73,6 +73,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "SCALED" },
       { "A BUG: THE SKILL CHANGES NOTHING",   // (HarvestSkill is clamped to 1.0, which any Intelligence above 10 reaches)
         "A PLANT GIVES X(1 + SKILL/10)" } },
+    { "Q16", "QOL_RESIST_REASON", "spell-details", "gAmannEnhSpellDetails", "SPELL DETAILS", 0, 2,
+      { "ORIGINAL", "WITH NUMBERS" },
+      { "AS SHIPPED: FAILS OR RESISTS, NO WHY",
+        "THE ROLLS BEHIND EACH SPELL MESSAGE" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

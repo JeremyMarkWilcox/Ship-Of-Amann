@@ -26,6 +26,7 @@
 #include "world/MiniMap.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/rom_records.h"   // PORT: the camp ambush table is big-endian (A3 D5)
+#include "port/tools.h"   // PORT (N5): the `roll` test tool
 
 #define FILENAME "./src/globals.cpp"
 
@@ -49,6 +50,10 @@ u32 rand_range(u32 a, u32 b) {
 // Roll <dice> dice with <sides> sides and add them up.
 u16 RollD(u8 dice, u8 sides) {
     u16 sum = 0;
+    if (Port_ToolsForcedRoll()) {   // PORT (N5): a script's forced roll (debug tool)
+        u16 shown = Port_ToolsForcedRoll() > sides ? sides : Port_ToolsForcedRoll();
+        return (u16)(shown * dice);
+    }
     for (u8 i = 0; i < dice; i++) sum += rand_range(1, sides);
     return sum;
 }

@@ -1762,8 +1762,24 @@ The order: by severity, then the ones the research has already found.
   **THIEF HIT BONUS** (FROM BEHIND: the +10 per level only with a backstab, as described) and **RANGER HARVEST**
   (SCALED: a plant's amount x (1 + skill / 10); as shipped the skill changed nothing). The Diplomat's floor of 2 stays
   (design, Jeremy). Check 366.
-- [ ] **N5. Q16 why a spell was resisted (Low).** The resist roll (`CombatEntity.cpp` ~1754) and the combat text box:
-  name the reason (magery, spell level, Intelligence).
+- [x] **N5. Q16 why a spell was resisted (Low).** The resist roll (`CombatEntity.cpp` ~1754) and the combat text box:
+  name the reason (magery, spell level, Intelligence). **Found:** two rolls hide behind the two messages. "X fails to
+  cast the spell" is the casting roll: chance = INT x 4 + cast level x 6 + level, x the time of day (solar: 0.75 /
+  1.25) or the moon (lunar: 0.5-1.5), x the Troubadour's song, at least 5, against d100; **the cast level is the
+  spell's level capped by the Wizard skill** (Wizard 0: the level counts for nothing); a roll at or under
+  min(Wizard, chance / 5) is rescued (`SkillCheckFloat`); the margin's step on the skill ladder (0, 26, 46, 62, 81,
+  96, 111...) is the spell's **power**. "Y resists the spell" is the target's roll: will = WIL x 3 + END + LV (+ 6 per
+  level of a Vs spell; x 1.25 / 0.75 by aspect) against d100; the margin's ladder step is the **strength**, and the
+  spell is resisted when strength >= power, else weakened by it (silently); a Mirror soaks the difference. The same
+  "resists" text also hides a cap: control and petrify spells fail once 3 foes are controlled or stone
+  (`IsControlSpellBlocked`); an empty wand says "fails to cast". Resistances multiply the damage without a word.
+  **Built: SPELL DETAILS** (ORIGINAL / WITH NUMBERS, `spell-details`, `src/port/spell_details.cpp`): the same
+  messages with the numbers ("Alaron fails to cast: rolled 70 vs 48 (INT 1, spell lv 10, night x0.75)", "Bandit Boss
+  resists: will 57 vs roll 5, strength 3 holds off power 3", "Goblin resists the spell: 3 foes already controlled or
+  stone", "Alaron has no spell charges left") and the "<spell> cast on <target>" line with ", power 6 - 2" and
+  ", resists: damage x0.50" / ", immune: no damage" / ", vulnerable: damage x2.00". The log has every roll in every
+  setting. Test tools: `roll <n>|off` (every die shows n), `spell <member> <index> <level>`, `expect text <words>
+  [timeout <n>]`. Script `spell-details`. Check 367.
 - [ ] **N6. Q06 stamina and spell components on screen (Low).** The combat HUD (`src/combat/ui/Gui.cpp`) and the
   party's figures (`HealthGold.cpp`): show stamina and a spell's components where they are needed.
 - [ ] **N7. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it

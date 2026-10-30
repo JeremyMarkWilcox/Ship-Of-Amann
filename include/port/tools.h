@@ -63,6 +63,12 @@ int Port_ToolsGold();
 // N3: `skill <member 0-3> <skill 0-11 | name> <n>`: the member's skill (base and modded) set to n (0-15).
 bool Port_ToolsPartySetSkill(int member, int skill, int value);
 int Port_ToolsSkillByName(const char* name);   // -1 if none (Alchemist, Diplomat, Healer, Loremaster, Mechanic, Merchant, Ranger, Stealth, Thief, Troubadour, Warrior, Wizard)
+bool Port_ToolsPartyTeachSpell(int member, int spellIndex, int level);   // N5: `spell <member> <0-58> <level>`: into the spell book (the SpellInd order)
+const char* Port_ToolsCombatText();   // N5: `expect text <words>`: the battle text box's text ("" when there is none)
+// N5: `roll <n>` / `roll off`: while set, every die the game rolls (RollD, Globals.cpp) shows n (a die with fewer sides
+// shows its highest), so a script can ask for a failed cast, a resisted spell or a weakened one by name.
+void Port_ToolsForceRoll(int value);   // 0: off
+int Port_ToolsForcedRoll();
 int Port_ToolsRegion();   // N2: `expect region <n>` (mapDatA; -1 no game)
 int Port_ToolsCell();     // N2: `expect cell <x * 100 + y>` (-1 no game)
 bool Port_ToolsSetGold(u32 gold);                // K11f: its members (`expect party <n>`; 0: no game)

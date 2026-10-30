@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
+#include "ui/widgets/WidgetCombatTextbox.h"   // N5
 #include "lib/CRC.h"
 #include "save/QuestData.h"
 #include "save/savefiles.h"
@@ -17,6 +18,7 @@
 #include "game/eventFlag.h"
 #include "gameclasses/party.h"
 #include "gameclasses/CharStats.h"
+#include "gameclasses/spells.h"   // N5
 #include "gameclasses/itemIDList.h"
 #include "game/game.h"
 #include "game/cheats.h"
@@ -449,6 +451,20 @@ bool Port_ToolsPartySetSkill(int member, int skill, int value) {   // N3: `skill
     Port_Log("tools: %s's %s skill set to %d (base)", Port_ToolsPartyName(member), kSkillNames[skill], value);
     return true;
 }
+bool Port_ToolsPartyTeachSpell(int member, int spellIndex, int level) {   // N5: `spell <member> <index> <level>`
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        !PARTY->Members[member]->spellbook || spellIndex < 0 || spellIndex >= SpellInd_TOTAL || level < 1 || level > 10)
+        return false;
+    CharSheet* chara = PARTY->Members[member];
+    ItemID id = (ItemID)((DB_SPELL << 8) | SpellList[spellIndex]);
+    u8 at;
+    if (chara->spellbook->HaveSpell(id, &at)) chara->spellbook->spells[at]->level = (u8)level;
+    else chara->spellbook->NewSpell(id, (u8)level);
+    const char* name = "?";
+    if (chara->spellbook->HaveSpell(id, &at) && chara->spellbook->spells[at]) name = chara->spellbook->spells[at]->base.name;
+    Port_Log("tools: %s learns %s (spell %d) at level %d", Port_ToolsPartyName(member), name, spellIndex, level);
+    return true;
+}
 const char* Port_ToolsStatName(int stat) {
     return stat >= 0 && stat < STATCOUNT ? kStatNames[stat] : "?";
 }
@@ -726,6 +742,19 @@ void Port_ToolsWhere(const char* why) {
 }
 // K11f (B25): the talking NPCs (monster-party objects with a dialogue) of the player's cell, through the game's own
 // show check (some_monster_check). -1: none with that character here.
+static int sForcedRoll = 0;   // N5 `roll`
+void Port_ToolsForceRoll(int value) {
+    sForcedRoll = value < 0 ? 0 : value;
+    if (sForcedRoll) Port_Log("tools: every die shows %d", sForcedRoll);
+    else Port_Log("tools: dice roll again");
+}
+int Port_ToolsForcedRoll() { return sForcedRoll; }
+// N5 `expect text <words>`: the battle text box's current text
+const char* Port_ToolsCombatText() {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gWidgetCombatTextboxP || !gWidgetCombatTextboxP->textW) return "";
+    const char* t = Utilities::GetWidgetText(gWidgetCombatTextboxP->textW);
+    return t ? t : "";
+}
 int Port_ToolsNpc(int entity) {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     if (!map || !map->voxelObjs) return -1;

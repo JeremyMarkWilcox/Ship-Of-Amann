@@ -15,6 +15,8 @@
 
 #include "globals.h"
 #include "ui/widgets/WidgetCombatTextbox.h"
+#include "port/enhance.h"   // PORT (N5)
+#include "port/port_log.h"
 #include "combat/CombatStruct.h"
 
 // Creates the text box (once per battle).
@@ -98,7 +100,11 @@ void WidgetCombatTextbox::SetPortrait(u32 borg8){
 
 // Shows a message (unless locked).
 void WidgetCombatTextbox::SetText(char *txt){
-  if (!locked) WidgetCinematicText::SetText(txt);
+  if (!locked) {
+    WidgetCinematicText::SetText(txt);
+    // PORT (N5): with SPELL DETAILS on, the log says how tall each message is (the box holds 40 px: three lines)
+    if (Port_Enhanced(PORT_ENH_SPELL_DETAILS)) Port_Log("combat box: %d px: %s", textW->GetHeight(), txt);
+  }
 }
 
 // Freezes text and portrait.

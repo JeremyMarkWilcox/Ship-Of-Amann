@@ -3368,3 +3368,43 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Jeremy's screenshots: the Troubadour's text (the longest) takes twelve of the panel's thirteen lines, the Thief's
   ten; both read well. The font draws `;` as `:` (`textIndexies` gives both cell 0x0a): the texts use full stops.
 
+
+## 2026-10-30: N5, Q16 SPELL DETAILS (ORIGINAL / WITH NUMBERS)
+
+- **Found:** the two battle messages hide two rolls (`CombatEntity.cpp`). "X fails to cast the spell" is the casting
+  roll: `AspectMulti_check` makes the chance INT x 4 + cast level x 6 + level, x the time of day (solar casters:
+  morning / evening / night 0.75, midday / afternoon 1.25) or the moon (lunar: 0.5, 0.75, 1.25, 1.5), x the Troubadour
+  song, at least 5; `CheckSpellWizard` rolls d100 and `SkillCheckFloat` rescues a roll at or under min(Wizard,
+  chance / 5) (roll - d100: negative); the cast level is **the spell's level capped by the Wizard skill**
+  (`Entity::CheckSpellWizard`: Wizard 0 makes the level worth nothing, and the range too: Lightning at cast level 2
+  reaches 4). The margin's step on the ladder `SkillCheckSteps` (0, 26, 46, 62, 81, 96, 111, 122, ...) is the spell's
+  power (`spellVal`; a wand's power is the ladder step of a bare d100). "Y resists the spell" is `VSMagic`: will =
+  WIL x 3 + END + LV, + 6 per level of a Vs spell (`CheckVSMagic`), x 1.25 (other aspect) / 0.75 (same) for aspected
+  spells, against d100; a roll above it: nothing; otherwise the margin's ladder step is the strength: strength >=
+  power resists, less takes that much off the power (silently; a Mirror soaks the difference first). The same text
+  comes from `IsControlSpellBlocked`: control and petrify spells fail once 3 foes are already controlled (an enemy
+  without COMBATENT_ALLY) or petrified; the decomp's comment said "3 or more enemies still stand". An empty wand or
+  scroll prints "fails to cast the spell" too (`UseSpellCharge`). Resistances (`CalcMagicResist`, `MagicResistChecks`)
+  multiply the damage with no message (a floor of 1 unless immune).
+- **Built:** `PORT_ENH_SPELL_DETAILS` ("SPELL DETAILS", ORIGINAL / WITH NUMBERS, `spell-details`),
+  `include/port/spell_details.h`, `src/port/spell_details.cpp`. The game's own messages carry the numbers: a failed
+  cast "Alaron fails to cast: rolled 70 vs 48 (INT 1, spell lv 10, night x0.75)" ("of N" only when the Wizard
+  skill capped the level; the song when one plays; the character level stays in the log: the box holds about 66
+  characters, three lines of 11 px in its 40 px area); "Alaron has no spell charges left"; "Bandit Boss resists: will
+  57 vs roll 5, strength 3 holds off power 3" (the Vs bonus when any); "Goblin resists the spell: 3 foes already
+  controlled or stone"; and the second line "<spell> cast on <target>" gets ", power 6 - 2" (weakened) and
+  ", resists: damage x0.50" / ", immune: no damage" / ", vulnerable: damage x2.00" (`Port_SpellNotesAppend`, pending
+  notes cleared at each `MagicDamageResistCalc`). `PrintSpellResist` takes the reason text. The log: every roll in
+  every setting ("spell: ...") and, WITH NUMBERS, each box message's height ("combat box: 33 px: ...").
+- **Test tools:** `roll <1-100>` / `roll off` (`RollD` returns n per die, a smaller die its highest: a script picks
+  the outcome), `spell <member> <SpellInd> <level>` (into the spell book), `expect text <words> [timeout <n>]` (the
+  battle box's text, any case; waits up to n). **Script `spell-details`:** Alaron (INT 1, Wizard 10, Lightning 10,
+  night: chance 48) against a Bandit Boss (will 57): dice at 70 fail the cast; dice at 5 are rescued (power 3) and
+  resisted (strength 3); the boss's Tap Stamina on Alaron lands "power 6 - 2". Three screenshots
+  (`screens/spell-details-*.png`) for the fit. Lessons: the spells menu remembers the last choice (the second time no
+  D-down: it would wrap to Perform); the aiming state is 10 (A confirms the cursor's target); a spell out of range
+  (the cast level caps it) does nothing at all; the first cast roll is the same every run (31) but shifts with the
+  enemies' turns: forcing the dice is the only steady way.
+- **Checks:** 367 pass (the new one: none of the texts at ORIGINAL, every message with its numbers, the longest 74,
+  the notes appended once); `spell-details` passes; `--syntax` ok. The texts' fit (three lines) is Jeremy's to judge
+  from the screenshots.

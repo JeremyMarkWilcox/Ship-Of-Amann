@@ -100,7 +100,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Done (N3) | PRICE DETAILS: ORIGINAL / SHOWN (a line under the value says what the haggle did) | `price-details.txt` |
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Done (N4) | SKILL DETAILS: ORIGINAL / WITH NUMBERS, every skill (src/port/skill_details.cpp; docs/SKILLS.md); THIEF HIT BONUS and RANGER HARVEST fix rows | check 366 |
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
-| Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
+| Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Done (N5) | SPELL DETAILS: ORIGINAL / WITH NUMBERS (src/port/spell_details.cpp): the rolls in the battle messages | `spell-details`, check 367 |
 | Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Split | area-spell accuracy moved to Reimagined R13; the movement edge (display) open |  |
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Done (N2) | ONE-WAY WARNING: ORIGINAL / WARN (src/port/no_return.cpp); the bridge is no one-way | `no-return.txt` |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Moved to Reimagined (R12) | moved to Reimagined R12 (the original keeps its gameplay) |  |
@@ -621,6 +621,15 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Spells fail with no reason given (magery, spell level, Intelligence).
 - **Code:** Resist roll in src/combat/CombatEntity.cpp (~line 1754); combat text src/combat/ui/CombatTextbox.cpp.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50292888>
+- **Found (N5, 2026-10-30):** two rolls. The casting roll (`AspectMulti_check`): chance = INT x 4 + cast level x 6 +
+  level, scaled by the time of day (solar casters) or the moon (lunar), by the Troubadour's song, at least 5, against
+  d100; the cast level is the spell's level **capped by the Wizard skill**; the success margin's ladder step is the
+  spell's power. The resist roll (`VSMagic`): will = WIL x 3 + END + LV (+ Vs spells, x aspect) against d100; the
+  margin's step is the strength; strength >= power resists, less weakens the spell silently. The same "resists" text
+  covers the cap on controlled or petrified foes (3), and an empty wand says "fails to cast".
+- **Done (N5):** SPELL DETAILS (ORIGINAL / WITH NUMBERS): the same messages with the numbers; the "cast on" line
+  says "power 6 - 2" and "resists: damage x0.50". Every roll in the port's log in every setting. Script
+  `spell-details` (the dice forced with `roll <n>`); check 367.
 
 ### Q17. Area spells hit unreliably; the edge of the movement area is unclear
 
