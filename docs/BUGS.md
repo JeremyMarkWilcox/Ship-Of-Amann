@@ -95,7 +95,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Not started | open |  |
 | Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Moved to Reimagined (R09) | moved to Reimagined R09 (the original keeps its gameplay) |  |
 | Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Moved to Reimagined (R10) | moved to Reimagined R10 (the original keeps its gameplay) |  |
-| Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Not started | open |  |
+| Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Moved to Reimagined (R15) | 2026-10-30, Jeremy: "a huge undertaking and changes the game" |  |
 | Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
 | Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Code found | open |  |
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Code found | open |  |

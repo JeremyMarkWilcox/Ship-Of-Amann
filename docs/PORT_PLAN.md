@@ -1730,6 +1730,41 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   unchanged (new-game, menus, fight, late-skip, pause).
 
 
+## Stage N: the port's remaining Q rows (planned 2026-10-30)
+
+**Scope (Jeremy, 2026-10-30):** the Q rows left for the original game, "look good for the base / original game"; Q11
+(the opening, getting lost) moved to Reimagined (R15). Each is research first (what the game does, numbers from the
+ROM), a plan for Jeremy's OK, then code; a new behaviour is a setting with ORIGINAL the default (or always there when it
+changes nothing unless used, like the right stick); information shown is still a setting unless Jeremy says otherwise.
+The order: by severity, then the ones the research has already found.
+
+- [ ] **N1. Q08 draw distance (Medium).** Fog from 996 - fog x 40 to 1000 (`SetSceneColors`), the camera's far plane 180
+  while walking, only the 3 x 3 cells around the player loaded (minus those a map hides: Borg 9 byte 0x1A). The
+  stutter is the N64's (moot at 60 on PC). Research: how far the fog can go before the edge of the loaded cells shows;
+  whether more cells can be loaded (heap, `loadGameBorgScenes`). Likely a setting: ORIGINAL / FAR (fog pushed out, far
+  plane matched) / maybe FARTHER with a 5 x 5 load.
+- [ ] **N2. Q18 point-of-no-return warnings (Medium).** Port Saiid's bridge, Chaos Island, Shamsuk's Tower: find the
+  triggers (teleporters, dialogue spots, flags) and what can't be undone; a prompt before ("You can't come back from
+  here. Go on?") with the game's own prompt widget (`src/ui/menus/MenuPrompt.cpp`). A setting, ORIGINAL by default.
+- [ ] **N3. Q13 the Merchant discount shown (Low; code found).** `Party::Barter` (the price factor),
+  `Party::ApraisePrice`, `src/ui/menus/shops/Barter.cpp`: show the factor or the saving in the shop.
+- [ ] **N4. Q14 Troubadour explained (Low; code found).** `CombatEntity::TroubadorMod`: one side's hit chances x (1.05 +
+  L/100), the other's x (0.95 - L/100). Explain it in the skill's description or help.
+- [ ] **N5. Q16 why a spell was resisted (Low).** The resist roll (`CombatEntity.cpp` ~1754) and the combat text box:
+  name the reason (magery, spell level, Intelligence).
+- [ ] **N6. Q06 stamina and spell components on screen (Low).** The combat HUD (`src/combat/ui/Gui.cpp`) and the
+  party's figures (`HealthGold.cpp`): show stamina and a spell's components where they are needed.
+- [ ] **N7. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it
+  clearly.
+- [ ] **N8. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps
+  don't cover (as designed) or broken (a missing song, a zone that never starts: then fixed outright)?
+- [ ] **N9. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the
+  save menus show one pak.
+
+**Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
+then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers
+(I4h header pictures, J4 a hang watchdog, the title's shadow box, the include case mismatches for Linux).
+
 ## Stage M: mods
 
 **Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,

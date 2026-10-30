@@ -3213,3 +3213,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   mouse look was off with the panel. Now it works with the panel too, without the capture (the cursor stays, the
   movement read from the cursor's position) and not while the cursor is over the panel (`MouseGameInputBlocked`).
 - Mouse up/down 0.03 -> 0.045 of the stick's push a pixel (Jeremy: "a little more quickly"); check 365 (50 px -> 2.25).
+
+## 2026-10-30: I5 closed; Q11 to Reimagined (R15); stage N planned
+
+- Q27, Q28 done (commits `2fbff8b`, `d8af905`, `3cef4b6`); Q11 moved to Reimagined as R15 (the sheet's Reimagined tab
+  and `docs/REIMAGINE.md`). The remaining Q rows planned as stage N in `docs/PORT_PLAN.md` (N1 Q08 ... N9 Q20).

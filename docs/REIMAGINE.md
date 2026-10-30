@@ -25,6 +25,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R12 | A bigger party | Q19 | Idea |
 | R13 | Area spells that hit reliably | Q17 (first half) | Idea |
 | R14 | Area names: label the game's areas with their names | | Idea |
+| R15 | A gentler opening and help finding the way (map markers, where to go next) | Q11 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -134,6 +135,13 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 - Label the game's areas with their names, shown in the game. Jeremy expects to set them by hand: the map files carry
   no names (the N64 Editor's region names are its own labels). To decide: how they show (on entering an area, on the
   map screen) and how an area's edges are set (by cell, by region).
+
+## R15. A gentler opening and help finding the way (2026-10-30; from Q11)
+
+- Reviews: a slow opening, areas that look alike, hours finding the King. Jeremy moved Q11 here: "a huge undertaking
+  and changes the game". Not researched yet; the map screens are `src/ui/menus/WorldMap.cpp`, `src/world/MiniMap.cpp`.
+  To decide: markers on the map screen, a pointer to the next quest step, a shorter opening. Goes with R14 (area
+  names).
 
 ## Port features carried over
 
