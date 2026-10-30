@@ -579,19 +579,24 @@ int main(int argc, char** argv) {
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
         context->Tick();
-        {   // The mouse (layout 3, port/pad.h): walking free it is captured (the cursor hidden) and its movement turns
-            // the camera; in menus, conversations and combat it is let go: the left button is A, the right C-down. Not
-            // while the F2 panel shows or libultraship's own windows have the mouse.
+        {   // The mouse (layout 3, port/pad.h): walking free its movement turns the camera, captured (the cursor
+            // hidden); with the F2 panel showing it is not captured (the panel stays usable) and turns the camera
+            // unless the cursor is over the panel (first try: no mouse look at all with the panel, Jeremy: "the mouse
+            // doesn't move the camera"). In menus, conversations and combat it is let go: the left button is A, the
+            // right C-down. Not while libultraship's own windows have the mouse.
             Ship::Coords delta = window->GetMouseDelta();
             bool panel = sDebugPanel && sDebugPanel->IsVisible();
-            bool look = Port_PadFreeWalking() && !panel;
-            if (look != mouseLooking) {
-                if (look && !window->IsMouseCaptured()) window->SetMouseCapture(true);
-                else if (!look && window->IsMouseCaptured()) window->SetMouseCapture(false);
-                mouseLooking = look;
+            bool walking = Port_PadFreeWalking();
+            bool capture = walking && !panel;
+            if (capture != mouseLooking) {
+                if (capture && !window->IsMouseCaptured()) window->SetMouseCapture(true);
+                else if (!capture && window->IsMouseCaptured()) window->SetMouseCapture(false);
+                mouseLooking = capture;
                 delta = { 0, 0 };   // (the jump of the capture's start or end)
             }
-            bool forGame = look || !deck || !deck->MouseGameInputBlocked();
+            bool overGui = !capture && deck && deck->MouseGameInputBlocked();
+            bool look = walking && !overGui;
+            bool forGame = capture || !overGui;
             bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
             bool right = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_RIGHT);
             Port_PadSetMouse(left, right, look, look ? delta.x : 0, look ? delta.y : 0);

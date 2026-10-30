@@ -3209,3 +3209,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   VolSFX, ...)` pass 1.0. Sounds unchanged: new-game, fight, pause, late-skip (all at SFX 100%); `menus.txt` changed:
   it now pages MASTER, MUSIC, SFX and its effects at SFX < 100% are scaled once: `7948a5c80fe506d1488fe2f6e3f7a83947f45f18`.
   Check 365; `enhance-options` passes; `--syntax` ok.
+- I5, third round: Jeremy's mouse didn't turn the camera: his F2 panel was open (`gWindows.AmannDebug` 1), and the
+  mouse look was off with the panel. Now it works with the panel too, without the capture (the cursor stays, the
+  movement read from the cursor's position) and not while the cursor is over the panel (`MouseGameInputBlocked`).
+- Mouse up/down 0.03 -> 0.045 of the stick's push a pixel (Jeremy: "a little more quickly"); check 365 (50 px -> 2.25).

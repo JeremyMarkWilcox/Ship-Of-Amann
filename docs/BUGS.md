@@ -708,10 +708,11 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   as before (X A, C B, Space Start, Z, Shift sprint; T/F/G/H freed, R freed). Xbox pad: D-pad = D-pad, C on the
   **right stick** (pushed) and **Y = C-up, X = C-down**, LB / RB L / R, LT Z; walking, the right stick still turns the
   camera (C does nothing there). Mouse: **right button = C-down**; held while walking it captures the mouse and its
-  movement turns and tilts the camera (`Port_PadSetMouse`; 1 px = 0.04 / 0.03 of the camera stick's push).
+  movement turns and tilts the camera (`Port_PadSetMouse`; 1 px = 0.04 / 0.045 of the camera stick's push).
 - **I5, after Jeremy tried it:** the mouse turns the camera by itself while walking free (captured, the cursor hidden:
   "you don't click anything in the game world"); in menus, conversations and combat it is let go, the **left button is
-  A** and the right C-down. Not while the F2 panel shows. The options page shows 11 rows (was 8). The Controls page's
+  A** and the right C-down. With the F2 panel showing it isn't captured (the panel stays usable) and doesn't turn
+  the camera while the cursor is over the panel. The options page shows 11 rows (was 8). The Controls page's
   help lines say what the C buttons and the D-pad do now.
 
 ### Q28. Audio: no master volume; ambience shares the SFX slider; SFX applied twice; labelled SOUND

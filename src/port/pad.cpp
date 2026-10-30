@@ -13,7 +13,7 @@ u32 sButtons = 0;
 const float kDeadZone = 0.15f;
 bool sMouseLeft = false, sMouseRight = false, sMouseLook = false;
 float sMouseDX = 0.0f, sMouseDY = 0.0f;   // (pixels not yet handed to the camera)
-const float kMouseX = 0.04f, kMouseY = 0.03f;   // (a pixel as a part of the camera stick's full push)
+const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: Jeremy, "a little more quickly")
 } // namespace
 
 void Port_PadRead(float cameraX, float cameraY, u32 buttons) {
