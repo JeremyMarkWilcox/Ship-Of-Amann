@@ -1780,8 +1780,19 @@ The order: by severity, then the ones the research has already found.
   ", resists: damage x0.50" / ", immune: no damage" / ", vulnerable: damage x2.00". The log has every roll in every
   setting. Test tools: `roll <n>|off` (every die shows n), `spell <member> <index> <level>`, `expect text <words>
   [timeout <n>]`. Script `spell-details`. Check 367.
-- [ ] **N6. Q06 stamina and spell components on screen (Low).** The combat HUD (`src/combat/ui/Gui.cpp`) and the
-  party's figures (`HealthGold.cpp`): show stamina and a spell's components where they are needed.
+- [x] **N6. Q06 stamina and spell components on screen (Low).** The combat HUD (`src/combat/ui/Gui.cpp`) and the
+  party's figures (`HealthGold.cpp`): show stamina and a spell's components where they are needed. **Found:** HP =
+  Endurance + Stamina + level and damage drains the Stamina first (`Entity::DecreaseHP`): the health bars already hold
+  the stamina as their first-lost slice, unmarked; the number is only in the stats list. Spells cost the spell's
+  stamina - the cast level (at least 1) and an ingredient; the battle's spell menu lists names only and leaves out a
+  spell whose ingredient is missing; a spell the caster can't pay fails after aiming ("Not enough ST"); at 0 stamina
+  hits are x0.8 (ranged x0.9), the fighter is hit x1.15 easier, the Troubadour stops. **Built: BATTLE INFO**
+  (ORIGINAL / SHOWN, `battle-info`, `src/port/battle_info.cpp`): the stamina slice in yellow on the battle portraits'
+  bars (`CombatDrawHealthbar`) and the party menu's bar (`WidgetHealthGold`, a tinted band over the bar's right end);
+  the battle's spell menu 220 wide with every spell as "Fireball  14 ST  Spice x3", dimmed when the caster can't pay
+  it now (stamina through the equipment's bonuses, or the ingredient; the missing-ingredient spells listed too, the
+  cast's own message says what is missing); the pause menu's spell panel's "Requires" line as "Spice x3, 14 ST"
+  (or "14 ST" alone). Jeremy: "like dimming unaffordable spells". Script `battle-info`. Check 368.
 - [ ] **N7. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it
   clearly.
 - [ ] **N8. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps

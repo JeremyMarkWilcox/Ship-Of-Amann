@@ -25,6 +25,7 @@ enum PortEnhance : u8 {
     PORT_ENH_THIEF_HIT,       // N4: the Thief's +10 to hit per level only from behind, as described (TheifBackstabMod)
     PORT_ENH_RANGER_HARVEST,  // N4: a plant gives its amount x (1 + Ranger / 10) (Party::HarvestSkill; as shipped the skill changed nothing)
     PORT_ENH_SPELL_DETAILS,   // Q16 (N5): the battle's spell messages with the rolls' numbers (port/spell_details.h, CombatEntity.cpp)
+    PORT_ENH_BATTLE_INFO,     // Q06 (N6): stamina as a slice of the health bars, spell costs in the battle's spell menu and the spell panel (port/battle_info.h)
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)

@@ -30,6 +30,8 @@
 #include "ui/widgets/WidgetCombatTextbox.h"
 #include "port/picture.h"   // PORT (stage H5): the side scope
 #include "ui/widgets/CombatRadar.h"
+#include "port/battle_info.h"   // PORT (N6): the stamina slice
+#include "gameclasses/CharStats.h"
 
 #define FILENAME "./src/combatgui.cpp"
 
@@ -512,6 +514,17 @@ Gfx * CombatDrawHealthbar(Gfx *g,u32 delta){
     Port_PictureSideScope portSide(side ? -1.0f : 1.0f);   // PORT (stage H5): with the portraits, at the window's sides when wide
     g = DrawRectangle(g,x,blip->y,x1,bottom,0,0,0,0xff);
     g = DrawRectangle(g,x,top,x1,bottom,hpColBlended.R,hpColBlended.G,hpColBlended.B,0xff);
+    if (Port_BattleInfoOn()) {   // PORT (N6): the stamina, the first-lost slice at the top of the bar, in its own colour
+      float stamFrac = (float)CharStats::getModded(chara->Stats, STAT_STAM) / (float)Entity::getHPMax(chara);
+      if (stamFrac > frac) stamFrac = frac;
+      u16 stamBottom = top + (u16)((u16)blip->height * stamFrac);
+      if (stamBottom > top) {
+        Color32 stamCol, stamBlended;
+        Port_BattleInfoStaminaColor(&stamCol);
+        Portraits::BlendColors(&stamCol,&stamBlended,gGlobals.brightness);
+        g = DrawRectangle(g,x,top,x1,stamBottom,stamBlended.R,stamBlended.G,stamBlended.B,0xff);
+      }
+    }
 
   }
   return g;

@@ -19,6 +19,7 @@
 #include "combat/CombatStruct.h"
 #include "ui/widgets/CombatScrollMenu.h"
 #include "ui/widgets/textPopup.h"
+#include "port/battle_info.h"   // PORT (N6): every spell listed, the costs shown
 
 // PORT: declared before use (defined below); const: it only passes the text on
 BaseWidget * combat_text_No_use(const char *text);
@@ -240,7 +241,7 @@ u8 can_use_spell(u8 *spells){
   for (u32 i = 0; i < book->count; i++) {
     SpellInstance *sp = book->spells[i];
     if ((sp) &&
-        ((sp->cost == SPELLUSE_NONE) || (inv->HasItem(TempSpell::GetIngredient(sp)))) &&
+        ((sp->cost == SPELLUSE_NONE) || Port_BattleInfoOn() || (inv->HasItem(TempSpell::GetIngredient(sp)))) &&   // PORT (N6): SHOWN lists a spell without its ingredient too (dimmed; the cast says what is missing)
         ((TerrainPointer->partOfDay != TIME_NIGHT) || (GETINDEX((sp->base).id) != SpellInd_Photosynthesis))) {
       ret = true;
       spells[i] = true;

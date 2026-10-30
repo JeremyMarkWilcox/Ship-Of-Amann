@@ -23,6 +23,8 @@
 #include "gameclasses/party.h"
 #include "ui/font.h"
 #include "lib/stringN64.h"
+#include "port/battle_info.h"   // PORT (N6)
+#include "gameclasses/CharStats.h"
 
 #define BIG_PORTRAIT 40            // the chosen member's portrait size
 #define SMALL_PORTRAIT 24          // the others'
@@ -39,6 +41,15 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->HPBar->SetHeight(10);
     this->HPBar->SetCoords(220, 27);
     this->Link(this->HPBar);
+    // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
+    this->portChara = chara;
+    this->portStamina = NULL;
+    if (Port_BattleInfoOn()) {
+        this->portStamina = WidgetBorg8At(this, BORG8_Pixel, 220, 30, 220, 33);
+        Color32 c;
+        Port_BattleInfoStaminaColor(&c);
+        this->portStamina->SetColor(c.R, c.G, c.B, 0xD0);
+    }
     sprintf(buff, "%u", Entity::GetLevel(chara));
     this->LevelText = new WidgetClipText(buff, 5);
     this->LevelText->SetCoords(223, 55);
@@ -73,6 +84,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
         fades->Tick(10);
         fades->Tick(10);
     }
+    this->portChara = chara;   // PORT (N6)
     float ratio = (float)Entity::getHPCurrent(chara) / Entity::getHPMax(chara);
     s16 width = ratio * this->HPBar->GetWidth();
     if (this->HpPercent != width) fades->AddItem(new GuiAnimatorS16(&this->HpPercent, width, FADE_TIME, &double_array_0));
@@ -131,6 +143,18 @@ u8 WidgetHealthGold::Tick() {
     this->aniManage.Tick(1);
     this->HPBar->boundX0 = this->HPBar->posX;
     this->HPBar->boundX1 = this->HPBar->posX + this->HpPercent;
+    if (this->portStamina && this->portChara) {   // PORT (N6): the slice follows the bar's end
+        s16 stamW = (s16)((float)CharStats::getModded(this->portChara->Stats, STAT_STAM) / Entity::getHPMax(this->portChara) * this->HPBar->GetWidth());
+        if (stamW > this->HpPercent) stamW = this->HpPercent;
+        s16 x1 = this->HPBar->posX + this->HpPercent;
+        this->portStamina->SetCoords(x1 - stamW, this->HPBar->posY + 3);
+        this->portStamina->SetWidth(stamW > 0 ? stamW : 0);
+        this->portStamina->SetHeight(4);
+        this->portStamina->boundX0 = x1 - stamW;
+        this->portStamina->boundX1 = x1;
+        this->portStamina->boundY0 = this->HPBar->posY + 3;
+        this->portStamina->boundY1 = this->HPBar->posY + 7;
+    }
     return TickChildren();
 }
 

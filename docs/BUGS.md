@@ -90,7 +90,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Done (port, I0) | toggle `gAmannSprint` (stage I0: the sprint button, twice as far a stride; the travel half is Q15) | `sprint.txt` |
 | Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Done (port, I2) | done (I2: the right stick turns the camera while walking, the held camera pulls in at walls; conversations use the developers' shots: bad ones go on the Watch list) |  |
 | Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Moved to Reimagined (R08) | moved to Reimagined R08 (the original keeps its gameplay) |  |
-| Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
+| Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Done (N6) | BATTLE INFO: ORIGINAL / SHOWN (src/port/battle_info.cpp): the stamina slice in the health bars, spell costs in the battle menu and the spell panel | `battle-info`, check 368 |
 | Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Moot on PC (L0) | moot on PC (L0: the pak is a file, `saves/controller-pak-1.mpk`; no controller to plug it into. 28 blocks: one file holds four saves, Q20) |  |
 | Q08 | Heavy fog, pop-in and frame-rate stutter (even with Expansion Pak) | QoL | enhanced | Medium | Overworld | `QOL_DRAW_DISTANCE` | Done (N1) | DRAW DISTANCE (Graphics): ORIGINAL / FAR / FARTHER (src/port/draw_distance.cpp) | `draw-distance.txt` |
 | Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Moved to Reimagined (R09) | moved to Reimagined R09 (the original keeps its gameplay) |  |
@@ -535,6 +535,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Only visible in the pause menu.
 - **Code:** Combat HUD src/combat/ui/Gui.cpp; party menu src/ui/menus/party/HealthGold.cpp.
 - **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+- **Found (N6, 2026-10-30):** HP = Endurance + Stamina + level, damage drains the Stamina first: the health bars hold
+  the stamina as their first-lost slice, unmarked. Spells cost stamina - cast level (at least 1) and an ingredient,
+  told to the player only when the cast fails; a spell without its ingredient is simply missing from the battle menu.
+- **Done (N6):** BATTLE INFO (ORIGINAL / SHOWN): the stamina slice in yellow on the battle bars and the party menu's
+  bar; the battle spell menu with every spell's cost, dimmed when it can't be paid now; the spell panel's cost line.
+  Script `battle-info`; check 368.
 
 ### Q07. Saves take 28 blocks and only the pak in controller 1 works
 

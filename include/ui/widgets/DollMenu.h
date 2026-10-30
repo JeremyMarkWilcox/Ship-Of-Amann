@@ -42,6 +42,8 @@ class WidgetHealthGold: public WidgetMenu{
     WidgetBorg8* HPBar;
     GuiAnimationManager aniManage; // constructed as GuiAnimationManager(7) (the old compiler has no default values here)
     s16 HpPercent;
+    WidgetBorg8* portStamina;   // PORT (N6): the stamina slice over the bar's right end (BATTLE INFO)
+    CharSheet* portChara;       // PORT (N6): whose bar it is
     WidgetHealthGold(CharSheet* chara);
     ~WidgetHealthGold();
     void Update(CharSheet* chara);

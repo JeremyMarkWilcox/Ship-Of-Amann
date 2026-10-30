@@ -29,6 +29,7 @@
 #include "game/romstring.h"
 #include "gameclasses/CharStats.h"
 #include "port/skill_details.h"   // PORT (N4, Q14)
+#include "port/battle_info.h"   // PORT (N6)
 #include "combat/CombatStruct.h"
 #include "engine/Controller.h"
 #include "ui/font.h"
@@ -246,11 +247,26 @@ WidgetItemDetail::WidgetItemDetail(SpellInstance* spell) : WidgetMenu() {
         picture->SetWidth(size);
         picture->SetHeight(size);
         this->Link(picture);
-        label = WClipTXT(gItemDBp->Gear[search_item_array(ingredient)].name);
+        char portLine[48];   // PORT (N6): "Spice x3, 14 ST"
+        if (Port_BattleInfoOn()) Port_BattleInfoPanelLine(spell, portLine, sizeof(portLine));
+        label = WClipTXT(Port_BattleInfoOn() ? portLine : gItemDBp->Gear[search_item_array(ingredient)].name);
         label->SetColor(COLOR_RED1);
         label->SetCoords(picture->posX + picture->GetWidth() + 2, this->bottom);
         this->Link(label);
         this->bottom -= label->GetHeight();   // (sic: the ROM subtracts here)
+    } else if (Port_BattleInfoOn()) {   // PORT (N6): no ingredient: the stamina cost alone
+        char portLine[48];
+        Port_BattleInfoPanelLine(spell, portLine, sizeof(portLine));
+        N64strcpy(buff, Cstring(Requires));
+        BaseWidget* label = WClipTXT(buff);
+        this->bottom = label->GetHeight() + DETAIL_FOOTER;
+        label->SetColor(COLOR_RED1);
+        label->SetCoords(this->posX, this->bottom);
+        this->Link(label);
+        BaseWidget* cost = WClipTXT(portLine);
+        cost->SetColor(COLOR_RED1);
+        cost->SetCoords(this->posX + label->GetWidth() + 2, this->bottom);
+        this->Link(cost);
     }
     NormalFont;
 }

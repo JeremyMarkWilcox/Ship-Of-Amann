@@ -1,0 +1,41 @@
+# Q06 (N6): BATTLE INFO (ORIGINAL / SHOWN). Hit points are Endurance + Stamina + level and damage drains the
+# Stamina first, so the health bars already hold the stamina as their first-lost slice; SHOWN colours that slice
+# (yellow) in the battle's portrait bars and the party menu's bar, lists every spell in the battle's spell menu with
+# its cost ("Fireball  14 ST  Spice x3"; dimmed when the caster can't pay it now), and puts the cost on the pause
+# menu's spell panel. Here Alaron (Stamina 5, Fireball 5 and Lightning 5 learnt, three spice, no gemstone) opens
+# the spell menu in a rat fight: both spells dimmed (Fireball 14 ST against 5; Lightning's gemstone missing), then the bars with his thin
+# yellow slice. Screenshots battle-info-01-menu and -02-bars (build/dev44/screens/). The pause menu's spell panel is
+# judged in play. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\battle-info.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance battle-info shown
+god on                               # T9: the party can't die
+spell 0 8 5                          # Fireball at level 5 (stamina 15 - cast level; Alaron's Wizard 1 caps it: 14)
+spell 0 9 5                          # Lightning at level 5 (3 - 1 = 2 ST, payable; its gemstone is missing)
+give 0111 3                          # three spice, no gemstone
+stat 0 STAM 5
+wait 60
+encounter GiantRat
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+hold CDown                           # the spells and skills menu: Perform, then the spells with their costs
+wait 20
+wait-until combat 22 timeout 30
+wait 30
+screenshot battle-info-01-menu
+press DDown
+wait 10
+release CDown                        # (closes the menu without a choice: the cursor only moved)
+wait 30
+screenshot battle-info-02-bars
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+god off
+quit

@@ -22,6 +22,8 @@
 
 s8 gCombatSkillSelections[16];  // PORT: was extern (N64 data block). initial values from ROM 0xE3DC0, filled at start-up (port/data_image.h) (size from the N64 layout)
 
+#include "port/battle_info.h"   // PORT (N6): the costs in the entries
+
 // Opens the skills menu.
 WidgetCombatSkills* InitCombatSkillsMenu(u8 *spells,s32 troub,s32 hands,s32 herbs){
     return new WidgetCombatSkills(spells,troub,hands,herbs);
@@ -131,7 +133,7 @@ int GetUsableSpells(u8 *usable,CombatMenuSpell *out,CharSheet *chara){
 // Builds the menu: the skills, then the usable spells sorted by name, with
 // scroll arrows; selects this character's last choice.
 WidgetCombatSkills::WidgetCombatSkills(u8 *spells,s32 troub,s32 hands,s32 herbs):
-WidgetChoiceDia(62,120,gExpPakFlag?95:55,0,0){
+WidgetChoiceDia(62,Port_BattleInfoOn()?220:120,gExpPakFlag?95:55,0,0){   // PORT (N6): wider for the costs
   Color32 skillCol;
   STACK_PAD(skillCol);
   Color32 spellCol;
@@ -177,6 +179,12 @@ WidgetChoiceDia(62,120,gExpPakFlag?95:55,0,0){
     SpellInstance *sp = list[i].spellP;
     if (sp) {
       getSchoolIcon(sp->school,&schoolIcon);
+      if (Port_BattleInfoOn()) {   // PORT (N6): "Fireball  14 ST  spice x3", dimmed when the caster can't pay it now
+        char entry[64];
+        bool canPay = Port_BattleInfoEntry(chara,sp,entry,sizeof(entry));
+        Color32 dim = { (u8)(spellCol.R >> 1), (u8)(spellCol.G >> 1), (u8)(spellCol.B >> 1), spellCol.A };
+        w = char_func_icon(entry,CombatSkills_SpellChosen,0,(u8)list[i].index,canPay ? &spellCol : &dim,schoolIcon,iconSize);
+      } else
       w = char_func_icon((sp->base).name,CombatSkills_SpellChosen,0,(u8)list[i].index,&spellCol,schoolIcon,iconSize);
       wMax = MaxWidgetWidth(w,wMax);
       AppendScrollMenu(w);

@@ -65,6 +65,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "game/Flagindecies.h"
 #include "port/skill_details.h"   // N4
 #include "port/spell_details.h"   // N5
+#include "port/battle_info.h"   // N6
 
 #define FILENAME "port/check_data.cpp"
 
@@ -922,6 +923,38 @@ void CheckEnhancements() {
         bool cleared = !*Port_SpellNotes();
         Port_EnhanceResetAll();
         Check(none && all && digits && cleared && longest < 80, "spell details: none at ORIGINAL, every message with its numbers (the longest %zu characters, the box holds about 66), the notes appended once", longest);
+    }
+
+    // N6 (Q06): BATTLE INFO: Alaron's Fireball (stamina 15, spice): its cost at his Wizard skill, the menu entry and
+    // whether he can pay it, the panel line; the stamina colour
+    {
+        load_gamestateFunnel();
+        CharSheet* chara;
+        ALLOC(chara, 952);
+        Entity::Init(chara, IDEntInd(Alaron), 3);
+        SpellInstance spell;
+        memset(&spell, 0, sizeof spell);
+        TempSpell::Init(&spell, (ItemID)((DB_SPELL << 8) | SpellList[SpellInd_Fireball]), 3);
+        int wizard = chara->Skills->getModdedSkill(SKILL_Wizard);
+        int castLevel = wizard < 3 ? wizard : 3;
+        int cost = Port_BattleInfoSpellCost(chara, &spell);
+        int wantCost = spell.stamina - castLevel < 1 ? 1 : spell.stamina - castLevel;
+        char entry[64], line[48];
+        bool canPay = Port_BattleInfoEntry(chara, &spell, entry, sizeof entry);
+        int stamina = CharStats::getModded(chara->Stats, STAT_STAM);
+        bool wantPay = false;   // no party: the spice can't be in a pack
+        Port_BattleInfoPanelLine(&spell, line, sizeof line);
+        char wantEntry[64], wantLine[48];
+        snprintf(wantEntry, sizeof wantEntry, "%s  %d ST  Spice x0", spell.base.name, wantCost);
+        snprintf(wantLine, sizeof wantLine, "Spice x0, %d ST", spell.stamina);   // (no owner found: the spell's own stamina)
+        Color32 c;
+        Port_BattleInfoStaminaColor(&c);
+        bool ok = cost == wantCost && !strcmp(entry, wantEntry) && canPay == wantPay && !strcmp(line, wantLine) && c.R > c.B && c.G > c.B;
+        Entity::Free(chara);
+        HFREE(chara, __LINE__);
+        clear_gamestatefunnel();
+        Check(ok, "battle info: Alaron's Fireball (stamina %u, Wizard %d) costs %d ST (level %d), entry \"%s\" (his stamina %d, can pay: %d), panel \"%s\"",
+              spell.stamina, wizard, cost, castLevel, entry, stamina, canPay, line);
     }
 
     // E01: what each potion sells for (the shop's arithmetic at barter 0) in each setting, and its ingredients' cost

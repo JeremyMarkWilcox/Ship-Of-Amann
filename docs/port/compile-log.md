@@ -3408,3 +3408,35 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **Checks:** 367 pass (the new one: none of the texts at ORIGINAL, every message with its numbers, the longest 74,
   the notes appended once); `spell-details` passes; `--syntax` ok. The texts' fit (three lines) is Jeremy's to judge
   from the screenshots.
+
+## 2026-10-30: N6, Q06 BATTLE INFO (ORIGINAL / SHOWN)
+
+- **Found:** hit points are Endurance + Stamina + level (`Entity::getHPMax`, `getHPCurrent`) and damage drains the
+  Stamina first, then Endurance (`Entity::DecreaseHP`): every health bar already holds the stamina as its first-lost
+  slice, just unmarked; the number shows only in the pause menu's stats list. In a battle, stamina pays for spells
+  (`Entity::SpellStaminaSubtract`: the spell's stamina - the cast level, at least 1, taken first from the equipment's
+  stamina bonuses: `EquipStamina`) and the Troubadour's song (1 a turn, `Turn.cpp`); at 0 the fighter hits x0.8
+  (ranged x0.9), is hit x1.15 easier (+10 for a thrown weapon), can't sing or cast. Out of battle the skills cost it too
+  (`Party.cpp`). The battle's spell menu (`WidgetCombatSkills`, 120 px wide at the screen's centre) lists names only;
+  `can_use_spell` leaves out a spell whose ingredient is missing; a spell the caster can't pay in stamina is listed and
+  fails after aiming ("Not enough ST"). The pause menu's spell panel shows the wizard rank and "Requires [icon] Spice",
+  no stamina, no count.
+- **Built:** `PORT_ENH_BATTLE_INFO` ("BATTLE INFO", ORIGINAL / SHOWN, `battle-info`), `include/port/battle_info.h`,
+  `src/port/battle_info.cpp`. SHOWN: (1) the battle portraits' bars (`CombatDrawHealthbar`, Gui.cpp) draw the stamina
+  slice (STAM / HP max of the bar, from the top: the first-lost end) in yellow (230, 200, 40), blended with the
+  brightness like the HP colour; the party menu's bar (`WidgetHealthGold`) gets a tinted 4 px band (`portStamina`, a
+  BORG8_Pixel widget, alpha 0xD0) over the bar's right end, sized each Tick for the member shown (`portChara`, set in
+  the constructor and `Update`). (2) The battle's spell menu is 220 wide and every entry reads "Fireball  14 ST
+  Spice x3" (`Port_BattleInfoEntry`: the cost at the caster's cast level, the ingredient's name and the pack's count),
+  dimmed (half the red) when the caster can't pay it now (`Entity::EquipStamina(..., false)` says what stamina would be
+  missing; the ingredient absent); `can_use_spell` lists a spell without its ingredient too when SHOWN (the cast's own
+  "Missing spell component" says why it fails). (3) The spell panel's "Requires" label reads "Spice x3, 14 ST" (the
+  member whose book holds the spell gives the cast level; a spell without an ingredient gets a "Requires 14 ST" line).
+  The log: each entry's cost against the caster's stamina ("battle info: ...").
+- **Script `battle-info`:** Alaron at Stamina 5 with Fireball 5 and Lightning 5, three spice and no gemstone, in a rat
+  fight: the spell menu (both dimmed: Fireball 14 ST against 5, Lightning's gemstone missing) and the bars, two
+  screenshots. The pause menu's spell panel is judged in play (the party menu's path isn't scripted).
+- **Checks:** 368 pass (the new one: Fireball's cost at Alaron's Wizard 1, the entry text, can't pay without a party,
+  the panel line, the colour); `battle-info`, `enhance-options`, `pause` (its sound unchanged) pass; `--syntax` ok.
+- **A build lesson:** the enum `PortEnhance` gained a value before `PORT_ENH_DRAW_DISTANCE`, so every object using the
+  constants had to be rebuilt (`FORCE=1`): `build.sh` doesn't track headers.
