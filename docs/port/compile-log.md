@@ -3271,3 +3271,39 @@ no-op on PC (measured on the A5 screenshots; written up there).
   after 3 s idle and shown on a move (`CursorVisibilityTimeoutTick`): with the panel showing the cursor is forced
   visible (`Window::SetForceCursorVisibility`), off again when it closes.
 
+## 2026-10-30: N2, Q18 ONE-WAY WARNING (ORIGINAL / WARN); the object-use table fixed
+
+- **Research (899 teleporters and 25,286 objects dumped from the ROM; flags explained):** Shamsuk's Tower is the
+  "EhudTower" region (its door "climbtop" in the Darkling Bog, Overworld (16, 17), lock lv 10 behind flag 412):
+  170 teleporters inside, none leading out: the story's own ending is the way out. The voyages are **scenes, not
+  teleporters**: at Port Saiid's dock (Overworld (3, 15)) the dialogue spots 1057 (the Namer's Isle, Cradawgh) and
+  1062 (the storm, Chaos Island) play on the ship's deck (MiscInteriors (5, 1)) and the next scene lands the party on
+  the isle (a scene relocates the party through its own map: `DialogueModeInitPrescripted_set_map`). The ships back
+  are the beach scenes 1071 (the Namer's Isle, shown by computed flag 5088) and 1065 (Chaos Island, 5031); the
+  teleporters "beach" / "beacha" at the dock (flags 420 / 301) are the later quick trips, "portsa" / "portsai" the
+  trips back. **Port Saiid's "bridge" is no one-way**: the knight's duel (1028) and nothing that closes; the engine
+  can't make a bridge impassable (collision is fixed per map).
+- **Built:** `include/port/no_return.h`, `src/port/no_return.cpp`: a table of one-ways (a teleporter by destination
+  and name, a scene by its dialogue file; the flag that opens the way back; the question). `Port_NoReturnHold(v)` at
+  the top of `teleporter_func` and in `dialouge_vobject_func`: with the row at WARN and the way back closed, the
+  game's choice box (the trap menu's `WidgetChoiceDia`, light green, no B) asks "...Go on?" with Go on / Stay. Go on
+  re-runs the object (`run_voxelFuncs0`, as the trap menu goes on with its door; a scene gets its object's number);
+  Stay holds the object while the player stays on it (a frame gap of 5 ends the hold: stepping off and back asks
+  again). Row `PORT_ENH_NO_RETURN` ("ONE-WAY WARNING", script `no-return`, CVar `gAmannEnhNoReturn`), Enhancements
+  group (information). Script `no-return.txt`: the tower door at ORIGINAL (no question), at WARN Stay then Go on, the
+  dock's voyage Stay then Go on. New script conditions `region` (mapDatA) and `cell` (x * 100 + y) for
+  `expect` / `wait-until`; the port's log says which dialogue starts (`dialogue N starts (on map ...)`).
+- **An original decomp bug found on the way (fixed):** `gVoxelUseFuncs` (`src/world/globals/vobjects.cpp`), the table
+  "using" a map object calls by kind, had 11 entries where the ROM's has 13 (0x800DA430-0x800DA464): the teleporter
+  (7) and camera (8) slots were missing, so `run_voxelFuncs0` on a door called the *dialogue* function on a teleporter
+  and crashed (`command_bitmask_6`). The trap menu goes on with a disarmed door that way: a latent crash of the port
+  (and the `use` tool's). The ROM's words confirm the 13 (NOOP, loot, NOOP x3, monster party, NOOP, teleporter, NOOP,
+  dialogue, trigger, save point, NOOP).
+- **Script lessons:** a warp lands the player in a dialogue spot's reach at times (the tower door's cell has the
+  thought 1159, 10 wide): its text box takes the next presses; warp outside it (90, 42). The dock has its own scenes
+  (1144 on arriving, the Captain's 1056) before the voyage: run them through with `press-until game 1 A`. Pressing A
+  for a choice in a box another box may steal: `press-until <state> A every 30`.
+- **Checks:** 365 pass; `no-return` passes (three runs in a row); `new-game`, `pause` sounds unchanged;
+  `enhance-options`, `bug-e05` (the `use` tool), `draw-distance` pass; `--syntax` ok. The look (the box's text and
+  position) is Jeremy's to judge on Windows.
+

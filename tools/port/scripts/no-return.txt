@@ -1,0 +1,78 @@
+# N2 (Q18): ONE-WAY WARNING. At ORIGINAL the door of Shamsuk's Tower (Darkling Bog, Overworld cell (16, 17);
+# unlocked with its flag 412 for the test) teleports without a word (region 12). At WARN it asks first: Stay keeps the
+# player where he is, Go on takes him into the tower. Then Captain Amann's voyage from Port Saiid's dock (Overworld
+# (3, 15); the Captain's agreement set by its flags, the dock's spot stepped on): Stay, then Go on, and the scene on the
+# ship's deck starts.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\no-return.txt
+# It closes by itself.
+
+skip-splash
+start-game
+expect enhance no-return original
+flag 412 on                              # the tower's door unlocked (the story sets it)
+warp 0 16 17 90 42                       # near the door "climbtop" at (84.3, 45.4), outside the thought spot
+wait 120                                 # beside it (dialogue 1159 at (78.3, 49.4), 10 wide: its box would take the presses)
+press-until widgets 0 A every 30 timeout 600
+wait 60
+expect region 0
+use 4                                    # ORIGINAL: the door teleports without asking
+wait-until region 12 timeout 600
+wait 60
+enhance no-return warn
+expect enhance no-return warn
+warp 0 16 17 90 42                       # back near the door
+wait 120
+press-until widgets 0 A every 30 timeout 600
+wait 60
+expect region 0
+use 4                                    # the door: the question
+wait 60
+screenshot no-return-01-tower
+press DDown                              # Stay
+wait 30
+press A
+wait 60
+expect region 0                          # still in the bog
+expect cell 1617
+use 4                                    # again: Go on
+wait 60
+press-until region 12 A every 30 timeout 600   # inside the tower
+wait 60
+expect-standing
+where in the tower
+warp 0 3 15 70 84 -31                    # Port Saiid's dock, a few units from the ship's spot (77.1, 84.1)
+press-until game 1 A every 120 timeout 6000    # the dock's own arrival scene (1144), if it plays, through to the map
+wait 120
+press-until widgets 0 A every 30 timeout 600   # and any thought shown
+wait 60
+flag 296 on                              # the Captain has agreed to sail (dialogue 1056 sets these): the voyage
+flag 302 on                              # scene (1057, the Namer's Isle) waits on the dock's spot
+flag 3242 on
+place 77.1 -30.7 84.1                    # onto the dock's spot: the dock's scenes that come first (1144 on arriving,
+wait 90                                  # the Captain's talk 1056) run through; the voyage scene itself asks
+press-until game 1 A every 60 timeout 9000
+wait 60
+place 60 -30.7 84
+wait 30
+place 77.1 -30.7 84.1
+wait 90
+press-until game 1 A every 60 timeout 9000
+wait 60
+place 60 -30.7 84
+wait 30
+place 77.1 -30.7 84.1                    # onto the spot again: the voyage scene's question
+wait 60
+screenshot no-return-02-ship
+press DDown                              # Stay
+wait 30
+press A
+wait 60
+expect game 1
+expect cell 315                          # still on the dock, no scene
+place 60 -30.7 84                        # step off and back on: it asks again
+wait 30
+place 77.1 -30.7 84.1
+wait 60
+press-until game 12 A every 30 timeout 300     # Go on: the scene on the ship's deck starts
+wait 60
+quit

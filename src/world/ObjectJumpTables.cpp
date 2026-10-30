@@ -29,6 +29,7 @@
 #include "world/ZoneEngine.h"
 #include "dialogue/dialoug.h"
 #include "borg/freeQueue.h"
+#include "port/no_return.h"   // PORT (N2)
 
 // Event flag read after every flag change; its value is never used.
 #define UnkVoxelFlagCheck getEventFlag(FLAG_VoxelCheckUNK)
@@ -136,6 +137,7 @@ u8 teleport_trap(voxelObject *v) {
 // Use a door/ladder/teleporter: secret door, trap and lock first.
 void teleporter_func(voxelObject *v, u16 A, u16 B) {
     if (!vobject_pause_check()) return;
+    if (Port_NoReturnHold(v)) return;   // PORT (N2, Q18): a one-way trip asks first (nothing as shipped)
     teleport_dat *door = &v->teleport;
     if (v->header.Bitfeild & VOXEL_Tangible) {
         // touching it is enough
@@ -359,6 +361,7 @@ u8 vobject_pause_check() {
 void dialouge_vobject_func(voxelObject *v, u16 A, u16 B) {
     dialoug_dat *d = &v->dialoug;
     if (vobject_pause_check()) {
+        if (Port_NoReturnHold(v)) return;   // PORT (N2, Q18): a voyage that can't be undone asks first (nothing as shipped)
         dialoug_func(d->borg_13, d->RefPointID, d->MapDatA, d->MapShortA, d->MapShortB, B);
     }
 }

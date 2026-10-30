@@ -53,6 +53,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "AS SHIPPED: THE ORIGINAL PACE",
         "1.5X: QUICKER, STILL EASY TO FOLLOW",
         "2X: QUICKEST, PANS GO BY FAST" } },   // (only while the menu is hidden: pans, gestures, walks; reading time as shipped)
+    { "Q18", "QOL_POINT_OF_NO_RETURN", "no-return", "gAmannEnhNoReturn", "ONE-WAY WARNING", 0, 2,
+      { "ORIGINAL", "WARN" },
+      { "AS SHIPPED: NO WARNING AT A ONE-WAY",   // (Shamsuk's Tower, the ships to Chaos Island and Cradawgh's Isle)
+        "ASKS BEFORE A TRIP YOU CAN'T UNDO" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

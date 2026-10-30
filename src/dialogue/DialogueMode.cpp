@@ -46,6 +46,7 @@
 #include "gameclasses/GenericInventory.h"
 #include "port/enhance.h"   // PORT (L8): CUTSCENE SPEED
 #include "port/dialog_skip.h"   // PORT (L9): the hold bar
+#include "port/port_log.h"   // PORT (N2)
 
 // PORT: declared before use (defined below)
 bool dialougmode_struct_init(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 MapShortB, u16 voxIndex);
@@ -59,6 +60,7 @@ void dialoug_func(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 Ma
     u16 fights[] = {BORG13_GoblinAmbush, FLAG_GoblinAmbush, BORG13_LugashIntro, FLAG_LugashFight, 0xFFFF, 0xFFFF};
     STACK_PAD(fights);
     if (dialougemode_pointer) return;
+    Port_Log("dialogue %u starts (on map %d cell (%d, %d), reference point %u, object %u)", BorgID, MapDatA, MapShortA, MapShortB, RefPointID, voxIndex);   // PORT (N2): which scene ran
     LoadDialougBorg(BorgID);
     for (int i = 0; fights[i] != 0xFFFF; i += 2) {
         if (BorgID == fights[i]) {

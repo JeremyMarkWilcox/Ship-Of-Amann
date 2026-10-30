@@ -32,7 +32,7 @@ enum class Op {
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
     Flag, Recruit, Stat, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
 
 struct Command {
     Op op;
@@ -106,7 +106,9 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "picture") *w = What::Picture;
     else if (s == "party") *w = What::Party;
     else if (s == "line") *w = What::Line;
-    else if (s == "gold") *w = What::Gold;     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
+    else if (s == "gold") *w = What::Gold;
+    else if (s == "region") *w = What::Region;   // N2: the map region (mapDatA; -1: no game)
+    else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
     else return false;
     return true;
 }
@@ -127,11 +129,13 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Party: return Port_ToolsPartySize();
     case What::Line: return Port_ToolsDialogueLine();
     case What::Gold: return Port_ToolsGold();
+    case What::Region: return Port_ToolsRegion();
+    case What::Cell: return Port_ToolsCell();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell"};
     return kNames[(int)w];
 }
 

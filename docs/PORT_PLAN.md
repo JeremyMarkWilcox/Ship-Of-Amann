@@ -1744,9 +1744,13 @@ The order: by severity, then the ones the research has already found.
   **DRAW DISTANCE** in the Graphics group (a table row, `draw-distance`): ORIGINAL / FAR (scenery x2, far plane 240,
   one ring of draw-only cells) / FARTHER (x3, 330, two rings): `src/port/draw_distance.cpp`; the display list and the
   transparent-model table bigger on PC. Script `draw-distance.txt`. The stutter is the N64's.
-- [ ] **N2. Q18 point-of-no-return warnings (Medium).** Port Saiid's bridge, Chaos Island, Shamsuk's Tower: find the
-  triggers (teleporters, dialogue spots, flags) and what can't be undone; a prompt before ("You can't come back from
-  here. Go on?") with the game's own prompt widget (`src/ui/menus/MenuPrompt.cpp`). A setting, ORIGINAL by default.
+- [x] **N2. Q18 point-of-no-return warnings (Medium).** (2026-10-30) Found: Shamsuk's Tower (the EhudTower region)
+  has no teleporter out; the voyages to the Namer's Isle (scene 1057) and Chaos Island (1062) are scenes from Port
+  Saiid's dock, the ships back scenes shown by computed flags 5088 / 5031; the "bridge" is no one-way. Built: **ONE-WAY
+  WARNING** (ORIGINAL / WARN, `no-return`): the game's choice box asks "...Go on?" (Go on / Stay) at the tower's door,
+  the two voyage spots and the later ships (`src/port/no_return.cpp`, hooks in `teleporter_func` and
+  `dialouge_vobject_func`). Fixed on the way: `gVoxelUseFuncs` had 11 of the ROM's 13 entries (a disarmed door
+  crashed). Script `no-return.txt`.
 - [ ] **N3. Q13 the Merchant discount shown (Low; code found).** `Party::Barter` (the price factor),
   `Party::ApraisePrice`, `src/ui/menus/shops/Barter.cpp`: show the factor or the saving in the shop.
 - [ ] **N4. Q14 Troubadour explained (Low; code found).** `CombatEntity::TroubadorMod`: one side's hit chances x (1.05 +

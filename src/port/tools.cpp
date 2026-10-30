@@ -381,6 +381,12 @@ bool Port_ToolsRecruit(const char* name) {
 int Port_ToolsGold() {   // K11j: `expect gold <n>` (as an int: gold above 2^31 reads negative, as the game prints it)
     return Port_GameBooted() && PARTY ? (int)PARTY->Gold : -1;
 }
+int Port_ToolsRegion() {   // N2: `expect region <n>`
+    return Port_GameBooted() && gGlobals.appstate == 1 ? (int)gGlobals.gameVars.mapDatA : -1;
+}
+int Port_ToolsCell() {   // N2: `expect cell <x * 100 + y>`
+    return Port_GameBooted() && gGlobals.appstate == 1 ? (int)gGlobals.gameVars.mapShort1 * 100 + gGlobals.gameVars.mapShort2 : -1;
+}
 bool Port_ToolsSetGold(u32 gold) {   // K11j: `gold <n>`
     if (!Port_GameBooted() || !PARTY) return false;
     PARTY->Gold = gold;

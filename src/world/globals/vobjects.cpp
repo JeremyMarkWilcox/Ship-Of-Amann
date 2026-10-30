@@ -16,18 +16,23 @@
 
 #include "world/vobjects.h"
 
+// PORT (N2): 13 entries as the ROM's (0x800DA430-0x800DA464 holds 13 words), one per object kind: the decomp's table
+// had 11, without the teleporter (7) and the camera (8), so using a door through it (the trap menu going on with a
+// disarmed door, the `use` tool) ran the dialogue function on a teleporter and crashed.
 VoxelUse gVoxelUseFuncs[]={
-  Voxel_func_NOOP,
-  loot_func,
-  Voxel_func_NOOP,
-  Voxel_func_NOOP,
-  Voxel_func_NOOP,
-  monsterpary_func,
-  Voxel_func_NOOP,
-  dialouge_vobject_func,
-  trigger_vobject_func,
-  savepoint_func,
-  Voxel_func_NOOP
+  Voxel_func_NOOP,         // 0 scene
+  loot_func,               // 1 container
+  Voxel_func_NOOP,         // 2 light
+  Voxel_func_NOOP,         // 3 audio
+  Voxel_func_NOOP,         // 4 wander node
+  monsterpary_func,        // 5 monster party
+  Voxel_func_NOOP,         // 6 reference point
+  teleporter_func,         // 7 teleporter
+  Voxel_func_NOOP,         // 8 camera
+  dialouge_vobject_func,   // 9 dialogue
+  trigger_vobject_func,    // 10 trigger
+  savepoint_func,          // 11 save point
+  Voxel_func_NOOP          // 12 code
 };
 
 VoxelProx gVoxelProxFuncs[]={

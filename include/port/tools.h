@@ -60,6 +60,8 @@ int Port_ToolsPartyCount();               // the party's slots (MAXPARTY)
 int Port_ToolsPartySize();
 // K11j: the party's gold (`expect gold <n>`; -1: no game), and `gold <n>` sets it (B22: wrapped values).
 int Port_ToolsGold();
+int Port_ToolsRegion();   // N2: `expect region <n>` (mapDatA; -1 no game)
+int Port_ToolsCell();     // N2: `expect cell <x * 100 + y>` (-1 no game)
 bool Port_ToolsSetGold(u32 gold);                // K11f: its members (`expect party <n>`; 0: no game)
 const char* Port_ToolsPartyName(int member);
 int Port_ToolsPartyStat(int member, int stat, bool base);   // stat: STAT_INT.. STAT_LV (0..6); base, or modded

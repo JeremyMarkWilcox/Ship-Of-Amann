@@ -102,7 +102,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
 | Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Not started | open |  |
 | Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Split | area-spell accuracy moved to Reimagined R13; the movement edge (display) open |  |
-| Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Not started | open |  |
+| Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Done (N2) | ONE-WAY WARNING: ORIGINAL / WARN (src/port/no_return.cpp); the bridge is no one-way | `no-return.txt` |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Moved to Reimagined (R12) | moved to Reimagined R12 (the original keeps its gameplay) |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
@@ -615,6 +615,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 - **Repro:** Enter without preparing; players get trapped with no way to retreat or level.
 - **Code:** Map triggers; a warning prompt could use src/ui/menus/MenuPrompt.cpp.
+- **Found (N2, 2026-10-30):** Shamsuk's Tower is the EhudTower region, entered by the door "climbtop" in the Darkling
+  Bog (Overworld (16, 17)): 170 teleporters inside, none out (the story's ending is the way out). The voyages are
+  scenes from Port Saiid's dock (Overworld (3, 15)): 1057 to the Namer's (Cradawgh's) Isle, 1062 (the storm) to
+  Chaos Island; the ships back are the beach scenes 1071 and 1065, shown by computed flags 5088 and 5031 (the isle's
+  business done); the dock's "beach" / "beacha" teleporters are the later trips. The bridge at Port Saiid is no
+  one-way: the knight's duel, nothing that closes behind the player (the engine can't close a bridge).
+- **Done (N2):** **ONE-WAY WARNING** (Enhancements), ORIGINAL by default; WARN: at the tower's door, the two voyage
+  spots and the later ships, while the way back is closed, the game's choice box asks "...Go on?" with Go on / Stay.
+  `src/port/no_return.cpp`; script `no-return.txt`. Fixed on the way: the object-use table `gVoxelUseFuncs` had 11 of
+  the ROM's 13 entries (using a door through it, as a disarmed trapped door does, crashed).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/48260367>; <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11367>
 
 ### Q19. Larger amount of party members
