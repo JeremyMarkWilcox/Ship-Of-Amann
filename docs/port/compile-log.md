@@ -3103,3 +3103,16 @@ no-op on PC (measured on the A5 screenshots; written up there).
   and its model, object 13 inactive, no crash, the display lists clean. (A first try copied the chest alone: the game
   stopped, "GetVoxelObjectFromLink: Type: 0 Not Found": a chest's first link must reach its model. The editor copies
   links since.)
+
+## L6: Q04 the camera (done by I2); a Watch list
+
+- Research (a throwaway `Actor.cpp` logging the camera's owner when it changes): in four conversations (the opening,
+  the traders, two village NPCs) every line runs script cameras (`gGlobals.scene.scriptcamera`, up to 6 at once); between
+  them `cameraFocus` is -1, mode 2 and `camPtrArraySize` 0, so `ProcessGameCamera` doesn't run and the camera holds the
+  last shot. The automatic framing (`CreateFocusFromMultiple`) never ran in a conversation. The right stick (I2) works
+  while walking, through the held camera, which pulls in at walls.
+- Q04 closed as done by I2. Bad conversation shots, unfound collision spots (B12, B31) and floating-model leads go on a
+  **Watch list** (the tracker's new tab, sheetId 1188184751; `docs/WATCHLIST.md`, W01-W07), reported with F11.
+- Found: `talk` from far across a cell (the NPC out of reach of the scripted shot's reference point) crashed in
+  `processVoxelCamera` (`Vec3Copy` of a null point) in dialogue 913; likely only the tool (in play the player walks up to
+  the NPC). Keep `talk` scripts near their NPCs. Not looked into further.

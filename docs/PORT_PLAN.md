@@ -1697,6 +1697,10 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   draw distance, Q11 map markers, Q12 music gaps, Q13 the Merchant discount shown, Q14 Troubadour explained, Q16 why a
   spell was resisted, Q17's movement edge, Q18 point-of-no-return warnings, Q20 save slots. The rule changes already
   built (E01, B07, Q21, Q22) stay as optional settings, ORIGINAL the default.
+- [x] **Q04, the camera: done by I2** (the right stick while walking; the held camera pulls in at walls). In
+  conversations every shot is the developers' (logged 2026-10-29): turn toward who you talk to. A **Watch list**
+  (`docs/WATCHLIST.md`, the tracker's "Watch list" tab) collects places for testers to pin down with F11: unfound
+  collision spots (B12, B31), floating-model leads, bad conversation shots.
 
 
 ## Stage M: mods
@@ -1736,7 +1740,10 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
   goes the loaded game's way (the whole position; the in-trek teleport keeps the player's height, so a spot whose ground
   is far above it was missed: he fell and the rescue took him back, Overworld (2, 9)). Without one, warps are as before.
   The Linux check has `check --play-here <frames> <exeDir> <args>`.
-- [ ] **M2. The first real mod:** B12 / B31 fixed in the editor, tried in the game.
+- [ ] **M2. The first real mod:** B12 / B31 fixed in the editor, tried in the game. **Paused (2026-10-29):** neither
+  place was found (B12's desert spots, B31's Chaos Island wall and bog sky hole); both wait for a tester's
+  screenshot. The editor gained the tools on the way: collision drawn see-through (C), the game's sky, game view (G:
+  the 3 x 3 cells, the hidden neighbours, the game's light, fog and far plane), walk mode (V) and a compass.
 - Later: mods listed in the F2 panel (and turned off without moving the file); a warning when a mod names another ROM;
   an explicit order; save compatibility when mods change map objects (the voxel chart remembers objects by number:
   the editor never renumbers the ROM's objects, E5).

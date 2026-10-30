@@ -3,7 +3,10 @@
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
 `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "script",
-and writes the sheet's Status column back after each fix. Last mirrored 2026-10-28: 60 rows (Q20 added in L0; Q21, Q22 in L1).
+and writes the sheet's Status column back after each fix.
+
+**Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-10-28: 60 rows (Q20 added in L0; Q21, Q22 in L1).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -22,7 +25,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 
 - **Bugs (32):** 17 fixed (B01, B02, B06, B10, B11, B13, B14, B17, B20, B21, B22, B23, B25, B26, B27, B29, B32);
   4 moot on PC (B03, B04, B05, B24: the N64's 4 MB, by every test); 3 not a bug (B15, B19, B28); 3 map data (B08,
-  B12, B31: wait for a map editor); 1 needs text (B09: new dialogue lines); 4 `enhanced`, open (B07, B16, B18, B30).
+  B12, B31: wait for a map editor; M, 2026-10-29: B12 and B31 not found, testers asked for screenshots); 1 needs text (B09: new dialogue lines); 4 `enhanced`, open (B07, B16, B18, B30).
 - **Exploits (7):** 3 fixed (E02, E04, E07); 4 `enhanced`, open (E01, E03, E05, E06).
 - **Quality of life (19):** all `enhanced`, open.
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
@@ -43,7 +46,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B09 | Sholeh acts as if you rescued her even when you skipped the desert scene | bug | fixes | Low | Ugarit inn | `FIX_SHOLEH_INN_DIALOGUE` | Left as shipped (moved to Reimagined R02) | left as shipped (Jeremy: no new story text in the original; K11k: her inn talk has no lines for a first meeting there); R02 |  |
 | B10 | Sholeh can't be recruited if the party is full on first meeting in Ugarit | bug | fixes | Medium | Ugarit inn | `FIX_SHOLEH_RECRUIT` | Fixed (port, K11f) | fixed K11f (with a full party her tales set flag 522, and from then on her inn talk's "Will you join me?" ended without adding her; `src/port/dialogue_patch.cpp` makes that line add her; check 349) | `bug-b10.txt` |
 | B11 | Gate cutscene plays after you have already passed the gate | bug | fixes | Low | Beach south of the floating tree / desert gate toward Ugarit | `FIX_GATE_CUTSCENE_ORDER` | Not started | fixed K11m (Pandara's pre-gate scene never tested the gate being passed; passing it now marks her scene done; check 356) | `bug-b11.txt` |
-| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Open: waits for a map tool | map data, open: waits for a map tool (to see and patch a map's collision triangles; K11o: the walls' collision; K11a: walking past the world's edge no longer crashes) |  |
+| B12 | Walk through walls / under the map | bug | fixes | Low | Desert northwest of Ugarit; Jundar Desert canyon | `FIX_UGARIT_WALL` | Not found | not found (M, 2026-10-29: the spots couldn't be found in the N64 Editor or in game, and the collision sections are ruled out; testers asked for screenshots, as B31's wall; K11a: walking past the world's edge no longer crashes) |  |
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Fixed (port, K11o) | fixed K11o (a tree at Overworld (17,18) stood 2.6 above the sand, the only one of its model's 263 uses; set on the ground by a map fix) | `bug-b14.txt` |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) |  |
@@ -62,7 +65,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B28 | Cheat Death sometimes doesn't save the character | bug | fixes | Medium | Combat | `FIX_CHEAT_DEATH` | Not a bug (K11i) | not a bug (K11i: saves once, with twice the casting power in HP; lasts 3 combat rounds a level, and out of combat it runs out with the game's clock; check 352) |  |
 | B29 | Mirror spell lasts an unclear time and its area-spell behaviour is inconsistent | bug | fixes | Low | Combat | — | Researching | fixed K11n (Mirror's soak was never taken off when the spell ended; it ends with it now; check 358) |  |
 | B30 | Escape spell soft-locks the game when used (unused spell) | bug | enhanced | Low | Only reachable by modding the spell back in | — | Not reachable (cut content; Reimagined R04) | not reachable (L: only Ardra knows Escape and trains no one; the scroll 110C is given nowhere); left as shipped; R04 |  |
-| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Open: waits for a map tool | map data, open: waits for a map tool (K11o: the sky dome and the Chaos Island wall are map geometry) |  |
+| B31 | Hole in the sky, and a texture wall that blocks the path | bug | fixes | Low | East edge of Darkling Bog (sky); Chaos Island, tree by a rock wall near the Marquis (wall) | `FIX_MAP_SEAMS` | Not found | not found (M, 2026-10-29: the Chaos Island wall looked over in the N64 Editor and walked in game; the bog's sky hole looked for with the editor's game view and walk mode; testers asked for screenshots) |  |
 | B32 | Spirit Shield and Starlight Shield leave lasting protection when they end | bug | fixes | Low | Combat, any time the spell ends | — | Fixed (port, K11n) | fixed K11n (found in the code: they gave back half the protection they added, so every cast left +level for good; check 358) |  |
 | B33 | The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends) | bug | fixes | Medium | Combat (Necromancy; the scroll in shops 32 and 70) | `FIX_STAMINA_SPELL` | Fixed (port, L4 236a55e) | fixed (L4 236a55e: +2 per rank, taken back when it ends; check 362) |  |
 
@@ -85,7 +88,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q01 | Combat is very slow (10+ s per turn, big fights 30 min) | QoL | enhanced | High | Every battle | `QOL_FAST_COMBAT` | Moved to Reimagined (R06) | moved to Reimagined R06 (Jeremy: the original keeps its gameplay, minus the broken things) |  |
 | Q02 | Attacks miss far too often | QoL | enhanced | High | Every battle | `QOL_ACCURACY` | Moved to Reimagined (R07) | moved to Reimagined R07 (Jeremy: the original keeps its gameplay, minus the broken things) |  |
 | Q03 | Walking speed too slow; too much back-and-forth travel | QoL | enhanced | Medium | Overworld | `QOL_RUN_SPEED` | Done (port, I0) | toggle `gAmannSprint` (stage I0: the sprint button, twice as far a stride; the travel half is Q15) | `sprint.txt` |
-| Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Not started | open |  |
+| Q04 | Automatic camera can't be controlled and hides characters | QoL | enhanced | Medium | Overworld and dialogue | `QOL_CAMERA_CONTROL` | Done (port, I2) | done (I2: the right stick turns the camera while walking, the held camera pulls in at walls; conversations use the developers' shots: bad ones go on the Watch list) |  |
 | Q05 | Party placed randomly at battle start; no formations | QoL | enhanced | Low | Battle start | `QOL_FORMATIONS` | Moved to Reimagined (R08) | moved to Reimagined R08 (the original keeps its gameplay) |  |
 | Q06 | Stamina and spell components not shown on screen | QoL | enhanced | Low | Overworld and combat HUD | `QOL_HUD_STAMINA` | Not started | open |  |
 | Q07 | Saves take 28 blocks and only the pak in controller 1 works | QoL | enhanced | Medium | Save/load | `QOL_PAK_ANY_PORT` | Moot on PC (L0) | moot on PC (L0: the pak is a file, `saves/controller-pak-1.mpk`; no controller to plug it into. 28 blocks: one file holds four saves, Q20) |  |
@@ -210,6 +213,8 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   desert). Still open: the game's walls are one-sided (`SphereHitsTriangle`: a sphere more than its radius behind a
   face isn't stopped), so a wall reached from behind, a gap between wall triangles or an untested edge are the
   candidates; the places need finding (the editor's Play here goes there).
+- **Not found (M, 2026-10-29):** Jeremy couldn't find either spot, in the editor or in game. Left for a tester's
+  screenshot (see "Testers, collision" at the top), like B31's Chaos Island wall.
 
 ### B13. Falling through the ground, reset to start point
 
@@ -380,6 +385,17 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Code:** Map data (borg9) and sky rendering (src/world/Sky.cpp).
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/69816006>
 - **Found (K11o):** map geometry (the sky's model, the Chaos Island collision); needs a map editor.
+- **Chaos Island wall not found (M, 2026-10-29):** the island is Overworld cells (4-6, 22-23), not the Chaos Isle
+  region. Jeremy looked over its collision in the N64 Editor and walked around the trees in game: nothing blocks the
+  path. A check for small solid pieces with no model around them found a few there (posts in (4,23) map 3908, a wall
+  below the ground in (6,23) map 3961, a lone piece with nothing under it in (4,22) map 3902); none in his way.
+  Waits for a tester's screenshot.
+- **Sky hole not found (M, 2026-10-29):** the sky has nothing to have a hole in: a flat gradient drawn on the screen
+  (`Sky::RenderSky`, a picture per terrain), flat cloud pictures (`Clouds.cpp`) and the sun, moon and stars as flat
+  pictures (`SkyObjects.cpp`). A hole must come from the world: a gap in a cell's model, or the edge of the 3 x 3 cells
+  the game loads (`loadGameBorgScenes`, minus the neighbours a map hides: Borg 9 byte 0x1A), where the screen shows the
+  horizon colour (reasoned). The bog is Overworld terrain 4 (x 12-18 along z 16-17, and (16,18), (17,18)); the N64
+  Editor's game view (G) and walk mode (V) showed nothing there. Waits for a tester's screenshot.
 
 ### B32. Spirit Shield and Starlight Shield leave lasting protection when they end
 
@@ -495,6 +511,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** Talk to NPCs near walls; camera blocks the speaker.
 - **Code:** src/engine/camera/Camera.cpp, CameraVoxel.cpp.
 - **Sources:** <https://www.gamebits.net/aidyn/>; <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>
+- **Found (L, 2026-10-29):** the right stick has turned the camera while walking since stage I2 (`ActorMove.cpp`, the
+  held camera, which moves closer when a wall is in the way: `Camera::HeldCamera`). In conversations every shot is a
+  script camera (`DialoguePreCallback`: cut, pan, close-up at a reference point or an actor) and between shots the
+  camera holds the last one (logged in four conversations: script cameras 0-6, no focus, mode 2, nobody listed for the
+  automatic framing, which never ran). **Done**: turn toward who you talk to; a shot that hides a speaker goes on the
+  Watch list (`docs/WATCHLIST.md`). Considered and not built: the stick looking around during a held shot.
 
 ### Q05. Party placed randomly at battle start; no formations
 

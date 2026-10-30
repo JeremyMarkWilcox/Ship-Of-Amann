@@ -24,6 +24,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R11 | Fast travel between portals you have found | Q15 | Idea |
 | R12 | A bigger party | Q19 | Idea |
 | R13 | Area spells that hit reliably | Q17 (first half) | Idea |
+| R14 | Area names: label the game's areas with their names | | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -127,3 +128,9 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   Jeremy mentioned 8.
 - **R13, area spells that hit reliably (Q17's first half):** src/combat/grid/Targets.cpp, CombatGrid.cpp. The
   movement area's edge (display) stays in the port as Q17.
+
+## R14. Area names (2026-10-29; polish, for later)
+
+- Label the game's areas with their names, shown in the game. Jeremy expects to set them by hand: the map files carry
+  no names (the N64 Editor's region names are its own labels). To decide: how they show (on entering an area, on the
+  map screen) and how an area's edges are set (by cell, by region).
