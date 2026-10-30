@@ -44,6 +44,7 @@
 #include "borg/allocQueue.h"
 #include "ui/widgets/PauseWidget.h"
 #include "gameclasses/GenericInventory.h"
+#include "port/enhance.h"   // PORT (L8): CUTSCENE SPEED
 
 // PORT: declared before use (defined below)
 bool dialougmode_struct_init(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 MapShortB, u16 voxIndex);
@@ -137,6 +138,10 @@ int Dialog_GameState(Gfx **GG) {
             run_dialougemode_funcs1();
             g = Graphics::StartDisplay(g, FULL_SCREENSPACE);
             delta = cutScene_control_func();
+            // PORT (L8): CUTSCENE SPEED: while the menu is hidden (a script camera, a gesture's timer, actors moving:
+            // the moments A can't skip) a frame counts for 1.5 / 2 of the game's frames; reading time as shipped
+            delta = (u8)Port_EnhanceCutsceneDelta(delta, dialougemode_pointer->controlLock || dialougemode_pointer->timerFlag ||
+                                                             gGlobals.scene.scriptcamera.counter1);
             gGlobals.delta = delta;
             DialogWorldFrame(&g, delta);
             g = DialogDrawWidgets(g, delta, false);

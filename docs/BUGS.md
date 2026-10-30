@@ -81,7 +81,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 
-## Quality of life (24)
+## Quality of life (25)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -109,6 +109,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |
 | Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | Done (L7, L7b) | toggle `gAmannEnhEnemyTurns` (ORIGINAL, FAST x1.5, FASTER x2: computer-controlled turns and the waits) | `combat-speed.txt` |
 | Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | Done (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
+| Q25 | Conversation pans, gestures and walks can't be sped up | QoL | enhanced | Medium | Every conversation and scene | `QOL_FAST_CUTSCENES` | Done (L8) | toggle `gAmannEnhCutsceneSpeed` (ORIGINAL, FAST x1.5, FASTER x2: only while the menu is hidden) | `cutscene-speed.txt` |
 
 ## Details
 
@@ -659,3 +660,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   victory fades out (state 12) and the map fades back in over 30 (`initGameTrek`). Loading itself takes milliseconds.
 - **Done (L7):** the `battle-fades` enhancement (ORIGINAL, SHORT): all four x3. The port's log times each part of a
   battle ("battle: loading / first turn / victory / results closed / back on the map after N ms").
+
+### Q25. Conversation pans, gestures and walks can't be sped up
+
+- **Repro:** start a new game: in the opening scene A shows a line at once, but the camera's pans, the gestures and the
+  people walking can't be hurried (Jeremy, 2026-10-29).
+- **Found (L8):** a conversation's frame (`Dialog_GameState`) reads the controller (`cutScene_control_func`) and
+  ignores it while the menu is hidden: a script camera running (`scriptcamera.counter1`), a gesture's or a command's
+  timer (`timerFlag`, `HideMenuForStimulus`, `DialogHideMenu`) or actors moving (`controlLock`). The opening scene:
+  1962 frames, 881 of them locked (321 camera, 343 timers, 218 walking). Everything in it advances by `delta`.
+- **Done (L8):** the `cutscene-speed` enhancement (ORIGINAL, FAST, FASTER): while locked, the frame's delta x1.5 / x2
+  (`Port_EnhanceCutsceneDelta`, half steps, a spare half frame carried); reading time and choosing as shipped. The
+  opening scene with A every half second: ORIGINAL 1179 frames, FAST 867, FASTER 741. The fade at a scene's end is
+  left as shipped.

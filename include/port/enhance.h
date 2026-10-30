@@ -18,6 +18,7 @@ enum PortEnhance : u8 {
     PORT_ENH_SAPPHIRE_GEM,    // Q22: a Sapphire Gem in the pack saves a member from a fatal blow (Entity::DamageToLevel)
     PORT_ENH_ENEMY_TURNS,     // Q23 (L7): computer-controlled turns and the waits between turns at x1.5 / x2 (Combat_GameState)
     PORT_ENH_BATTLE_FADES,    // Q24 (L7): the fades into and out of a battle at x3
+    PORT_ENH_CUTSCENE_SPEED,  // Q25 (L8): a conversation's locked moments (pans, gestures, walks) at x1.5 / x2 (Dialog_GameState)
     PORT_ENH_COUNT
 };
 
@@ -82,5 +83,8 @@ int Port_EnhanceCombatDelta(int delta, u8 state, bool aiTurn);
 // The trek's fade speed into a battle and back to the map after one (1/30 as shipped; x3 with BATTLE FADES).
 float Port_EnhanceBattleFadeSpeed(float shipped);
 bool Port_EnhanceTakeBattleReturn();   // true once after a battle ended (the map's fade-in that follows)
+// L8 (CUTSCENE SPEED): a conversation frame's delta, scaled (x1.5 / x2, a spare half frame carried) while `locked`:
+// the menu is hidden for a script camera, a gesture's timer or actors moving (what A can't skip). As shipped otherwise.
+int Port_EnhanceCutsceneDelta(int delta, bool locked);
 // L7: timing marks for the port's log ("battle: <what> after N ms"), so a Windows run shows where a battle's time goes.
 void Port_BattleTimeMark(const char* what);

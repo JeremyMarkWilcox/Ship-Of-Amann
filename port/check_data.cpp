@@ -936,6 +936,25 @@ void CheckEnhancements() {
           "fade 1/30 -> %.3f", originalSum, aiWalk, aiDecide, aiHit, playerPause, playerHitWait, playerWalk, playerChoose,
           fastWalk, fastSum, fastMax, fadeIn, victory, gameOver, fade);
 
+    // L8 (Q25): CUTSCENE SPEED scales a conversation frame only while it is locked (the menu hidden): ORIGINAL as
+    // shipped; FAST 10 locked frames of 1 -> 15 (at most 2 a frame); FASTER 10 of 1 -> 20; unlocked always as shipped
+    Port_EnhanceResetAll();
+    int cutOriginal = 0, cutFast = 0, cutFastMax = 0, cutFaster = 0, cutOpen = 0;
+    for (int i = 0; i < 10; i++) cutOriginal += Port_EnhanceCutsceneDelta(1, true);
+    Port_EnhanceSet(PORT_ENH_CUTSCENE_SPEED, 1, false);
+    for (int i = 0; i < 10; i++) {
+        int d = Port_EnhanceCutsceneDelta(1, true);
+        cutFast += d;
+        if (d > cutFastMax) cutFastMax = d;
+    }
+    Port_EnhanceSet(PORT_ENH_CUTSCENE_SPEED, 2, false);
+    for (int i = 0; i < 10; i++) cutFaster += Port_EnhanceCutsceneDelta(1, true);
+    for (int i = 0; i < 10; i++) cutOpen += Port_EnhanceCutsceneDelta(1, false);
+    Port_EnhanceResetAll();
+    Check(cutOriginal == 10 && cutFast == 15 && cutFastMax == 2 && cutFaster == 20 && cutOpen == 10,
+          "L8 cutscene speed: 10 locked frames of 1 -> ORIGINAL %d, FAST %d (at most %d a frame), FASTER %d; 10 unlocked "
+          "frames at FASTER -> %d (reading time as shipped)", cutOriginal, cutFast, cutFastMax, cutFaster, cutOpen);
+
     // Q22: the item the life crystal takes is the ROM's Sapphire Gem
     const char* gemName = "";
     for (u32 i = 0; i < gItemDBp->total; i++)

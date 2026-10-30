@@ -1713,6 +1713,14 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
 - [x] **L7b. ENEMY TURNS at x1.5 / x2 (Jeremy, 2026-10-30: x3 "might as well auto decide the battle").** The scale in
   half steps, x1.5's spare half frame carried to the next (`Port_EnhanceCombatDelta`). Check 363 (10 frames of 1 at
   FAST make exactly 15, at most 2 a frame). BATTLE FADES unchanged.
+  Help lines (Jeremy): ORIGINAL "AS SHIPPED: THE ORIGINAL PACE", FAST "1.5X: QUICKER, STILL EASY TO FOLLOW", FASTER
+  "2X: QUICKEST, EASY TO MISS AN ATTACK". **For the changes write-up (Jeremy, 2026-10-30):** even at ORIGINAL the port
+  plays faster than a real N64 (which often slowed down: delta 2-3), so the write-up needs a note about the speeds.
+- [x] **L8. CUTSCENE SPEED (Q25).** A conversation's locked moments (the menu hidden: script cameras, gestures' and
+  commands' timers, actors moving; 881 of the opening scene's 1962 frames) at ORIGINAL / FAST x1.5 / FASTER x2
+  (`Port_EnhanceCutsceneDelta` in `Dialog_GameState`); reading time as shipped; the scene's closing fade as shipped.
+  Opening scene, A every half second: 1179 / 867 / 741 frames. Check 364, `cutscene-speed.txt`; `new-game`'s sound
+  unchanged. **Next:** holding a button 5 s to skip a conversation to its next question.
 
 
 ## Stage M: mods

@@ -48,6 +48,11 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "SHORT" },
       { "BATTLE FADES IN AND OUT AS SHIPPED",
         "BATTLE FADES IN AND OUT 3X FASTER" } },
+    { "Q25", "QOL_FAST_CUTSCENES", "cutscene-speed", "gAmannEnhCutsceneSpeed", "CUTSCENE SPEED", 0, 3,
+      { "ORIGINAL", "FAST", "FASTER" },
+      { "AS SHIPPED: THE ORIGINAL PACE",
+        "1.5X: QUICKER, STILL EASY TO FOLLOW",
+        "2X: QUICKEST, PANS GO BY FAST" } },   // (only while the menu is hidden: pans, gestures, walks; reading time as shipped)
 };
 
 u8 sLevel[PORT_ENH_COUNT];
@@ -159,6 +164,7 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level) {
 namespace {
 bool sBattleReturn = false;
 int sHalfCarry = 0;   // (1.5x: the half frame owed to the next frame)
+int sCutsceneCarry = 0;   // (the same for CUTSCENE SPEED)
 std::chrono::steady_clock::time_point sMark;
 bool sMarked = false;
 } // namespace
@@ -208,6 +214,17 @@ int Port_EnhanceCombatTimeHalves(u8 state, bool aiTurn) {
     // a computer-controlled fighter's whole turn: 8 deciding, 5-7 walking and turning, 2-3 attacking, 19 ending
     if (aiTurn && ((state >= 2 && state <= 8) || state == 19)) return scale;
     return 2;
+}
+
+int Port_EnhanceCutsceneDelta(int delta, bool locked) {
+    u8 level = Port_EnhanceLevel(PORT_ENH_CUTSCENE_SPEED);
+    if (level == 0 || !locked) {   // (as shipped: nothing owed)
+        sCutsceneCarry = 0;
+        return delta;
+    }
+    int total = delta * (level == 1 ? 3 : 4) + sCutsceneCarry;   // (in half frames)
+    sCutsceneCarry = total & 1;
+    return total >> 1;
 }
 
 int Port_EnhanceCombatDelta(int delta, u8 state, bool aiTurn) {

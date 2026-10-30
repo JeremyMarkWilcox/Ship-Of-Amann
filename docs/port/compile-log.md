@@ -3146,3 +3146,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   385; the battles differ (the dice roll every frame). `combat-speed` (FASTER, now within 450), `fight` (sound unchanged
   `fae9a4f...`), `bug-b07`, `bug-q21-fight-on`, `bug-q22`, `tools-fight`, `enhance-options`, `menus` (`ec04cfc...`) pass;
   `--syntax` ok.
+
+## L8: CUTSCENE SPEED (Q25)
+
+- Measured with a throwaway `DialogueMode.cpp` (frames and ticks per conversation, split by what hid the menu): the
+  opening scene (kind 1) 1962 frames, 881 locked: script camera 321 (`scriptcamera.counter1`), timers 343
+  (`timerFlag`: `HideMenuForStimulus`'s animation length, `DialogHideMenu`), moving 218 (`controlLock`). The `talk`
+  conversations of the bug scripts end with the script, so were not counted.
+- `Port_EnhanceCutsceneDelta(delta, locked)` (enhance.cpp; own carry, cleared whenever unscaled) scales
+  `cutScene_control_func`'s delta in `Dialog_GameState` state 1 when locked; it reaches the world frame (actors, script
+  cameras, sounds), the hide timer and the widgets (hidden then). The controller is ignored while locked either way.
+- Check 364 (10 locked frames of 1: 10 / 15 (at most 2) / 20; unlocked at FASTER 10). `cutscene-speed.txt` (FASTER;
+  the opening scene within 1000 frames: ORIGINAL 1179, FAST 867, FASTER 741 with A every 30 frames; with A every 120
+  the presses hide the difference: 2019 / 1767 / 1761). `new-game` (sound unchanged `5a416d9e...`), `menus`
+  (`ec04cfc...`), `enhance-options`, `fight`, `bug-b22` pass; `--syntax` ok. Header change: the files including
+  `port/enhance.h` rebuilt (FORCE with a list).
