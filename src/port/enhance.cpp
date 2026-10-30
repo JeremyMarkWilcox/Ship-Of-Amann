@@ -41,9 +41,9 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
         "BREAKS TO SAVE ONE FROM A FATAL BLOW" } },   // (each member once per battle; the gem is used up)
     { "Q23", "QOL_FAST_ENEMY_TURNS", "enemy-turns", "gAmannEnhEnemyTurns", "ENEMY TURNS", 0, 3,
       { "ORIGINAL", "FAST", "FASTER" },
-      { "ENEMY TURNS AND PAUSES AS SHIPPED",
-        "ENEMY TURNS AND PAUSES 1.5X AS FAST",
-        "ENEMY TURNS AND PAUSES TWICE AS FAST" } },   // (your choosing, walking and attacks stay as shipped)
+      { "AS SHIPPED: THE ORIGINAL PACE",
+        "1.5X: QUICKER, STILL EASY TO FOLLOW",
+        "2X: QUICKEST, EASY TO MISS AN ATTACK" } },   // (your choosing, walking and attacks stay as shipped)
     { "Q24", "QOL_SHORT_BATTLE_FADES", "battle-fades", "gAmannEnhBattleFades", "BATTLE FADES", 0, 2,
       { "ORIGINAL", "SHORT" },
       { "BATTLE FADES IN AND OUT AS SHIPPED",
