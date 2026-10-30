@@ -3135,3 +3135,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Check 363 (the scale per state and setting). `combat-speed.txt` (FASTER, SHORT: the enemies' opening turns within 300
   frames; ORIGINAL took 606, FASTER 270). `fight` (sound unchanged `fae9a4f...`), `bug-b07`, `bug-q21-fight-on`,
   `bug-q22`, `tools-fight`, `enhance-options`, `menus` (sound unchanged) pass. 363 checks.
+
+## L7b: ENEMY TURNS at x1.5 / x2
+
+- Jeremy (2026-10-30): x3 "is getting to the territory we might as well auto decide the battle". FAST x1.5, FASTER x2.
+- `Port_EnhanceCombatTimeHalves` (2 as shipped, 3, 4, 6 for SHORT fades) replaces `Port_EnhanceCombatTimeScale`;
+  `Port_EnhanceCombatDelta` scales `combat_controls`' delta in half frames and carries an odd half to the next frame
+  (cleared whenever the scale is 1). Check 363 (ORIGINAL 10 x 2 -> 20; FAST 10 x 1 -> 15, at most 2 a frame).
+- The enemies' opening turns (`combat-speed.txt` with each setting, SHORT fades): ORIGINAL 565 frames, FAST 401, FASTER
+  385; the battles differ (the dice roll every frame). `combat-speed` (FASTER, now within 450), `fight` (sound unchanged
+  `fae9a4f...`), `bug-b07`, `bug-q21-fight-on`, `bug-q22`, `tools-fight`, `enhance-options`, `menus` (`ec04cfc...`) pass;
+  `--syntax` ok.

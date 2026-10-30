@@ -1,6 +1,6 @@
 # L7 (Q23 ENEMY TURNS, Q24 BATTLE FADES): the same battle (a Giant Rat and two Wolves on the first map, Brenna in the
-# party, god mode) at FASTER with SHORT fades: the three enemies' opening turns end and Alaron's first turn comes within
-# 300 frames (as shipped it took about 800: their walks, attacks and the 2-second pauses); Z ends the party's turns for
+# party, god mode) at FASTER (x2) with SHORT fades: the three enemies' opening turns end and Alaron's first turn comes
+# within 450 frames (as shipped it took about 600-800: their walks, attacks and the 2-second pauses); Z ends the party's turns for
 # a few rounds; the battle is won and the party is back on the map. The port's log has "battle:" lines with the time
 # each part took (Windows: real milliseconds). About a minute; the screen shows the battle at speed.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\combat-speed.txt
@@ -14,7 +14,7 @@ god on
 wait 60                              # (the same moment as the timing runs: the three enemies roll the first turns)
 encounter GiantRat Wolf Wolf
 wait-until game 2 timeout 600
-wait-until combat 1 timeout 300      # FASTER: the enemies' opening turns done (ORIGINAL: ~800 frames)
+wait-until combat 1 timeout 450      # FASTER: the enemies' opening turns done (ORIGINAL: ~600-800 frames)
 # a few rounds: Z ends the party's turns (presses during the enemies' turns do nothing)
 press Z
 wait 60

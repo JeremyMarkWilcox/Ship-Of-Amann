@@ -107,8 +107,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |
-| Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | In progress (L7) | toggle `gAmannEnhEnemyTurns` (L7: ORIGINAL, FAST x2, FASTER x3: computer-controlled turns and the waits) | `combat-speed.txt` |
-| Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | In progress (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
+| Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | Done (L7, L7b) | toggle `gAmannEnhEnemyTurns` (ORIGINAL, FAST x1.5, FASTER x2: computer-controlled turns and the waits) | `combat-speed.txt` |
+| Q24 | Fades into and out of battle take long | QoL | enhanced | Medium | Every battle | `QOL_SHORT_BATTLE_FADES` | Done (L7) | toggle `gAmannEnhBattleFades` (L7: ORIGINAL, SHORT: the four fades x3) | `combat-speed.txt` |
 
 ## Details
 
@@ -648,6 +648,10 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   3 during a computer-controlled fighter's turn (`aiP`: enemies, charmed monsters) and the waits anyone's turn ends
   with (states 4, 24, 26); the player's choosing, walking and attacks as shipped. Walks speed up about 2x (the steering
   turns once per drawn frame), the pauses and attacks 3x: the enemies' opening turns 606 -> 270 frames.
+- **L7b (Jeremy, 2026-10-30: 3x "is getting to the territory we might as well auto decide the battle"):** FAST is now
+  x1.5 and FASTER x2. The scale is kept in half steps; a half frame left over at x1.5 is carried to the next frame
+  (`Port_EnhanceCombatDelta`), so the game still counts whole frames. The enemies' opening turns in the test battle:
+  ORIGINAL 565 frames, FAST 401, FASTER 385 (the dice roll every frame, so each setting's battle goes differently).
 
 ### Q24. Fades into and out of battle take long
 

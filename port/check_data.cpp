@@ -899,30 +899,42 @@ void CheckEnhancements() {
           "none raised (%u); the cut potions have no recipe; other items untouched",
           recipes, r0, r1, r2, r3, overGenerous, overFair, overStrict, raised);
 
-    // L7 (Q23, Q24): the combat time scale. ORIGINAL: 1 everywhere. FASTER: x3 for a computer-controlled turn (8, 5, 2)
-    // and the waits anyone's turn ends with (4, 24); the player's choosing (1) and walk (5) as shipped; SHORT fades:
-    // x3 for the fade-in (31) and the victory (12), never the game over (13)
+    // L7 (Q23, Q24): the combat time scale, in half steps (2 = as shipped). ORIGINAL: 2 everywhere. FASTER: x2 for a
+    // computer-controlled turn (8, 5, 2) and the waits anyone's turn ends with (4, 24); the player's choosing (1) and
+    // walk (5) as shipped; FAST x1.5, 10 frames of delta 1 making exactly 15 (the half frames carried); SHORT fades: x3
+    // for the fade-in (31) and the victory (12), never the game over (13)
     Port_EnhanceResetAll();
     bool scaleOk = true;
     for (u8 st = 0; st < 32; st++)
-        if (Port_EnhanceCombatTimeScale(st, true) != 1 || Port_EnhanceCombatTimeScale(st, false) != 1) scaleOk = false;
+        if (Port_EnhanceCombatTimeHalves(st, true) != 2 || Port_EnhanceCombatTimeHalves(st, false) != 2) scaleOk = false;
+    int originalSum = 0;
+    for (int i = 0; i < 10; i++) originalSum += Port_EnhanceCombatDelta(2, 5, true);
     Port_EnhanceSet(PORT_ENH_ENEMY_TURNS, 2, false);
     Port_EnhanceSet(PORT_ENH_BATTLE_FADES, 1, false);
-    int aiWalk = Port_EnhanceCombatTimeScale(5, true), aiDecide = Port_EnhanceCombatTimeScale(8, true);
-    int aiHit = Port_EnhanceCombatTimeScale(2, true), playerWalk = Port_EnhanceCombatTimeScale(5, false);
-    int playerChoose = Port_EnhanceCombatTimeScale(1, false), playerPause = Port_EnhanceCombatTimeScale(24, false);
-    int playerHitWait = Port_EnhanceCombatTimeScale(4, false), fadeIn = Port_EnhanceCombatTimeScale(31, false);
-    int victory = Port_EnhanceCombatTimeScale(12, false), gameOver = Port_EnhanceCombatTimeScale(13, true);
+    int aiWalk = Port_EnhanceCombatTimeHalves(5, true), aiDecide = Port_EnhanceCombatTimeHalves(8, true);
+    int aiHit = Port_EnhanceCombatTimeHalves(2, true), playerWalk = Port_EnhanceCombatTimeHalves(5, false);
+    int playerChoose = Port_EnhanceCombatTimeHalves(1, false), playerPause = Port_EnhanceCombatTimeHalves(24, false);
+    int playerHitWait = Port_EnhanceCombatTimeHalves(4, false), fadeIn = Port_EnhanceCombatTimeHalves(31, false);
+    int victory = Port_EnhanceCombatTimeHalves(12, false), gameOver = Port_EnhanceCombatTimeHalves(13, true);
     float fade = Port_EnhanceBattleFadeSpeed(1.0f / 30);
     Port_EnhanceSet(PORT_ENH_ENEMY_TURNS, 1, false);
-    int fastWalk = Port_EnhanceCombatTimeScale(5, true);
+    int fastWalk = Port_EnhanceCombatTimeHalves(5, true);
+    int fastSum = 0, fastMax = 0;
+    for (int i = 0; i < 10; i++) {
+        int d = Port_EnhanceCombatDelta(1, 5, true);
+        fastSum += d;
+        if (d > fastMax) fastMax = d;
+    }
+    Port_EnhanceCombatDelta(1, 1, false);   // (the player's turn: back as shipped, nothing owed)
     Port_EnhanceResetAll();
-    Check(scaleOk && aiWalk == 3 && aiDecide == 3 && aiHit == 3 && playerWalk == 1 && playerChoose == 1 && playerPause == 3 &&
-              playerHitWait == 3 && fadeIn == 3 && victory == 3 && gameOver == 1 && fastWalk == 2 && fade > 0.099f && fade < 0.101f,
-          "L7 combat time scale: ORIGINAL 1 in every state; FASTER x3 for a computer's turn (walk %d, decide %d, attack %d) and "
-          "the waits (pause %d, hits %d), the player's walk %d and choosing %d as shipped; FAST walk x%d; SHORT fades: in %d, "
-          "victory %d, game over %d, the map's fade 1/30 -> %.3f", aiWalk, aiDecide, aiHit, playerPause, playerHitWait, playerWalk,
-          playerChoose, fastWalk, fadeIn, victory, gameOver, fade);
+    Check(scaleOk && originalSum == 20 && aiWalk == 4 && aiDecide == 4 && aiHit == 4 && playerWalk == 2 && playerChoose == 2 &&
+              playerPause == 4 && playerHitWait == 4 && fadeIn == 6 && victory == 6 && gameOver == 2 && fastWalk == 3 &&
+              fastSum == 15 && fastMax == 2 && fade > 0.099f && fade < 0.101f,
+          "L7 combat time scale (half steps): ORIGINAL 2 in every state (10 frames of 2 -> %d); FASTER x2 for a computer's turn "
+          "(walk %d, decide %d, attack %d) and the waits (pause %d, hits %d), the player's walk %d and choosing %d as shipped; "
+          "FAST walk %d, 10 frames of 1 -> %d (at most %d a frame); SHORT fades: in %d, victory %d, game over %d, the map's "
+          "fade 1/30 -> %.3f", originalSum, aiWalk, aiDecide, aiHit, playerPause, playerHitWait, playerWalk, playerChoose,
+          fastWalk, fastSum, fastMax, fadeIn, victory, gameOver, fade);
 
     // Q22: the item the life crystal takes is the ROM's Sapphire Gem
     const char* gemName = "";

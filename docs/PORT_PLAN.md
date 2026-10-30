@@ -1710,6 +1710,9 @@ slots) is a new row if wanted. B19 (the banner) stays "not a bug"; an enhancemen
   each part ("battle: ... after N ms"). Check 363 (the scale per state and setting), `combat-speed.txt`; `fight`'s
   sound unchanged. **Next (agreed):** CUTSCENE SPEED in conversations (the pans and gestures you can't click through,
   x3), then holding a button 5 s to skip a conversation **to its next question** (the lines' effects still happen).
+- [x] **L7b. ENEMY TURNS at x1.5 / x2 (Jeremy, 2026-10-30: x3 "might as well auto decide the battle").** The scale in
+  half steps, x1.5's spare half frame carried to the next (`Port_EnhanceCombatDelta`). Check 363 (10 frames of 1 at
+  FAST make exactly 15, at most 2 a frame). BATTLE FADES unchanged.
 
 
 ## Stage M: mods

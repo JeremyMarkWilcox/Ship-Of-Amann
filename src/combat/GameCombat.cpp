@@ -628,10 +628,10 @@ u8 Combat_GameState(Gfx** gg) {
         gCombatStateTimer = 0;
     else gCombatStateTimer++;
     int delta = combat_controls();
-    {   // PORT (L7): with ENEMY TURNS / BATTLE FADES a frame counts for 2-3 of the game's frames in the waits, the
+    {   // PORT (L7): with ENEMY TURNS / BATTLE FADES a frame counts for 1.5-3 of the game's frames in the waits, the
         // computer-controlled turns and the fades (the game is built for it: the N64 often ran with delta 2-3)
         CombatEntity* acting = gCombatP ? gCombatP->current_Ent : NULL;
-        delta *= Port_EnhanceCombatTimeScale(combat->combatBytes[0], acting && acting->aiP);
+        delta = Port_EnhanceCombatDelta(delta, combat->combatBytes[0], acting && acting->aiP);
         static u8 sMarkedState = 0xFF;   // (timing marks for the port's log)
         u8 st = combat->combatBytes[0];
         if (st != sMarkedState) {

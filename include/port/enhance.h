@@ -16,7 +16,7 @@ enum PortEnhance : u8 {
     PORT_ENH_REVIVAL,         // B07: a member who fell gets up after the battle with 1 HP (Party::BringOutYourDead)
     PORT_ENH_ALARON_FALL,     // Q21: Alaron's fall doesn't end the battle while others stand (CombatTurn::NextTurn)
     PORT_ENH_SAPPHIRE_GEM,    // Q22: a Sapphire Gem in the pack saves a member from a fatal blow (Entity::DamageToLevel)
-    PORT_ENH_ENEMY_TURNS,     // Q23 (L7): computer-controlled turns and the waits between turns at x2 / x3 (Combat_GameState)
+    PORT_ENH_ENEMY_TURNS,     // Q23 (L7): computer-controlled turns and the waits between turns at x1.5 / x2 (Combat_GameState)
     PORT_ENH_BATTLE_FADES,    // Q24 (L7): the fades into and out of a battle at x3
     PORT_ENH_COUNT
 };
@@ -73,8 +73,12 @@ void Port_EnhanceBattleEnded();   // the battle's "saved" marks cleared (clear_c
 // L7 (PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES): how many frames of the game's time a combat frame counts for. The
 // game measures time in elapsed frames (delta; the N64 often ran with 2-3), so walks, animations, timers and fades all
 // run faster with a larger delta while every frame is still drawn. `state` is the combat state, `aiTurn` whether the
-// fighter acting is computer-controlled (enemies, charmed monsters). 1 with every row ORIGINAL.
-int Port_EnhanceCombatTimeScale(u8 state, bool aiTurn);
+// fighter acting is computer-controlled (enemies, charmed monsters). The scale in half steps: 2 (as shipped) with every
+// row ORIGINAL, 3 (x1.5) / 4 (x2) with ENEMY TURNS, 6 (x3) for SHORT fades.
+int Port_EnhanceCombatTimeHalves(u8 state, bool aiTurn);
+// The combat frame's delta scaled by that; a half frame left over (x1.5) is carried to the next frame, so the game
+// still counts whole frames and none are lost.
+int Port_EnhanceCombatDelta(int delta, u8 state, bool aiTurn);
 // The trek's fade speed into a battle and back to the map after one (1/30 as shipped; x3 with BATTLE FADES).
 float Port_EnhanceBattleFadeSpeed(float shipped);
 bool Port_EnhanceTakeBattleReturn();   // true once after a battle ended (the map's fade-in that follows)

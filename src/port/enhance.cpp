@@ -42,8 +42,8 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
     { "Q23", "QOL_FAST_ENEMY_TURNS", "enemy-turns", "gAmannEnhEnemyTurns", "ENEMY TURNS", 0, 3,
       { "ORIGINAL", "FAST", "FASTER" },
       { "ENEMY TURNS AND PAUSES AS SHIPPED",
-        "ENEMY TURNS AND PAUSES TWICE AS FAST",
-        "ENEMY TURNS AND PAUSES 3X AS FAST" } },   // (your choosing, walking and attacks stay as shipped)
+        "ENEMY TURNS AND PAUSES 1.5X AS FAST",
+        "ENEMY TURNS AND PAUSES TWICE AS FAST" } },   // (your choosing, walking and attacks stay as shipped)
     { "Q24", "QOL_SHORT_BATTLE_FADES", "battle-fades", "gAmannEnhBattleFades", "BATTLE FADES", 0, 2,
       { "ORIGINAL", "SHORT" },
       { "BATTLE FADES IN AND OUT AS SHIPPED",
@@ -158,6 +158,7 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level) {
 
 namespace {
 bool sBattleReturn = false;
+int sHalfCarry = 0;   // (1.5x: the half frame owed to the next frame)
 std::chrono::steady_clock::time_point sMark;
 bool sMarked = false;
 } // namespace
@@ -196,17 +197,28 @@ void Port_EnhanceBattleEnded() {
 
 // ---- L7: combat speed ----
 
-int Port_EnhanceCombatTimeScale(u8 state, bool aiTurn) {
+int Port_EnhanceCombatTimeHalves(u8 state, bool aiTurn) {
     // the fades: 31 the battle fading in, 12 the victory fading out (the game over, 13, stays as shipped)
-    if (state == 31 || state == 12) return Port_Enhanced(PORT_ENH_BATTLE_FADES) ? 3 : 1;
+    if (state == 31 || state == 12) return Port_Enhanced(PORT_ENH_BATTLE_FADES) ? 6 : 2;
     u8 level = Port_EnhanceLevel(PORT_ENH_ENEMY_TURNS);
-    if (level == 0) return 1;
-    int scale = level == 1 ? 2 : 3;
+    if (level == 0) return 2;
+    int scale = level == 1 ? 3 : 4;   // (FAST 1.5x, FASTER 2x; L7 first had 2x and 3x: Jeremy, 3x "might as well auto decide")
     // the waits anyone's turn ends with: 4 the hit animations, 24 and 26 the pause before the next turn
     if (state == 4 || state == 24 || state == 26) return scale;
     // a computer-controlled fighter's whole turn: 8 deciding, 5-7 walking and turning, 2-3 attacking, 19 ending
     if (aiTurn && ((state >= 2 && state <= 8) || state == 19)) return scale;
-    return 1;
+    return 2;
+}
+
+int Port_EnhanceCombatDelta(int delta, u8 state, bool aiTurn) {
+    int halves = Port_EnhanceCombatTimeHalves(state, aiTurn);
+    if (halves == 2) {   // (as shipped: nothing owed)
+        sHalfCarry = 0;
+        return delta;
+    }
+    int total = delta * halves + sHalfCarry;   // (in half frames)
+    sHalfCarry = total & 1;
+    return total >> 1;
 }
 
 float Port_EnhanceBattleFadeSpeed(float shipped) {
