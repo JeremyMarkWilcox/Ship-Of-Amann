@@ -1,0 +1,18 @@
+# P5 (J4): the freeze watchdog. The wait set to 3 seconds (10 when playing); the main thread made busy for 5 seconds
+# (`freeze`, a test tool: as a game loop that never ends): one freeze report (crashes/<date-time>/, "freeze", with the
+# main thread's stack: it shows the test tool), then the game carries on ("recovered after"). A 2-second stall writes
+# none. About a minute; the screen stops for 5 seconds on the first map, then plays on.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\freeze.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+watchdog 3
+expect freezes 0
+freeze 5                             # stuck for 5 s: a report after 3
+wait 60
+expect freezes 1
+expect game 1                        # carried on
+freeze 2                             # under the wait: nothing
+wait 60
+expect freezes 1
+quit

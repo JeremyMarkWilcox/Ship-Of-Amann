@@ -69,6 +69,7 @@
 #include "port/dialog_skip.h"   // PORT (L9)
 #include "port/pad.h"
 #include "port/volume.h"
+#include "port/watchdog.h"   // PORT (P5, J4): the freeze watchdog
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -579,6 +580,7 @@ int main(int argc, char** argv) {
     auto started = std::chrono::steady_clock::now();
     auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
     bool panelShown = false;   // (the F2 panel was showing last frame: the cursor forced visible)
+    Port_WatchdogStart(10);    // (P5, J4: a frame not finished for 10 seconds writes a freeze report)
     while (window->IsRunning()) {
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
@@ -612,6 +614,7 @@ int main(int argc, char** argv) {
         }
         // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
         // runs (its last commands may have asked for something of this frame: a screenshot).
+        Port_SetPhase("the script's step");   // (P5: a freeze report names it, not the events before)
         bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);
         // a script's `render <height>` (stage F): the frame drawn that high (4:3) whatever the window, through
         // libultraship's "advanced resolution" CVars (Fast3dGui applies them each frame); 0 is the window's size
@@ -634,6 +637,7 @@ int main(int argc, char** argv) {
         Port_DrawSetSkip(false);
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
+        Port_WatchdogBeat();   // (P5: a frame finished)
         Port_SetPhase("the main loop");
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
@@ -668,6 +672,7 @@ int main(int argc, char** argv) {
         }
         if (scriptEnded) break;
     }
+    Port_WatchdogStop();
     Port_DrawCounts draws = Port_GetDrawCounts();
     Port_Log("window closed after %u retraces; frames drawn %u, dropped %u, GUI only %u, twice in a retrace %u",
              sched->retraceCount, draws.drawn, draws.dropped, draws.guiOnly, draws.twice);

@@ -1231,7 +1231,7 @@ run.
   next); the script command `report`.
 - [x] **J3. Assertions into the report.** `_CrtSetReportHook` (Windows, Debug CRT): a CRT or ImGui assertion is
   logged and reported, then breaks (libultraship's handler takes the stack from there) instead of a dialog.
-- [ ] **J4. A hang watchdog** (if a hang ever needs it): a frame stuck for N seconds -> a report with the main
+- [x] **J4. A hang watchdog** (done in P5, 2026-10-31; first planned "if a hang ever needs it"): a frame stuck for N seconds -> a report with the main
   thread's stack.
 
 ## Stage T: test tools
@@ -1913,6 +1913,16 @@ hang watchdog), then the changes write-up for players.
   through a library save and load and back into the pack, the fresh one equipped next. (Alaron's INT raised first:
   the wand wants more than he starts with, the game's own refusal, error 2.) The F2 "Give item" box of the plan isn't
   made (the script's `give` covers the tests).
+- [x] **P5. J4, the freeze watchdog** (Jeremy: "I want logs every time it crashes for people so I know what
+  happened"): `include/port/watchdog.h`, `src/port/watchdog.cpp`. A thread of its own watches a heartbeat the main
+  loop beats after each retrace (`port/main.cpp`, the Linux harness); no beat for 10 s (not under a debugger) writes a
+  freeze report beside the crashes (`crashes/<date-time>/`, kind "freeze": the game's state, the phase, the main
+  thread's stack, the log), says where (a box on Windows; not in a script), and keeps waiting: "recovered after N s"
+  if the game comes back, and a later freeze is reported again. The stack: Windows pauses the main thread only to
+  copy its registers and walks them with DbgHelp after resuming it (no deadlock on a held heap lock); Linux has the
+  main thread record its own backtrace on a signal (SIGUSR2). Script commands `watchdog <s>`, `freeze <s>` (a test
+  tool: the main thread busy), `expect freezes <n>`; `freeze.txt`. Known false case: dragging the window on Windows
+  holds the main loop (SDL's move loop): a drag held over 10 s would write a report.
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers

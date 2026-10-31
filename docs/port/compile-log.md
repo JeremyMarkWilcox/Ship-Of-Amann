@@ -3715,3 +3715,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
   through `save-as` / `load`; unequip: two in the pack; the fresh one equipped next); `bug-q22.txt` still passes. The
   first run was refused with the game's error 2 (Intelligence below the wand's): the script raises Alaron's INT.
 
+## 2026-10-31: P5 (J4): the freeze watchdog
+
+- `src/port/watchdog.cpp`, `include/port/watchdog.h`: `Port_WatchdogStart(10)` before the main loop (`port/main.cpp`,
+  `tools/port/linux_check/main.cpp`), `Port_WatchdogBeat()` after each retrace, `Port_WatchdogStop()` after the loop.
+  The watch thread polls every 250 ms; 10 s without a beat (and no debugger: `IsDebuggerPresent`, Linux's
+  `TracerPid`) -> `Port_ReportWrite("freeze", ...)` with the main thread's stack, then a box (Windows, not in a
+  script) and "recovered after N s" when beats resume. `report.cpp`: kind "freeze" goes to `crashes/`, titled "freeze
+  report". Windows stack: `SuspendThread` / `GetThreadContext` / `ResumeThread`, then `StackWalk64` with
+  `SymFromAddr`, `SymGetLineFromAddr64` (dbghelp, `#pragma comment(lib)`); the main thread's handle duplicated at the
+  start. Linux: `pthread_kill(SIGUSR2)`, the handler `backtrace()`s into a static array, the watch thread names the
+  frames. `watchdog.cpp` declares `Port_ScriptActive` itself (keeps libultra's headers away from `windows.h`).
+- Script commands `watchdog <s>`, `freeze <s>`, `expect freezes <n>`; `freeze.txt`: a 5-second freeze with a 3-second
+  wait writes one report (its stack: `Port_WatchdogTestFreeze` from `Port_ScriptStep`), the game carries on
+  ("recovered after 5.0 s"), a 2-second stall writes none. `fight.txt`: no false report. 372 checks; `--syntax` ok.
+  The Windows half (DbgHelp) is compiled only on Windows: Jeremy's build checks it.
+

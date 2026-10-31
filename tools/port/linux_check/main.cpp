@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <string>
 #include "check_data.h"
+#include "port/watchdog.h"
 #include "port/audio_out.h"
 #include "port/boot.h"
 #include "port/data_image.h"
@@ -94,11 +95,13 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     int lastState = s.appState;
     int lastGame = -1;
     int lastTitleMenu = -1;
+    Port_WatchdogStart(10);   // (P5, as port/main.cpp)
     for (int i = 0; i < frames; i++) {
         // a scripted run ends with its script; the retrace in which it ends still runs (as port/main.cpp)
         bool scriptEnded = script && !Port_ScriptStep(s, sched->retraceCount + 1);
         if (!script && Port_ScriptActive()) Port_ScriptStep(s, sched->retraceCount + 1);   // (a lead-in)
         Port_SchedRetrace(sched);
+        Port_WatchdogBeat();
         Port_ReportTakePending();   // (stage J: a script's `report`; no screenshot here)
         Port_GetGameStatus(&s);
         if (s.appState != lastState) {
@@ -120,6 +123,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
         }
         if (scriptEnded) break;
     }
+    Port_WatchdogStop();
     Port_Log("ran %u retraces", sched->retraceCount);
     if (!gPlayHere.empty())
         Port_Log("play here: lead-in %s, %d failure(s); app state %d, game state %d, walking %d, map %d cell (%d, %d) at (%.1f, %.1f) in the cell",

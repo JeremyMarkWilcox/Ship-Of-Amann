@@ -23,6 +23,7 @@
 #include "port/tools.h"     // PORT (stage T)
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/autosave.h"  // PORT (O2)
+#include "port/watchdog.h"  // PORT (P5)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -31,7 +32,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
 
@@ -230,6 +231,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             c->op = Op::ExpectItem;
             ok = (bool)(in >> c->name >> c->value) && c->value >= 0 && !(in >> a);
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "freezes") {   // expect freezes <n> (P5): freeze reports written this run
+            c->op = Op::ExpectFreezes;
+            ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
         } else if (ok && a == "charges") {   // expect charges <member 0-3> <hex item> <n> (K10b; -1: not worn)
             c->op = Op::ExpectCharges;
             std::string member;
@@ -333,6 +337,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = ok && !(in >> a);
         c->count = (int)strtol(c->name.c_str(), nullptr, 16);
         ok = ok && c->count > 0 && c->count <= 0xFFFF;
+    } else if (op == "watchdog" || op == "freeze") {   // watchdog <s>: the freeze wait; freeze <s>: the main thread busy (P5)
+        c->op = op == "watchdog" ? Op::Watchdog : Op::Freeze;
+        ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 120 && !(in >> a);
     } else if (op == "equip" || op == "unequip") {   // equip|unequip <member 0-3> <hex item> (K10b)
         c->op = op == "equip" ? Op::Equip : Op::Unequip;
         ok = (bool)(in >> c->value >> c->name) && c->value >= 0 && c->value < 4 && !(in >> a);
@@ -745,6 +752,20 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             }
             done = true;
             break;
+        case Op::Watchdog:   // (P5)
+            Port_WatchdogSetSeconds(c.value);
+            done = true;
+            break;
+        case Op::Freeze:     // (P5)
+            Port_WatchdogTestFreeze(c.value);
+            done = true;
+            break;
+        case Op::ExpectFreezes: {   // (P5)
+            int now = Port_WatchdogFreezes();
+            if (now != c.value) Fail(c, "freeze reports: not %s but %d", std::to_string(c.value).c_str(), now, 0);
+            done = true;
+            break;
+        }
         case Op::Equip:     // (K10b)
         case Op::Unequip: {
             bool done2 = c.op == Op::Equip ? Port_ToolsEquip(c.value, (u16)c.count) : Port_ToolsUnequip(c.value, (u16)c.count);

@@ -1,5 +1,6 @@
 // PORT: bug and crash reports (stage J). One folder per report, next to the exe:
-//     crashes/<date-time>/   a crash: the game's CRASH, an uncaught exception, or an access violation
+//     crashes/<date-time>/   a crash: the game's CRASH, an uncaught exception, or an access violation; or a freeze
+//                            (P5, port/watchdog.h: no frame for 10 seconds; kind "freeze")
 //     reports/<date-time>/   F11 while playing (port/debug_window.cpp): the same, with a screenshot
 // In it: report.txt (what happened, the stack when there is one, the game's state: app and game state, map and
 // player, combat, the pause page, the script line, retrace and phase, the settings, the build; then the last lines

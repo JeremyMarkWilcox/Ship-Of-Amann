@@ -113,10 +113,11 @@ std::string Port_ReportWrite(const char* kind, const char* what, const char* sta
     std::error_code ec;
     std::filesystem::path folder = std::filesystem::path(sBase) / (std::string(kind) + "es") / TimeName();
     if (std::string(kind) == "report") folder = std::filesystem::path(sBase) / "reports" / TimeName();
+    if (std::string(kind) == "freeze") folder = std::filesystem::path(sBase) / "crashes" / TimeName();   // (P5: with the crashes)
     std::filesystem::create_directories(folder, ec);
     std::ofstream out(folder / "report.txt");
     if (!out) return "";
-    out << "Ship Of Amann " << (std::string(kind) == "crash" ? "crash" : "bug") << " report\n";
+    out << "Ship Of Amann " << (std::string(kind) == "report" ? "bug" : kind) << " report\n";
     out << "build " << (sBuild.empty() ? "?" : sBuild) << ", " << TimeName() << "\n\n";
     out << "== what ==\n" << (what ? what : "?") << "\n\n";
     out << "== the game ==\n";
@@ -131,7 +132,7 @@ std::string Port_ReportWrite(const char* kind, const char* what, const char* sta
     if (!sPortLog.empty()) std::filesystem::copy_file(sPortLog, folder / "ship-of-amann-port.txt", std::filesystem::copy_options::overwrite_existing, ec);
     if (!sConfig.empty()) std::filesystem::copy_file(sConfig, folder / "ship-of-amann.cfg.json", std::filesystem::copy_options::overwrite_existing, ec);
     sLast = folder.string();
-    Port_Log("%s: %s", std::string(kind) == "crash" ? "crash report" : "bug report", sLast.c_str());
+    Port_Log("%s: %s", std::string(kind) == "crash" ? "crash report" : std::string(kind) == "freeze" ? "freeze report" : "bug report", sLast.c_str());
     return sLast;
 }
 
