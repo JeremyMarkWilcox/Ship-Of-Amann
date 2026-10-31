@@ -1948,7 +1948,8 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
 - [x] **S5. The zip:** `tools/port/package.ps1` -> `build/package/ShipOfAmann-<date>-<build name>.zip` (exe, pdb,
   f3d.o2r, CHANGES.md, `tools/port/README-TESTERS.txt`, LICENSE, THIRD_PARTY.md); stops on any other file; warns
   when the exe's build name isn't HEAD.
-- [ ] **S6. Jeremy's smoke test (Windows):** the release build, the zip unzipped into an empty folder with the ROM
+- [x] **S6. Jeremy's smoke test (Windows; passed 2026-10-31, zip `ShipOfAmann-2026-10-31-67ea401.zip`: the box for
+  a missing ROM, the terminal's output, a freeze report naming every frame with file and line, build `67ea401`):** the release build, the zip unzipped into an empty folder with the ROM
   copied in: boots; without the ROM, the box; `start /wait ship-of-amann.exe --script <repo>\tools\port\scripts\
   freeze.txt` writes a freeze report whose stack names functions and whose build is the commit.
 

@@ -80,8 +80,9 @@ cmake --build build/ninja-debug --target ship-of-amann
 It writes its settings (`ship-of-amann.cfg.json`) and `logs/` next to the executable.
 
 The program has no console window. Started from a terminal it writes there (a script's result, start-up errors);
-`cmd.exe` doesn't wait for a windowed program, so run scripts with `start /wait`, e.g.
-`start /wait build\ninja-debug\ship-of-amann.exe --script tools\port\scripts\new-game.txt` (the result is also
+`cmd.exe` doesn't wait for a windowed program, so run scripts with `start "" /wait` (the `""` is the window title
+start wants first; without it, a quoted path is taken as the title), e.g.
+`start "" /wait build\ninja-debug\ship-of-amann.exe --script tools\port\scripts\new-game.txt` (the result is also
 in `logs/ship-of-amann-port.txt`).
 
 ### A build for testers
