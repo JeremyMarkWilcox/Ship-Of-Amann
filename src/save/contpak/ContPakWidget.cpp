@@ -15,6 +15,7 @@
 // BUILD: contPakWidget 7fef0
 
 #include "globals.h"
+#include "port/contpak.h"   // PORT (N10): the free pages past a byte
 #include "ui/widgets/ContPakData.h"
 #include "save/contpak/ContPakInit.h"
 #include "ui/widgets/widgetGroup.h"
@@ -506,7 +507,7 @@ void ContPakWidget::PrintFreeSpace() {
     freePages = 0;
     Pfs2xCheck(pfserr, Controller::GetPakFreeBlocks8(&freePages, 0));
     if (pfserr) menuState = 1;
-    else sprintf(Utilities::GetWidgetText(freePagesText), "%d", freePages);
+    else sprintf(Utilities::GetWidgetText(freePagesText), "%d", Port_ContPakFreePages());   // PORT (N10): the real count (a byte stops at 255)
 }
 
 // Add a row for file `fileno`: number, name, extension, pages. A on it asks "delete?".

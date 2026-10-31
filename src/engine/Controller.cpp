@@ -319,7 +319,7 @@ u8 Controller::GetPakFreeBlocks16(u16 *bytes, u8 port) {
     s32 bytesFree;
     osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsFreeBlocks(&gContManager.BufferPointer[port].pfs, &bytesFree);
-    if (err == 0) *bytes = bytesFree;
+    if (err == 0) *bytes = bytesFree > 0xFFFF ? 0xFFFF : (u16)bytesFree;   // PORT (N10): a four-bank pak has more (nobody calls this)
     else *bytes = 0;
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;
@@ -330,7 +330,9 @@ u8 Controller::GetPakFreeBlocks8(u8 *pages, u8 port) {
     s32 bytesFree;
     osSendMesg(&gContManager.contMesgQ, MesgPtr(NULL), OS_MESG_BLOCK);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     s32 err = osPfsFreeBlocks(&gContManager.BufferPointer[port].pfs, &bytesFree);
-    if (err == 0) *pages = bytesFree >> 8;
+    // PORT (N10, Q20): the four-bank pak has up to 492 free pages; the game's counters are bytes and only ask
+    // "at least 28?" (the pak manager prints the real number through Port_ContPakFreePages)
+    if (err == 0) *pages = (bytesFree >> 8) > 255 ? 255 : (u8)(bytesFree >> 8);
     else *pages = 0;
     osRecvMesg(&gContManager.contMesgQ, NULL, OS_MESG_BLOCK);
     return err;

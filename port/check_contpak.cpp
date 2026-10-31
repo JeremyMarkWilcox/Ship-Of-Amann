@@ -52,10 +52,23 @@ bool TableValid(const u8* t) {
     return t[1] == (u8)s;
 }
 
-u8 FreePages() {
+int FreePages() { return Port_ContPakFreePages(); }   // N10: the real count (the game's byte counter stops at 255)
+u8 FreePages8() {
     u8 pages = 0;
     Controller::GetPakFreeBlocks8(&pages, 0);
     return pages;
+}
+// N10: turn a four-bank image's first bank into a one-bank pak (the ID's bank count, resealed), as before N10.
+std::vector<u8> OneBankOf(const std::vector<u8>& img) {
+    std::vector<u8> one(img.begin(), img.begin() + 32768);
+    for (u32 at : {0x20u, 0x60u, 0x80u, 0xC0u}) {
+        u8* id = one.data() + at;
+        id[0x1A] = 1;
+        u16 sum = 0, inv = 0;
+        for (int i = 0; i < 14; i++) { sum += Be16(id + 2 * i); inv += (u16)~Be16(id + 2 * i); }
+        id[0x1C] = sum >> 8; id[0x1D] = (u8)sum; id[0x1E] = inv >> 8; id[0x1F] = (u8)inv;
+    }
+    return one;
 }
 u8 NewSave(const char* ext, u16 bytes, u8* fileNo) {
     return Controller::NewPakSave(fileNo, "CHRONICLES", (char*)ext, THQCompCode, AidynGameCode, bytes, 0);
@@ -148,14 +161,14 @@ void CheckContPak(const std::string& dir) {
         Check(Controller::GetPFSERR(0) == 0 && (pfs->status & PFS_INITIALIZED) && pfs->inodeStartPage == 5 &&
                   pfs->dir_size == 16,
               "Controller::GetPFSERR: a working pak (osPfsInitPak)");
-        Check(FreePages() == 123 && Port_ContPakWrites() == 0, "123 free pages; nothing written yet (%u)", FreePages());
+        Check(FreePages() == 492 && FreePages8() == 255 && Port_ContPakWrites() == 0, "492 free pages (four banks; the game's byte says 255); nothing written yet (%d)", FreePages());
 
         // ---- a save, through the game's own functions ----
         u8 file = 0xFF;
         u8 made1 = NewSave("A", kSave, &file);
         Check(made1 == 0 && file == 0, "Controller::NewPakSave: note %u made", file);
-        Check(fs::exists(pak) && fs::file_size(pak) == 32768 && FreePages() == 95,
-              "the file is made (32 KB); 28 pages used, 95 free (%u)", FreePages());
+        Check(fs::exists(pak) && fs::file_size(pak) == 131072 && FreePages() == 464,
+              "the file is made (128 KB, four banks); 28 pages used, 464 free (%d)", FreePages());
         std::vector<u8> out(kSave), in(kSave);
         for (u32 i = 0; i < kSave; i++) out[i] = (u8)(i * 7 + i / 256);
         Check(Controller::WritePakSave(out.data(), file, 0, kSave, 0) == 0 &&
@@ -184,8 +197,10 @@ void CheckContPak(const std::string& dir) {
         const u8* img = disk.data();
         bool ids = true;
         for (u32 at : {0x20u, 0x60u, 0x80u, 0xC0u}) ids &= IdValid(img + at) && memcmp(img + at, img + 0x20, 32) == 0;
-        Check(ids && img[0x3A] == 1, "on disk: four good ID copies, one bank");
-        Check(TableValid(img + 256) && memcmp(img + 256, img + 512, 256) == 0, "on disk: page table checksum good, backup equal");
+        Check(ids && img[0x3A] == 4, "on disk: four good ID copies, four banks");
+        bool tables = true;
+        for (int b = 0; b < 4; b++) tables &= TableValid(img + (b * 128 + 1) * 256) && memcmp(img + (b * 128 + 1) * 256, img + (b * 128 + 2) * 256, 256) == 0;
+        Check(tables, "on disk: every bank's page table checksum good, backup equal");
         const u8* note = img + 3 * 256;
         int chain = 0;
         for (u16 p = Be16(note + 6); p != PFS_EOF && chain < 200; p = Be16(img + 256 + 2 * p)) chain++;
@@ -198,24 +213,26 @@ void CheckContPak(const std::string& dir) {
                   Controller::ReadPakSave(in.data(), file, 0, kSave, 0) == 0 && in == out,
               "reopened from the file: the same save");
 
-        // ---- full ----
+        // ---- full (N10: 16 saves) ----
         u8 f2, f3, f4, f5;
         Check(NewSave("B", kSave, &f2) == 0 && NewSave("C", kSave, &f3) == 0 && NewSave("D", kSave, &f4) == 0 &&
-                  FreePages() == 11 && NewSave("E", kSave, &f5) == PFS_DATA_FULL,
-              "four saves leave 11 pages; a fifth: PFS_DATA_FULL");
-        Check(Controller::ErasePakSave(f2, 0) == 0 && Controller::ErasePakSave(f3, 0) == 0 &&
-                  Controller::ErasePakSave(f4, 0) == 0 && FreePages() == 95,
-              "Controller::ErasePakSave frees their pages (95 free)");
-        int made = 1;
+                  FreePages() == 380 && NewSave("E", kSave, &f5) == 0 && f5 == 4,
+              "four saves leave 380 pages; a fifth is note 5 (the N64's pak was full at four)");
+        int made = 5;
         char ext[2] = "F";
         for (; made < 16; made++, ext[0]++) {
             u8 n;
-            if (NewSave(ext, 256, &n)) break;
+            if (NewSave(ext, kSave, &n)) break;
         }
         u8 n17;
-        Check(made == 16 && NewSave("Z", 256, &n17) == PFS_DIR_FULL, "16 notes fill the directory; a 17th: PFS_DIR_FULL");
+        Check(made == 16 && FreePages() == 44 && NewSave("Z", kSave, &n17) == PFS_DIR_FULL,
+              "sixteen full saves fit (44 pages left); a 17th: PFS_DIR_FULL");
+        std::vector<u8> sixteenth(kSave);
+        Check(Controller::WritePakSave(out.data(), 15, 0, kSave, 0) == 0 &&
+                  Controller::ReadPakSave(sixteenth.data(), 15, 0, kSave, 0) == 0 && sixteenth == out,
+              "the sixteenth save (its pages in banks 3 and 4) round-trips");
         for (int i = 1; i < 16; i++) Controller::ErasePakSave(i, 0);
-        Check(FreePages() == 95, "erased again (95 free)");
+        Check(FreePages() == 464, "Controller::ErasePakSave frees their pages (464 free)");
 
         // ---- damage ----
         u8* live = Port_ContPakImageForCheck();
@@ -230,6 +247,10 @@ void CheckContPak(const std::string& dir) {
         live[256 + 40] ^= 1;
         Check(Controller::GetPFSERR(0) == 0 && TableValid(live + 256) && live[256 + 40] == live[512 + 40],
               "a damaged page table is restored from its backup");
+        live[(2 * 128 + 1) * 256 + 40] ^= 1;   // N10: bank 3's table
+        Check(Controller::GetPFSERR(0) == 0 && TableValid(live + (2 * 128 + 1) * 256) &&
+                  live[(2 * 128 + 1) * 256 + 40] == live[(2 * 128 + 2) * 256 + 40],
+              "another bank's damaged page table is restored from its own backup");
         live[256 + 40] ^= 1;
         live[512 + 40] ^= 1;
         Check(Controller::InitPak(0) == PFS_ERR_INCONSISTENT, "both damaged: PFS_ERR_INCONSISTENT");
@@ -237,17 +258,23 @@ void CheckContPak(const std::string& dir) {
         live[512 + 40] ^= 1;
 
         // ---- other files ----
+        // N10: a one-bank pak (the port's own before N10, an emulator's): grown to four banks when opened
+        fs::path one = base / "one-bank.mpk";
+        std::vector<u8> oneBank = OneBankOf(disk);
+        WriteFile(one, oneBank);
+        fileState_aidyn grownState;
+        bool grown = Port_ContPakOpen(one.string(), &why) && Controller::GetPFSERR(0) == 0 && fs::file_size(one) == 131072 &&
+                     ReadFile(one.string() + ".bak") == oneBank && FreePages() == 464 && Controller::GetPakSaveState(&grownState, 0, 0) == 0 &&
+                     Controller::ReadPakSave(in.data(), 0, 0, kSave, 0) == 0 && in == out;
+        Check(grown, "a 32 KB one-bank pak is grown to four banks on opening (128 KB on disk, the 32 KB kept as .bak, note A intact, 464 free)");
         fs::path four = base / "four-paks.mpk";
         std::vector<u8> big(4 * 32768, 0x5A);
-        memcpy(big.data(), disk.data(), 32768);
+        memcpy(big.data(), oneBank.data(), 32768);
         WriteFile(four, big);
         u8 g;
-        Check(Port_ContPakOpen(four.string(), &why) && Controller::GetPFSERR(0) == 0 && NewSave("B", 512, &g) == 0,
-              "a 128 KB file (four paks): port 1's is the first, and works");
-        std::vector<u8> after = ReadFile(four);
-        bool othersKept = after.size() == big.size();
-        for (size_t i = 32768; i < after.size() && othersKept; i++) othersKept = after[i] == 0x5A;
-        Check(othersKept, "writing it keeps the other three paks byte for byte");
+        Check(Port_ContPakOpen(four.string(), &why) && Controller::GetPFSERR(0) == 0 && fs::file_size(four) == 131072 &&
+                  ReadFile(four.string() + ".bak") == big && NewSave("B", 512, &g) == 0,
+              "an emulator's 128 KB four-pak file: its first pak is grown to four banks (the file kept as .bak), and works");
 
         fs::path odd = base / "odd-size.mpk";
         std::vector<u8> junk(1000, 0x11);
@@ -257,9 +284,9 @@ void CheckContPak(const std::string& dir) {
 
         fs::path zero = base / "zeros.mpk";
         WriteFile(zero, std::vector<u8>(32768, 0));
-        Check(Port_ContPakOpen(zero.string(), &why) && Controller::GetPFSERR(0) == 0 && FreePages() == 123 &&
+        Check(Port_ContPakOpen(zero.string(), &why) && Controller::GetPFSERR(0) == 0 && FreePages() == 492 &&
                   ReadFile(zero) == std::vector<u8>(32768, 0),
-              "an all-zero file is a new pak (formatted in memory; the file unchanged until a write)");
+              "an all-zero file is a new pak (formatted in memory, four banks; the file unchanged until a write)");
 
         // ---- K3 (B02): the backup and the recovery ----
         fs::path bk = base / "backup.mpk";
@@ -278,7 +305,7 @@ void CheckContPak(const std::string& dir) {
         fileState_aidyn noteState;
         bool recovered = Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && ReadFile(bk) == first &&
                          fs::exists(bkBad) && fs::file_size(bkBad) == 10000 && Controller::GetPakSaveState(&noteState, 0, 0) == 0 &&
-                         FreePages() == 95;
+                         FreePages() == 464;
         Check(recovered, "a truncated pak with a good backup: the backup is used, the bad file kept as <pak>.bad, note A intact");
         // the pak damaged in a way the game's own repair can't mend (both page tables) with a good backup: the same
         std::vector<u8> damaged = latest;
