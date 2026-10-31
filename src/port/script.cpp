@@ -31,7 +31,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
 
@@ -230,6 +230,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             c->op = Op::ExpectItem;
             ok = (bool)(in >> c->name >> c->value) && c->value >= 0 && !(in >> a);
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        } else if (ok && a == "charges") {   // expect charges <member 0-3> <hex item> <n> (K10b; -1: not worn)
+            c->op = Op::ExpectCharges;
+            std::string member;
+            ok = (bool)(in >> member >> c->name >> c->value) && !(in >> a);
+            c->sequence.assign(1, ok ? atoi(member.c_str()) : -1);
+            c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+            ok = ok && c->sequence[0] >= 0 && c->sequence[0] < 4 && c->count > 0 && c->count <= 0xFFFF;
         } else if (ok && a == "autosaves") {   // expect autosaves <n> (O2): autosaves made this run
             c->op = Op::ExpectAutosaves;
             ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
@@ -326,6 +333,18 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = ok && !(in >> a);
         c->count = (int)strtol(c->name.c_str(), nullptr, 16);
         ok = ok && c->count > 0 && c->count <= 0xFFFF;
+    } else if (op == "equip" || op == "unequip") {   // equip|unequip <member 0-3> <hex item> (K10b)
+        c->op = op == "equip" ? Op::Equip : Op::Unequip;
+        ok = (bool)(in >> c->value >> c->name) && c->value >= 0 && c->value < 4 && !(in >> a);
+        c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        ok = ok && c->count > 0 && c->count <= 0xFFFF;
+    } else if (op == "charges") {   // charges <member 0-3> <hex item> <n> (K10b): the worn one's spell charges
+        c->op = Op::SetCharges;
+        std::string member;
+        ok = (bool)(in >> member >> c->name >> c->value) && c->value >= 0 && c->value <= 127 && !(in >> a);
+        c->sequence.assign(1, ok ? atoi(member.c_str()) : -1);
+        c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        ok = ok && c->sequence[0] >= 0 && c->sequence[0] < 4 && c->count > 0 && c->count <= 0xFFFF;
     } else if (op == "fall") {   // fall <member 0-3> (Q21): falls in the battle as from a blow
         c->op = Op::Fall;
         ok = (bool)(in >> c->count) && c->count >= 0 && c->count < 4 && !(in >> a);
@@ -726,6 +745,23 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             }
             done = true;
             break;
+        case Op::Equip:     // (K10b)
+        case Op::Unequip: {
+            bool done2 = c.op == Op::Equip ? Port_ToolsEquip(c.value, (u16)c.count) : Port_ToolsUnequip(c.value, (u16)c.count);
+            if (!done2) Fail(c, "%s: refused (member %d)", c.name.c_str(), c.value, 0);
+            done = true;
+            break;
+        }
+        case Op::SetCharges:   // (K10b)
+            if (!Port_ToolsSetCharges(c.sequence[0], (u16)c.count, c.value)) Fail(c, "%s: not worn, or no spell (charges %d)", c.name.c_str(), c.value, 0);
+            done = true;
+            break;
+        case Op::ExpectCharges: {   // (K10b)
+            int now = Port_ToolsCharges(c.sequence[0], (u16)c.count);
+            if (now != c.value) Fail(c, "item %s: the worn one's charges are not %d but %d", c.name.c_str(), c.value, now);
+            done = true;
+            break;
+        }
         case Op::ExpectItem: {   // (Q22)
             int now = Port_ToolsItemCount((u16)c.count);
             if (now != c.value) Fail(c, "item %s: the pack holds not %d but %d", c.name.c_str(), c.value, now);

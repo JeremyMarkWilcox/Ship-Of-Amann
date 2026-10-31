@@ -11,7 +11,7 @@
 #include "lib/CRC.h"
 #include "save/QuestData.h"
 #include "save/savefiles.h"
-#include "world/Sky.h"
+#include "world/sky.h"
 #include "world/voxelChart.h"   // (E05: doors)
 #include "world/ZoneEngine.h"
 #include "world/borgMaps.h"
@@ -23,7 +23,7 @@
 #include "game/game.h"
 #include "game/cheats.h"
 #include "gameclasses/PlayerData.h"
-#include "world/World.h"
+#include "world/world.h"
 #include "world/vobjects.h"
 #include "world/wander.h"
 #include "dialogue/dialoug.h"
@@ -486,10 +486,75 @@ bool Port_ToolsGive(u16 item, int count) {   // (Q22)
     Port_Log("tools: give %04X x%d: the pack holds %d", item, count, Port_ToolsItemCount(item));
     return true;
 }
-int Port_ToolsItemCount(u16 item) {   // (Q22)
+// K10b (B17): the item `id` member `member` wears (weapon, armor, shield or a piece of gear), its gear index in *gearIndex
+// (-1 for the weapon, -2 armor, -3 shield), or null.
+static ItemInstance* WornItem(int member, u16 id, int* gearIndex) {
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member]) return nullptr;
+    CharSheet* c = PARTY->Members[member];
+    if (c->weapons && c->weapons->base.id == id) { *gearIndex = -1; return &c->weapons->base; }
+    if (c->armor[0] && c->armor[0]->base.id == id) { *gearIndex = -2; return &c->armor[0]->base; }
+    if (c->armor[1] && c->armor[1]->base.id == id) { *gearIndex = -3; return &c->armor[1]->base; }
+    if (c->pItemList)
+        for (u32 i = 0; i < c->pItemList->usedItems; i++)
+            if (c->pItemList->pItem[i] && c->pItemList->pItem[i]->base.id == id) {
+                *gearIndex = (int)i;
+                return &c->pItemList->pItem[i]->base;
+            }
+    return nullptr;
+}
+bool Port_ToolsEquip(int member, u16 item) {
+    if (!Port_GameBooted() || !PARTY || !PARTY->Inventory || member < 0 || member >= MAXPARTY || !PARTY->Members[member])
+        return false;
+    s32 slot = PARTY->Inventory->GetItemIndex(item);
+    if (slot < 0) {
+        Port_Log("tools: equip %04X: not in the pack", item);
+        return false;
+    }
+    ItemID replaced = 0;
+    u8 error = PARTY->GetEquipError((u8)member, (char)slot, &replaced);   // (the party menu's own path)
+    int gearIndex;
+    ItemInstance* worn = WornItem(member, item, &gearIndex);
+    Port_Log("tools: equip %04X on %s: %s %d (charges %d; replaced %04X; the pack holds %d more)", item,
+             Port_ToolsPartyName(member), error ? "refused, error" : "worn", error,
+             worn && worn->spellCharge ? worn->spellCharge->Charges : -1, replaced, Port_ToolsItemCount(item));
+    return error == 0 && worn;
+}
+bool Port_ToolsUnequip(int member, u16 item) {
+    int gearIndex;
+    if (!WornItem(member, item, &gearIndex)) {
+        Port_Log("tools: unequip %04X: %s doesn't wear it", item, Port_ToolsPartyName(member));
+        return false;
+    }
+    u8 error = gearIndex == -1 ? PARTY->RemoveWeaponsFrom((u8)member)
+             : gearIndex == -2 ? PARTY->RemoveArmorFrom((u8)member)
+             : gearIndex == -3 ? PARTY->RemoveShieldFrom((u8)member)
+                               : PARTY->RemoveGearFrom((u8)member, (u8)gearIndex);
+    Port_Log("tools: unequip %04X from %s: %s (the pack holds %d)", item, Port_ToolsPartyName(member),
+             error ? "refused" : "into the pack", Port_ToolsItemCount(item));
+    return error == 0;
+}
+bool Port_ToolsSetCharges(int member, u16 item, int charges) {
+    int gearIndex;
+    ItemInstance* worn = WornItem(member, item, &gearIndex);
+    if (!worn || !worn->spellCharge || charges < 0 || charges > 127) return false;
+    int was = worn->spellCharge->Charges;
+    worn->SetMagicCharges((s8)charges);
+    Port_Log("tools: charges of %04X on %s: %d (were %d)", item, Port_ToolsPartyName(member), worn->spellCharge->Charges, was);
+    return true;
+}
+int Port_ToolsCharges(int member, u16 item) {
+    int gearIndex;
+    ItemInstance* worn = WornItem(member, item, &gearIndex);
+    return worn && worn->spellCharge ? worn->spellCharge->Charges : -1;
+}
+int Port_ToolsItemCount(u16 item) {   // (Q22; K10b: every slot, as a used wand keeps a slot of its own since K10a)
     if (!Port_GameBooted() || !PARTY || !PARTY->Inventory) return -1;
-    s32 index = PARTY->Inventory->GetItemIndex(item);
-    return index < 0 ? 0 : (int)PARTY->Inventory->GetItemQuantity(index);
+    int total = 0;
+    for (s32 i = 0; i < 128; i++) {
+        Inventory_item* e = PARTY->Inventory->GetItemEntry(i);
+        if (e && e->base.id == item) total += e->Quantity;
+    }
+    return total;
 }
 bool Port_ToolsPartySetHP(int member, int hp) {   // (B07)
     int now = Port_ToolsPartyHP(member);

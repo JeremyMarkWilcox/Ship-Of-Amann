@@ -1,0 +1,29 @@
+# B17 (the tracker): "wand and scroll charges go wrong (a Wall of Bones wand equipped before its first use has 0)".
+# Fixed in K10 / K10a (data checks 342-346); this is its play-through (K10b). Two fresh Wall of Bones wands (0D7C)
+# into the pack; one equipped on Alaron the way the party menu does it: its 5 charges (as shipped: 0, the "dummy
+# wand"). Three used (set to 2), a library save and load: still 2 (as shipped the load put them on another slot).
+# Taken off into the pack: two wands, the used one in its own slot, so equipping again finds the fresh one first.
+# About a minute; nothing to see but the first map (the work is in the log, "tools: equip ...").
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b17.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+stat 0 INT 30                        # (the wand wants more Intelligence than Alaron starts with: the game's error 2)
+give 0D7C 2                          # two fresh Wall of Bones wands
+expect item 0D7C 2
+equip 0 0D7C                         # on Alaron, as the party menu does
+expect charges 0 0D7C 5              # B17: a fresh wand equipped before its first use keeps its 5
+expect item 0D7C 1
+charges 0 0D7C 2                     # three used
+save-as b17
+wait 30
+load b17
+wait-until game 1 timeout 1200
+wait 60
+expect charges 0 0D7C 2              # the used wand's own count survived the save and load
+unequip 0 0D7C                       # back into the pack: two wands
+expect item 0D7C 2
+expect charges 0 0D7C -1             # (none worn)
+equip 0 0D7C                         # the pack's first: the fresh one
+expect charges 0 0D7C 5
+quit

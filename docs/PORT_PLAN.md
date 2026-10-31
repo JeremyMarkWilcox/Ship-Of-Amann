@@ -1439,7 +1439,7 @@ and script names, and the sheet's Status column says the same.
   the five equip paths), and `AddItem` puts a new item on a stack still as new (a fresh wand never merges into a
   used one). Items without charges or a stat change stack as before; the save already keeps every slot. Other
   lookups by ID (selling, quests, potions) still take the first slot of an ID. Check 346.
-- [ ] **K10b. Item tools and `bug-b17.txt`** (planned 2026-10-26, Jeremy: "planned" is enough for now): script
+- [x] **K10b. Item tools and `bug-b17.txt`** (done in P4, 2026-10-31; planned 2026-10-26, Jeremy: "planned" is enough for now): script
   commands `give <item> [count]` (through `AddItem`), `equip <member> <item>` / `unequip <member> <item>` (through
   the game's equip functions), `charges <member> <item> <n>` and `expect charges ...`; an F2 "Give item" box with
   the ROM's item names. `bug-b17.txt`: two Wall of Bones wands given, one equipped and set to 2, a library save and
@@ -1899,6 +1899,20 @@ hang watchdog), then the changes write-up for players.
   (as the ROM) reads the list before checking it: garbage on PC, address 0x305C on the N64 (the crash screen B24
   describes). The check now comes first; the missing list is skipped and logged once (`Port_AnimMissingList`,
   `Anim.cpp`). Script `terminor-shop.txt`. Not a decomp bug (the function matches the ROM): the ROM's data and code.
+- [x] **P2. The include paths' case:** `src/port/tools.cpp` included `world/Sky.h` and `world/World.h` (the files are
+  `sky.h`, `world.h`; the mounted folder ignores case, a Linux disk doesn't). A sweep of every `#include` in `src/`,
+  `include/`, `port/` and the Linux harness, each path part against the real names: none left.
+- [x] **P3. The title's shadow box:** closed, nothing to change. The note (I4) said the box is sized for the tallest
+  group; since then the help line sits at a fixed foot (y 222) under every group, so the box (to 236) has to reach it
+  whatever the group.
+- [x] **P4. K10b, the item tools and `bug-b17.txt`:** script commands `equip <member> <hex item>` (the pack's first,
+  through the party menu's own `Party::GetEquipError`), `unequip <member> <hex item>` (into the pack as the menu does,
+  `Party::Remove*From`), `charges <member> <hex item> <n>`, `expect charges <member> <hex item> <n>` (-1: not worn);
+  `expect item` now counts every slot of the pack (a used wand keeps a slot of its own since K10a: it counted the
+  first only). `bug-b17.txt`: a fresh Wall of Bones wand equipped has its 5 charges (as shipped 0), a used one keeps 2
+  through a library save and load and back into the pack, the fresh one equipped next. (Alaron's INT raised first:
+  the wand wants more than he starts with, the game's own refusal, error 2.) The F2 "Give item" box of the plan isn't
+  made (the script's `give` covers the tests).
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers

@@ -3700,3 +3700,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   same with HEAD's `Anim.cpp`, so not P1: a change between N10 and now (which one not checked). To re-check on
   Windows when convenient.
 
+## 2026-10-31: P2-P4: the include paths, the title's shadow box, K10b
+
+- **P2:** `src/port/tools.cpp` `world/Sky.h` -> `world/sky.h`, `world/World.h` -> `world/world.h`. A throwaway sweep of
+  every `#include "..."` in `src/`, `include/`, `port/`, `tools/port/linux_check/` compared each path part with the
+  folder's real names (the mount ignores case): none left.
+- **P3:** no change: the title's Options page's shadow box reaches y 236 for every group because the help line sits
+  at a fixed foot (`OPTIONS_HELP_Y` 222) since I4; the I4 note "sized for the tallest group" was stale.
+- **P4 (K10b):** `tools.h/.cpp`: `Port_ToolsEquip` (the pack's first `item`, `Party::GetEquipError` as the party menu;
+  logs the game's error number), `Port_ToolsUnequip` (`RemoveWeaponsFrom`, `RemoveArmorFrom`, `RemoveShieldFrom`,
+  `RemoveGearFrom`), `Port_ToolsSetCharges` (`ItemInstance::SetMagicCharges`), `Port_ToolsCharges`; a `WornItem`
+  helper. `Port_ToolsItemCount` sums every slot (it read the first slot's count: after K10a a used wand has its own).
+  `script.cpp`: `equip`, `unequip`, `charges`, `expect charges`. `bug-b17.txt` passes (equip: 5 charges; 2 kept
+  through `save-as` / `load`; unequip: two in the pack; the fresh one equipped next); `bug-q22.txt` still passes. The
+  first run was refused with the game's error 2 (Intelligence below the wand's): the script raises Alaron's INT.
+

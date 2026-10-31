@@ -82,9 +82,17 @@ const char* Port_ToolsStatName(int stat);
 int Port_ToolsPartyHP(int member);
 bool Port_ToolsPartySetHP(int member, int hp);
 // Q22: items in the party's pack: `give <hex item> [<n>]` adds n (default 1), `expect item <hex item> <n>` checks the
-// count (0 when none; -1 no game).
+// count (every slot of the pack; 0 when none; -1 no game).
 bool Port_ToolsGive(u16 item, int count);
 int Port_ToolsItemCount(u16 item);
+// K10b (B17): equipped items. `equip <member> <hex item>` puts the pack's first one on as the party menu does
+// (Party::GetEquipError: the item kind's function, with its own charges); `unequip <member> <hex item>` takes it off
+// into the pack as the menu does (Party::Remove*From: its charges kept); `charges <member> <hex item> <n>` sets the
+// worn one's spell charges; `expect charges <member> <hex item> <n>` checks them (-1: not worn, or no spell).
+bool Port_ToolsEquip(int member, u16 item);
+bool Port_ToolsUnequip(int member, u16 item);
+bool Port_ToolsSetCharges(int member, u16 item, int charges);
+int Port_ToolsCharges(int member, u16 item);
 // E05: `doors <n>`: the voxel chart (the short memory of used map objects: taken piles and plants, beaten packs, held
 // for a number of door trips) counted down as n trips through doors would (TeleportPlayer); in the save too.
 bool Port_ToolsDoors(int trips);
