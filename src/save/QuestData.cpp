@@ -26,6 +26,7 @@
 #include "lib/CRC.h"
 #include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
 #include "port/save_layout.h"  // PORT: the save's layout version (K1, B01)
+#include "port/enhance.h"      // PORT (N10): the settings in the save
 #include "port/map_guard.h"    // PORT: map cell checks (K11a, B23)
 #include "gameclasses/PlayerData.h" // PORT (K11b): the safe spots
 #include "port/port_log.h"
@@ -72,6 +73,7 @@ void QuestData::Save(u8* data) {
     SaveParty::SaveBits(&sav, (u32)sfx, SaveBits_Float);
     SaveParty::SaveBits(&sav, (u32)bgm, SaveBits_Float);
     SaveParty::SaveBits(&sav, gGlobals.scene.ResolutionSelect, SaveBits_Bool);
+    Port_EnhanceSaveBits(&sav);   // PORT (N10, Q20): this game's enhancement settings (layout version 2)
 }
 
 // Read the party, inventory, weather and options from `data`.
@@ -116,6 +118,9 @@ void QuestData::Load(u8* data) {
     gGlobals.VolSFX = sfx;
     gGlobals.VolBGM = bgm;
     selectResMode((u8)SaveParty::LoadBits(&sav, SaveBits_Bool));
+    // PORT (N10, Q20): the game's own settings come back with it; an older save takes the title's new-game choices
+    if (gPortSaveLayout >= PORT_SAVE_LAYOUT_N10) Port_EnhanceLoadBits(&sav);
+    else Port_EnhanceLoadDefaults();
 }
 
 // Write the voxel chart (which map objects have been used) into `out`.

@@ -57,6 +57,7 @@ IntroMenu::~IntroMenu() {
     FREE_PAGE(sub->StartMenu);
     FREE_PAGE(sub->inputMenu);
     FREE_PAGE(sub->config);
+    FREE_PAGE(sub->newGameConfig);   // PORT (N10)
     FREE_PAGE(sub->pakDat);
     FREE_PAGE(sub->titleShadow);
     sub->PressStart = NULL;
@@ -81,6 +82,7 @@ void IntroMenu::InitMenu() {
     substruct = sub;
     Controller::GetDelay(0);
     sub->config = NULL;
+    sub->newGameConfig = NULL;   // PORT (N10)
     sub->inputMenu = NULL;
     sub->StartMenu = NULL;
     sub->pakDat = NULL;
@@ -115,19 +117,19 @@ void IntroMenu::InitMenu() {
 // Draw the shadow boxes (old one fading out, new one fading in), the old page, and the menu.
 Gfx* IntroMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     IntroMenuSub* sub = IntroSub;
-    if (sub->menuState == IntroM_ConfigMenu) {
+    if (sub->menuState == IntroM_ConfigMenu || sub->menuState == IntroM_NewGameSettings) {   // (N10: the new-game page too)
         // on the options page, the boxes follow the options page or its name entry
-        WidgetOptionsConfig* config = sub->config;
+        WidgetOptionsConfig* config = sub->menuState == IntroM_ConfigMenu ? sub->config : sub->newGameConfig;
         OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)config->substruct;
         if (configSub->renameOpen) {
             if (oldShadow) Utilities::SetAlpha(oldShadow, config->col.A);
             if (shadow) Utilities::SetAlpha(shadow, configSub->nameEntry->col.A);
         } else if (configSub->nameEntry) {
             if (oldShadow) Utilities::SetAlpha(oldShadow, configSub->nameEntry->col.A);
-            if (shadow) Utilities::SetAlpha(shadow, sub->config->col.A);
+            if (shadow) Utilities::SetAlpha(shadow, config->col.A);
         } else {
             if (oldShadow) Utilities::SetAlpha(oldShadow, alpha1);
-            if (shadow) Utilities::SetAlpha(shadow, sub->config->col.A);
+            if (shadow) Utilities::SetAlpha(shadow, config->col.A);
         }
         // (the old box is drawn here, and again below while it is visible)
         if (oldShadow) g = oldShadow->Render(g, x0, y0, x1, y1);
@@ -296,7 +298,7 @@ void IntroMenu::InitOptionsMenu() {
         sub->page = NULL;
     }
     if (sub->config == NULL) {
-        sub->config = new WidgetOptionsConfig(false);
+        sub->config = new WidgetOptionsConfig(OptionsPage_Title);
         ((OptionsConfigSubstruct*)sub->config->substruct)->blendSteps = 15;
     }
     OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)sub->config->substruct;
@@ -307,6 +309,31 @@ void IntroMenu::InitOptionsMenu() {
     sub->menuState = IntroM_ConfigMenu;
     sub->page = sub->config;
     Link(sub->config);
+    alpha0 = 0;
+    Utilities::SetAlpha(sub->page, 0);
+    alpha1 = 255;
+    if (sub->oldPage) Utilities::SetAlpha(sub->oldPage, 255);
+}
+
+// PORT (N10, Q20): after the hero's name, the "FOR THIS GAME" page: the enhancements a new game starts with (the
+// choices kept in the config), and BEGIN. B goes back to the name; A on BEGIN or Start begins.
+void IntroMenu::ShowNewGameSettings() {
+    IntroMenuSub* sub = IntroSub;
+    sub->oldPage = sub->page;
+    if (sub->page) {
+        Unlink(sub->page);
+        sub->page = NULL;
+    }
+    if (sub->newGameConfig == NULL) {
+        sub->newGameConfig = new WidgetOptionsConfig(OptionsPage_NewGame);
+        ((OptionsConfigSubstruct*)sub->newGameConfig->substruct)->blendSteps = 15;
+    }
+    OptionsConfigSubstruct* configSub = (OptionsConfigSubstruct*)sub->newGameConfig->substruct;
+    oldShadow = shadow;
+    shadow = IntroMenu_ShadowBG(OPTIONS_LEFT - 16, configSub->headerY - 12, SCREEN_WIDTH - 24, 236);
+    sub->menuState = IntroM_NewGameSettings;
+    sub->page = sub->newGameConfig;
+    Link(sub->newGameConfig);
     alpha0 = 0;
     Utilities::SetAlpha(sub->page, 0);
     alpha1 = 255;
@@ -418,7 +445,7 @@ void IntroMenu::ConfirmName(BaseWidget* entry) {
     IntroMenuSub* sub = IntroSub;
     if (entry) {
         if (entry->varU8 == 0) ShowStartGameMenu();
-        else sub->menuState = IntroM_NewGame;
+        else ShowNewGameSettings();   // PORT (N10): the "FOR THIS GAME" page before the game begins (was IntroM_NewGame)
     }
 }
 
@@ -454,6 +481,10 @@ BaseWidget* IntroMenu::Control(controller_aidyn* input) {
     if (alpha0 < 255 || alpha1 != 0) return NULL;
     if (sub->config) {
         u8 a = sub->config->col.A;
+        if (a != 0 && a != 255) return NULL;
+    }
+    if (sub->newGameConfig) {   // (N10)
+        u8 a = sub->newGameConfig->col.A;
         if (a != 0 && a != 255) return NULL;
     }
     if (sub->pakDat) return sub->pakDat->Control(input);

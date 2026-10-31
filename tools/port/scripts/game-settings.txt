@@ -1,0 +1,111 @@
+# N10 (Q20): each game keeps its own settings. After the hero's name the title shows FOR THIS GAME (the enhancement
+# rows a new game starts with, kept in the config) and BEGIN; the pause menu's ENHANCEMENTS: THIS GAME changes the
+# running game's, saved with it; a load brings a save's own back. Here: on the title's page POTION PRICES is stepped
+# to GENEROUS (screenshot game-settings-01-page), the game begins with it, is saved (A); in the pause menu the row
+# goes to FAIR (-02-pause) and the game is saved again (B); loading A gives GENEROUS back, loading B FAIR.
+# Screenshots in build/dev44/screens/. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\game-settings.txt
+
+skip-splash
+turbo 8
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+press A                              # New Game
+wait-until title 2 timeout 300
+wait 180
+press Start                          # to the end of the name
+wait 60
+press A                              # done
+wait-until title 12 timeout 300      # FOR THIS GAME
+wait 120
+press A                              # POTION PRICES: ORIGINAL -> GENEROUS (the first row)
+wait 60
+screenshot game-settings-01-page
+press Start                          # BEGIN
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600
+wait 120
+press Start
+wait-until game 12 timeout 1200
+skip on
+press-until game 1 A every 120 timeout 7200
+skip off
+wait 120
+turbo 1
+expect enhance potion-prices generous
+# save A
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+# the pause menu's settings: ENHANCEMENTS: THIS GAME, the first row to FAIR
+press DDown                          # Options
+wait 30
+press A
+wait-until options 1 timeout 120
+wait 90
+press CRight                         # Graphics
+wait 30
+press CRight                         # Controls
+wait 30
+press CRight                         # Enhancements: this game
+wait 60
+press A                              # POTION PRICES: GENEROUS -> FAIR
+wait 60
+screenshot game-settings-02-pause
+expect enhance potion-prices fair
+press B
+wait-until options 0 timeout 120
+wait 60
+# save B
+press DUp                            # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past save A, to Create New Save
+wait 60
+press A
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+# load A: GENEROUS again
+press DUp                            # Load Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A                              # save A
+wait-until game 1 timeout 600
+wait 120
+expect enhance potion-prices generous
+# load B: FAIR
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press A                              # Load Game
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # save B
+wait 60
+press A
+wait-until game 1 timeout 600
+wait 120
+expect enhance potion-prices fair
+quit

@@ -480,8 +480,8 @@ void Fail(const Command& c, const char* fmt, const char* a, int v, int now) {
 } // namespace
 
 // K11g `start-game`: from the program's start to walking on the first map, as a player starts a new game (the title's
-// New Game, the default name, the opening cinematic skipped with Start, the first conversation pressed through with
-// A), run at turbo 8 (silent) with the skip tool on, so the game's state is the one playing it gives. Ends at turbo 1,
+// New Game, the default name, the FOR THIS GAME page begun with Start (N10), the opening cinematic skipped with Start,
+// the first conversation pressed through with A), run at turbo 8 (silent) with the skip tool on, so the game's state is the one playing it gives. Ends at turbo 1,
 // skip off, walking.
 const char* const kStartGame[] = {
     "turbo 8",
@@ -497,6 +497,9 @@ const char* const kStartGame[] = {
     "press Start",
     "wait 60",
     "press A",
+    "wait-until title 12 timeout 300",   // N10: the "FOR THIS GAME" page after the name (its choices: the script's `enhance` lines hold)
+    "wait 90",
+    "press Start",                       // BEGIN
     "wait-until title 6 timeout 600",
     "wait-until game 14 timeout 600",
     "wait 120",

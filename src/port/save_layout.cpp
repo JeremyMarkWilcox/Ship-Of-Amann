@@ -26,6 +26,9 @@ u8 Port_SaveLayoutRead(const void* record) {
     if (v == PORT_SAVE_LAYOUT_N64) {
         Port_Log("save: the N64's layout (5-bit stats); read as such");
         gPortSaveLayout = PORT_SAVE_LAYOUT_N64;
+    } else if (v == PORT_SAVE_LAYOUT_K1) {
+        Port_Log("save: layout version 1 (no settings in it; N10)");
+        gPortSaveLayout = PORT_SAVE_LAYOUT_K1;
     } else {
         if (v > PORT_SAVE_LAYOUT_NEWEST) Port_Log("save: layout version %u is newer than this build knows (%u): read as %u", v, PORT_SAVE_LAYOUT_NEWEST, PORT_SAVE_LAYOUT_NEWEST);
         gPortSaveLayout = PORT_SAVE_LAYOUT_NEWEST;

@@ -48,13 +48,34 @@ struct PortEnhanceDef {
     const char* help[PORT_ENH_MAX_SETTINGS];           // the options page's help line for each setting
 };
 
+// N10 (Q20): EACH GAME KEEPS ITS OWN SETTINGS (Jeremy: two play styles must never overwrite each other). Two sets:
+//  - THIS GAME (Port_EnhanceLevel: what the game's code asks): the running game's rows, written into every save
+//    (QuestData::Save, layout version 2: Port_EnhanceSaveBits) and read back when a save loads
+//    (Port_EnhanceLoadBits; a save from before N10 takes the new-game choices once: Port_EnhanceLoadDefaults).
+//    The pause menu's ENHANCEMENTS group changes these, and only these.
+//  - A NEW GAME (Port_EnhanceTemplateLevel): the choices the title's "FOR THIS GAME" page (after the hero's name)
+//    shows and changes, kept in the config (the CVars) so they're offered again next time; a new game starts from
+//    them (Port_EnhanceNewGame). Nothing a running game does writes back to them.
+// The Graphics rows (from PORT_ENH_FIRST_GRAPHICS) are presentation: one set, in the config, not in the save.
+
 const PortEnhanceDef* Port_EnhanceDef(u8 row);   // NULL past the end
-u8 Port_EnhanceLevel(u8 row);                    // 0 ORIGINAL
+u8 Port_EnhanceLevel(u8 row);                    // 0 ORIGINAL (this game)
+u8 Port_EnhanceTemplateLevel(u8 row);            // the new-game choice (N10)
 inline bool Port_Enhanced(u8 row) { return Port_EnhanceLevel(row) != 0; }
-// Set a row's setting (clamped); `save`: through the saver (the options page), else for this run only.
-void Port_EnhanceSet(u8 row, u8 level, bool save);
-void Port_EnhanceStep(u8 row, int dir, bool save);   // the next (+1) or the one before (-1), wrapping round
-void Port_EnhanceResetAll();                         // every row ORIGINAL, not saved
+// Set a row's setting (clamped). `newGame` (N10): the new-game choice, saved through the saver (the title's page);
+// else this game's, for this run (the pause menu: the save carries it; a script, a tool).
+void Port_EnhanceSet(u8 row, u8 level, bool newGame);
+void Port_EnhanceStep(u8 row, int dir, bool newGame);   // the next (+1) or the one before (-1), wrapping round
+void Port_EnhanceResetAll();                         // every row ORIGINAL, both sets, not saved
+// N10: the program's start: a row's setting from the config (both sets, nothing saved).
+void Port_EnhanceLoaded(u8 row, u8 level);
+// N10: a new game starts: this game's rows from the new-game choices (a script's `enhance` sets both sets, so its lines hold).
+void Port_EnhanceNewGame();
+// N10: the save's rows (the ENHANCEMENTS group): a count, then 3 bits each.
+struct SaveFile;
+void Port_EnhanceSaveBits(SaveFile* sav);
+void Port_EnhanceLoadBits(SaveFile* sav);
+void Port_EnhanceLoadDefaults();                     // a save from before N10: the new-game choices
 // Scripts: no saving from now on (the options page's steps included), every row ORIGINAL; the config isn't read.
 void Port_EnhanceScripted();
 bool Port_EnhanceIsScripted();
@@ -64,8 +85,9 @@ void Port_EnhanceSetSaver(void (*saver)(const char* cvar, int level));
 int Port_EnhanceFind(const char* name);
 // A setting of a row by name (any case; `-` for a space: after-battle), number, `off` (ORIGINAL) or `on` (a two-setting row's second); -1 if none.
 int Port_EnhanceParseSetting(u8 row, const char* text);
-// The options line: "POTION PRICES: FAIR"; its help for the setting shown (from the pause menu, a title-only row says so).
-const char* Port_EnhanceOptionText(u8 row);
+// The options line: "POTION PRICES: FAIR" (N10: `newGame`: the new-game choice, else this game's); its help for the
+// setting shown (from the pause menu, a title-only row says so).
+const char* Port_EnhanceOptionText(u8 row, bool newGame);
 const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
 
 // E01 (PORT_ENH_POTION_PRICES): the list price a potion is sold from (WidgetInvShop::GetGoldPrice halves it, less the

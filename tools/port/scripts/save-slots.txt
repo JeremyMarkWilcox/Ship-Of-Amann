@@ -1,0 +1,173 @@
+# Q20 (N10a): 16 save slots. The Controller Pak file has four banks now (128 KB: 492 pages, 16 saves of 28), where
+# the N64's held four. Alaron saves six games through the pause menu's Save Game page (the page opens on the first
+# save; Create New Save sits after the saves: Right once per save made), then loads the sixth from the Load Game
+# page (Right five times). Screenshots save-slots-01-six (the save page with six) and -02-loaded
+# (build/dev44/screens/). About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\save-slots.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+wait 60
+# save 1
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# save 2
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the saves made, to Create New Save
+wait 60
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# save 3
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the saves made, to Create New Save
+wait 60
+press DRight
+wait 60
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# save 4
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the saves made, to Create New Save
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# save 5
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the saves made, to Create New Save
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# save 6
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the saves made, to Create New Save
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+screenshot save-slots-01-six
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+# load the sixth
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press A                              # Load Game
+wait-until options 3 timeout 300
+wait 120
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press DRight
+wait 60
+press A                              # load it
+wait-until game 1 timeout 600
+wait 120
+screenshot save-slots-02-loaded
+expect game 1
+quit

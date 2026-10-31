@@ -1829,8 +1829,21 @@ The order: by severity, then the ones the research has already found.
   bog's tower door, loudness falling linearly); 136 of the Overworld's 172 cells and eight regions have none; nothing
   missing, hidden or failing to load (a census over every map). Jeremy: "it is a remastered. It isn't a QoL": moved
   to Reimagined **R16**. Findings in `docs/BUGS.md` Q12.
-- [ ] **N10. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the
-  save menus show one pak.
+- [x] **N10. Q20 more save slots, and each game its own settings (Low; 2026-10-31).** **N10a:** the save menus
+  already read the pak directory's 16 notes (`SaveFileMax`); only the pak's 123 pages held them to four. The pak file
+  has **four banks** now (`src/port/contpak.cpp`; libultra's own way to a bigger pak: entries `bank << 8 | page`, a
+  page table per bank, 128 KB): 492 pages, **16 saves**. A 32 KB pak (or an emulator's four-pak file) is grown on
+  opening, the old file kept as `.bak`; the game's byte counters clamp at 255 (the pak manager prints the real count
+  through `Port_ContPakFreePages`). **N10b (Jeremy's design):** each game keeps its own ENHANCEMENTS settings, so two
+  play styles never overwrite each other. The title's Options page keeps the global groups only; after the hero's
+  name a **FOR THIS GAME** page (`OptionsPage_NewGame`, `IntroM_NewGameSettings`) shows the rows a new game starts
+  with (kept in the config: the CVars, `Port_EnhanceTemplateLevel`) and BEGIN; the pause menu's group, now
+  **ENHANCEMENTS: THIS GAME**, changes the running game's only, written into every save (layout version 2,
+  `Port_EnhanceSaveBits`: a count and 3 bits a row) and read back on a load; a save from before N10 takes the
+  new-game choices (Jeremy: "safe to override all files with the title basic settings"). Scripts `save-slots.txt`
+  (six saves, the sixth loaded) and `game-settings.txt` (GENEROUS chosen on the page, FAIR in the pause menu, two
+  saves, each load its own); every title-crossing script presses Start on the new page (`start-game` too), so the six
+  recorded sounds have new SHA-1s (compile-log).
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers

@@ -1,6 +1,7 @@
 // PORT (stage L0): the enhancements' table and settings. See include/port/enhance.h.
 
 #include "port/enhance.h"
+#include "save/savefiles.h"   // N10: the save's bit stream
 #include "port/port_log.h"
 
 #include <cstdio>
@@ -93,7 +94,8 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
         "TREES 3X AS FAR, LAND TO 330" } },
 };
 
-u8 sLevel[PORT_ENH_COUNT];
+u8 sLevel[PORT_ENH_COUNT];      // this game's
+u8 sTemplate[PORT_ENH_COUNT];   // N10: the new-game choices (the config's)
 bool sScripted = false;
 void (*sSaver)(const char* cvar, int level) = nullptr;
 
@@ -110,24 +112,73 @@ bool SameText(const char* a, const char* b) {
 const PortEnhanceDef* Port_EnhanceDef(u8 row) { return row < PORT_ENH_COUNT ? &kRows[row] : nullptr; }
 
 u8 Port_EnhanceLevel(u8 row) { return row < PORT_ENH_COUNT ? sLevel[row] : 0; }
+u8 Port_EnhanceTemplateLevel(u8 row) { return row < PORT_ENH_COUNT ? sTemplate[row] : 0; }
 
-void Port_EnhanceSet(u8 row, u8 level, bool save) {
+// N10: a Graphics row (presentation) has one setting, kept in the config whichever page changes it.
+static bool GraphicsRow(u8 row) { return row >= PORT_ENH_FIRST_GRAPHICS; }
+
+void Port_EnhanceSet(u8 row, u8 level, bool newGame) {
     if (row >= PORT_ENH_COUNT) return;
     if (level >= kRows[row].settings) level = 0;   // (a config value past the row's settings: ORIGINAL)
-    sLevel[row] = level;
+    bool toConfig = newGame || GraphicsRow(row);
+    if (toConfig || sScripted) sTemplate[row] = level;   // (a script's `enhance`: both sets, so a new game keeps it)
+    if (!newGame || GraphicsRow(row) || sScripted) sLevel[row] = level;
     Port_Log("enhancement %s (%s): %s%s", kRows[row].id, kRows[row].name, kRows[row].settingNames[level],
-             save && !sScripted ? " (saved)" : "");
-    if (save && !sScripted && sSaver) sSaver(kRows[row].cvar, level);
+             toConfig && !sScripted ? (GraphicsRow(row) ? " (saved)" : " (for a new game, saved)") : " (this game)");
+    if (toConfig && !sScripted && sSaver) sSaver(kRows[row].cvar, level);
 }
 
-void Port_EnhanceStep(u8 row, int dir, bool save) {
+void Port_EnhanceStep(u8 row, int dir, bool newGame) {
     if (row >= PORT_ENH_COUNT) return;
     int n = kRows[row].settings;
-    Port_EnhanceSet(row, (u8)(((sLevel[row] + dir) % n + n) % n), save);
+    u8 from = newGame && !GraphicsRow(row) ? sTemplate[row] : sLevel[row];
+    Port_EnhanceSet(row, (u8)(((from + dir) % n + n) % n), newGame);
 }
 
 void Port_EnhanceResetAll() {
-    for (u8 i = 0; i < PORT_ENH_COUNT; i++) sLevel[i] = 0;
+    for (u8 i = 0; i < PORT_ENH_COUNT; i++) sLevel[i] = sTemplate[i] = 0;
+}
+
+void Port_EnhanceLoaded(u8 row, u8 level) {
+    if (row >= PORT_ENH_COUNT) return;
+    if (level >= kRows[row].settings) level = 0;
+    sLevel[row] = sTemplate[row] = level;
+}
+
+void Port_EnhanceNewGame() {
+    char list[256] = "";
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) {
+        sLevel[i] = sTemplate[i];
+        if (sLevel[i] && strlen(list) < 200) snprintf(list + strlen(list), sizeof list - strlen(list), " %s=%s", kRows[i].name, kRows[i].settingNames[sLevel[i]]);
+    }
+    Port_Log("enhancements: new game: from the title's choices:%s", list[0] ? list : " all ORIGINAL");
+}
+
+constexpr u32 kSaveBitsCount = 6, kSaveBitsLevel = 3;   // (a row has at most 6 settings)
+static_assert(PORT_ENH_MAX_SETTINGS <= (1 << kSaveBitsLevel), "a setting fits 3 bits");
+static_assert(PORT_ENH_FIRST_GRAPHICS < (1 << kSaveBitsCount), "the row count fits 6 bits");
+
+void Port_EnhanceSaveBits(SaveFile* sav) {
+    SaveParty::SaveBits(sav, PORT_ENH_FIRST_GRAPHICS, kSaveBitsCount);
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) SaveParty::SaveBits(sav, sLevel[i], kSaveBitsLevel);
+}
+
+void Port_EnhanceLoadBits(SaveFile* sav) {
+    u32 count = SaveParty::LoadBits(sav, kSaveBitsCount);
+    char list[256] = "";
+    for (u32 i = 0; i < count; i++) {
+        u32 v = SaveParty::LoadBits(sav, kSaveBitsLevel);
+        if (i >= PORT_ENH_FIRST_GRAPHICS) continue;   // (a row a newer build added: skipped)
+        sLevel[i] = v < kRows[i].settings ? (u8)v : 0;
+        if (sLevel[i] && strlen(list) < 200) snprintf(list + strlen(list), sizeof list - strlen(list), " %s=%s", kRows[i].name, kRows[i].settingNames[sLevel[i]]);
+    }
+    for (u32 i = count; i < PORT_ENH_FIRST_GRAPHICS; i++) sLevel[i] = sTemplate[i];   // (a row this build added since the save: the new-game choice)
+    Port_Log("enhancements: from the save (%u rows):%s", count, list[0] ? list : " all ORIGINAL");
+}
+
+void Port_EnhanceLoadDefaults() {
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) sLevel[i] = sTemplate[i];
+    Port_Log("enhancements: a save from before N10 (no settings in it): the title's new-game choices");
 }
 
 void Port_EnhanceScripted() {
@@ -157,17 +208,19 @@ int Port_EnhanceParseSetting(u8 row, const char* text) {
     return -1;
 }
 
-const char* Port_EnhanceOptionText(u8 row) {
+const char* Port_EnhanceOptionText(u8 row, bool newGame) {
     static char buf[64];
     if (row >= PORT_ENH_COUNT) return "";
-    snprintf(buf, sizeof buf, "%s: %s", kRows[row].label, kRows[row].settingNames[sLevel[row]]);
+    u8 level = newGame && !GraphicsRow(row) ? sTemplate[row] : sLevel[row];
+    snprintf(buf, sizeof buf, "%s: %s", kRows[row].label, kRows[row].settingNames[level]);
     return buf;
 }
 
 const char* Port_EnhanceOptionHelp(u8 row, bool fromPause) {
     if (row >= PORT_ENH_COUNT) return "";
     if (fromPause && kRows[row].titleOnly) return "CHANGE THIS ONE FROM THE TITLE SCREEN";
-    return kRows[row].help[sLevel[row]];
+    u8 level = !fromPause && !GraphicsRow(row) ? sTemplate[row] : sLevel[row];
+    return kRows[row].help[level];
 }
 
 // ---- E01: potion prices ----

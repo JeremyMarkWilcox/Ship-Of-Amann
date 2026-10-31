@@ -104,7 +104,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Done (N8) | area-spell accuracy moved to Reimagined R13; the movement edge: MOVEMENT EDGE, ORIGINAL / DENSE / RING (src/port/move_edge.cpp) | `move-edge` |
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Done (N2) | ONE-WAY WARNING: ORIGINAL / WARN (src/port/no_return.cpp); the bridge is no one-way | `no-return.txt` |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Moved to Reimagined (R12) | moved to Reimagined R12 (the original keeps its gameplay) |  |
-| Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
+| Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Done (N10) | 16 saves: the pak file has four banks (src/port/contpak.cpp); and each game keeps its own enhancement settings (FOR THIS GAME page, the save) | `save-slots`, `game-settings` |
 | Q21 | Alaron's fall needn't end the battle | QoL | enhanced | Medium | Every battle | `QOL_ALARON_FALL` | Toggle (port, L2) | toggle `gAmannEnhAlaronFall` (L2: ORIGINAL, FIGHT ON: the rest fight on, he gets up with 1 HP; not in the goblin ambush or with the Shadow) | `bug-q21.txt`, `bug-q21-fight-on.txt` |
 | Q22 | Sapphire Gem revives a fallen member in battle | QoL | enhanced | Low | Combat (item use) | `QOL_SAPPHIRE_REVIVE` | Toggle (port, L3) | toggle `gAmannEnhSapphireGem` (L3: ORIGINAL, LIFE CRYSTAL: a gem in the pack saves a member from a fatal blow, once each per battle, and is used up) | `bug-q22.txt` |
 | Q23 | Enemy turns and the pauses between turns take long | QoL | enhanced | High | Every battle | `QOL_FAST_ENEMY_TURNS` | Done (L7, L7b) | toggle `gAmannEnhEnemyTurns` (ORIGINAL, FAST x1.5, FASTER x2: computer-controlled turns and the waits) | `combat-speed.txt` |
@@ -695,6 +695,26 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Repro:** by the numbers (not played yet): a 32 KB pak has 123 pages for files and a save takes 28, so four saves fill it.
 - **Code:** src/save/contpak/ (the game's pak pages); src/port/contpak.cpp (the pak file). Added in L0 from Q07 (on
   PC the pak is a file, so only the slot count is left of that row).
+- **Found (N10, 2026-10-31):** the save and load menus read all 16 notes of the pak's directory (`SaveFileMax`,
+  `ContPakData.cpp`) and list every save found; only the pak's 123 data pages (28 a save) held them to four. The
+  game's free-page counters are bytes (`GetPakFreeBlocks8`: the title's room check, the save menu, the pak manager's
+  "free" figure).
+- **Done (N10a):** the port's pak file has **four banks** (128 KB; libultra's bank field: a page-table entry and a
+  note's first page are `bank << 8 | page`, each bank its own page table and backup at its pages 1-2, the ID and the
+  directory in bank 0): 492 data pages, **16 saves**. A one-bank pak (the port's before N10, an emulator's 32 KB pak,
+  or the first pak of an emulator's 128 KB four-pak file) is grown to four banks when opened, the previous file kept
+  as `<pak>.bak`; the game's repair grows an unusable one. The byte counters clamp at 255; the pak manager prints the
+  real count (`Port_ContPakFreePages`). The data check's pak section covers the growth, sixteen full saves, a bank's
+  damaged table. Script `save-slots.txt`: six saves through the menu (the page opens on the first save: Right once
+  per save to reach Create New Save), the sixth loaded.
+- **Done (N10b, Jeremy's design, 2026-10-30/31):** **each game keeps its own enhancement settings.** The title's
+  Options page shows the global groups only (Audio, Graphics, Controls). New Game -> the name -> **FOR THIS GAME**:
+  the ENHANCEMENTS rows a new game starts with (the config's choices, offered again next time; A steps a row) and
+  BEGIN (A, or Start; B back to the name). In the pause menu the group is **ENHANCEMENTS: THIS GAME**: it changes the
+  running game's settings only, saved with the game (the save's layout version 2: a row count and 3 bits a row after
+  the screen mode) and read back when the save loads; the new-game choices are never written to by a game. A save
+  from before N10 loads with the new-game choices. The Graphics rows (DRAW DISTANCE) stay one global setting. Script
+  `game-settings.txt`.
 - **Sources:** ----
 
 ### Q21. Alaron's fall needn't end the battle

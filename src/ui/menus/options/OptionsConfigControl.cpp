@@ -70,7 +70,7 @@ static void OptionsFlipLine(OptionsConfigSubstruct* sub, const OptionsLineDef* l
 static void OptionsStepEnhance(BaseWidget* w1, OptionsConfigSubstruct* sub, const OptionsLineDef* line, int dir) {
     const PortEnhanceDef* row = Port_EnhanceDef(line->action);
     if (!row || (row->titleOnly && !sub->fromTitle)) return;
-    Port_EnhanceStep(line->action, dir, true);
+    Port_EnhanceStep(line->action, dir, sub->fromTitle);   // (N10: the title's page sets the new-game choices, the pause menu this game's)
     ((WidgetOptionsConfig*)w1)->RefreshLine(sub->selected);
     ((WidgetOptionsConfig*)w1)->RefreshHelp();   // (the help explains the setting shown)
     PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
@@ -173,6 +173,10 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
     if (sub->selected < sub->lineCount) {   // PORT (stage I3): the line's action
         const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
         if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
+        else if (line->kind == OptionsLine_Action && line->action == Options_BeginAction) {   // (N10: the new-game page)
+            w1->varU16 = 1;
+            return w1;   // (closed: the title menu starts the game)
+        }
         else if (line->kind == OptionsLine_Action && line->action == Options_DefaultsAction) {   // (stage I4)
             sub->listening = 1;   // (the page's Tick drives the steps and refreshes the lines when done)
             Port_PadBindDefaults();

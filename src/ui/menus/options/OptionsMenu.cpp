@@ -203,7 +203,7 @@ void WidgetOptionsMenu::InitConfigMenu() {
         sub->page = NULL;
     }
     if (!sub->optionsConfig) {
-        sub->optionsConfig = new WidgetOptionsConfig(true);
+        sub->optionsConfig = new WidgetOptionsConfig(OptionsPage_Pause);
         Utilities::MoveWidget(sub->optionsConfig, 25, 0);
     }
     sub->selected = 1;

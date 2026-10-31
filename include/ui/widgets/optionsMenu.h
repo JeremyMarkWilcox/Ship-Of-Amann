@@ -64,7 +64,11 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
 enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind,
                             OptionsLine_Enhance };   // (stage L0: an enhancement, `action` its row in port/enhance.h)
-enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction };
+enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction, Options_BeginAction };   // (N10: the new-game page's "BEGIN")
+// N10 (Q20): the pages that show a group. The title's Options page (the global settings), the pause menu's (all), and
+// the "FOR THIS GAME" page after a new game's name (the enhancements only, with BEGIN).
+enum OptionsWhere : u8 { OptionsWhere_Title = 1, OptionsWhere_Pause = 2, OptionsWhere_NewGame = 4 };
+enum OptionsPage : u8 { OptionsPage_Title = 0, OptionsPage_Pause = 1, OptionsPage_NewGame = 2 };   // WidgetOptionsConfig's argument
 struct OptionsLineDef {
     OptionsLineKind kind;
     const char* (*text)();      // the line's text (a toggle's shows its value)
@@ -78,7 +82,7 @@ struct OptionsGroupDef {
     const char* (*name)();      // the header
     const OptionsLineDef* lines;
     u8 count;
-    u8 pauseOnly;               // only from the pause menu (the Game group: renaming needs a party)
+    u8 where;                   // OptionsWhere bits: the pages that show it (N10; was pauseOnly)
 };
 struct OptionsConfigSubstruct{
 WidgetClipText* GroupTitle;    // the group's header (was the Audio header; the title screen's box follows it)
@@ -98,7 +102,8 @@ u8 groupCount;
 u8 lineCount;
 u8 firstRow;                   // the first line shown (the rows scroll with the selection, stage I4)
 u8 listening;                  // a bind line is listening for a press (stage I4)
-u8 fromTitle;
+u8 fromTitle;                  // (the title's Options page, or the new-game page: the new-game choices, N10)
+u8 newGame;                    // N10: the "FOR THIS GAME" page (BEGIN closes it)
 s16 boxBottom;                 // the last line's bottom (the title screen's shadow box)
 s16 headerY;                   // the header's y (the page's title, stage I4)
 InputMenu* nameEntry;
@@ -118,9 +123,9 @@ class WidgetOptionsConfig : public WidgetMenu{
   public:
   WidgetBorg8* SFXSlider;
   WidgetBorg8* BGMSlider;
-  WidgetOptionsConfig(u8 fromPause);
+  WidgetOptionsConfig(u8 page);   // OptionsPage_* (N10)
   ~WidgetOptionsConfig();
-  void InitMenu(u8 fromPause);
+  void InitMenu(u8 page);
   void ShowGroup(u8 group);   // PORT (stage I3): build the group's header and lines
   void LayoutRows();          // PORT (stage I4): place the shown rows (the selection scrolls them)
   void RefreshLine(u8 line);  // PORT (stage I4): a line's text again (a binding changed)

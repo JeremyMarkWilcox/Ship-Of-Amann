@@ -51,6 +51,7 @@ class IntroMenu: public WidgetMenu{
     void InitTitleCard();
     void ShowStartGameMenu();
     void InitOptionsMenu();
+    void ShowNewGameSettings();   // PORT (N10)
     void NamePlayer();
     void ShowContPakMenu();
     WidgetScrollMenu* StartGameMenu();
@@ -89,6 +90,7 @@ enum IntroMenuStates{
     IntroM_StartGame, //debug only, start in forest, skip cinematics.
     IntroM_State10,
     IntroM_LoadGame,
+    IntroM_NewGameSettings,   // PORT (N10, Q20): the "FOR THIS GAME" page after the hero's name (12)
 };
 
 struct IntroMenuSub {
@@ -96,6 +98,7 @@ struct IntroMenuSub {
     u32 unused4;
     InputMenu *inputMenu;
     WidgetOptionsConfig* config;
+    WidgetOptionsConfig* newGameConfig;   // PORT (N10): the "FOR THIS GAME" page
     WidgetContPakData *pakDat;
     BaseWidget *titleShadow;
     BaseWidget *PressStart;

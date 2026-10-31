@@ -17,6 +17,9 @@ wait 180
 press Start                          # to the end of the name
 wait 60
 press A                              # done
+wait-until title 12 timeout 300      # (N10) the FOR THIS GAME page after the name
+wait 90
+press Start                          # BEGIN
 wait-until title 6 timeout 600       # a new game
 wait-until game 14 timeout 600       # the opening cinematic
 wait 6954                            # watch it (Jeremy skipped it 6954 retraces in)

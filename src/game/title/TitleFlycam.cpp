@@ -20,6 +20,7 @@
 #include "world/sky.h"
 #include "audio/SFX.h"
 #include "world/world.h"
+#include "port/enhance.h"   // PORT (N10)
 
 // PORT: declared before use (defined below)
 void start_intermediate_game();
@@ -217,6 +218,7 @@ void TitleScreenInput() {
         }
         switch (sub->menuState) {
             case IntroM_NewGame:
+                Port_EnhanceNewGame();   // PORT (N10): this game's settings from the title's new-game choices
                 gGlobals.screenFadeMode = ScreenFade_Out;
                 title->gameStartOption = 1;
                 gGlobals.screenFadeSpeed = 0.05f;

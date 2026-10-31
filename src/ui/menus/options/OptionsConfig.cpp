@@ -93,29 +93,40 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
 }
 // PORT (stage L0): the ENHANCEMENTS group, a line for each row of port/enhance.h's table (its text and help come from
 // the table, by the row in `action`): adding a row there adds its line here.
-static const char* OptionsText_Enhancements() { return "ENHANCEMENTS"; }
+static const char* OptionsText_Enhancements() { return "ENHANCEMENTS: THIS GAME"; }   // (N10: the pause menu changes this game's)
+static const char* OptionsText_ForThisGame() { return "FOR THIS GAME"; }               // (N10: the page after a new game's name)
+static const char* OptionsText_Begin() { return "BEGIN"; }
 template <size_t... I>
 static constexpr std::array<OptionsLineDef, sizeof...(I)> OptionsEnhanceLines(std::index_sequence<I...>) {
     return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }... }};
 }
 static constexpr std::array<OptionsLineDef, PORT_ENH_FIRST_GRAPHICS> kEnhanceLines =   // (N1: the rows from PORT_ENH_FIRST_GRAPHICS on sit in the Graphics group)
     OptionsEnhanceLines(std::make_index_sequence<PORT_ENH_FIRST_GRAPHICS>());
-static_assert(PORT_ENH_FIRST_GRAPHICS <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
+static_assert(PORT_ENH_FIRST_GRAPHICS + 1 <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
+// N10: the new-game page: the same rows (the new-game choices) and BEGIN
+template <size_t... I>
+static constexpr std::array<OptionsLineDef, sizeof...(I) + 1> OptionsNewGameLines(std::index_sequence<I...>) {
+    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }...,
+              { OptionsLine_Action, OptionsText_Begin, NULL, NULL, Options_BeginAction, "A OR START: BEGIN WITH THESE. B: THE NAME" } }};
+}
+static constexpr std::array<OptionsLineDef, PORT_ENH_FIRST_GRAPHICS + 1> kNewGameLines =
+    OptionsNewGameLines(std::make_index_sequence<PORT_ENH_FIRST_GRAPHICS>());
 // A line's text: a bind's or an enhancement's is made from its row, the others' by their function.
-static const char* OptionsLineText(const OptionsLineDef* line, bool listening) {
+static const char* OptionsLineText(const OptionsLineDef* line, bool listening, bool newGame) {
     if (line->kind == OptionsLine_Bind) return OptionsBindText(line, listening);
-    if (line->kind == OptionsLine_Enhance) return Port_EnhanceOptionText(line->action);
+    if (line->kind == OptionsLine_Enhance) return Port_EnhanceOptionText(line->action, newGame);   // (N10: the title's page shows the new-game choices)
     return line->text();
 }
 static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
 };
-static const OptionsGroupDef kGroups[] = {
-    { OptionsText_Audio, kAudioLines, 4, 0 },
-    { OptionsText_Graphics, kGraphicsLines, 3, 0 },
-    { OptionsText_Controls, kControlsLines, 17, 0 },
-    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_FIRST_GRAPHICS, 0 },
-    { OptionsText_Game, kGameLines, 1, 1 },
+static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages show a group)
+    { OptionsText_Audio, kAudioLines, 4, OptionsWhere_Title | OptionsWhere_Pause },
+    { OptionsText_Graphics, kGraphicsLines, 3, OptionsWhere_Title | OptionsWhere_Pause },
+    { OptionsText_Controls, kControlsLines, 17, OptionsWhere_Title | OptionsWhere_Pause },
+    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_FIRST_GRAPHICS, OptionsWhere_Pause },
+    { OptionsText_ForThisGame, kNewGameLines.data(), PORT_ENH_FIRST_GRAPHICS + 1, OptionsWhere_NewGame },
+    { OptionsText_Game, kGameLines, 1, OptionsWhere_Pause },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
@@ -166,11 +177,16 @@ static void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts) {
     }
 }
 
-// The groups the page offers (the Game group only from the pause menu), by index.
+// The groups the page offers (by its `where`, N10: the title's Options page the global groups, the pause menu's all,
+// the new-game page FOR THIS GAME), by index.
+static u8 OptionsWhereOf(const OptionsConfigSubstruct* sub) {
+    return sub->newGame ? OptionsWhere_NewGame : sub->fromTitle ? OptionsWhere_Title : OptionsWhere_Pause;
+}
 static const OptionsGroupDef* OptionsGroupAt(const OptionsConfigSubstruct* sub, u8 index) {
     u8 n = 0;
+    u8 where = OptionsWhereOf(sub);
     for (u8 g = 0; g < OPTIONS_GROUPS; g++) {
-        if (kGroups[g].pauseOnly && sub->fromTitle) continue;
+        if (!(kGroups[g].where & where)) continue;
         if (n == index) return &kGroups[g];
         n++;
     }
@@ -184,10 +200,10 @@ bool OptionsConfig_SliderSelected(const OptionsConfigSubstruct* sub) {
     return sub->selected < g->count && g->lines[sub->selected].kind == OptionsLine_Slider;
 }
 
-// Make the screen (`fromPause`: opened from the pause menu, with its colours
-// and the rename line).
-WidgetOptionsConfig::WidgetOptionsConfig(u8 fromPause) : WidgetMenu() {
-    InitMenu(fromPause);
+// Make the screen (`page`: OptionsPage_Title, OptionsPage_Pause (its colours and the rename line) or, N10,
+// OptionsPage_NewGame: the "FOR THIS GAME" page after a new game's name).
+WidgetOptionsConfig::WidgetOptionsConfig(u8 page) : WidgetMenu() {
+    InitMenu(page);
 }
 
 // Delete the name entry box, the sliders and the menu.
@@ -212,9 +228,10 @@ WidgetOptionsConfig::~WidgetOptionsConfig() {
 
 // Build the screen: the title picture, then the first group (PORT, stage I3: a
 // page per group; the game laid its three sections out in one column).
-void WidgetOptionsConfig::InitMenu(u8 fromPause) {
+void WidgetOptionsConfig::InitMenu(u8 page) {
     OptionsConfigSubstruct* sub = new OptionsConfigSubstruct;
-    bool fromTitle = !fromPause;
+    bool fromTitle = page != OptionsPage_Pause;
+    u8 where = page == OptionsPage_Pause ? OptionsWhere_Pause : page == OptionsPage_NewGame ? OptionsWhere_NewGame : OptionsWhere_Title;
     substruct = sub;
     // written this way to match the original: alpha1 = 0 set inside each branch
     if (fromTitle) {   // light grey
@@ -252,10 +269,11 @@ void WidgetOptionsConfig::InitMenu(u8 fromPause) {
     sub->nameEntry = NULL;
     sub->renameOpen = 0;
     sub->fromTitle = fromTitle;
+    sub->newGame = page == OptionsPage_NewGame;
     sub->group = 0;
     sub->groupCount = 0;
     for (u8 g = 0; g < OPTIONS_GROUPS; g++)
-        if (!(kGroups[g].pauseOnly && fromTitle)) sub->groupCount++;
+        if (kGroups[g].where & where) sub->groupCount++;
     sub->lineCount = 0;
     sub->firstRow = 0;
     sub->listening = 0;
@@ -329,7 +347,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     sub->lineCount = def->count < OPTIONS_MAX_LINES ? def->count : OPTIONS_MAX_LINES;
     for (u8 i = 0; i < sub->lineCount; i++) {
         const OptionsLineDef* line = &def->lines[i];
-        const char* text = OptionsLineText(line, false);
+        const char* text = OptionsLineText(line, false, sub->fromTitle);   // (N10: from the title = the new-game page)
         sub->optionTitles[i] = WClipTXTSafe((char*)text);
         sub->optionTitles[i]->SetCoords(OPTIONS_LEFT + 16, y);
         sub->optionTitles[i]->boundX1 = SCREEN_WIDTH - 8;   // (a long binding may run to the page's edge)
@@ -385,7 +403,7 @@ void WidgetOptionsConfig::RefreshLine(u8 line) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     if (line >= sub->lineCount) return;
     const OptionsLineDef* def = &OptionsConfig_Group(sub)->lines[line];
-    const char* text = OptionsLineText(def, sub->listening && line == sub->selected);
+    const char* text = OptionsLineText(def, sub->listening && line == sub->selected, sub->fromTitle);
     Utilities::ChangeWidgetText(sub->optionTitles[line], (char*)text, true);
 }
 

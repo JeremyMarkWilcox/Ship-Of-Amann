@@ -3550,3 +3550,43 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **Decision:** design (Jeremy: "it is a remastered. It isn't a QoL"): Q12 closed, Reimagined R16 (`docs/REIMAGINE.md`).
   No code change. The sheet: Q12's status and green; the Reimagined tab's R16 row.
 
+## 2026-10-31: N10, Q20: 16 save slots (four-bank pak) and each game's own settings
+
+- **N10a, the pak (`src/port/contpak.cpp`, `include/port/contpak.h`):** `kContPakBanks` 4, `kContPakFileBytes` 128 KB;
+  a page number is `bank * 128 + page`, stored as `bank << 8 | page` (`Enc`/`Dec`/`DataPage`); `Table(bank)`,
+  `TableBackup(bank)`, `SealTable` over every bank, `EachDataPage`, `FreePages` across banks; `NotePages` and
+  `ImageUsable` decode the chains (`ImageUsable(img, size, why)` accepts a one-bank or a four-bank image whose ID says
+  so); `Format` makes four banks; `GrowToBanks` adds three fresh banks' tables and sets the ID's bank byte in every
+  good copy (resealed); `Port_ContPakOpen` grows a one-bank file (also the first pak of a 128 KB four-pak file: the
+  other three are dropped, the file kept as `.bak`) and writes it back at once; `osPfsInitPak` wants four banks and
+  restores each bank's table from its backup; `osPfsRepairId` grows a one-bank pak it repairs; `osPfsAllocateFile`
+  takes the first free pages of any bank. `Port_ContPakFreePages()` for the pak manager (`ContPakWidget.cpp`
+  `PrintFreeSpace`); `Controller::GetPakFreeBlocks8` clamps at 255 (the game only asks "at least 28?"),
+  `GetPakFreeBlocks16` at 0xFFFF (unused). `port/check_contpak.cpp`: 492 / 464 free, sixteen full saves then
+  PFS_DIR_FULL, the sixteenth save round-trips (its pages in banks 3-4), bank 3's damaged table restored, a one-bank
+  pak grown (`OneBankOf` makes one from the four-bank image), the four-pak file grown; 369 checks.
+- **N10b, the settings (`port/enhance.h`, `src/port/enhance.cpp`):** two sets, `sLevel` (this game) and `sTemplate`
+  (the new-game choices, the config's): `Port_EnhanceSet(row, level, newGame)` (the title's page: the template and
+  the CVar; the pause menu, a tool: this game; a Graphics row: one setting, the config; a script: both sets),
+  `Port_EnhanceLoaded` (the start: both), `Port_EnhanceNewGame` (`TitleFlycam.cpp` at `IntroM_NewGame`: this game's
+  rows from the template), `Port_EnhanceSaveBits` / `LoadBits` / `LoadDefaults` (`QuestData::Save` / `Load` after the
+  screen mode; `save_layout.h` `PORT_SAVE_LAYOUT_N10` 2; a count of 6 bits, 3 bits a row: a newer save's extra rows
+  skipped, an older build's missing rows from the template), `Port_EnhanceOptionText(row, newGame)` and the help
+  from the set the page shows. **The options page** (`optionsMenu.h`, `OptionsConfig.cpp`): a group's `where`
+  (`OptionsWhere_Title | Pause | NewGame`) replaces `pauseOnly`; `WidgetOptionsConfig(OptionsPage_Title | Pause |
+  NewGame)`; the ENHANCEMENTS group (pause only) is "ENHANCEMENTS: THIS GAME"; a new group "FOR THIS GAME"
+  (`kNewGameLines`: the rows and a BEGIN action line, `Options_BeginAction`: A returns the page with `varU16` 1) for
+  the new-game page; `OptionsStepEnhance` passes `fromTitle` as `newGame`. **The title** (`titleScreen.h`,
+  `IntroMenu.cpp`, `IntroMenuControl.cpp`): `IntroM_NewGameSettings` (12), `IntroMenuSub::newGameConfig`,
+  `ShowNewGameSettings()` after `ConfirmName`; B back to the name, A on BEGIN or Start -> `IntroM_NewGame`; the
+  shadow box follows the page as the options page's does.
+- **Scripts:** every script that presses through the title now waits for `title 12` and presses Start on the new
+  page (16 scripts; `start-game` too). `game-settings.txt`, `save-slots.txt` new. The six recorded sounds have the
+  page's select sound now, new Linux SHA-1s: new-game `6c1bc5754203de542a13a854e34dfab6b610620b`, pause
+  `4b679e3e08c291bcf83969ecf141f5a43343274a`, late-skip `43a3d4020b03f5a29b8947ba1f1a19a7dade4725`, video-modes
+  `3ba548298bd96bd2c89b78ce7caf2cdfe8a9fc2f`, fight `5c77549f26e9095d9ff1d8bb7a8a45dfae8a1bf0`, menus
+  `db7ec4f4aae8f1cdeddd5737a5558f5798707650` (fight and new-game run twice: the same). Every script run passes (the
+  enhancement, bug, tools and menu scripts). `--syntax` ok.
+- **Lesson:** after editing a `src/` file, `build.sh` compiles it but `./check` is relinked only by `--link`: a
+  script run before that uses the old binary (a stale log line gave it away).
+

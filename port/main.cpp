@@ -533,7 +533,7 @@ int main(int argc, char** argv) {
             for (u8 i = 0; i < PORT_ENH_COUNT; i++) {
                 const PortEnhanceDef* row = Port_EnhanceDef(i);
                 int level = sCvars2d->GetInteger(row->cvar, 0);
-                if (level != 0) Port_EnhanceSet(i, (u8)(level > 0 && level < 256 ? level : 0), false);
+                if (level != 0) Port_EnhanceLoaded(i, (u8)(level > 0 && level < 256 ? level : 0));   // N10: both sets
             }
         Port_EnhanceSetSaver([](const char* cvar, int level) {
             sCvars2d->SetInteger(cvar, level);

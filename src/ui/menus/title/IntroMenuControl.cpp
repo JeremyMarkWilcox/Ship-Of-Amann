@@ -83,6 +83,10 @@ BaseWidget* IntroMenu_BFunc(BaseWidget* w0, BaseWidget* w1) {
         case IntroM_ConfigMenu:
             gGlobals.title.titleScreen->CloseConfig(result);
             break;
+        case IntroM_NewGameSettings:   // PORT (N10): back to the name
+            if (result == NULL) return NULL;
+            gGlobals.title.titleScreen->NamePlayer();
+            break;
         default:
             return NULL;
     }
@@ -105,6 +109,10 @@ BaseWidget* IntroMenu_StartFunc(BaseWidget* w0, BaseWidget* w1) {
             break;
         case IntroM_ConfigMenu:
             gGlobals.title.titleScreen->CloseConfig(result);
+            break;
+        case IntroM_NewGameSettings:   // PORT (N10): begin
+            if (result == NULL) return NULL;
+            sub->menuState = IntroM_NewGame;
             break;
         case IntroM_ContPakMenu:
         default:
@@ -133,6 +141,10 @@ BaseWidget* IntroMenu_AFunc(BaseWidget* w0, BaseWidget* w1) {
             return result;
         case IntroM_ConfigMenu:
             gGlobals.title.titleScreen->CloseConfig(result);
+            break;
+        case IntroM_NewGameSettings:   // PORT (N10): a row stepped (nothing to do), or BEGIN chosen
+            if (result == NULL) return NULL;
+            sub->menuState = IntroM_NewGame;
             break;
         default:
             return NULL;
