@@ -42,6 +42,7 @@
 #include "port/enhance.h"   // PORT (L7): battle fades
 #include "port/dialog_skip.h"   // PORT (L9)
 #include "port/autosave.h"      // PORT (O2): the "Autosaving" indicator
+#include "port/picture.h"       // PORT (O3b): the sundial and the compass at the window's edges when wide
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -399,13 +400,20 @@ Gfx* draw_hud_elements(Gfx* g, u8 delta) {
     Port_Image2DScope port2d(PORT_2D_HUD);   // PORT (stage F): the 2D filter's kind
     if (gGlobals.scene.diaClass->menu == NULL) {
         player_char_struct* pc = &gGlobals.playerCharStruct;
-        g = Portraits::Draw(Sundial::Draw(g), pc->show_portaits);
+        {
+            Port_PictureSideScope portSide(Port_PictureEdgeSide(-1));   // PORT (O3b): the sundial at the left edge when wide
+            g = Sundial::Draw(g);
+        }
+        g = Portraits::Draw(g, pc->show_portaits);
         GlobalsSub* vars = &gGlobals.gameVars;
         if (gGlobals.minimap.active) {
             gGlobals.minimap.Update(gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z);
             if (gGlobals.minimap.ShowMinimap) return gGlobals.minimap.Render(g);
         }
-        if (gGlobals.sky.Type == SkyTypeOutdoor) g = Compass::Draw(g, &vars->camera.rotationXZ);
+        if (gGlobals.sky.Type == SkyTypeOutdoor) {
+            Port_PictureSideScope portSide(Port_PictureEdgeSide(1));   // PORT (O3b): the compass at the right edge when wide
+            g = Compass::Draw(g, &vars->camera.rotationXZ);
+        }
     }
     return g;
 }

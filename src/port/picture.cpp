@@ -79,6 +79,11 @@ float Port_PictureSideShift() {
     return extra > 0.0f ? sSide * (extra + kSideTuck) : 0.0f;
 }
 
+float Port_PictureEdgeSide(int dir) {
+    float extra = Port_PictureWideExtra();
+    return extra > 0.0f ? (dir < 0 ? -1.0f : 1.0f) * extra / (extra + kSideTuck) : 0.0f;
+}
+
 float Port_PictureSideOf(float centreX) {
     // the combat blips' centres sit about 127 pixels off the screen's centre (the enemies' at 33, the party's at
     // 282); a portrait sliding out from the centre moves out in step

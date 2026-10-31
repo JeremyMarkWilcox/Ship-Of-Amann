@@ -1876,6 +1876,10 @@ normal save files that way they are just optional safety nets." **Decided (Jerem
   smaller (0.65) and sits below the compass's letters; Start hides it on the controller read
   (`Port_AutosaveTick(buttons)`), and it isn't drawn on a frame where the map was just left (a shop or a trainer
   from a conversation photographs the frame too).
+- [x] **O3b** (2026-10-31, Jeremy: the compass and the time dial "seem more inward ... on the outside edge but not
+  too far"; the note "top right instead, nothing is there"): in wide the map's sundial and compass sit at the
+  window's edges keeping the game's own margin (`Port_PictureEdgeSide`, `picture.cpp`: the side scope's shift less
+  its tuck; `draw_hud_elements`, `GameTrek.cpp`); the note top-right in the same scope. 4:3 unchanged.
 - [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`).
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until

@@ -3649,3 +3649,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
   too). `autosave.txt` pauses straight after the door's autosave. 372 checks; `autosave` passes.
 - The tracker: Q30 (the autosave) added at row 73, green; `docs/BUGS.md` mirrored.
 
+## 2026-10-31: O3b: the sundial and the compass at the edges when wide; the autosave note top-right
+
+- Jeremy (Windows, wide): the compass and the time dial sat at their 4:3 places, inward of the window's edges;
+  wanted "on the outside edge but not too far", and the autosave note top-right ("nothing is there"). Both are drawn
+  with `Borg8_DrawSimple`, which already follows the H5 side scope (`Image.cpp`). `Port_PictureEdgeSide(dir)`
+  (`picture.h/.cpp`): the fraction of the side scope that moves a piece by the wide extra only (the game's own
+  margin kept; the H5 scope's 10 px tuck left out: "not too far"). `draw_hud_elements` (`GameTrek.cpp`) draws the
+  sundial in a left scope and the compass in a right one (the portraits in between unchanged). The note
+  (`autosave.cpp`): top-right, (306, 10) its top-right corner, in a right scope (its rectangle and font text both go
+  through `Image.cpp`'s shift). 4:3: the extra is 0, nothing moves. The indoor minimap (in the compass's place
+  indoors) is left where it was. 372 checks; `autosave`, `picture-wide` pass (placement judged on Windows).
+

@@ -55,6 +55,10 @@ float Port_PictureSide();                 // the current scope's side (0 outside
 float Port_PictureSideShift();            // side x (extra + a 10 px tuck), in the game's screen pixels
 
 float Port_PictureSideOf(float centreX);
+// O3b: the side (-1 left, +1 right) for a piece that keeps the game's own margin from the edge when wide (the map's
+// sundial and compass, the autosave note): the side scope's shift less its tuck (Jeremy: "on the outside edge but not
+// too far"); 0 when not wide.
+float Port_PictureEdgeSide(int dir);
 float Port_PictureWideX(float x);         // a 4:3 x on the window's span when wide (0 -> -extra, 320 -> 320 + extra); x in 4:3  // the side of a piece centred at x: -1 at the left blips, +1 at the right ones, between near the centre
 // The game fades out map objects and actors more than an angle off the camera's aim (ZoneEngine's RenderVoxelScenes,
 // Actor's shadows: cos 37.5 and 42.5 degrees, a margin past the 4:3 view's 29). A wide window sees further to the

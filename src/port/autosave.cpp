@@ -4,6 +4,7 @@
 #include "port/boot.h"
 #include "port/port_log.h"
 #include "port/save_order.h"
+#include "port/picture.h"   // O3b: the note at the window's right edge when wide
 #include "globals.h"
 #include "engine/Controller.h"
 #include "lib/CRC.h"
@@ -126,12 +127,13 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
         Port_Log("autosave: note hidden (the map left: state %d)", (int)gGlobals.playerCharStruct.gameStateB);
         return g;
     }
-    // (a text placeholder, bottom-right; an icon of Jeremy's later)
-    // (small, in the corner below the compass's letters: its E ends near (259, 217))
+    // (a text placeholder; an icon of Jeremy's later) O3b: top-right, where nothing else is drawn on the map (the
+    // portraits end near x 235); at the window's right edge when wide, keeping the game's margin
+    Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
     const char* text = "AUTOSAVING";
     const float scale = 0.65f;
     int w = Font::GetWidthScaled(font_pointer, text, scale);
-    int x1 = 314, y1 = 236, x0 = x1 - w - 6, y0 = y1 - 12;
+    int x1 = 306, y0 = 10, x0 = x1 - w - 6, y1 = y0 + 12;
     u8 a = sShow < 30 ? (u8)(sShow * 255 / 30) : 255;   // fades out over the last half second
     g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, (u8)(a * 160 / 255));
     font_pointer->col.R = 175;   // (OPTIONS_ACCENT)
