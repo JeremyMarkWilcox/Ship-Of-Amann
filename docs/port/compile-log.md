@@ -3680,3 +3680,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `dialougemode_pointer` clear.
 - 372 checks; `cutscene-speed`, `conversation-skip`, `autosave` pass; two throwaway runs of Tamberlain's talk.
 
+## 2026-10-31: P1: the `warp 8 13 5` crash (B24's likely cause)
+
+- **Reproduced:** `warp 8 13 5` crashes in `BorgAnimDrawSceneRaw` (`Anim.cpp`, the `B5INST_B2DLIST` case) from
+  `RenderCellModel`: `list->words` read through a bad `dsplists[arg]` (a `-g` object of `Anim.cpp`, `addr2line`).
+- **Found** (throwaway probes in `Anim.cpp` and `borg_convert.cpp`, removed): the cell is Terminor's (13, 5), the
+  always-open shop STTE06's room (a cell on its own, no neighbours). Its model's Borg 5 (four materials: Borg 2 files
+  5242 (8 lists), 5243 (2), 5244 (2), 5245 (1); 50 instructions) loads 5243 (`0401`) and draws its list 2 (`0502`),
+  later 3, and 5244's 2-4: lists only 5242 has. The draw reads `dsplists[arg]` before its own `arg >= dsplistcount`
+  check (the function is written to match the ROM: the ROM's order). File 5243 unpacked: the table at 0x8F8 holds
+  0x7A0, 0x850, then the materials at 0x900 (flags 0x305C): the N64 read address 0x305C as a display list, an
+  exception and the crash screen (B24: "black screen with yellow text and green lines", in Terminor).
+- **Fixed:** the check first; a missing list is skipped and logged once per material and list
+  (`Port_AnimMissingList`: "borg: material 5243 asked for display list 2 of 2: skipped (the ROM's data)"; six lines
+  in the shop). Script `terminor-shop.txt` (into the shop, ten seconds, out to (3, 5) and back; the warp in at (9,
+  15): the room's middle (100, 100) is off its floor). `bug-b24.txt` (K11c's swaps) still passes.
+- **A slip, mended:** the new script was first written over `bug-b24.txt` (K11c's); restored from HEAD.
+- **Fight's sound:** its Linux SHA-1 is now `b2cf2d075a80eda4e33d906a726d254d08c735b8` (was `5c77549f…` at N10). The
+  same with HEAD's `Anim.cpp`, so not P1: a change between N10 and now (which one not checked). To re-check on
+  Windows when convenient.
+

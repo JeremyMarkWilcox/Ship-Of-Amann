@@ -1,0 +1,28 @@
+# B24's likely cause (P1, 2026-10-31; bug-b24.txt is K11c's party swaps). Terminor's cell (13, 5), the always-open
+# shop STTE06's room (a cell on its own, no neighbours), has a model asking two of its materials (Borg 2 files 5243 and
+# 5244, two display lists each) for lists 2-4. The ROM reads the list before its own check, so the room crashed as it
+# was drawn. Now the missing lists are skipped (the log: "borg: material 5243 asked for display list 2 of 2:
+# skipped"). The script warps into the shop, stands there ten seconds, goes to another of Terminor's cells (3, 5) and
+# comes back. About a minute; the screen shows the shop's room.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\terminor-shop.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+turbo 8
+warp 8 13 5 9 15                     # Terminor, the shop STTE06's cell (crashed here before P1)
+wait 300
+turbo 1
+where at the shop
+expect game 1
+expect-standing
+screenshot terminor-shop-01
+wait 600                             # ten seconds of the cell drawn
+expect game 1
+warp 8 3 5                           # another of Terminor's cells
+wait 300
+expect game 1
+warp 8 13 5 9 15
+wait 300
+expect game 1
+expect-standing
+quit

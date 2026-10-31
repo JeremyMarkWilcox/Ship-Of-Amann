@@ -19,6 +19,7 @@
 // =============================================================================
 // BUILD: n64Borg/anim 94320
 
+#include "port/port_log.h"   // PORT (P1)
 #include "globals.h"
 #include "port/tex_cache.h"   // PORT: moving textures change their pixels in place (A5 G5)
 #include "include_rom.h"
@@ -1962,6 +1963,20 @@ Gfx* gsAnimationDataMtx(Gfx* g, SceneData* scene) {
 //   row 3 and the 3x3 part scaled first, positive `alpha < 1.0f` tests, an int light number,
 //   n-- placed as in the ROM. The light setup's register pins and empty asms (outside round
 //   twenty) give the ROM's extra scene reload and light-count copy.
+// PORT (P1): a model's request for a display list its material doesn't have (logged once per material and list).
+static void Port_AnimMissingList(s32 file, int list, int count) {
+    static s32 sSeen[32][2];
+    static int sSeenCount = 0;
+    for (int i = 0; i < sSeenCount; i++)
+        if (sSeen[i][0] == file && sSeen[i][1] == list) return;
+    if (sSeenCount < 32) {
+        sSeen[sSeenCount][0] = file;
+        sSeen[sSeenCount][1] = list;
+        sSeenCount++;
+    }
+    Port_Log("borg: material %d asked for display list %d of %d: skipped (the ROM's data)", (int)file, list, count);
+}
+
 // Draw a scene's model: set up the lights (the model's own Borg 4 lights,
 // the scene's lights, or plain white), then run the model's instructions
 // (load texture, load matrix, load vertices, draw a display list).
@@ -2149,6 +2164,14 @@ Gfx* BorgAnimDrawSceneRaw(Gfx* g, SceneData* scene) {
                 break;
             case B5INST_B2DLIST: {
                 Borg2Data* material = gRenderState.b2->dat;
+                // PORT (P1, B24?): a model can ask a material for a display list it doesn't have: Terminor's cell
+                // (13, 5) (the shop STTE06's) asks materials 5243 and 5244 (two lists each) for lists 2-4. The ROM
+                // reads dsplists[arg] before its own check below, so it took the word after the table (a material's
+                // flags, 0x305C) as a display list: on PC garbage, a crash. The list doesn't exist: skip the draw.
+                if ((int)arg >= material->dsplistcount) {
+                    Port_AnimMissingList(gRenderState.b2->head.index, (int)arg, material->dsplistcount);
+                    break;
+                }
                 Gfx* list = material->dsplists[arg];
                 // skip empty lists, hidden parts and fully transparent materials
                 if (list == NULL) break;

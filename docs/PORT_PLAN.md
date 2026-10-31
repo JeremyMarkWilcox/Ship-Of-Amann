@@ -1890,6 +1890,16 @@ normal save files that way they are just optional safety nets." **Decided (Jerem
   talk on the map (it runs in the walking state; the game never saves mid-talk).
 - [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`).
 
+## Stage P: the leftovers (2026-10-31)
+
+Jeremy's list after stage O: the small leftovers (`warp 8 13 5`, the include paths, the title's shadow box, K10b, the J4
+hang watchdog), then the changes write-up for players.
+- [x] **P1. The `warp 8 13 5` crash: B24's likely cause.** Terminor's cell (13, 5) is the always-open shop STTE06's
+  room; its model asks materials 5243 and 5244 (two display lists each) for lists 2-4, and `BorgAnimDrawSceneRaw`
+  (as the ROM) reads the list before checking it: garbage on PC, address 0x305C on the N64 (the crash screen B24
+  describes). The check now comes first; the missing list is skipped and logged once (`Port_AnimMissingList`,
+  `Anim.cpp`). Script `terminor-shop.txt`. Not a decomp bug (the function matches the ROM): the ROM's data and code.
+
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers
 (I4h header pictures, J4 a hang watchdog, the title's shadow box, the include case mismatches for Linux).
