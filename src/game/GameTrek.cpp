@@ -41,6 +41,8 @@
 #include "port/image2d.h"   // PORT (stage F)
 #include "port/enhance.h"   // PORT (L7): battle fades
 #include "port/dialog_skip.h"   // PORT (L9)
+#include "port/port_log.h"
+u8 Port_MapTalkDelta(u8 delta);   // PORT (O4), below
 #include "port/autosave.h"      // PORT (O2): the "Autosaving" indicator
 #include "port/picture.h"       // PORT (O3b): the sundial and the compass at the window's edges when wide
 
@@ -132,6 +134,7 @@ u8 Trek_GameState(Gfx** gg) {
             }
             if (gDelta < 1) gDelta = 1;
             if (gDelta > 6) gDelta = 6;
+            gDelta = Port_MapTalkDelta(gDelta);   // PORT (O4): CUTSCENE SPEED for a talk on the map
             gGlobals.delta = gDelta;
             g = tick_trek_features(g, gDelta);
             break;
@@ -408,7 +411,12 @@ Gfx* draw_hud_elements(Gfx* g, u8 delta) {
         GlobalsSub* vars = &gGlobals.gameVars;
         if (gGlobals.minimap.active) {
             gGlobals.minimap.Update(gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z);
-            if (gGlobals.minimap.ShowMinimap) return gGlobals.minimap.Render(g);
+            if (gGlobals.minimap.ShowMinimap) {
+                // PORT (O3c): at the right edge when wide, as the compass (both of the map's sizes are anchored on
+                // the right: the big one only reaches further left and up)
+                Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
+                return gGlobals.minimap.Render(g);
+            }
         }
         if (gGlobals.sky.Type == SkyTypeOutdoor) {
             Port_PictureSideScope portSide(Port_PictureEdgeSide(1));   // PORT (O3b): the compass at the right edge when wide
@@ -438,6 +446,27 @@ void TickCallLater(u8 delta) {
         orphanedfuncPointer(OrphanedFuncArg);
         orphanedfuncPointer = NULL;
     }
+}
+
+// PORT (O4): CUTSCENE SPEED for a talk on the map. A conversation started on the map (talking to someone, a
+// thought) runs inside the walking frame, its box a widget over the map; its locked moments (the camera's pans, a
+// gesture's wait, people walking: the box hidden, A can't skip) run on this frame's delta, as a scene's run on the
+// dialogue state's (L8). Scaled the same way, never past the game's own most (6). Each talk logs its frames.
+static int sMapTalkFrames = 0, sMapTalkLocked = 0;
+u8 Port_MapTalkDelta(u8 delta) {
+    if (!dialougemode_pointer) {
+        if (sMapTalkFrames) {
+            Port_Log("cutscene speed: map talk: %d frames, %d of them locked", sMapTalkFrames, sMapTalkLocked);
+            sMapTalkFrames = sMapTalkLocked = 0;
+        }
+        return delta;
+    }
+    bool locked = dialougemode_pointer->controlLock || dialougemode_pointer->timerFlag ||
+                  gGlobals.scene.scriptcamera.counter1;
+    sMapTalkFrames++;
+    if (locked) sMapTalkLocked++;
+    int d = Port_EnhanceCutsceneDelta(delta, locked);
+    return (u8)(d > 6 ? 6 : d);
 }
 
 // Draw and run one frame of the map: world, lens flare, HUD, widgets, time.

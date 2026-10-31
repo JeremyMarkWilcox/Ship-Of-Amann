@@ -6,6 +6,7 @@
 #include "port/save_order.h"
 #include "port/picture.h"   // O3b: the note at the window's right edge when wide
 #include "globals.h"
+#include "dialogue/dialoug.h"   // O4: dialougemode_pointer
 #include "engine/Controller.h"
 #include "lib/CRC.h"
 #include "save/QuestData.h"
@@ -31,8 +32,9 @@ bool sLastSet = false;
 const int kLabelMark = 0, kLabelNext = 1;
 
 bool Walking() {
+    // (O4: not during a talk on the map either: it runs in the walking state, and the game never saves mid-talk)
     return Port_GameBooted() && gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_1 && PARTY && gPlayer &&
-           TerrainPointer && gGlobals.screenFadeMode == ScreenFade_None;
+           TerrainPointer && gGlobals.screenFadeMode == ScreenFade_None && !dialougemode_pointer;
 }
 
 // Our files on the selected pak: `slots[i]` = the pak index holding ring slot i ("1".."5"), or -1.

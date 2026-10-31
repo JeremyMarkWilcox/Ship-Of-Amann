@@ -1880,6 +1880,14 @@ normal save files that way they are just optional safety nets." **Decided (Jerem
   too far"; the note "top right instead, nothing is there"): in wide the map's sundial and compass sit at the
   window's edges keeping the game's own margin (`Port_PictureEdgeSide`, `picture.cpp`: the side scope's shift less
   its tuck; `draw_hud_elements`, `GameTrek.cpp`); the note top-right in the same scope. 4:3 unchanged.
+- [x] **O3c** (2026-10-31): the indoor minimap at the window's right edge when wide, as the compass (both its sizes
+  are anchored on the right; `draw_hud_elements`).
+- [x] **O4** (2026-10-31, Jeremy: map talks "the same as cutscenes"): CUTSCENE SPEED also scales a talk on the map's
+  locked moments (`Port_MapTalkDelta`, `GameTrek.cpp`: the walking frame's delta, never past 6; a log line per talk).
+  **Found:** the talks sampled (Tamberlain, Becan) have no locked moments at all (210 and 201 frames, 0 locked: every
+  wait is reading time on A), and a conversation started by stepping on a spot (1139) switches to the dialogue state,
+  which L8 already covers. The hold-Start skip already covered map talks (L9). Also: the autosave never fires during a
+  talk on the map (it runs in the walking state; the game never saves mid-talk).
 - [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`).
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until

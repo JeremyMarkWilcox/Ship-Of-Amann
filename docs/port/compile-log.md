@@ -3661,3 +3661,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
   through `Image.cpp`'s shift). 4:3: the extra is 0, nothing moves. The indoor minimap (in the compass's place
   indoors) is left where it was. 372 checks; `autosave`, `picture-wide` pass (placement judged on Windows).
 
+## 2026-10-31: O3c, O4: the minimap at the edge; CUTSCENE SPEED for talks on the map
+
+- **O3c:** `draw_hud_elements` (`GameTrek.cpp`) draws the indoor minimap in the right edge scope
+  (`Port_PictureEdgeSide(1)`), as the compass: both of the map's sizes are anchored on the right (`mapRight` 297; the
+  big one, B, only reaches further left and up), so the whole map moves out together.
+- **O4:** a talk on the map runs inside the walking frame (`dialougemode_pointer` set, gameStateB 3; the box a widget
+  over the map), so CUTSCENE SPEED (L8: `Dialog_GameState`) never saw it. `Port_MapTalkDelta` (`GameTrek.cpp`, case
+  `GameStateB_3`) scales the frame's delta by `Port_EnhanceCutsceneDelta` while the talk is locked (`controlLock`,
+  `timerFlag`, `scriptcamera.counter1`: the same test), capped at the game's own most (6), and logs each talk:
+  `cutscene speed: map talk: N frames, M of them locked`. **Found:** Tamberlain (0214, 210 frames) and Becan (0242,
+  201 frames, three times) have **0 locked frames**: map talks sampled have no pans, gestures or walks, only reading
+  time on A; a conversation started by a spot (1139, the bog's) switches to the dialogue state (game state 12) after
+  32 frames, where L8 applies. So the setting changes nothing in the talks sampled; it covers any map talk that does
+  lock. The hold-Start skip (L9) already covered map talks.
+- **The autosave (O2) fix found on the way:** its walking test didn't exclude a talk on the map, so the ten-minute
+  floor (or a pending battle's or door's save) could fire mid-talk; `Walking()` (`autosave.cpp`) now needs
+  `dialougemode_pointer` clear.
+- 372 checks; `cutscene-speed`, `conversation-skip`, `autosave` pass; two throwaway runs of Tamberlain's talk.
+
