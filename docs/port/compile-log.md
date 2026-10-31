@@ -3590,3 +3590,52 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **Lesson:** after editing a `src/` file, `build.sh` compiles it but `./check` is relinked only by `--link`: a
   script run before that uses the old binary (a stale log line gave it away).
 
+## 2026-10-31: N10c, N10d: the save pages' room and the "More Files" arrow
+
+- **N10c (`260cf0b`):** the Save page's blank panel says the room: "Create New Save: N of 16 free" (`ContPakData.cpp`
+  `WidgetContPakDataSave::ShowSaveFiles`: the free notes of the directory's 16, or the free pages' worth, whichever
+  is less; Jeremy: "Create New Save" alone reads as one slot). The text wraps inside the panel's 150 px.
+- **N10d (`40ed6b3`, Jeremy: "much better. Good until final polish"):** the panels' arrow to the other files
+  (`ControllerPakSliders::SetArrow`, `WidgetBlankFile::SetArrow` -> `PlaceMoreFiles`, `ContPakSliders.cpp`) sits
+  right of the picture above the name, at (116, 36) in the panel, with a "More Files" label on its left, both in
+  `OPTIONS_ACCENT_DARK` (110, 60, 170; `optionsMenu.h`, where `OPTIONS_ACCENT` moved too): the darker purple for the
+  parchment. The first try put it at the panel's top-left, which is where the page's title ("Load Game") is drawn:
+  it overlapped. The ROM had the arrow at (116, 77) in the panel's colour. **Lesson:** adding a member to
+  `WidgetChild6.h`'s panel classes needs a FORCE build: rebuilding the direct includers only left `ContPakData.cpp`
+  (which `new`s the panels) on the old size: a malloc abort in a script.
+- Jeremy, later: PNGs for the fixed texts (I4h).
+
+## 2026-10-31: O2: the autosave
+
+- **The pak (`contpak.cpp`, `contpak.h`):** two `PakFile`s, `gPaks[PORT_PAK_NORMAL / PORT_PAK_AUTO]`, a `gPak` macro
+  on the selected one (`Port_ContPakSelect`, `Port_ContPakSelected`); `Port_ContPakOpenAuto` and
+  `Port_ContPakAutoPath` (`saves/autosave-pak.mpk`; a script's `script-autosave-pak.mpk`, emptied per run) opened
+  after the player's pak in `port/main.cpp` and the Linux `main.cpp`; the label bytes (page 0's first 32, which
+  libultra never reads) through `Port_ContPakLabelByte` / `SetLabelByte` for the ring's next slot. The Theatre list
+  stays beside the player's pak only. Three new pak checks (372).
+- **The autosave (`src/port/autosave.cpp`, `autosave.h`):** `Port_AutosaveRequest` from the battle's results closing
+  (`GameCombat.cpp`, beside `Port_EnhanceBattleEnded`) and from a door (`ZoneEngine.cpp`: a teleport with no offset
+  whose object isn't `loadgame_tp_obj`: a cell crossing, a load, a warp and a fall's rescue are not doors);
+  `Port_AutosaveTick` (`Controller.cpp`, after `Port_ToolsSaveTick`) waits until the player is walking with no fade
+  running and `PORT_AUTOSAVE_SETTLE` (45) reads more, or ten minutes (`steady_clock`) since the last; then
+  `TakeSnapshot` (freed after: it is once), `CRCTable::Init`, `InitSaveFile`, the ring's oldest erased, `NewPakSave`
+  "AUTOSAVE" ext "1".."5", the N64-order write, the label's next slot; the player's pak selected back. The log line
+  `autosave: <why>: slot N of 5 (...)`. `Port_AutosaveDraw` (`GameTrek.cpp`, after the dialog-skip bar): "AUTOSAVING"
+  bottom-right, two seconds, in `OPTIONS_ACCENT`, fading over the last half second (an icon later: O3).
+- **The page (`ContPakData.cpp`, `ContPakData.h`):** `WidgetContPakDataAuto` (a `WidgetContPakDataLoad` that selects
+  the autosave pak in its constructor and the player's in its destructor; `WContPakData_Autosaves`); `MakeWidgets`
+  draws a text "AUTOSAVES" title in the "Menu" style (`OptionsTitleMake/Place/Free` made non-static in
+  `OptionsConfig.cpp`, declared in `optionsMenu.h`; `autoTitle[10]` member) instead of the Borg8 picture;
+  `ReadSaveFile` reads the pak in `Port_AutosaveReadOrder`'s order (newest first, from the label's next slot). The
+  Save page selects the player's pak in its constructor. **The entries:** `OptionN_Autosaves` (9998) after Save Game
+  in `OptionsMenu.cpp` (the list's capacity 6 -> 7: the seventh entry overflowed it, a bad heap tag in
+  `WidgetClipText`'s destructor when the pause closed), `ContPakLoad(bool autosaves)`; the title's start menu entry
+  "Autosaves" -> `IntroM_Autosaves` (13) -> `ShowContPakMenu(true)` (`IntroMenu.cpp`, `TitleFlycam.cpp`).
+- **Scripts:** `autosave.txt` (a battle, the tower's door, the empty Load Game page, the Autosaves page, the newest
+  loaded: region 12); `expect autosaves <n>`. The pause list's extra entry: one more DDown / DUp in `enhance-options`,
+  `game-settings`, `menus` (one more move each; menus' new Linux SHA-1 `a804447b4665a46b1df3c5aed3cd46685c2d15c4`). After a battle the
+  pause opens on the party's section (the results screen leaves it there): `press-until pause 0 L`.
+- **Lesson:** the device shell stops a call at 120 s and a detached build with it; `build.sh`'s 150-second loop
+  can't finish in one call. A chunked loop of my own (`~/build-rest.sh`, 95 s per call, `.tmp` objects moved into
+  place when done) finished the FORCE build; every object checked with `objdump -h` before the link.
+

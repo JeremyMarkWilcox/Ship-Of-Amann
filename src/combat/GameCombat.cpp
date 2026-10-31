@@ -41,6 +41,7 @@
 #include "engine/memaker.h"
 #include "game/gameover.h"
 #include "port/enhance.h"   // PORT (Q22)
+#include "port/autosave.h"  // PORT (O2)
 #include "world/ZoneEngine.h"
 #include "world/world.h"
 #include "world/sky.h"
@@ -799,6 +800,7 @@ void clear_combat_func() {
         some_combat_flag_ = false;
         party->BringOutYourDead();
         Port_EnhanceBattleEnded();   // PORT (Q22): the gems' "saved" marks; L7: the map's fade-in after a battle
+        Port_AutosaveRequest("battle");   // PORT (O2): the autosave, once the map is back
         Port_BattleTimeMark("results closed");
         if (!gExpPakFlag) set_AnimCache(3);
     }

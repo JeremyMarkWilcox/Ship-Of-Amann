@@ -52,6 +52,7 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     }
     std::string why;
     if (!Port_ContPakOpen(Port_ContPakPath(exeDir, script != nullptr), &why)) Port_Log("Controller Pak: %s", why.c_str());
+    if (!Port_ContPakOpenAuto(Port_ContPakAutoPath(exeDir, script != nullptr), &why)) Port_Log("Autosave Pak: %s", why.c_str());
     if (script && !Port_ScriptLoad(script, &why)) {
         Port_Log("%s", why.c_str());
         return 1;

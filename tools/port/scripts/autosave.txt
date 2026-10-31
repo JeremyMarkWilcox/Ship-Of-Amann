@@ -1,0 +1,65 @@
+# O2: the autosave. A new game; a battle won (`encounter`, `win-battle`): one autosave once the map is back; the door
+# of Shamsuk's Tower (unlocked with flag 412, `use 4` as no-return.txt does): a second. The autosaves' pak is its own
+# file (saves/script-autosave-pak.mpk): the pause menu's Load Game page still says no game is saved, and its Autosaves
+# page lists the two, newest first; loading the first (the door's) puts Alaron in the tower (region 12). Screenshots
+# autosave-01-indicator (the "AUTOSAVING" note bottom-right), -02-load-game-empty, -03-autosaves (build/dev44/screens/).
+# About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\autosave.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+expect autosaves 0
+wait 120
+expect autosaves 0                   # (walking alone makes none: the floor is ten minutes)
+encounter GiantRat                   # T7: a battle
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200     # the player's turn
+win-battle                           # T3
+wait-until game 6 timeout 1200       # the results
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 240                             # (the map's fade-in after the battle, then PORT_AUTOSAVE_SETTLE reads)
+expect autosaves 1
+screenshot autosave-01-indicator
+wait 120
+flag 412 on                          # the tower's door unlocked (the story sets it)
+warp 0 16 17 90 42                   # near the door "climbtop" (a warp is not a door: no autosave)
+wait 120
+press-until widgets 0 A every 30 timeout 600
+wait 60
+expect autosaves 1
+expect region 0
+use 4                                # the door: into the tower
+wait-until region 12 timeout 600
+wait 90
+expect autosaves 2
+# the pause menu: Load Game is still empty (the player's pak untouched)
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 90 timeout 600   # (the pause remembers its section: the results screen left it on the party's)
+wait 60
+press A                              # Load Game
+wait-until options 3 timeout 300
+wait 120
+screenshot autosave-02-load-game-empty
+press B
+wait-until options 0 timeout 600
+wait 60
+press DDown                          # Save Game
+wait 30
+press DDown                          # Autosaves
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+screenshot autosave-03-autosaves
+press A                              # Load: the newest (the door's: in the tower)
+wait-until game 1 timeout 600
+wait 120
+expect game 1
+expect region 12
+expect autosaves 2                   # (a load is not a door)
+quit

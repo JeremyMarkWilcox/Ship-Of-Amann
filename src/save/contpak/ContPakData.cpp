@@ -27,6 +27,8 @@
 #include "audio/SFX.h"
 #include "save/QuestData.h"
 #include "port/save_order.h"   // PORT: the save's byte order on the pak (A4 M7)
+#include "port/autosave.h"     // PORT (O2): the Autosaves page's order
+#include "ui/widgets/optionsMenu.h"   // PORT (O2): the text title
 
 // The save/load menu that is open (NULL when there is none).
 // (defined with the other globals of this file, still in the data block)
@@ -63,6 +65,14 @@ WidgetContPakData* WContPakData_Save(u16 x, u16 y, void (*onDone)(), Color32* co
 WidgetContPakData* WContPakData_Load(u16 x, u16 y, void (*onDone)(), void (*onCancel)(), Color32* col0,
                                      Color32* col1, Color32* col2) {
     contPakDat = new WidgetContPakDataLoad(x, y, onDone, onCancel, col0, col1, col2);
+    Controller::GetDelay(0);
+    return contPakDat;
+}
+
+// PORT (O2): open the Autosaves page.
+WidgetContPakData* WContPakData_Autosaves(u16 x, u16 y, void (*onDone)(), void (*onCancel)(), Color32* col0,
+                                          Color32* col1, Color32* col2) {
+    contPakDat = new WidgetContPakDataAuto(x, y, onDone, onCancel, col0, col1, col2);
     Controller::GetDelay(0);
     return contPakDat;
 }
@@ -268,6 +278,7 @@ WidgetContPakData::WidgetContPakData(u16 x, u16 y, void (*onDone)(), void (*onCa
     waitPrompt = NULL;
     showingSaveFiles = false;
     titleWidget = NULL;
+    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) autoTitle[i] = NULL;   // PORT (O2)
     contStatus = 0;
     Controller::GetStatus(0, &contStatus);
     wHandler.Init(font_pointer);
@@ -283,6 +294,7 @@ WidgetContPakData::~WidgetContPakData() {
     }
     FreeWaitPrompt();
     if (titleWidget && titleWidget->borg8) FREEQB8(titleWidget->borg8);
+    OptionsTitleFree(this, autoTitle);   // PORT (O2)
     ClearScrollMenu();
     // (wHandler, a member with its own destructor, is destroyed here by the compiler)
 }
@@ -539,6 +551,7 @@ void WidgetContPakData::ReadSaveFile() {
     fileState_aidyn file;
     STACK_PAD(file);
     u8 index = saveSlot++;
+    if (Port_ContPakSelected() == PORT_PAK_AUTO) index = Port_AutosaveReadOrder(index);   // PORT (O2): newest first
     if (saveSlot >= SaveFileMax) {
         // all files read
         showingSaveFiles = true;
@@ -841,6 +854,11 @@ void WidgetContPakData::FreeWaitPrompt() {
 
 // Make the title, the slider list and the button list.
 void WidgetContPakData::MakeWidgets() {
+    if (Port_ContPakSelected() == PORT_PAK_AUTO) {   // PORT (O2): the Autosaves page: a text title (no picture for it)
+        OptionsTitleMake(this, autoTitle, "AUTOSAVES", 1.5f, col.A);
+        OptionsTitlePlace(autoTitle, menuX + 110 - autoTitle[0]->GetWidth() / 2, menuY + 2);
+        titleWidget = NULL;
+    } else
     titleWidget = Utilities::AddBorg8Widget(this, loadBorg8(titleIndex), menuX + 65, menuY);
     sliders = new WidgetMenuChild(menuX, menuY, menuX + 219, menuY + 192);
     Link(sliders);
@@ -883,6 +901,7 @@ void WidgetContPakData::CloseAllBoxes() {
 WidgetContPakDataSave::WidgetContPakDataSave(u16 x, u16 y, void (*onDone)(), void (*onCancel)(), Color32* col0,
                                              Color32* col1, Color32* col2)
     : WidgetContPakData(x, y, onDone, onCancel, BORG8_SaveGameTitle, col0, col1, col2) {
+    Port_ContPakSelect(PORT_PAK_NORMAL);   // PORT (O2): the Save page only ever writes the player's pak
     ALLOCS(dataBuffer, sizeof(SaveDatStruct), 1536);
     QuestData::InitSaveFile(dataBuffer);
     filenum = -1;
@@ -1063,6 +1082,16 @@ WidgetContPakDataLoad::WidgetContPakDataLoad(u16 x, u16 y, void (*onDone)(), voi
 
 // Unused.
 void WidgetContPakDataLoad::Unused() {
+}
+
+// PORT (O2): the Autosaves page: the autosaves' pak is selected while it exists.
+WidgetContPakDataAuto::WidgetContPakDataAuto(u16 x, u16 y, void (*onDone)(), void (*onCancel)(), Color32* col0,
+                                             Color32* col1, Color32* col2)
+    : WidgetContPakDataLoad(x, y, onDone, onCancel, col0, col1, col2) {
+    Port_ContPakSelect(PORT_PAK_AUTO);
+}
+WidgetContPakDataAuto::~WidgetContPakDataAuto() {
+    Port_ContPakSelect(PORT_PAK_NORMAL);
 }
 
 // All files read: show the buttons (or a note when there is no saved game).

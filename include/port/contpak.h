@@ -23,6 +23,17 @@ constexpr size_t kContPakFileBytes = kContPakBytes * kContPakBanks;
 // Use the pak in this file for port 1 (main.cpp: saves/controller-pak-1.mpk next to the exe). It's read now if it
 // exists. False (and *why) when the file exists but isn't a pak: then there is no pak.
 bool Port_ContPakOpen(const std::string& path, std::string* why);
+// O2 (the autosave): a second pak file for the autosaves, and which of the two the game's osPfs* calls work on.
+// The Autosaves page selects PORT_PAK_AUTO while it is open; the autosave's write selects it for the write; everything
+// else (the Save and Load pages, the title's checks) runs on PORT_PAK_NORMAL. The two files never touch.
+enum { PORT_PAK_NORMAL = 0, PORT_PAK_AUTO = 1 };
+bool Port_ContPakOpenAuto(const std::string& path, std::string* why);
+void Port_ContPakSelect(int which);
+int Port_ContPakSelected();
+std::string Port_ContPakAutoPath(const std::string& exeDir, bool script);
+// The selected pak's label (page 0's first 32 bytes; libultra never reads them): the autosave keeps its ring index there.
+u8 Port_ContPakLabelByte(int i);
+bool Port_ContPakSetLabelByte(int i, u8 v);   // (writes the file)
 
 // The pak file to use (A5 G8): saves/controller-pak-1.mpk next to the exe; in a scripted run
 // saves/script-pak-1.mpk instead, emptied (deleted) first, so a script starts from an empty pak every time and never

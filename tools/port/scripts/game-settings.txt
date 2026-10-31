@@ -53,6 +53,8 @@ press A                              # yes
 wait-until options 0 timeout 600
 wait 60
 # the pause menu's settings: ENHANCEMENTS: THIS GAME, the first row to FAIR
+press DDown                          # Autosaves (O2)
+wait 30
 press DDown                          # Options
 wait 30
 press A
@@ -72,6 +74,8 @@ press B
 wait-until options 0 timeout 120
 wait 60
 # save B
+press DUp                            # Autosaves (O2)
+wait 30
 press DUp                            # Save Game
 wait 30
 press A

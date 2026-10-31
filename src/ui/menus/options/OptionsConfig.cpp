@@ -135,7 +135,7 @@ static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages s
 
 // The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
 // the page in drawing order: the outline first, then the two halves.
-static void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha) {
+void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha) {
     static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
         parts[i] = WClipTXTSafe((char*)text);
@@ -153,7 +153,7 @@ static void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const cha
     page->Link(parts[0]);
 }
 // Place the parts at (x, y): the outline around, the halves split at the letters' middle.
-static void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
+void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
     static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
     s16 h = parts[0]->GetHeight();
     s16 mid = y + h / 2;
@@ -167,7 +167,7 @@ static void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
 static void OptionsTitleText(WidgetClipText** parts, const char* text) {
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) Utilities::ChangeWidgetText(parts[i], (char*)text, true);
 }
-static void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts) {
+void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts) {
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
         if (!parts[i]) continue;
         page->Unlink(parts[i]);

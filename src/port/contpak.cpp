@@ -49,7 +49,13 @@ struct PakFile {
     std::string path;
     std::vector<u8> bytes;   // the whole file: 128 KB (four banks; N10)
     int writes = 0;
-} gPak;
+};
+// O2 (the autosave): two pak files, the player's (PORT_PAK_NORMAL) and the autosaves' (PORT_PAK_AUTO); the game's
+// osPfs* calls (port 0) work on the selected one. The autosave never selects the player's pak for a write, and the
+// Save page only ever runs on it: the two files never touch.
+PakFile gPaks[2];
+int gSelected = PORT_PAK_NORMAL;
+#define gPak (gPaks[gSelected])   // (the code below reads and writes the selected one)
 
 u8* Img() { return gPak.bytes.data(); }   // bank 0 is the file's first 32 KB
 // N10: a page-table entry (bank << 8 | page) <-> a page number (bank * 128 + page)
@@ -256,10 +262,13 @@ s32 Ready(OSPfs* pfs) {
 
 } // namespace
 
-bool Port_ContPakOpen(const std::string& path, std::string* why) {
+static bool OpenPak(int which, const std::string& path, std::string* why) {
+    int before = gSelected;
+    gSelected = which;
     gPak = PakFile();
     gPak.path = path;
-    Port_TheatreInit(path);   // K4 (B06): the Theatre's unlocks live beside the pak
+    if (which == PORT_PAK_NORMAL) Port_TheatreInit(path);   // K4 (B06): the Theatre's unlocks live beside the player's pak
+    bool ok = [&]() {
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
         Format();   // a new pak, written when the game first writes to it
@@ -328,9 +337,23 @@ bool Port_ContPakOpen(const std::string& path, std::string* why) {
         gPak.bytes.resize(kContPakFileBytes, 0);   // room for the repair's four banks
     }
     return true;
+    }();
+    gSelected = before;
+    return ok;
+}
+bool Port_ContPakOpen(const std::string& path, std::string* why) { return OpenPak(PORT_PAK_NORMAL, path, why); }
+bool Port_ContPakOpenAuto(const std::string& path, std::string* why) { return OpenPak(PORT_PAK_AUTO, path, why); }   // O2
+
+void Port_ContPakSelect(int which) { gSelected = which == PORT_PAK_AUTO ? PORT_PAK_AUTO : PORT_PAK_NORMAL; }   // O2
+int Port_ContPakSelected() { return gSelected; }
+u8 Port_ContPakLabelByte(int i) { return gPak.present && i >= 0 && i < 32 ? Img()[i] : 0; }   // O2: the label (page 0's first 32 bytes, unused by libultra)
+bool Port_ContPakSetLabelByte(int i, u8 v) {
+    if (!gPak.present || i < 0 || i >= 32) return false;
+    Img()[i] = v;
+    return Save();
 }
 
-void Port_ContPakClose() { gPak = PakFile(); }
+void Port_ContPakClose() { gPaks[0] = PakFile(); gPaks[1] = PakFile(); gSelected = PORT_PAK_NORMAL; }
 bool Port_ContPakPresent() { return gPak.present; }
 const u8* Port_ContPakImage() { return gPak.present ? Img() : nullptr; }
 u8* Port_ContPakImageForCheck() { return gPak.present ? Img() : nullptr; }
@@ -513,6 +536,17 @@ std::string Port_ContPakPath(const std::string& exeDir, bool script) {
         std::filesystem::remove(path.string() + ".bak", ec);   // K3: and its backup
         std::filesystem::remove(path.string() + ".bad", ec);
         std::filesystem::remove(Port_TheatrePath(path.string()), ec);   // K4: and its Theatre list
+    }
+    return path.string();
+}
+// O2: the autosaves' pak, beside the player's; a script's is emptied per run as the saves' is.
+std::string Port_ContPakAutoPath(const std::string& exeDir, bool script) {
+    std::filesystem::path path = std::filesystem::path(exeDir) / "saves" / (script ? "script-autosave-pak.mpk" : "autosave-pak.mpk");
+    if (script) {
+        std::error_code ec;
+        std::filesystem::remove(path, ec);
+        std::filesystem::remove(path.string() + ".bak", ec);
+        std::filesystem::remove(path.string() + ".bad", ec);
     }
     return path.string();
 }

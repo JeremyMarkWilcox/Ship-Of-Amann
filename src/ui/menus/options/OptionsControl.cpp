@@ -81,6 +81,9 @@ BaseWidget* PauseMenuSelectCallback(BaseWidget* w0, BaseWidget* menu) {
                 case OptionN_LoadGame:
                     pause->optionsMenu->ContPakLoad();
                     return NULL;
+                case OptionN_Autosaves:   // PORT (O2)
+                    pause->optionsMenu->ContPakLoad(true);
+                    return NULL;
                 case OptionN_Config:
                     pause->optionsMenu->InitConfigMenu();
                     return NULL;

@@ -232,6 +232,9 @@ void TitleScreenInput() {
                 break;
             case IntroM_LoadGame:
                 title->titleScreen->ShowContPakMenu();
+                break;
+            case IntroM_Autosaves:   // PORT (O2)
+                title->titleScreen->ShowContPakMenu(true);
         }
     }
     gGlobals.delta = frames;

@@ -31,7 +31,7 @@ class WidgetOptionsMenu: public WidgetMenu{
     void MakeScrollList();
     void InitConfigMenu();
     void InitTheatreMenu();
-    void ContPakLoad();
+    void ContPakLoad(bool autosaves = false);   // PORT (O2): the Autosaves page is the Load page over the autosaves' pak
     void ContPakSave();
     u32 GetNumber();
 };
@@ -44,6 +44,13 @@ class WidgetOptionsMenu: public WidgetMenu{
 #define OptionN_Flee COMMONSTRING_OptionsFlee
 #define OptionN_Theatre COMMONSTRING_OptionsTheatre
 #define OptionN_Credits 9999
+#define OptionN_Autosaves 9998   // PORT (O2): the Autosaves page (the Load page over the autosaves' pak)
+
+// PORT (stage I4): the "Menu"-style text title (OptionsConfig.cpp), shared with the Autosaves page (O2): `parts` is
+// OPTIONS_TITLE_PARTS widgets, linked to `page`; parts[0] is the one to measure.
+void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha);
+void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y);
+void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts);
 
 BaseWidget* WidgetOptions_Left(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Right(BaseWidget* w0,BaseWidget* w1);

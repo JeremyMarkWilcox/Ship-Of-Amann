@@ -139,7 +139,7 @@ void WidgetOptionsMenu::MakeScrollList() {
         sub->page = NULL;
     }
     if (sub->ScrollMenu == NULL) {
-        sub->ScrollMenu = new WidgetScrollMenu(6);
+        sub->ScrollMenu = new WidgetScrollMenu(7);   // PORT (O2): room for the Autosaves entry (seven at the title, six in the game)
         WidgetBorg8* title = WidgetB8(BORG8_TitleMenui);
         title->SetCoords(SCREEN_CENTER_X - (title->GetWidth() / 2), 70);
         sub->ScrollMenu->Link(title);
@@ -153,6 +153,9 @@ void WidgetOptionsMenu::MakeScrollList() {
             sub->ScrollMenu->Append(entry);
             entry = WClipTXT(Cstring(OptionsSaveGame));
             entry->varU16 = OptionN_SaveGame;
+            sub->ScrollMenu->Append(entry);
+            entry = WClipTXT("Autosaves");   // PORT (O2)
+            entry->varU16 = OptionN_Autosaves;
             sub->ScrollMenu->Append(entry);
         }
         entry = WClipTXT(Cstring(OptionsOptions));
@@ -242,7 +245,7 @@ void OptionsMenu_ContPakBack(void) {
 }
 
 // Shows the Controller Pak "load game" page.
-void WidgetOptionsMenu::ContPakLoad() {
+void WidgetOptionsMenu::ContPakLoad(bool autosaves) {
     WidgetOptionsSubstruct* sub = (WidgetOptionsSubstruct*)this->substruct;
     sub->oldPage = sub->page;
     this->Unlink(sub->page);
@@ -253,7 +256,9 @@ void WidgetOptionsMenu::ContPakLoad() {
         Color32_Set(&title, COLOR_RED1);
         Color32_Set(&box, COLOR_BROWN2);
         Color32_Set(&text, COLOR_PURPLE1);
-        sub->contPakWidget = WContPakData_Load(67, 24, PauseMenu_LeaveAfterLoad, OptionsMenu_ContPakBack, &title, &box, &text);
+        sub->contPakWidget = autosaves   // PORT (O2)
+            ? WContPakData_Autosaves(67, 24, PauseMenu_LeaveAfterLoad, OptionsMenu_ContPakBack, &title, &box, &text)
+            : WContPakData_Load(67, 24, PauseMenu_LeaveAfterLoad, OptionsMenu_ContPakBack, &title, &box, &text);
     }
     sub->selected = 3;
     sub->page = sub->contPakWidget;

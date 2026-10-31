@@ -32,6 +32,7 @@
 #include "port/picture.h"   // PORT (stage H3): the view's width
 #include "port/draw_distance.h"   // PORT (stage N1, Q08): the far plane, scenery reach, far cells
 #include "port/seam_weld.h"   // PORT (N7b)
+#include "port/autosave.h"    // PORT (O2): a door taken
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -1639,6 +1640,9 @@ void handleZoneEngineFrame(Gfx **GG, s16 delta, playerData *player) {
         if (vars->tpVec3 == NULL) {
             gGlobals.screenFadeMode = ScreenFade_In;
             gGlobals.screenFadeSpeed = 1.0f / 15;
+            // PORT (O2): a door of the map (a cell crossing has an offset; a load, a warp or a fall's rescue
+            // uses loadgame_tp_obj: none of them is a door)
+            if (vars->teleVox != &loadgame_tp_obj) Port_AutosaveRequest("door");
         }
         s16 map = gGlobals.gameVars.mapDatA;   // (read once)
         if (map == 0) overworldToOverworld = vars->teleVox->teleport.MapDatA == 0;

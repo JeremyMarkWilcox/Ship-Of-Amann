@@ -53,7 +53,7 @@ class IntroMenu: public WidgetMenu{
     void InitOptionsMenu();
     void ShowNewGameSettings();   // PORT (N10)
     void NamePlayer();
-    void ShowContPakMenu();
+    void ShowContPakMenu(bool autosaves = false);   // PORT (O2)
     WidgetScrollMenu* StartGameMenu();
     void ProcessIntroMenu(BaseWidget* entry);
     void ConfirmName(BaseWidget* entry);
@@ -91,6 +91,7 @@ enum IntroMenuStates{
     IntroM_State10,
     IntroM_LoadGame,
     IntroM_NewGameSettings,   // PORT (N10, Q20): the "FOR THIS GAME" page after the hero's name (12)
+    IntroM_Autosaves,         // PORT (O2): the Autosaves entry chosen (13): the Load page over the autosaves' pak
 };
 
 struct IntroMenuSub {

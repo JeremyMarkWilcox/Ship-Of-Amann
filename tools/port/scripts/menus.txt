@@ -56,6 +56,8 @@ screenshot menus-04-save-asks
 press A                              # yes: saved, back to the list
 wait-until options 0 timeout 600
 wait 60
+press DDown                          # Autosaves (O2)
+wait 30
 press DDown                          # Options: the settings page
 wait 30
 press A
@@ -166,7 +168,9 @@ screenshot menus-06-theatre
 press B
 wait-until options 0 timeout 120
 wait 30
-press DUp                            # back up to Load Game
+press DUp                            # back up to Load Game (Theatre, Options, Autosaves (O2), Save Game, Load Game)
+wait 30
+press DUp
 wait 30
 press DUp
 wait 30

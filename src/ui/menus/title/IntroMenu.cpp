@@ -377,7 +377,7 @@ void IntroMenu_ExitContPakMenu() {
 }
 
 // Show the Controller Pak load menu.
-void IntroMenu::ShowContPakMenu() {
+void IntroMenu::ShowContPakMenu(bool autosaves) {
     IntroMenuSub* sub = IntroSub;
     sub->oldPage = sub->page;
     if (sub->page) {
@@ -401,7 +401,9 @@ void IntroMenu::ShowContPakMenu() {
         col2.G = 255;
         col2.B = 255;
         col2.A = 255;
-        sub->pakDat = WContPakData_Load(51, 24, IntroMenu_SavedGameLoaded, IntroMenu_ExitContPakMenu, &col0, &col1, &col2);
+        sub->pakDat = autosaves   // PORT (O2)
+            ? WContPakData_Autosaves(51, 24, IntroMenu_SavedGameLoaded, IntroMenu_ExitContPakMenu, &col0, &col1, &col2)
+            : WContPakData_Load(51, 24, IntroMenu_SavedGameLoaded, IntroMenu_ExitContPakMenu, &col0, &col1, &col2);
     }
     sub->page = sub->pakDat;
     Link(sub->pakDat);
@@ -424,6 +426,7 @@ WidgetScrollMenu* IntroMenu::StartGameMenu() {
     scroll->StartButtonFunc = scroll->AButtonFunc;
     scroll->Append(WText(gGlobals.CommonStrings[0x9F]));   // New Game
     scroll->Append(WText(gGlobals.CommonStrings[0xA0]));   // Load Game
+    scroll->Append(WTextSafe((char*)"Autosaves"));          // PORT (O2)
     scroll->Append(WText(gGlobals.CommonStrings[0xA1]));   // Options
     ((WSMSub*)scroll->substruct)->vSpace = 8;
     scroll->SetFlags(4);
@@ -437,6 +440,7 @@ void IntroMenu::ProcessIntroMenu(BaseWidget* entry) {
     if (N64strcmp(text->str, gGlobals.CommonStrings[0x9F]) == 0) NamePlayer();
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;
+    else if (N64strcmp(text->str, "Autosaves") == 0) sub->menuState = IntroM_Autosaves;   // PORT (O2)
     else CRASH("IntroMenu::ProcessIntroMenu()", "Unknown scroll menu item");
 }
 

@@ -36,6 +36,7 @@ class WidgetContPakData : public WidgetMenu{
     u8 pad296[2];
     u32 titleIndex;
     WidgetBorg8 *titleWidget;
+    WidgetClipText* autoTitle[10];   // PORT (O2): the Autosaves page's text title (OPTIONS_TITLE_PARTS; else NULLs)
     WidgetChoiceDia *waitPrompt;
     u8 showingSaveFiles;
     Color32 col0;
@@ -139,6 +140,14 @@ class WidgetContPakDataLoad: public WidgetContPakData{
     void ShowFileButtons();
 };
 
+// PORT (O2): the Autosaves page: the Load page over the autosaves' pak (selected while it exists), newest first, a
+// text "AUTOSAVES" title. Loading one is loading any save; the player's pak is selected again when the page goes.
+class WidgetContPakDataAuto: public WidgetContPakDataLoad{
+    public:
+    WidgetContPakDataAuto(u16,u16,void(*)(),void(*)(),Color32 *,Color32 *,Color32 *);
+    ~WidgetContPakDataAuto();
+};
+
 WidgetText * ContPakTextWidget(char *txt,BaseWidget *(*AFunc)(BaseWidget *,BaseWidget *),u16 length);
 WidgetText * ContPakTextWidget2(u16 value,char *txt,BaseWidget *(*AFunc)(BaseWidget *,BaseWidget *));
 WidgetChoiceDia * ContPak_OpenMessageBox(u16 choices, char *title);
@@ -219,6 +228,8 @@ BaseWidget * ContPakManager_RetryRepair(BaseWidget *w0, BaseWidget *w1);
 WidgetContPakData * WContPakData_Save(u16 x,u16 y,void (*onDone)(),
       Color32 *col0,Color32 *col1,Color32 *col2);
 WidgetContPakData * WContPakData_Load(u16 x,u16 y,void (*onDone)(),
+      void (*onCancel)(),Color32* col0, Color32 *col1,Color32 *col2);
+WidgetContPakData * WContPakData_Autosaves(u16 x,u16 y,void (*onDone)(),   // PORT (O2)
       void (*onCancel)(),Color32* col0, Color32 *col1,Color32 *col2);
 BaseWidget * PakButton_CheckAgain(BaseWidget *wo,BaseWidget *w1);
 BaseWidget * PakButton_OpenManager(BaseWidget *wo,BaseWidget *w1);

@@ -41,6 +41,7 @@
 #include "port/image2d.h"   // PORT (stage F)
 #include "port/enhance.h"   // PORT (L7): battle fades
 #include "port/dialog_skip.h"   // PORT (L9)
+#include "port/autosave.h"      // PORT (O2): the "Autosaving" indicator
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -443,6 +444,7 @@ Gfx* tick_trek_features(Gfx* g, u8 delta) {
         g = N64Print::Draw(g, delta);
         g = tick_and_render_widgets(g);
         g = Port_DialogSkipDraw(g);   // PORT (L9): holding Start to skip a conversation on the map
+        g = Port_AutosaveDraw(g);     // PORT (O2): "Autosaving", bottom-right, after an autosave
         if (!isPaused()) WanderTick(&gGlobals.wander, delta);
         run_dialougemode_funcs1();
         TickGameTime(delta);

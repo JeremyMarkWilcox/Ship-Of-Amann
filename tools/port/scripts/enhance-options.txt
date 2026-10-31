@@ -14,6 +14,8 @@ wait-until pause 0 timeout 120
 wait 60
 press DDown                             # Save Game
 wait 20
+press DDown                             # Autosaves (O2)
+wait 20
 press DDown                             # Options: the settings page
 wait 20
 press A

@@ -445,6 +445,10 @@ int main(int argc, char** argv) {
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
+    // O2: the autosaves' own pak (saves/autosave-pak.mpk): the autosave never touches the player's file
+    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty());
+    if (Port_ContPakOpenAuto(autoPath, &pakWhy)) Port_Log("Autosave Pak: %s", autoPath.c_str());
+    else Port_Log("Autosave Pak: %s", pakWhy.c_str());
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
     Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
     Port_AudioDumpSetFolder((std::filesystem::path(exeDir) / "audio").string());   // WAV dumps (A6 S4)

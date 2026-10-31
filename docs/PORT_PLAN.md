@@ -429,7 +429,8 @@ and the ControlDeck).
   and libultraship's empty `osAiSetNextBuffer` / `osAiGetLength`. The audio task's handler (the same hook) and the
   output buffers are A6's. Sample wave data keeps N64 byte order (A3).
 - **Saves:** `saves/controller-pak-1.mpk` next to the exe (`include/port/contpak.h`); a save is N64 bytes on the pak
-  (`include/port/save_order.h`). The load menu's screenshot needs A5 (above).
+  (`include/port/save_order.h`). The load menu's screenshot needs A5 (above). The autosaves (stage O) have their own
+  pak beside it, `saves/autosave-pak.mpk` (`include/port/autosave.h`).
 - **Testing:** `--check-data` (247 checks), `--script` (exit code 0/1), the port log (`logs/ship-of-amann-port.txt`), the
   debug window (F2). On Linux: `tools/port/linux_check/build.sh` (`--link`, `--syntax`), `./check --boot`, `--script`.
 - **Port fixes in A4** (64-bit and layout traps; look for more of the same in A5/A6): an unchecked font table lookup
@@ -1843,7 +1844,35 @@ The order: by severity, then the ones the research has already found.
   new-game choices (Jeremy: "safe to override all files with the title basic settings"). Scripts `save-slots.txt`
   (six saves, the sixth loaded) and `game-settings.txt` (GENEROUS chosen on the page, FAIR in the pause menu, two
   saves, each load its own); every title-crossing script presses Start on the new page (`start-game` too), so the six
-  recorded sounds have new SHA-1s (compile-log).
+  recorded sounds have new SHA-1s (compile-log). **N10c:** the Save page says the room ("Create New Save: N of 16
+  free"). **N10d:** the panels' "More Files" arrow beside the picture, in the menus' purple (`OPTIONS_ACCENT_DARK`).
+
+## Stage O: the autosave (Jeremy's ask, 2026-10-31)
+
+"An auto save system ... in case crashes happen. I want auto saves to have their own containers and never overwrite the
+normal save files that way they are just optional safety nets." **Decided (Jeremy, 2026-10-31):**
+- **Triggers:** after every battle (back on the map), on every door / region load, and a 10-minute timer as a floor;
+  only while walking on a map (the game can't save in a battle, a conversation or a menu).
+- **A ring of 5** autosaves, the oldest overwritten ("plenty since they can manually save as well").
+- **Always on, no toggle** ("there is no downside ... If you don't want to use it just don't").
+- **Its own tab:** an "Autosaves" entry beside Load Game (the title's start menu and the pause menu's list), opening
+  the Load page over the autosave container; the normal Load and Save pages never see it.
+- **Its own container:** `saves/autosave-pak.mpk` (the same four-bank pak format; a `.bak` on every write as the
+  normal pak has); the normal pak is never written by it. A `--script` run uses a throwaway autosave pak as it does
+  for saves.
+- [x] **O1.** Research: `QuestData::SaveToFile` and what the pause menu's save does around it (`WidgetContPakDataSave`,
+  the "Saving" box, the screenshot it takes), the pak menus' reading of port 0 (`Controller::GetPakSaveState`,
+  `ReadPakSave`), `Port_ContPakOpen`'s single `gPak`; the battle's end (`Port_EnhanceBattleEnded`), the door
+  (`TeleportPlayer`), the walking frame for the timer. Then a plan for Jeremy's OK.
+- [x] **O2.** Build (2026-10-31): the second pak file (`contpak.cpp`: `PORT_PAK_NORMAL` / `PORT_PAK_AUTO`, the
+  game's `osPfs*` calls on the selected one, `Port_ContPakSelect`), the autosave itself (`src/port/autosave.cpp`: a
+  silent save from the controller tick once the player is walking again after a battle's results or a door, or ten
+  minutes after the last one; files "AUTOSAVE" "1".."5", the ring's next slot in the pak's label bytes; an
+  "AUTOSAVING" note bottom-right for two seconds, a text placeholder for Jeremy's icon), the Autosaves entry (the
+  title's start menu, the pause menu's list after Save Game) and page (the Load page over the autosave pak, newest
+  first, a text title), `tools/port/scripts/autosave.txt`. A load, a warp or a fall's rescue is not a door.
+- [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`); a Windows look at the
+  Autosaves page's title and the pause list with seven entries.
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers

@@ -321,6 +321,28 @@ void CheckContPak(const std::string& dir) {
         WriteFile(bk, damaged);
         bool asBefore = Port_ContPakOpen(bk.string(), &why) && Controller::InitPak(0) == PFS_ERR_INCONSISTENT && ReadFile(bk) == damaged;
         Check(asBefore, "the same with no backup: left as it is, PFS_ERR_INCONSISTENT for the game's repair box");
+
+        // ---- O2: the autosaves' own pak, selected apart from the player's ----
+        fs::path normal = base / "two-normal.mpk", autoPak = base / "two-auto.mpk";
+        u8 n1 = 0, a1 = 0;
+        bool both = Port_ContPakOpen(normal.string(), &why) && Port_ContPakOpenAuto(autoPak.string(), &why) &&
+                    Port_ContPakSelected() == PORT_PAK_NORMAL && Port_ContPakPresent();
+        Check(both, "two paks open, the player's selected");
+        Port_ContPakSelect(PORT_PAK_AUTO);
+        bool autoWritten = Port_ContPakPresent() && Port_ContPakSetLabelByte(0, 'A') && Port_ContPakSetLabelByte(1, 3) &&
+                           Controller::NewPakSave(&a1, "AUTOSAVE", (char*)"1", THQCompCode, AidynGameCode, kSave, 0) == 0 &&
+                           FreePages() == 464 && Port_ContPakLabelByte(0) == 'A' && Port_ContPakLabelByte(1) == 3 &&
+                           fs::exists(autoPak) && !fs::exists(normal);
+        Check(autoWritten, "selected: an autosave file and the label (the ring's next slot) go to the autosaves' pak only");
+        Port_ContPakSelect(PORT_PAK_NORMAL);
+        bool normalApart = FreePages() == 492 && Port_ContPakLabelByte(0) == 0 && Controller::GetPakSaveState(&noteState, 0, 0) == PFS_ERR_INVALID &&
+                           NewSave("A", kSave, &n1) == 0 && fs::exists(normal) && FreePages() == 464;
+        Port_ContPakSelect(PORT_PAK_AUTO);
+        fileState_aidyn autoState;
+        bool autoApart = Controller::GetPakSaveState(&autoState, 0, 0) == 0 && autoState.ext_name[0] == '1' && FreePages() == 464 &&
+                         Controller::GetPakSaveState(&autoState, 1, 0) == PFS_ERR_INVALID;
+        Port_ContPakSelect(PORT_PAK_NORMAL);
+        Check(normalApart && autoApart, "the player's pak is untouched by it, and its own note doesn't reach the autosaves' pak");
     });
 
     Port_ContPakClose();
