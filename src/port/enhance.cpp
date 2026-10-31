@@ -81,6 +81,11 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "SHOWN" },
       { "AS SHIPPED: STAMINA ONLY IN THE STATS",   // (HP = Endurance + Stamina + level; damage drains Stamina first)
         "STAMINA IN THE BARS, SPELL COSTS" } },
+    { "Q17", "QOL_MOVE_EDGE", "move-edge", "gAmannEnhMoveEdge", "MOVEMENT EDGE", 0, 3,
+      { "ORIGINAL", "DENSE", "RING" },
+      { "AS SHIPPED: 6, 16 OR 20 MARKERS",   // (CombatMarkers::SetCount; the ring sits a body's radius outside the real edge)
+        "MARKERS ALL THE WAY ROUND",
+        "MARKERS AND A LINE AT THE TRUE EDGE" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

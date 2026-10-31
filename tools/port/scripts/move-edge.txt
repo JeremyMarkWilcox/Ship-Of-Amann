@@ -1,0 +1,43 @@
+# Q17 (N8): MOVEMENT EDGE (ORIGINAL / DENSE / RING). In a battle a fighter may move anywhere within moveRange
+# (3-13 units, from dexterity; 1 next to an enemy) of where the turn began; the game shows it as 6, 16 or 20
+# pennants. DENSE puts a pennant every 0.75 units all the way round; RING keeps the game's pennants and lays a thin
+# white line on the ground at the true edge. Here Alaron fights a rat: his first turn with RING (screenshot
+# move-edge-01-ring), then he walks to the edge and is held there (-02-ring-edge), then a turn with DENSE
+# (-03-dense), then ORIGINAL (-04-original) to compare; screenshots in build/dev44/screens/. The port's log says
+# "move edge: ..." for each ring. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\move-edge.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance move-edge ring
+god on                               # T9: the party can't die
+wait 60
+encounter GiantRat
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn: the pennants and the line
+wait 30
+screenshot move-edge-01-ring
+stick 0 80 for 150                   # walk straight ahead: the edge holds him
+wait 20
+screenshot move-edge-02-ring-edge
+enhance move-edge dense
+press Z                              # end the turn
+wait 60
+wait-until combat 1 timeout 1800     # his next turn: a full ring of pennants
+wait 30
+screenshot move-edge-03-dense
+enhance move-edge original
+press Z
+wait 60
+wait-until combat 1 timeout 1800     # as shipped, to compare
+wait 30
+screenshot move-edge-04-original
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+god off
+quit

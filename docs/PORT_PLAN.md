@@ -1810,8 +1810,19 @@ The order: by severity, then the ones the research has already found.
   **A build lesson:** a `FORCE=1` Linux build cut short by the shell's timeout left 99 objects compiled without the
   define (their times looked fresh): mixed struct layouts (playerData 2064 vs 2128 bytes) crashed the rat fight and
   changed new-game's sound; `build.sh` now throws every object away on FORCE. All sound SHA-1s unchanged.
-- [ ] **N8. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it
-  clearly.
+- [x] **N8. Q17's movement edge (Low; 2026-10-30).** **Found:** a fighter may move anywhere within a circle of radius
+  `moveRange` around where its turn began: the stick walks the actor freely and `edit_playerdat_combat_pos`
+  (`Actor.cpp`) holds it inside the circle (`WalkActor`'s tether). `moveRange` (`CombatEntity::SetMovementRange`)
+  comes from dexterity through `DEX_steps` `[0,0,0,3,7,12,16,21,26,28,30,33,36,38]`: DEX 1-3 → 3, 4-7 → 4, 8-12 → 5,
+  ... 37+ → 13; Haste adds its level, Stellar Gravity takes it; next to an enemy at the turn's start, playing music
+  or near the Shadow → 1 (the Shadow case re-made mid-move, `movement_checking_shadow`); Pochanargat 0. The game
+  draws the circle as pennants (`CombatMarkers::Create`; a 0.41 x 1.08 red / white / cyan model) at `moveRange` +
+  the body's radius: **6 for a range up to 3, 16 up to 7, 20 beyond** (`SetCount`): a hexagon of dots 3.4 apart for
+  a new fighter, nothing between them. **Done: MOVEMENT EDGE** (Enhancements), `PORT_ENH_MOVE_EDGE` (`move-edge`):
+  ORIGINAL; **DENSE** (a pennant every 0.75 units of the ring, `PORT_MARKER_MAX` 128); **RING** (the game's pennants
+  and a 0.12-wide white translucent line on the ground at the true edge, radius `moveRange`, sampled every half
+  unit through `SetMarker`, drawn as plane-object triangles: `include/port/move_edge.h`, `src/port/move_edge.cpp`).
+  Every fighter's turn (Jeremy: "both"). Script `move-edge.txt` (four screenshots). `fight` unchanged.
 - [ ] **N9. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps
   don't cover (as designed) or broken (a missing song, a zone that never starts: then fixed outright)?
 - [ ] **N10. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the

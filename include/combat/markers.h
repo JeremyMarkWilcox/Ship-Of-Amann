@@ -21,6 +21,7 @@ extern CombatMarker* gCombatMarkers;
 extern Borg9Data* mapmarker_borg9;
 
 #define MARKERMAX 20
+#define PORT_MARKER_MAX 128   // PORT (N8): the markers allocated and drawn; MARKERMAX stays the game's largest ring (port/move_edge.h)
 
 #define CMarkSet 1  //marker is set
 #define CMarkYAvg 0x80 //marker fought with map collision

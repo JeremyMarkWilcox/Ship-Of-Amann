@@ -101,7 +101,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Done (N4) | SKILL DETAILS: ORIGINAL / WITH NUMBERS, every skill (src/port/skill_details.cpp; docs/SKILLS.md); THIEF HIT BONUS and RANGER HARVEST fix rows | check 366 |
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
 | Q16 | Show why a spell was resisted | QoL | enhanced | Low | Combat | `QOL_RESIST_REASON` | Done (N5) | SPELL DETAILS: ORIGINAL / WITH NUMBERS (src/port/spell_details.cpp): the rolls in the battle messages | `spell-details`, check 367 |
-| Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Split | area-spell accuracy moved to Reimagined R13; the movement edge (display) open |  |
+| Q17 | Area spells hit unreliably; the edge of the movement area is unclear | QoL | enhanced | Low | Combat | `QOL_TARGETING` | Done (N8) | area-spell accuracy moved to Reimagined R13; the movement edge: MOVEMENT EDGE, ORIGINAL / DENSE / RING (src/port/move_edge.cpp) | `move-edge` |
 | Q18 | No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower) | QoL | enhanced | Medium | Port Saiid, Chaos Island, Shamsuk's Tower | `QOL_POINT_OF_NO_RETURN` | Done (N2) | ONE-WAY WARNING: ORIGINAL / WARN (src/port/no_return.cpp); the bridge is no one-way | `no-return.txt` |
 | Q19 | Larger amount of party members | QoL |  | Low | Combat | ???? | Moved to Reimagined (R12) | moved to Reimagined R12 (the original keeps its gameplay) |  |
 | Q20 | More save slots: one pak file holds four saves (28 blocks each) | QoL | enhanced | Low | Save/load | `QOL_SAVE_SLOTS` | Not started | open (new in L0, from Q07) |  |
@@ -642,6 +642,14 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 - **Repro:** Aim Dragon Flames and similar spells; targets are missed. Movement range hard to read.
 - **Code:** src/combat/grid/Targets.cpp, src/combat/grid/CombatGrid.cpp, markers in src/combat/visuals/Markers.cpp.
+- **Found (N8, 2026-10-30):** the area spells went to Reimagined (R13). The movement edge: a fighter may walk anywhere
+  within `moveRange` (3-13 units from dexterity, `DEX_steps`; 1 next to an enemy, while playing music or near the
+  Shadow) of where the turn began; `edit_playerdat_combat_pos` holds the actor inside that circle. The game marks
+  it with 6, 16 or 20 pennants (`CombatMarkers::SetCount`, by range) a body's radius outside the real edge: a
+  hexagon of dots 3.4 units apart for a new fighter.
+- **Done (N8):** **MOVEMENT EDGE** (Enhancements; `PORT_ENH_MOVE_EDGE`, `move-edge`), ORIGINAL by default; DENSE: a
+  pennant every 0.75 units all the way round; RING: the game's pennants and a thin white line on the ground at the
+  true edge. For every fighter's turn. `src/port/move_edge.cpp`; script `move-edge.txt`.
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/50292888>
 
 ### Q18. No warning before areas you can't leave (Port Saiid bridge, Chaos Island, Shamsuk's Tower)

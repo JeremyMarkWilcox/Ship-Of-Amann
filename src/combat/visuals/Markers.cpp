@@ -16,6 +16,7 @@
 
 #include "globals.h"
 #include "combat/markers.h"
+#include "port/move_edge.h"   // PORT (N8): MOVEMENT EDGE
 
 #define FILENAME "./src/combatmarkers.cpp"
 
@@ -52,8 +53,8 @@ u8 CombatMarkers::SetMarker(Borg9Data *mapDat,vec3f *pos,float radius,u16 iter){
 // Allocates the markers and loads each one's model; remembers the map to
 // place them on.
 u8 CombatMarkers::Init(void){
-  ALLOCS(gCombatMarkers,sizeof(CombatMarker)*MARKERMAX,172);
-  for(u32 i = 0;i<MARKERMAX;i++) {
+  ALLOCS(gCombatMarkers,sizeof(CombatMarker)*PORT_MARKER_MAX,172);   // PORT (N8): room for a full ring (was MARKERMAX)
+  for(u32 i = 0;i<PORT_MARKER_MAX;i++) {
     gCombatMarkers[i].borg = load_borg_5_func(BORG5_CombatMarker);
     gCombatMarkers[i].alpha = 0.0;
     gCombatMarkers[i].time = 0;
@@ -77,11 +78,11 @@ void CombatMarkers::Create(CombatEntity *ent){
   ent->SetMovementRange();
   float range = (float)ent->moveRange + actor->scaleRad;
   if (ent->aiP != NULL) range += actor->scaleRad;
-  int count = SetCount(range);
+  int count = Port_MoveEdgeCount(range, SetCount(range));   // PORT (N8): DENSE fills the ring
   float angle = (360.0f / (float)count) * (float)dtor;
   float cosA = __cosf(angle);
   float sinA = __sinf(angle);
-  for (i = 0; i < MARKERMAX; i++) {
+  for (i = 0; i < PORT_MARKER_MAX; i++) {   // PORT (N8): was MARKERMAX
     if (i < count) {
       px = ent->GetCoord2X() + CombatMarkerVec2.x * range;
       pz = ent->GetCoord2Y() + CombatMarkerVec2.y * range;
@@ -116,6 +117,7 @@ void CombatMarkers::Create(CombatEntity *ent){
       gCombatMarkers[i].active = CMarkSet;
     }
   }
+  Port_MoveEdgeBandCreate(ent, mapmarker_borg9);   // PORT (N8): RING's line at the true edge
 }
 
 // How many markers the ring gets for a movement range: 6, 16 or 20.
@@ -129,12 +131,13 @@ s8 CombatMarkers::SetCount(float range){
 
 // Updates and draws every active marker.
 Gfx * CombatMarkers::RenderMarkers(Gfx *G,u16 delta){
-  for(u32 i=0;i<MARKERMAX;i++) {
+  for(u32 i=0;i<PORT_MARKER_MAX;i++) {   // PORT (N8): was MARKERMAX
     if (gCombatMarkers[i].active) {
       Tick(&gCombatMarkers[i],delta);
       G = RenderMarker(G,&gCombatMarkers[i]);
     }
   }
+  G = Port_MoveEdgeBandRender(G);   // PORT (N8)
   return G;
 }
 
@@ -158,10 +161,11 @@ Gfx * CombatMarkers::RenderMarker(Gfx *G,CombatMarker *marker){
 
 // Frees the markers' models and the marker array.
 void CombatMarkers::Free(void){
-  for(u32 i=0;i<MARKERMAX;i++){
+  Port_MoveEdgeBandClear();   // PORT (N8)
+  for(u32 i=0;i<PORT_MARKER_MAX;i++){   // PORT (N8): was MARKERMAX
     FREEQSCENE(gCombatMarkers[i].borg);
     gCombatMarkers[i].borg=NULL;
   }
-  N64memset(gCombatMarkers,0,sizeof(CombatMarker)*MARKERMAX);
+  N64memset(gCombatMarkers,0,sizeof(CombatMarker)*PORT_MARKER_MAX);
   FREE(gCombatMarkers,394);
 }

@@ -3484,3 +3484,43 @@ no-op on PC (measured on the A5 screenshots; written up there).
   reaches every unit and libultraship); the seams themselves are judged by eye, with and without `AMANN_NO_WELD`.
   **The editor** compiles `convert_b2.cpp` too: it must define `GBI_FLOATS` as well (the `sizeof(Vtx) == 24`
   assertion says so if not).
+
+## 2026-10-30: N8, Q17 MOVEMENT EDGE (ORIGINAL / DENSE / RING)
+
+- **Found:** in a battle the player's fighter is tethered: `CombatEntity::WalkActor` gives the actor its start point
+  and `moveRange` as `Actor::SetCombatMove`'s speed, and every frame `edit_playerdat_combat_pos` (`Actor.cpp`) pulls
+  the actor back onto the circle of that radius when the stick pushed it past. So the movement area is a hard
+  circle of radius `moveRange` (grid cells = world units) around where the turn began. `SetMovementRange`: the count
+  of `DEX_steps` (`[0,0,0,3,7,12,16,21,26,28,30,33,36,38]`, ROM 0xE1860) the modded DEX exceeds (DEX 1-3 → 3, 4-7 →
+  4, 8-12 → 5, 13-16 → 6, 17-21 → 7, 22-26 → 8, 27-28 → 9, 29-30 → 10, 31-33 → 11, 34-36 → 12, 37+ → 13, capped 13);
+  + Haste's level, - Stellar Gravity's (at least 1); an enemy adjacent at the turn's start (`NotNearEnemy`), playing
+  music or `IsNearShadow` → 1; Pochanargat 0. The pennants (`CombatMarkers::Create`): `moveRange + actor->scaleRad`
+  (two radii for a computer fighter) as the ring's radius, `SetCount`: 6 (≤ 3), 16 (≤ 7), 20; each dropped onto the
+  map by a ray (`SetMarker`, 4 random retries; a miss takes its neighbours' average height). The model
+  (`BORG5_CombatMarker` 0x794, measured with a throwaway `Markers.cpp`): one piece, 28 vertices, 0.41 wide, 1.08 tall,
+  0.16 deep, red / white / cyan; 2 parts (a billboard). Only the Shadow re-makes the ring mid-move.
+- **Done:** `PORT_ENH_MOVE_EDGE` (`move-edge`, MOVEMENT EDGE; before `PORT_ENH_DRAW_DISTANCE`: a FORCE build), settings
+  ORIGINAL / DENSE / RING. `include/port/move_edge.h`, `src/port/move_edge.cpp`:
+  - `Port_MoveEdgeCount(ringRadius, gameCount)`: DENSE = ceil(2π r / 0.75) pennants (at least the game's, at most
+    `PORT_MARKER_MAX` 128, `markers.h`; `Init`, `Create`, `RenderMarkers` and `Free` run over `PORT_MARKER_MAX` now,
+    `MARKERMAX` 20 stays the game's largest ring for `SetCount`). Instances are cheap: a 728-byte `SceneData` each, the
+    model shared (`BorgAnimLoadScene`). A range-5 fighter: 48 pennants on a ring of 5.70.
+  - `Port_MoveEdgeBandCreate(ent, mapDat)` (the end of `Create`): RING lays a line at radius `moveRange` (the real
+    edge, not + the body's radius) around `GetCoord2X/Y`: ceil(2π r / 0.5) samples (24-256), each put on the map
+    with `SetMarker(..., 0.05, 0)` (0.05 above the ground along its normal + the pennants' 0.01), a miss halfway
+    between its neighbours; each sample an inner and an outer point ± 0.06. `Port_MoveEdgeBandRender` (after the
+    pennants in `RenderMarkers`): double-buffered `Vtx` through `SetVtx` (world x16; white, alpha 150 x brightness),
+    `PlaneObj_SetupGfx(g, 1)` (the damage numbers' depth-tested settings), the untextured combine, an identity
+    modelview (`guTranslate` 0; the view sits in the projection, as `PlaneObj_Render` shows), 32 vertices a load
+    (16 pairs, 15 quads, the last pair carried into the next load), `gSP2Triangles`. Cleared in `Free`.
+  - The log: "move edge: N pennants on a ring of radius R (as shipped G)" and "move edge: <name>: range R, line of N
+    points (M without ground) around (x, z)".
+- **Script** `move-edge.txt`: a rat fight; Alaron's first turn with RING (screenshot `move-edge-01-ring`), the stick
+  held 150 reads to be stopped at the edge (`-02-ring-edge`), then DENSE (`-03-dense`) and ORIGINAL (`-04-original`)
+  on his next turns (`enhance` between turns: the ring is made at each turn's start). On Linux: Alaron range 5, a
+  line of 63 points, 48 pennants; the rat (range 6) gets its line on its own turn.
+- **Checks:** 368 pass (the new row's texts within 30 / 38); `--syntax` ok; `fight` `fae9a4f3...` unchanged (the 128
+  slots change the heap, not the sound); `move-edge` passes. **Windows:** the line's draw is new Gfx (Linux never
+  draws a frame): judged by the four screenshots and in play (a fighter near a wall or a slope: the line's samples
+  that miss the ground, and whether the depth test hides the line behind a rise).
+
