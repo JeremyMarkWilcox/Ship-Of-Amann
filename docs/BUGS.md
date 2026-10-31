@@ -114,6 +114,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q27 | PC controls: menus mix the move keys and the C keys; the mouse doesn't turn the camera | QoL | port | Medium | Every menu, walking | `QOL_PC_CONTROLS` | Done (I5) | layout 3 (port/main.cpp), the mouse (src/port/pad.cpp) | check 365 |
 | Q28 | Audio: no master volume; ambience shares the SFX slider; SFX applied twice; labelled SOUND | QoL | port | Low | Options, Audio | `QOL_AUDIO_VOLUMES` | Done (I5) | MASTER, MUSIC, SFX, AMBIENCE (port/volume.h); the double SFX fixed | `menus.txt` |
 | Q29 | Hairline seams between cells (sky-coloured lines along ground edges and up cliffs) | Visual | fixes | Medium | Outdoors, every region | `FIX_CELL_SEAMS` | Fixed (N7) | GBI_FLOATS (float vertices and matrices) and the seam weld (src/port/seam_weld.cpp): a cell's edge vertices snapped onto its drawn neighbours' | the log's "seam weld:" lines; `draw-distance` |
+| Q30 | No autosave: a crash loses everything since the last manual save | QoL | port | Medium | Every map (after battles, through doors) | `QOL_AUTOSAVE` | Done (O2) | Its own pak (`saves/autosave-pak.mpk`, src/port/autosave.cpp, contpak.cpp's second pak): a ring of 5 after a battle, through a door, every 10 minutes; always on; an Autosaves entry on the title and in the pause menu, newest first; a bottom-right AUTOSAVING note (an icon later, O3); the player's pak is never written by it | autosave.txt |
 
 ## Details
 

@@ -35,6 +35,7 @@ use 4                                # the door: into the tower
 wait-until region 12 timeout 600
 wait 90
 expect autosaves 2
+# the pause menu at once, the note still up: Start hides it before the pause copies the frame (O3)
 # the pause menu: Load Game is still empty (the player's pak untouched)
 press Start
 wait-until game 8 timeout 300

@@ -3605,7 +3605,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (which `new`s the panels) on the old size: a malloc abort in a script.
 - Jeremy, later: PNGs for the fixed texts (I4h).
 
-## 2026-10-31: O2: the autosave
+## 2026-10-31: O2: the autosave (`735bbad`)
 
 - **The pak (`contpak.cpp`, `contpak.h`):** two `PakFile`s, `gPaks[PORT_PAK_NORMAL / PORT_PAK_AUTO]`, a `gPak` macro
   on the selected one (`Port_ContPakSelect`, `Port_ContPakSelected`); `Port_ContPakOpenAuto` and
@@ -3638,4 +3638,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - **Lesson:** the device shell stops a call at 120 s and a detached build with it; `build.sh`'s 150-second loop
   can't finish in one call. A chunked loop of my own (`~/build-rest.sh`, 95 s per call, `.tmp` objects moved into
   place when done) finished the FORCE build; every object checked with `objdump -h` before the link.
+
+## 2026-10-31: O3a: the autosave note (Q30)
+
+- The Windows screenshots: the note's box touched the compass's E; a pause right after the door's autosave had the
+  note frozen into its background (the pause shows `GetSnapshot_`'s copy of the last frame). `autosave.cpp`: the
+  note at 0.65 below the compass's letters ((314, 236) its bottom-right); `Port_AutosaveTick(u16 buttons)` (the
+  controller read's port-1 buttons, `Controller.cpp`) clears it on Start; `Port_AutosaveDraw` skips a frame whose
+  `gameStateB` isn't walking (3) and ends the note (a shop or a trainer opened from a conversation takes the frame
+  too). `autosave.txt` pauses straight after the door's autosave. 372 checks; `autosave` passes.
+- The tracker: Q30 (the autosave) added at row 73, green; `docs/BUGS.md` mirrored.
 

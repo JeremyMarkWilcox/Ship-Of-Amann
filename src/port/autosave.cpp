@@ -94,8 +94,9 @@ void Port_AutosaveRequest(const char* why) {
     sSettle = 0;
 }
 
-void Port_AutosaveTick() {
+void Port_AutosaveTick(u16 buttons) {
     if (sShow > 0) sShow--;
+    if (buttons & 0x1000) sShow = 0;   // Start: the pause menu shows the last frame drawn; the note must not be in it
     if (!Walking()) {
         if (sPending) sSettle = 0;   // (a door's pending save waits for the fade-in; a battle's for the map)
         return;
@@ -118,17 +119,26 @@ void Port_AutosaveTick() {
 
 Gfx* Port_AutosaveDraw(Gfx* g) {
     if (sShow <= 0 || !font_pointer) return g;
+    // O3: nor on a frame where the map was just left (a shop or a trainer from a conversation, as well as the pause):
+    // that frame becomes the next state's background picture (GetSnapshot_), and the note would be frozen into it
+    if (gGlobals.playerCharStruct.gameStateB != GameStateB_3) {
+        sShow = 0;
+        Port_Log("autosave: note hidden (the map left: state %d)", (int)gGlobals.playerCharStruct.gameStateB);
+        return g;
+    }
     // (a text placeholder, bottom-right; an icon of Jeremy's later)
+    // (small, in the corner below the compass's letters: its E ends near (259, 217))
     const char* text = "AUTOSAVING";
-    int w = Font::GetWidthScaled(font_pointer, text, 0.8f);
-    int x1 = 312, y1 = 232, x0 = x1 - w - 8, y0 = y1 - 14;
+    const float scale = 0.65f;
+    int w = Font::GetWidthScaled(font_pointer, text, scale);
+    int x1 = 314, y1 = 236, x0 = x1 - w - 6, y0 = y1 - 12;
     u8 a = sShow < 30 ? (u8)(sShow * 255 / 30) : 255;   // fades out over the last half second
     g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, (u8)(a * 160 / 255));
     font_pointer->col.R = 175;   // (OPTIONS_ACCENT)
     font_pointer->col.G = 130;
     font_pointer->col.B = 240;
     font_pointer->col.A = a;
-    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 4, y0 + 2, 0, 320, 0, 0, 320, 240, 0.8f, 0.8f);
+    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 1, 0, 320, 0, 0, 320, 240, scale, scale);
     return g;
 }
 

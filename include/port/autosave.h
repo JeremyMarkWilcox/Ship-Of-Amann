@@ -16,7 +16,7 @@
 // later, from the controller tick, once the player is walking on the map again.
 void Port_AutosaveRequest(const char* why);
 // Each controller read (src/engine/Controller.cpp, beside the test tools' ticks): the pending save, the floor.
-void Port_AutosaveTick();
+void Port_AutosaveTick(u16 buttons);   // (port 1's buttons: Start hides the note before the pause copies the frame)
 // The "Autosaving" indicator, bottom-right, for two seconds after a save (drawn over a walking frame, GameTrek.cpp).
 Gfx* Port_AutosaveDraw(Gfx* g);
 // The Autosaves page lists newest first: the pak index to read at `step` (0..15), from the ring's order.

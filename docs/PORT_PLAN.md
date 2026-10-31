@@ -1864,15 +1864,19 @@ normal save files that way they are just optional safety nets." **Decided (Jerem
   the "Saving" box, the screenshot it takes), the pak menus' reading of port 0 (`Controller::GetPakSaveState`,
   `ReadPakSave`), `Port_ContPakOpen`'s single `gPak`; the battle's end (`Port_EnhanceBattleEnded`), the door
   (`TeleportPlayer`), the walking frame for the timer. Then a plan for Jeremy's OK.
-- [x] **O2.** Build (2026-10-31): the second pak file (`contpak.cpp`: `PORT_PAK_NORMAL` / `PORT_PAK_AUTO`, the
+- [x] **O2.** Build (2026-10-31, `735bbad`; Jeremy: "it looked good"): the second pak file (`contpak.cpp`: `PORT_PAK_NORMAL` / `PORT_PAK_AUTO`, the
   game's `osPfs*` calls on the selected one, `Port_ContPakSelect`), the autosave itself (`src/port/autosave.cpp`: a
   silent save from the controller tick once the player is walking again after a battle's results or a door, or ten
   minutes after the last one; files "AUTOSAVE" "1".."5", the ring's next slot in the pak's label bytes; an
   "AUTOSAVING" note bottom-right for two seconds, a text placeholder for Jeremy's icon), the Autosaves entry (the
   title's start menu, the pause menu's list after Save Game) and page (the Load page over the autosave pak, newest
   first, a text title), `tools/port/scripts/autosave.txt`. A load, a warp or a fall's rescue is not a door.
-- [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`); a Windows look at the
-  Autosaves page's title and the pause list with seven entries.
+- [x] **O3a** (2026-10-31; tracker row Q30, green): the Windows screenshots showed the note's box touching the
+  compass's E and the note frozen into the pause's picture (the pause copies the last frame drawn). The note is
+  smaller (0.65) and sits below the compass's letters; Start hides it on the controller read
+  (`Port_AutosaveTick(buttons)`), and it isn't drawn on a frame where the map was just left (a shop or a trainer
+  from a conversation photographs the frame too).
+- [ ] **O3.** Jeremy's icon for the indicator (replaces the text in `Port_AutosaveDraw`).
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers
