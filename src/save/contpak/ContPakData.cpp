@@ -19,6 +19,7 @@
 // BUILD: controllerPakData 7d120
 
 #include "globals.h"
+#include "port/contpak.h"   // PORT (N10): the free pages
 #include "save/contpak/ContPakInit.h"
 #include "ui/widgets/widgetGroup.h"
 #include "ui/widgets/WidgetClipText.h"
@@ -902,8 +903,22 @@ void WidgetContPakDataSave::ShowSaveFiles() {
     STACK_PAD(bounds);
     Color32 color;
     STACK_PAD(color);
+    // PORT (N10, Q20): the room is said on the panel (Jeremy: "Create New Save" alone reads as one slot): the free
+    // notes of the pak's 16, or the free pages' worth, whichever is less
+    static char sNewSaveText[48];
+    {
+        u8 used = 0;
+        fileState_aidyn state;
+        for (u8 i = 0; i < SaveFileMax; i++)
+            if (Controller::GetPakSaveState(&state, i, 0) == 0) used++;
+        int room = SaveFileMax - used;
+        int byPages = Port_ContPakFreePages() / 28;
+        if (byPages < room) room = byPages;
+        if (room < 0) room = 0;
+        sprintf(sNewSaveText, "Create New Save: %d of %d free", room, SaveFileMax);
+    }
     WidgetBlankFile* slider =
-        new WidgetBlankFile("Create New Save",
+        new WidgetBlankFile(sNewSaveText,
                             (u16(*)[4])SetBounds16(bounds, menuX, menuY, menuX + 200, menuY + 120),
                             SetColor32(&color, 0x67, 0x46, 0x3C, 0xFF), 0, 0x1C);
     slider->varU8 = 2;
