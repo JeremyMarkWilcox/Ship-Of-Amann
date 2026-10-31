@@ -113,6 +113,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q26 | A conversation can't be skipped | QoL | enhanced | Medium | Every conversation and scene | `QOL_CONVERSATION_SKIP` | Done (L9) | always available: hold Start 3 s, it skips to the next question | `conversation-skip.txt` |
 | Q27 | PC controls: menus mix the move keys and the C keys; the mouse doesn't turn the camera | QoL | port | Medium | Every menu, walking | `QOL_PC_CONTROLS` | Done (I5) | layout 3 (port/main.cpp), the mouse (src/port/pad.cpp) | check 365 |
 | Q28 | Audio: no master volume; ambience shares the SFX slider; SFX applied twice; labelled SOUND | QoL | port | Low | Options, Audio | `QOL_AUDIO_VOLUMES` | Done (I5) | MASTER, MUSIC, SFX, AMBIENCE (port/volume.h); the double SFX fixed | `menus.txt` |
+| Q29 | Hairline seams between cells (sky-coloured lines along ground edges and up cliffs) | Visual | fixes | Medium | Outdoors, every region | `FIX_CELL_SEAMS` | Fixed (N7) | GBI_FLOATS (float vertices and matrices) and the seam weld (src/port/seam_weld.cpp): a cell's edge vertices snapped onto its drawn neighbours' | the log's "seam weld:" lines; `draw-distance` |
 
 ## Details
 
@@ -780,3 +781,15 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   (`renderAudioVoxel`, telling a one-shot's bubble from a map object's by its voxel). Both PC settings for every save
   (CVars `gAmannVolMaster`, `gAmannVolAmbience`, saved when the options page closes; a script keeps them at 1.0).
   The double SFX fixed (one-shots scaled once; the dialogue's four sounds pass 1.0).
+
+### Q29. Hairline seams between cells
+
+- **Repro (Jeremy, 2026-10-30):** thin sky-coloured lines along long straight ground edges and up a cliff face,
+  outdoors, at PC resolution.
+- **Found (N7):** the cell meshes are watertight inside (a census over 13 cells and 6,081 triangles: no T-junctions,
+  no near-miss vertices); every seam is a cell boundary, where the two cells' shared vertices land 0.03-0.06 units
+  (x16 units) apart after each cell's own part matrices. The N64's 320 x 240 and the TV's blur hid the gaps.
+- **Fixed (N7):** N7a: float vertices and matrices throughout (GBI_FLOATS, libultraship and the game; the Borg2
+  converter writes 24-byte vertices). N7b: the weld (`src/port/seam_weld.cpp`): when a cell's model is first drawn,
+  its vertices within 0.25 of an already-drawn neighbour's are moved onto them (the 3 x 3 and the far cells).
+  `AMANN_NO_WELD=1` shows the seams again for comparison.

@@ -23,6 +23,12 @@ bool Port_AllocGameArena(size_t bytes) {
 bool Port_InitGameHeap(size_t bytes) {
     if (!Port_AllocGameArena(bytes)) return false;
     HeapInit(gArena, gArenaSize);
+    // Research knob (N7a): AMANN_HEAP_SHIFT=<bytes> takes that much off the heap's start, so every later block moves:
+    // a behaviour that changes with it reads memory it shouldn't (a layout-dependent bug).
+    if (const char* shift = getenv("AMANN_HEAP_SHIFT")) {
+        long bytes = strtol(shift, nullptr, 10);
+        if (bytes > 0) N64HeapAlloc((size_t)bytes, "AMANN_HEAP_SHIFT", 0);
+    }
     return true;
 }
 

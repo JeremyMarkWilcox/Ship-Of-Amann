@@ -3440,3 +3440,47 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the panel line, the colour); `battle-info`, `enhance-options`, `pause` (its sound unchanged) pass; `--syntax` ok.
 - **A build lesson:** the enum `PortEnhance` gained a value before `PORT_ENH_DRAW_DISTANCE`, so every object using the
   constants had to be rebuilt (`FORCE=1`): `build.sh` doesn't track headers.
+
+## 2026-10-30/31: N7, the seams between cells (Q29): GBI_FLOATS and the seam weld
+
+- **Jeremy's screenshots:** a thin sky-coloured line along a long straight ground edge, and one up a cliff face.
+- **The census** (a throwaway `ZoneEngine.cpp` copy hooked after each cell's draw, `$HOME/k1/ZoneEngine_census.cpp`:
+  every G_VTX / G_TRI1 / G_TRI2 of every piece walked, the vertices put through the draw's matrix (the part's world
+  matrix `mfs[1]`, the 3 x 3 scaled by the piece's scale, the translation x16), then T-junctions (a vertex on another
+  triangle's edge) and near-coincident pairs counted over the 3 x 3): 13 cells, 6,081 triangles: **0 T-junctions and 0
+  near misses inside a cell**; 148 mismatches, all at **cell boundaries**: the vertices two cells share differ by
+  0.03-0.06 units (e.g. (1704.58, -432.01, -958.32) against (1704.61, -432.01, -958.29)). So the splitter planned
+  first would have fixed nothing; the fix is a weld, and a weld needs float vertices (a 16-bit vertex times a 16.16
+  matrix can't hold the snapped position: the rounding is the size of the gap).
+- **N7a GBI_FLOATS:** `CMakeLists.txt` `add_compile_definitions(GBI_FLOATS)` before `add_subdirectory(libultraship)`
+  (Fast3D reads the same `Vtx` and `Mtx` structs: both sides must agree; `interpreter.cpp` has both paths);
+  `build.sh` FLAGS `-DGBI_FLOATS`. `convert_b2.cpp`: 24-byte vertices (three floats, flag, tc, cn; `sizeof(Vtx)`
+  asserted 24), each G_VTX's segment byte offset rescaled 16 -> sizeof(Vtx) (`PcVertexAddress`); `check_borg.cpp`
+  compares the floats and the rescaled offsets. `ultra_gu.cpp`: `guMtxF2L` / `guMtxL2F` copy floats under the define.
+  Everything else uses `sizeof(Vtx)` / the struct fields (`SetVtx`, `BorgMain.cpp`'s vertex copies). `playerData`
+  grows 2064 -> 2128 bytes (its `PlaneObj` holds 8 `Vtx`); `Mtx` stays 64 bytes.
+- **A build lesson (an evening lost to it):** the first `FORCE=1` build was cut by the shell's 120 s limit; the plain
+  call after it said "left 0" because the test goes by file times, so **99 objects stayed compiled without the
+  define** (`find $HOME/objs -name "*.o" ! -newer build.sh`). Mixed layouts: one unit indexed the actor pool with the
+  old 2064-byte stride, actor 1's slot filled with floats from actor 0's tail, `state` read as 16256 (0x3F80: the
+  top of a 1.0f), `envProps->Speed` garbage: the rat fight (`bug-b03`) crashed in `collisiondat_add_velocity`, and
+  `new-game`'s sound SHA-1 changed (a random sound shifted). Found with a `collisionSphere` sanity log and an actor
+  dump (`$HOME/k1/MapCollision_dbg.cpp`; an mprotect write watch was built too but not needed). With every object
+  rebuilt both are back (`5a416d9e...`). `build.sh` now deletes every object on FORCE, so an interrupted FORCE can be
+  finished by a plain call.
+- **N7b the weld** (`include/port/seam_weld.h`, `src/port/seam_weld.cpp`): `Port_SeamWeldCell(cell)` after
+  `BorgAnimDrawScene` in `RenderCellModel` (ZoneEngine.cpp), `Port_SeamWeldScene` after a far cell's draw
+  (`Port_FarCellsRender`): for each piece, the draw's matrix and its 3 x 3 inverse (`ScenePieces`: the instruction
+  list gives each piece its part; a piece under two parts or a billboard part is left alone); every vertex of the
+  scene within 0.25 (`kReach`) of a vertex of a reference scene (the already-welded models of the 3 x 3 and the far
+  cells, found through a grid of 0.25 cells) is moved in model space onto it: v = (target - t) * inv; the residual
+  is checked (`left`, at most 0.0003). Welded scenes carry a mark in `SceneData::borg5_char[10]` (spare; the scene
+  is cleared when made, so a freed and reused pointer can't look welded). The first cell drawn is the reference;
+  later cells snap to it; a reloaded cell snaps to whatever is there. Typical: "62 of 2255 vertices moved ...;
+  farthest 0.125, left 0.00017"; the second (transparent) models never need it. Always on; `AMANN_NO_WELD=1` for a
+  comparison. `AMANN_HEAP_SHIFT=<bytes>` (game_heap.cpp) was added as a research knob (moves every heap block).
+- **Checks:** 368 pass; `new-game` `5a416d9e...`, `pause` `05da7a08...`, `fight` `fae9a4f3...` unchanged;
+  `draw-distance`, `bug-b03`, `battle-info` pass; `--syntax` ok. **Windows:** everything recompiles (the define
+  reaches every unit and libultraship); the seams themselves are judged by eye, with and without `AMANN_NO_WELD`.
+  **The editor** compiles `convert_b2.cpp` too: it must define `GBI_FLOATS` as well (the `sizeof(Vtx) == 24`
+  assertion says so if not).

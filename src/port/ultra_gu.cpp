@@ -5,6 +5,7 @@
 // all 16 entries first, then the fraction halves), which is what libultraship's Fast3D reads.
 
 #include <math.h>
+#include <string.h>
 #include "typedefs.h"
 #include "engine/mathN64.h"
 
@@ -15,6 +16,10 @@ const float kDegToRad = 3.1415926f / 180.0f;
 // ---- matrix conversion and identity ----
 
 void guMtxF2L(float mf[4][4], Mtx* m) {
+#ifdef GBI_FLOATS   // PORT (N7a): Mtx is 16 floats
+    memcpy(m->mf, mf, sizeof(m->mf));
+}
+#else
     s32* ai = &m->m[0][0];   // integer halves: 8 words
     s32* af = &m->m[2][0];   // fraction halves: 8 words
     for (int i = 0; i < 4; i++) {
@@ -26,8 +31,13 @@ void guMtxF2L(float mf[4][4], Mtx* m) {
         }
     }
 }
+#endif
 
 void guMtxL2F(float mf[4][4], Mtx* m) {
+#ifdef GBI_FLOATS   // PORT (N7a)
+    memcpy(mf, m->mf, sizeof(m->mf));
+}
+#else
     const u32* ai = (const u32*)&m->m[0][0];
     const u32* af = (const u32*)&m->m[2][0];
     for (int i = 0; i < 4; i++) {
@@ -39,6 +49,7 @@ void guMtxL2F(float mf[4][4], Mtx* m) {
         }
     }
 }
+#endif
 
 void guMtxIdentF(float mf[4][4]) {
     for (int i = 0; i < 4; i++)

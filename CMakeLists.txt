@@ -87,6 +87,10 @@ endif()
 include(cmake/patch-libultraship.cmake)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${AMANN_LUS_DIR}/include/fast/interpreter.h ${AMANN_LUS_DIR}/src/fast/interpreter.cpp)
+# GBI_FLOATS (stage N7a): vertices (Vtx.ob) and matrices (Mtx) are floats, for libultraship's Fast3D and the game
+# alike (both read the same structs: the define must reach both). The N64's 16-bit vertices and 16.16 matrices left
+# the cell meshes' shared edges 0.03-0.06 units apart (the seams); floats let the port weld them exactly.
+add_compile_definitions(GBI_FLOATS)
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 
 # ---- the game's code (src/), as a static library ----

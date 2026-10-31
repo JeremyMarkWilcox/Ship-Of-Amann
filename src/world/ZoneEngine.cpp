@@ -31,6 +31,7 @@
 #include "debug/N64Print.h"
 #include "port/picture.h"   // PORT (stage H3): the view's width
 #include "port/draw_distance.h"   // PORT (stage N1, Q08): the far plane, scenery reach, far cells
+#include "port/seam_weld.h"   // PORT (N7b)
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -1136,6 +1137,7 @@ Gfx *RenderCellModel(Gfx *g, ZoneDat *cell) {
     if (cell->sceneDat0x4) {
         SetSceneColors(cell->sceneDat0x4, cell->alpha, 1, 0);
         g = BorgAnimDrawScene(g, cell->sceneDat0x4);
+        Port_SeamWeldCell(cell);   // PORT (N7b): once drawn (its matrices computed), the cell's edges are welded to its neighbours'
     }
     return g;
 }

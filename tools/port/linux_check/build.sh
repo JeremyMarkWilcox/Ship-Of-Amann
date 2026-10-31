@@ -17,7 +17,7 @@
 set -u
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 OBJS="$HOME/objs"; LT="$HOME/lt"
-FLAGS="-std=c++20 -w -fpermissive -funsigned-char -Iinclude -Ilibultraship/include -Iport -DGAME_VERSION=VER_01_02_16 -DF3DEX_GBI_2"
+FLAGS="-std=c++20 -w -fpermissive -funsigned-char -Iinclude -Ilibultraship/include -Iport -DGAME_VERSION=VER_01_02_16 -DF3DEX_GBI_2 -DGBI_FLOATS"
 cd "$REPO"; mkdir -p "$OBJS" "$LT"
 obj() { echo "$OBJS/$(echo "$1" | tr / _).o"; }
 if [ "${1:-}" = "--syntax" ]; then
@@ -40,6 +40,10 @@ if [ "${1:-}" = "--link" ]; then
   exit $?
 fi
 list="${1:-}"; [ -z "$list" ] && { find src -name "*.cpp" > "$OBJS/srcs.txt"; list="$OBJS/srcs.txt"; }
+# FORCE=1: throw every object away first, so a run cut short by the shell's timeout can be finished by a plain call
+# (the "left" test goes by file times: an old object newer than its source looks fresh; N7a: 99 stale objects, built
+# without -DGBI_FLOATS, gave struct layouts that differed between files and a crash)
+[ -n "${FORCE:-}" ] && rm -f "$OBJS"/*.o "$OBJS"/*.err
 end=$((SECONDS+150)); todo=()
 while read f; do o=$(obj "$f"); [ -z "${FORCE:-}" ] && [ -f "$o" ] && [ "$o" -nt "$f" ] && continue; todo+=("$f"); done < "$list"
 echo "to compile: ${#todo[@]}"

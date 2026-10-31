@@ -5,8 +5,9 @@
 // 3 unknown words), the vertices of segment 0xE (vertlist, up to vertlist2), the vertices of segment 0xA (vertlist2,
 // vertcount of them), the display lists, the table of display list offsets, and one 20-byte material per list.
 //
-// PC data: the 112-byte Borg2Data, both vertex lists (Vtx, 16 bytes: the six 16-bit fields swapped, the 4 colour or
-// normal bytes kept), the display list table (8-byte entries), the display lists (Gfx, 16 bytes: F3DEX2 encoding
+// PC data: the 112-byte Borg2Data, both vertex lists (Vtx, 24 bytes with GBI_FLOATS (N7a): the position as three
+// floats, the three other 16-bit fields swapped, the 4 colour or normal bytes kept; a G_VTX's byte offset into its
+// segment is rescaled from 16-byte to PC-sized vertices), the display list table (8-byte entries), the display lists (Gfx, 16 bytes: F3DEX2 encoding
 // kept, each word widened), the materials (u32 flags and 4 floats, swapped). The offsets point at the PC parts.
 //
 // The ROM's display lists use only G_VTX, G_MODIFYVTX, G_CULLDL, G_TRI1, G_TRI2 and G_ENDDL, and every G_VTX
@@ -25,7 +26,7 @@
 namespace {
 
 constexpr size_t kN64Header = 0x50, kN64Vtx = 16, kN64Gfx = 8, kN64Material = 0x14;
-static_assert(sizeof(Vtx) == 16 && sizeof(Gfx) == 16 && sizeof(Borg2Struct) == 0x14, "PC Vtx, Gfx and material sizes");
+static_assert(sizeof(Vtx) == 24 && sizeof(Gfx) == 16 && sizeof(Borg2Struct) == 0x14, "PC Vtx (GBI_FLOATS), Gfx and material sizes");
 
 constexpr u8 kVtx = 0x01, kModifyVtx = 0x02, kCullDl = 0x03, kTri1 = 0x05, kTri2 = 0x06, kEndDl = 0xDF;
 
@@ -131,10 +132,19 @@ float ReadBeF32(const u8* p) {
 void ConvertVertices(Vtx* out, const u8* n64, u32 count) {
     for (u32 i = 0; i < count; i++) {
         const u8* v = n64 + i * kN64Vtx;
-        u16* h = (u16*)&out[i];
-        for (int k = 0; k < 6; k++) h[k] = Port_ReadBe16(v + 2 * k);   // ob[3], flag, tc[2]
-        memcpy((u8*)&out[i] + 12, v + 12, 4);                          // cn[4] / n[3] + a
+        for (int k = 0; k < 3; k++) out[i].v.ob[k] = (float)(s16)Port_ReadBe16(v + 2 * k);   // ob[3]: floats (GBI_FLOATS)
+        out[i].v.flag = Port_ReadBe16(v + 6);
+        out[i].v.tc[0] = (s16)Port_ReadBe16(v + 8);
+        out[i].v.tc[1] = (s16)Port_ReadBe16(v + 10);
+        memcpy(out[i].v.cn, v + 12, 4);                                                      // cn[4] / n[3] + a
     }
+}
+
+// A G_VTX's segment address with its byte offset rescaled to PC-sized vertices (the N64's are 16 bytes), marked for
+// Fast3D (bit 0).
+uintptr_t PcVertexAddress(u32 w1) {
+    u32 offset = (w1 & 0x00FFFFFF) / kN64Vtx * (u32)sizeof(Vtx);
+    return (uintptr_t)((w1 & 0xFF000000u) | offset | 1u);
 }
 
 bool Convert(u8* out, size_t outSize, const u8* n64, size_t n64Size, char* why, size_t whyLen) {
@@ -172,7 +182,7 @@ bool Convert(u8* out, size_t outSize, const u8* n64, size_t n64Size, char* why, 
             u32 w0 = Port_ReadBe32(cmd), w1 = Port_ReadBe32(cmd + 4);
             gfx[at].words.w0 = w0;
             // a vertex load's segment address, marked for Fast3D (bit 0); everything else as it is
-            gfx[at].words.w1 = (w0 >> 24) == kVtx ? (uintptr_t)(w1 | 1) : (uintptr_t)w1;
+            gfx[at].words.w1 = (w0 >> 24) == kVtx ? PcVertexAddress(w1) : (uintptr_t)w1;
         }
     }
     Borg2Struct* mats = (Borg2Struct*)(out + p.pcMaterials);

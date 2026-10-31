@@ -735,14 +735,16 @@ bool GeometrySane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
     struct { const Vtx* v; u32 at, n; } lists[2] = { { d.vertlist, vl, (vl2 - vl) / 16 }, { d.vertlist2, vl2, d.vertcount } };
     for (auto& l : lists)
         for (u32 i = 0; i < l.n; i++) {
-            const u16* pc = (const u16*)&l.v[i];
+            const Vtx_t& pc = l.v[i].v;
             const u8* r = &n64[l.at + 16 * i];
-            for (int k = 0; k < 6; k++)
-                if (pc[k] != Port_ReadBe16(r + 2 * k)) {
-                    snprintf(why, whyLen, "a vertex differs from the file's");
-                    return false;
-                }
-            if (memcmp((const u8*)&l.v[i] + 12, r + 12, 4)) {
+            bool same = true;   // (N7a: the position is three floats on PC)
+            for (int k = 0; k < 3; k++) if (pc.ob[k] != (float)(s16)Port_ReadBe16(r + 2 * k)) same = false;
+            if (pc.flag != Port_ReadBe16(r + 6) || pc.tc[0] != (s16)Port_ReadBe16(r + 8) || pc.tc[1] != (s16)Port_ReadBe16(r + 10)) same = false;
+            if (!same) {
+                snprintf(why, whyLen, "a vertex differs from the file's");
+                return false;
+            }
+            if (memcmp(pc.cn, r + 12, 4)) {
                 snprintf(why, whyLen, "a vertex's colour differs from the file's");
                 return false;
             }
@@ -754,7 +756,7 @@ bool GeometrySane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
         u32 at = Port_ReadBe32(&n64[table + 4 * i]);
         for (u32 c = 0;; c++) {
             u32 w0 = Port_ReadBe32(&n64[at + 8 * c]), w1 = Port_ReadBe32(&n64[at + 8 * c + 4]);
-            uintptr_t want = (w0 >> 24) == 0x01 ? (uintptr_t)(w1 | 1) : (uintptr_t)w1;
+            uintptr_t want = (w0 >> 24) == 0x01 ? (uintptr_t)((w1 & 0xFF000000u) | ((w1 & 0x00FFFFFF) / 16 * (u32)sizeof(Vtx)) | 1u) : (uintptr_t)w1;   // (N7a: PC-sized vertices)
             if (g[c].words.w0 != w0 || g[c].words.w1 != want) {
                 snprintf(why, whyLen, "display list %d command %u differs from the file's", i, c);
                 return false;

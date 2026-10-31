@@ -1,5 +1,6 @@
 // PORT (stage N1, Q08): DRAW DISTANCE. See include/port/draw_distance.h.
 #include "port/draw_distance.h"
+#include "port/seam_weld.h"   // PORT (N7b)
 #include "port/enhance.h"
 #include "port/map_guard.h"
 #include "port/port_log.h"
@@ -208,6 +209,11 @@ Gfx* Port_FarCellsRender(Gfx* g) {
         if (!c.scene || !InView(c.dx, c.dz)) continue;
         SetSceneColors(c.scene, c.alpha, 1, 0);
         g = BorgAnimDrawScene(g, c.scene);
+        if (c.scene->borg5_char[10] != 1) {   // PORT (N7b): weld its edges to the 3 x 3's and the other far cells' once drawn
+            std::vector<SceneData*> others;
+            for (FarCell& o : sCells) if (o.scene) others.push_back(o.scene);
+            Port_SeamWeldScene(c.scene, others.data(), (int)others.size(), c.x, c.y);
+        }
     }
     return g;
 }

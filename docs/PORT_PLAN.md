@@ -1793,11 +1793,28 @@ The order: by severity, then the ones the research has already found.
   it now (stamina through the equipment's bonuses, or the ingredient; the missing-ingredient spells listed too, the
   cast's own message says what is missing); the pause menu's spell panel's "Requires" line as "Spice x3, 14 ST"
   (or "14 ST" alone). Jeremy: "like dimming unaffordable spells". Script `battle-info`. Check 368.
-- [ ] **N7. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it
+- [x] **N7. Q29 the seams between cells (Jeremy, 2026-10-30: hairline sky-coloured lines along long ground edges and up
+  a cliff).** **Research (a census harness over 13 cell models, 6,081 triangles):** inside a cell the meshes are
+  watertight (no T-junctions, no near-miss vertices); every mismatch is at a **cell boundary**: the vertices two
+  cells share land 0.03-0.06 units apart (x16 units; after each cell's own part matrices), never exactly together.
+  On the N64 the same gaps hid behind 320 x 240 and the TV's blur; at PC resolution each is a crisp line near the
+  camera. **N7a GBI_FLOATS:** vertices (`Vtx.ob`) and matrices (`Mtx`) are floats for libultraship's Fast3D and the
+  game alike (`add_compile_definitions(GBI_FLOATS)` before `add_subdirectory(libultraship)`; the Borg2 converter
+  writes 24-byte vertices and rescales each G_VTX's segment offset; `guMtxF2L`/`L2F` copy floats; check_borg
+  compares floats): the 16-bit vertices and 16.16 matrices could not hold a welded position. **N7b the weld**
+  (`include/port/seam_weld.h`, `src/port/seam_weld.cpp`): when a cell's model is first drawn (its part matrices
+  computed), every vertex within 0.25 of a vertex of an already-drawn neighbour (the 3 x 3, and the DRAW DISTANCE
+  far cells) is moved in its own model space onto it (the inverse of the draw's matrix); the first cell drawn is the
+  reference; a cell loaded again snaps to what is there. Always on (broken content); `AMANN_NO_WELD=1` for
+  comparisons; the log: "seam weld: cell (x, z) model: 62 of 2255 vertices moved ...; farthest 0.125, left 0.00017".
+  **A build lesson:** a `FORCE=1` Linux build cut short by the shell's timeout left 99 objects compiled without the
+  define (their times looked fresh): mixed struct layouts (playerData 2064 vs 2128 bytes) crashed the rat fight and
+  changed new-game's sound; `build.sh` now throws every object away on FORCE. All sound SHA-1s unchanged.
+- [ ] **N8. Q17's movement edge (Low).** The movement area's edge in combat (`CombatGrid.cpp`, `Markers.cpp`): draw it
   clearly.
-- [ ] **N8. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps
+- [ ] **N9. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps
   don't cover (as designed) or broken (a missing song, a zone that never starts: then fixed outright)?
-- [ ] **N9. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the
+- [ ] **N10. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the
   save menus show one pak.
 
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
