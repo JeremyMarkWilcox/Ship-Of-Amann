@@ -3731,3 +3731,26 @@ no-op on PC (measured on the A5 screenshots; written up there).
   ("recovered after 5.0 s"), a 2-second stall writes none. `fight.txt`: no false report. 372 checks; `--syntax` ok.
   The Windows half (DbgHelp) is compiled only on Windows: Jeremy's build checks it.
 
+## 2026-10-31: the fight's sound, traced
+
+- The P1 note above (fight's sound `b2cf2d07...`, not matched to a change): with today's check binary (HEAD 4f52323)
+  `fight.txt` gives `5c77549f26e9095d9ff1d8bb7a8a45dfae8a1bf0` again, N10's value, on three runs in a row (each makes a
+  fresh `script-autosave-pak.mpk`; the battle's autosave, slot 1 at (40, 61), happens in every run and leaves the
+  sound as it was). So no code change moved it: most likely the P1-time binary was a mixed build (the chunked
+  build's objects from before and after a header change). Nothing to fix; the expected SHA-1 stays N10's.
+- Docs: K7 marked moved to Reimagined R07; K8 and K9 marked covered for this version by L7's ENEMY TURNS / BATTLE
+  FADES and the REVIVAL / IF ALARON FALLS / SAPPHIRE GEM rows (Jeremy: "They cover it for the remastered, we will
+  change a lot in the reimagined").
+
+## 2026-10-31: stage S, the testers' build
+
+- `CMakeLists.txt`: the build's name from `cmake/BuildStamp.cmake` on every build (was configure time); no console
+  on Windows (`WIN32_EXECUTABLE`, `/ENTRY:mainCRTStartup`). Checked here: the stamp script with pip's CMake 4.4 gives
+  `4f52323-dirty` (uncommitted edits) and leaves the header untouched on a second run; paths with spaces quoted and
+  the custom target `VERBATIM` ("Ship Of Amann" split the first try).
+- `port/main.cpp`: `AttachToTerminal`, `StartupError` (the ROM, its data, libultraship, the boot), the stamp header
+  through `__has_include`. `build.sh --syntax`: main, debug window, draw, pad bind ok (the `_WIN32` parts aren't
+  compiled on Linux: Windows build to confirm).
+- `tools/port/package.ps1`, `tools/port/README-TESTERS.txt`, README "A build for testers". The PowerShell is not run
+  here (no pwsh): Jeremy's first package run is its test.
+

@@ -1408,14 +1408,17 @@ and script names, and the sheet's Status column says the same.
   they live in `Modded`). No unequip on expiry: nothing illegal can be equipped any more. Check 340-341 (Alaron,
   STR 15, and the Cyclops Club, needs 25: too weak; +10 by magic still too weak, where vanilla allowed it; +10
   trained allowed) in check mode with an `Entity::Init` sheet (the flag table loaded for it). No script.
-- [ ] **K7. Q02 attacks miss too often** (toggle, `enhanced`): measure first (`encounter` x N with a hit/miss counter
+- [x] **K7. Q02 attacks miss too often** (moved to Reimagined R07, 2026-10-31: the remaster keeps the shipped hit
+  chances; the plan below kept for R07): measure first (`encounter` x N with a hit/miss counter
   logged by the tool: `Port_ToolsHitStats`), then a CVar `gAmannAccuracy` scaling the hit chances in `AttackCalc1`
   and the ranged/thrown formulas (and the night x0.7 / moving x0.8 factors softened); the options line on the Game
   group; planned numbers with Jeremy from the measurement.
-- [ ] **K8. Q01 combat is slow** (toggle, `enhanced`): a CVar `gAmannFastCombat`: the enemy turns' animation and
+- [x] **K8. Q01 combat is slow** (covered for this version by L7's ENEMY TURNS and BATTLE FADES, 2026-10-31;
+  Reimagined R06 goes further; the plan below as written): a CVar `gAmannFastCombat`: the enemy turns' animation and
   camera waits shortened (`Turn.cpp`, `GameCombat.cpp`, `CombatCamera.cpp`), measured with `tools-fight.txt`'s
   retrace counts; the options line.
-- [ ] **K9. B07 dead members gone for good** (toggle, `enhanced`): `BringOutYourDead` keeps the dead member's record
+- [x] **K9. B07 dead members gone for good** (covered for this version by the REVIVAL, IF ALARON FALLS and
+  SAPPHIRE GEM rows, 2026-10-31; Reimagined may change more; the plan below as written): `BringOutYourDead` keeps the dead member's record
   and revives them after the battle at 1 HP (or on returning to a town; Jeremy's call), and the Sapphire Gem
   revives in the menu. Script: `encounter`, `lose` one member (god off, a `stat` of 1), `win-battle`, `expect` the
   member back.
@@ -1927,6 +1930,27 @@ hang watchdog), then the changes write-up for players.
 **Also open:** the Watch list (W01-W07: B12, B31 and floating models wait for a tester's F11 report; M2 paused until
 then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking state: a later option); small leftovers
 (I4h header pictures, J4 a hang watchdog, the title's shadow box, the include case mismatches for Linux).
+
+## Stage S: the testers' build (Jeremy, 2026-10-31: "I do want a .exe for [Ken] to test with")
+
+Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own.
+
+- [x] **S1. A release build:** `build/release`, Ninja, RelWithDebInfo (optimised, the `.pdb` kept so crash and
+  freeze stacks name the code). vcpkg maps RelWithDebInfo to its release libraries; no `assert` in our code.
+- [x] **S2. The build's name made each build** (`cmake/BuildStamp.cmake`, target `amann_build_stamp`): the commit,
+  `-dirty` with uncommitted changes. It was read once at configure time, so a build after a new commit kept the old
+  name in its reports.
+- [x] **S3. No console window** (Jeremy: crashes close it, he never reads it): `WIN32_EXECUTABLE`, `/ENTRY:
+  mainCRTStartup`; started from a terminal the exe writes there (`AttachToTerminal`; output sent to a file or a pipe
+  stays there). Scripts from cmd: `start /wait`.
+- [x] **S4. Start-up errors in a box** (`StartupError`): the ROM missing or not the US Rev 1, its data unreadable,
+  libultraship or the boot failing; not in a script or `--play-here` run.
+- [x] **S5. The zip:** `tools/port/package.ps1` -> `build/package/ShipOfAmann-<date>-<build name>.zip` (exe, pdb,
+  f3d.o2r, CHANGES.md, `tools/port/README-TESTERS.txt`, LICENSE, THIRD_PARTY.md); stops on any other file; warns
+  when the exe's build name isn't HEAD.
+- [ ] **S6. Jeremy's smoke test (Windows):** the release build, the zip unzipped into an empty folder with the ROM
+  copied in: boots; without the ROM, the box; `start /wait ship-of-amann.exe --script <repo>\tools\port\scripts\
+  freeze.txt` writes a freeze report whose stack names functions and whose build is the commit.
 
 ## Stage M: mods
 

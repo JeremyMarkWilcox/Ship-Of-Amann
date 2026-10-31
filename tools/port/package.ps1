@@ -1,0 +1,55 @@
+# The testers' zip from the release build (README: "A build for testers"):
+#   powershell -ExecutionPolicy Bypass -File tools\port\package.ps1 [-Build build\release]
+# Makes build\package\ShipOfAmann-<date>-<build name>.zip: the exe, its .pdb (named stacks in crash reports),
+# f3d.o2r, CHANGES.md, README-TESTERS.txt and the licences. Only those: it stops if anything else (a ROM, a save,
+# a log, settings) would go in, so the game's data can never be shared by accident.
+param([string]$Build = "build\release")
+$ErrorActionPreference = "Stop"
+
+$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$buildDir = Join-Path $repo $Build
+$fromBuild = @("ship-of-amann.exe", "ship-of-amann.pdb", "f3d.o2r")
+$fromRepo = @("CHANGES.md", "LICENSE", "THIRD_PARTY.md", "tools\port\README-TESTERS.txt")
+$allowed = $fromBuild + ($fromRepo | ForEach-Object { Split-Path $_ -Leaf })
+
+foreach ($f in $fromBuild) {
+    if (-not (Test-Path (Join-Path $buildDir $f))) {
+        throw "$f is missing from $buildDir. Build the release first (README: A build for testers)."
+    }
+}
+
+# The build's name, as the exe has it (cmake/BuildStamp.cmake): the commit, "-dirty" if built with uncommitted changes.
+$stampFile = Join-Path $buildDir "generated\amann_build.h"
+$stamp = "unknown"
+if (Test-Path $stampFile) {
+    $m = [regex]::Match((Get-Content $stampFile -Raw), '"([^"]*)"')
+    if ($m.Success) { $stamp = $m.Groups[1].Value }
+}
+$head = (& git -C $repo rev-parse --short HEAD).Trim()
+if ($stamp -like "*-dirty") {
+    Write-Warning "This exe was built with uncommitted changes ($stamp): its reports can't be matched to a commit exactly."
+} elseif ($stamp -ne $head) {
+    Write-Warning "This exe was built at $stamp, but the repo is at $head now. Rebuild first for the latest."
+}
+
+$name = "ShipOfAmann-$(Get-Date -Format yyyy-MM-dd)-$stamp"
+$out = Join-Path $repo "build\package"
+$stage = Join-Path $out $name
+$zip = Join-Path $out "$name.zip"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+if (Test-Path $zip) { Remove-Item $zip -Force }
+New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+foreach ($f in $fromBuild) { Copy-Item (Join-Path $buildDir $f) $stage }
+foreach ($f in $fromRepo) { Copy-Item (Join-Path $repo $f) $stage }
+
+# Nothing but the list above: never a ROM, a save, a log or settings.
+$extra = Get-ChildItem $stage -Recurse -Force | Where-Object { $allowed -notcontains $_.Name }
+if ($extra) {
+    throw "Not packaged: unexpected files in $stage ($(($extra | ForEach-Object Name) -join ', '))."
+}
+
+Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+Remove-Item $stage -Recurse -Force
+$size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+Write-Host "Made $zip ($size MB)"

@@ -79,6 +79,28 @@ cmake --build build/ninja-debug --target ship-of-amann
 
 It writes its settings (`ship-of-amann.cfg.json`) and `logs/` next to the executable.
 
+The program has no console window. Started from a terminal it writes there (a script's result, start-up errors);
+`cmd.exe` doesn't wait for a windowed program, so run scripts with `start /wait`, e.g.
+`start /wait build\ninja-debug\ship-of-amann.exe --script tools\port\scripts\new-game.txt` (the result is also
+in `logs/ship-of-amann-port.txt`).
+
+### A build for testers
+
+An optimised build that keeps its debug symbols (the `.pdb`, so crash and freeze reports name the code), then a zip
+of it:
+
+```
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build/release --target ship-of-amann
+powershell -ExecutionPolicy Bypass -File tools\port\package.ps1
+```
+
+The zip is `build\package\ShipOfAmann-<date>-<commit>.zip`: the exe, its `.pdb`, `f3d.o2r`, `CHANGES.md`,
+`tools/port/README-TESTERS.txt` (setting up, updating, reports) and the licences. Never the ROM or any save: the
+script stops if anything else would go in. It warns when the exe wasn't built from the current commit, or was built
+with uncommitted changes (the build's name, in every report, then ends in `-dirty`). Later builds only recompile
+what changed; testers unzip each new one over the old folder, which keeps their saves and settings.
+
 ## Credits
 
 - **TallGaming**: the byte-matching C++ decompilation this port is built from.

@@ -51,6 +51,12 @@
 #include <windows.h>
 #include <crtdbg.h>
 #endif
+#if __has_include("amann_build.h")
+#include "amann_build.h"   // the build's name for the reports: the commit (cmake/BuildStamp.cmake, made each build)
+#endif
+#ifndef AMANN_BUILD
+#define AMANN_BUILD "unknown"
+#endif
 #include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
@@ -342,6 +348,41 @@ void SinkPlay(const uint8_t* buf, size_t len) {
     AudioPlayerPlayFrame(buf, len);
 }
 
+#ifdef _WIN32
+// The exe is a windowed program, with no console (CMakeLists.txt). Started from a terminal, its output goes to that
+// terminal: a script's result, --check-data, the start-up errors. Output already sent to a file or a pipe (CLion's
+// run window, `> out.txt`) stays there. (cmd.exe doesn't wait for a windowed program: `start /wait` does.)
+void AttachToTerminal() {
+    auto sent = [](DWORD which) {
+        HANDLE h = GetStdHandle(which);
+        if (h == nullptr || h == INVALID_HANDLE_VALUE) return false;
+        DWORD type = GetFileType(h);
+        return type == FILE_TYPE_DISK || type == FILE_TYPE_PIPE;
+    };
+    bool out = sent(STD_OUTPUT_HANDLE), err = sent(STD_ERROR_HANDLE);
+    if (out && err) return;
+    if (!AttachConsole(ATTACH_PARENT_PROCESS)) return;   // started from Explorer: nowhere to write
+    FILE* f = nullptr;
+    if (!out) freopen_s(&f, "CONOUT$", "w", stdout);
+    if (!err) freopen_s(&f, "CONOUT$", "w", stderr);
+    std::cout.clear();
+    std::cerr.clear();
+}
+#endif
+
+// A failure before the game can start that the player must see (the ROM missing or not the right one): the log, the
+// terminal and, on Windows, a box, since there is no console. No box in a script or a --play-here run (nobody may be
+// there to close it; the script's terminal and log have the line).
+void StartupError(const std::string& text, bool box) {
+    Port_Log("%s", text.c_str());
+    std::cerr << "Ship Of Amann: " << text << std::endl;
+#ifdef _WIN32
+    if (box) MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+#else
+    (void)box;
+#endif
+}
+
 // The folder the exe is in (logs and the ROM are looked for there).
 std::string ExeDir(const char* argv0) {
 #ifdef _WIN32
@@ -359,6 +400,9 @@ std::string ExeDir(const char* argv0) {
 } // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    AttachToTerminal();
+#endif
     std::set_terminate(OnTerminate);
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
     // --script <file> (a scripted run: port/script.h; the exit code says whether it passed), --skip-splash (straight
@@ -404,9 +448,6 @@ int main(int argc, char** argv) {
     std::filesystem::create_directories(std::filesystem::path(exeDir) / "logs", ec);
     Port_OpenLog((std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string().c_str());
     // bug and crash reports (stage J, port/report.h): crashes/ and reports/ next to the exe
-#ifndef AMANN_BUILD
-#define AMANN_BUILD "unknown"
-#endif
     Port_ReportSetPaths(exeDir, (std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string(),
                         Ship::Context::GetPathRelativeToAppDirectory("logs/" + kAppName + ".log"),
                         Ship::Context::GetPathRelativeToAppDirectory(kConfigFile), AMANN_BUILD);
@@ -416,13 +457,13 @@ int main(int argc, char** argv) {
 
     // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;
+    bool box = scriptPath.empty() && playHere.empty();   // a player is there to read a box
     if (!Rom::Load(romPath, exeDir, &romError)) {
-        Port_Log("%s", romError.c_str());
-        std::cerr << "Ship Of Amann: " << romError << std::endl;
+        StartupError(romError, box);
         return 1;
     }
     if (Port_FillData(&romError) < 0) {   // the game's global tables, from the ROM
-        Port_Log("%s", romError.c_str());
+        StartupError("The ROM's data couldn't be read: " + romError, box);
         return 1;
     }
 
@@ -430,7 +471,7 @@ int main(int argc, char** argv) {
     try {
         context = StartLibultraship(exeDir, scriptPath.empty());
     } catch (const std::exception& e) {
-        std::cerr << "Ship Of Amann: libultraship failed to start: " << e.what() << std::endl;
+        StartupError(std::string("The game's window and sound (libultraship) failed to start: ") + e.what(), box);
         return 1;
     }
     auto window = std::dynamic_pointer_cast<Fast::Fast3dWindow>(context->GetChildren().GetFirst<Ship::Window>());
@@ -479,7 +520,7 @@ int main(int argc, char** argv) {
     Port_Log("boot: starting");
     bootproc();
     if (!Port_GameBooted()) {
-        Port_Log("boot: the init thread didn't finish");
+        StartupError("The game didn't finish starting (boot: the init thread didn't finish). The log is in logs/.", box);
         return 1;
     }
     {   // the pad's layout (stage I), after osContInit has loaded the saved mappings

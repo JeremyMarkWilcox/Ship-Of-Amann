@@ -127,13 +127,27 @@ target_link_libraries(aidyn PUBLIC libultraship)
 # ---- the program ----
 add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/check_audio.cpp port/debug_window.cpp port/gfx_draw.cpp port/pad_bind.cpp)
 target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
-# The build's name for the reports (port/report.h): the commit, when git answers (configure time)
-execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-                OUTPUT_VARIABLE AMANN_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE gitResult)
-if(NOT gitResult EQUAL 0)
-    set(AMANN_GIT_COMMIT "unknown")
+# The build's name for the reports (port/report.h): the commit, "-dirty" with uncommitted changes, remade on every
+# build (cmake/BuildStamp.cmake; it was read once at configure time, so a later build kept an old commit's name).
+# The header is rewritten only when the name changes, so main.cpp recompiles only then.
+set(AMANN_STAMP_DIR ${CMAKE_BINARY_DIR}/generated)
+add_custom_target(amann_build_stamp
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${AMANN_STAMP_DIR}/amann_build.h
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/BuildStamp.cmake
+    BYPRODUCTS ${AMANN_STAMP_DIR}/amann_build.h
+    COMMENT "The build's name (the git commit) for the reports"
+    VERBATIM)
+add_dependencies(${PROJECT_NAME} amann_build_stamp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${AMANN_STAMP_DIR})
+# No console window (Jeremy, 2026-10-31: crashes close it, and the log, the reports and a script's result are in
+# files): a windowed program on Windows that still starts at main(). Started from a terminal it writes there
+# (port/main.cpp: AttachToTerminal).
+if(WIN32)
+    set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
+    if(MSVC)
+        target_link_options(${PROJECT_NAME} PRIVATE /ENTRY:mainCRTStartup)
+    endif()
 endif()
-target_compile_definitions(${PROJECT_NAME} PRIVATE AMANN_BUILD="${AMANN_GIT_COMMIT}")
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
 # Whole archive (/WHOLEARCHIVE on MSVC, --whole-archive with GNU ld): link every object of the game,
 # not only the ones main.cpp reaches (none yet), so every missing symbol shows up.
