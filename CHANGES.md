@@ -1,0 +1,164 @@
+# Ship Of Amann: what's changed from the N64 game
+
+Ship Of Amann plays Aidyn Chronicles: The First Mage exactly as it shipped on the N64, minus its bugs, with every other change optional and off by default.
+
+It is a native PC version built on libultraship, the way Ship of Harkinian is: you supply your own copy of the US N64 ROM, and nothing from the game ships with it. Three rules shape every change below:
+
+- **Broken things are fixed outright.** A crash, a lost item or a skill that did nothing is a bug, not the game's character.
+- **Everything else is a setting, and its first choice is ORIGINAL** (the game as it shipped). Where the original behaviour is itself a bug, its help line says so.
+- **The game's design stays as it was.** Ideas that would change the story or rules are kept for a separate later version, Reimagined (the last section).
+
+## Bug fixes
+
+31 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+
+| ID | The bug | What happens now |
+| --- | --- | --- |
+| B01 | Sholeh's Intelligence drops to 3 after saving and loading | Stats above 31 survive a save and load |
+| B02 | Controller Pak saves get corrupted, or the whole pak is erased | Every save is written safely, the previous file is kept as a backup, and a damaged file is restored from it at start-up |
+| B06 | The ending cinematic never unlocks in the Theatre | Each cinematic is unlocked the moment you see it |
+| B10 | Sholeh can't be recruited if the party was full when you first met her | Her "Will you join me?" works later |
+| B11 | The gate cutscene plays after you have already passed the gate | It no longer plays once you are through |
+| B13 | Falling through the ground resets you to the start, sometimes forever | One rescue per fall, to the nearest solid ground |
+| B14 | A palm tree floats above the sand | It stands on the ground |
+| B17 | Wands show 0, 5 or 10 charges; a Wall of Bones wand equipped before first use has 0 | Each wand keeps its own charges, equipped or in the pack |
+| B20 | The Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | Scrolls without a spell no longer show a requirement |
+| B21 | Tamberlain never appears in Terminor except in the inn cutscene | He is at the inn after the troll bridge |
+| B22 | Negative gold hangs any conversation that checks money | Gold checks read the real amount |
+| B23 | Saving in a glitchy spot (past the world's edge) corrupts the save | You are held inside the map, and such a save loads |
+| B24 | Crash in Terminor | The always-open shop's room no longer crashes as it is drawn (its model asks for parts it doesn't have) |
+| B25 | Sholeh still appears in the desert after she joins (and can join twice) | She is hidden while she is in the party |
+| B26 | Some chests are already open on a new game | Each chest has its own opened mark |
+| B27 | Becan stays at the Erromon inn instead of his shop | He returns to his shop |
+| B29 | The Mirror spell's protection never wears off | It ends with the spell |
+| B32 | Spirit and Starlight Shield leave lasting protection when they end | They take back all they gave |
+| B33 | The Stamina spell lowers Stamina instead of raising it | It raises it, and takes it back when it ends |
+| E02 | Some shops buy items back for more than they sell them | Haggling tops out at 30% off, so selling back never makes money |
+| E04 | An equipped wand refills its charges at the start of every battle | It keeps the charges it has |
+| E05 | Four treasures refill every time you come back | They are taken for good (monsters and plants still return, as designed) |
+| E07 | Strength potions and spells let you equip weapons you are too weak for | Requirements are checked against your trained stats |
+| Q29 | Thin sky-coloured lines along ground edges and up cliffs | The map's pieces are joined, so the lines are gone |
+| port | Using a disarmed trapped door crashes the game | Doors work through every path |
+| port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
+| port | The shop's value line overflows on large prices | It fits any price |
+| port | Moving textures leak memory every time they load | Freed properly |
+| port | Unequipping gear with a spell leaks memory every time | Freed properly |
+| port | Swapping party members leaks a little memory | Freed properly |
+| port | Some animations read random memory when loaded twice | Each loads cleanly |
+| port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
+| port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
+| port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |
+
+These don't happen on PC, because they came from the N64's 4 MB of memory or its controller: **B03** the Giant Rat battle crash, **B04** the freeze on first entering the bog, **B05** random lock-ups, **Q07** saves only working from controller 1.
+
+## Enhancements
+
+Sixteen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
+
+- **Before a new game:** after you name the hero, the FOR THIS GAME page sets what the new game starts with. Press A on BEGIN, or Start, to begin. Your choices are remembered for the next new game.
+- **During a game:** the pause menu's Options, group ENHANCEMENTS: THIS GAME. Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
+- **Loading a save** brings back that game's own choices. Saves made before this feature take your new-game choices.
+
+| Setting | Choices (first = default) | What the other choices do |
+| --- | --- | --- |
+| POTION PRICES | ORIGINAL, GENEROUS, FAIR, STRICT | Shipped, a potion sells for far more than its ingredients cost. The others cap it at 2x, 1x or 0.5x the ingredients |
+| REVIVAL | ORIGINAL, AFTER BATTLE | Shipped, a fallen member is gone for good (the revival was cut). AFTER BATTLE: they get up with 1 HP once the battle is won |
+| IF ALARON FALLS | ORIGINAL, FIGHT ON | Shipped, the game ends. FIGHT ON: the others fight on and he gets up with 1 HP if they win (not in the goblin ambush or against the Shadow) |
+| SAPPHIRE GEM | ORIGINAL, LIFE CRYSTAL | Shipped, the gem does nothing. LIFE CRYSTAL: a gem in the pack breaks to save a member from a fatal blow, once each per battle |
+| ENEMY TURNS | ORIGINAL, FAST, FASTER | Enemies' turns and the pauses between turns at 1.5x or 2x |
+| BATTLE FADES | ORIGINAL, SHORT | The fades into and out of battle at 3x |
+| CUTSCENE SPEED | ORIGINAL, FAST, FASTER | A scene's camera pans, gestures and walks at 1.5x or 2x; reading time unchanged |
+| ONE-WAY WARNING | ORIGINAL, WARN | Asks before Shamsuk's Tower and the voyages from Port Saiid, places you can't come back from |
+| PRICE DETAILS | ORIGINAL, SHOWN | A line under a shop's price says what your Merchant skill did (or that you're too tired to haggle) |
+| SKILL DETAILS | ORIGINAL, WITH NUMBERS | Each skill's description shows what it actually does, with the numbers |
+| THIEF HIT BONUS | ORIGINAL, FROM BEHIND | A bug fix: the bonus applies only when striking from behind, as its description says |
+| RANGER HARVEST | ORIGINAL, SCALED | A bug fix: the skill increases what you harvest (shipped, it changes nothing) |
+| SPELL DETAILS | ORIGINAL, WITH NUMBERS | Battle messages show the rolls: why a spell failed or was resisted, and how strong it landed |
+| BATTLE INFO | ORIGINAL, SHOWN | Stamina shown as a yellow slice of each health bar; spell costs listed in the battle menu, unaffordable ones dimmed |
+| MOVEMENT EDGE | ORIGINAL, DENSE, RING | More markers around a fighter's movement area, or a line at its true edge |
+
+DRAW DISTANCE is the sixteenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
+
+## Saving
+
+You get 16 save slots instead of 4, autosaves that never touch your own saves, and a backup of every save file.
+
+- **16 save slots.** The Controller Pak is a file next to the game (`saves/controller-pak-1.mpk`) with room for 16 saves. The Save page shows how many are free ("Create New Save: 12 of 16 free"), and "More Files" arrows page through them. An older or emulator pak is enlarged the first time it opens, and the original file is kept as `.bak`.
+- **A backup on every write.** The previous pak is kept as `controller-pak-1.mpk.bak`. If the pak is damaged at start-up, the backup is used and the damaged file is kept as `.bad` for a bug report.
+- **Autosaves.** After every battle, through every door, and at least every 10 minutes of play, the game saves to its own file, `saves/autosave-pak.mpk`. It keeps the last 5. They are never written into your own saves, so a bad autosave can't cost you a game. Load them from **Autosaves**, on the title screen after Load Game and in the pause menu after Save Game, newest first. AUTOSAVING shows in the top-right corner while it saves. It never saves mid-battle or mid-conversation, which the game can't do either. There is no setting: if you don't want them, don't load them.
+- **Each game keeps its own settings**, as in Enhancements above.
+
+## Picture and sound
+
+The game draws at your screen's resolution and at 60 frames a second, in 4:3 by default or widescreen if you choose. These are set for all games, under Options on the title screen or in the pause menu.
+
+| Setting | Choices (first = default) | What it does |
+| --- | --- | --- |
+| PICTURE | 4:3, WIDE | WIDE fills a widescreen window. The scene is wider, not stretched, and the HUD (portraits, sundial, compass, minimap, battle radar) moves out to the screen's edges |
+| 2D FILTER | CRISP, SMOOTH | How menus, text and icons are scaled. CRISP keeps the N64's sharp pixels; SMOOTH blends them |
+| DRAW DISTANCE | ORIGINAL, FAR, FARTHER | Shipped, trees and scenery appear only 20 to 50 steps away. FAR draws them twice as far, with more of the land around you; FARTHER three times |
+| MASTER, MUSIC, SFX, AMBIENCE | volume sliders | Four sliders where the N64 had two. Background sounds (water, wind) now have their own, and the double volume cut on sound effects is fixed (50% gave 25%) |
+
+The thin sky-coloured lines along ground edges and cliffs (Q29) are gone in every setting.
+
+## Controls
+
+Keyboard, mouse and any modern controller work out of the box. Every button can be rebound under Options, group Controls, and DEFAULTS puts them back.
+
+| N64 button | Keyboard | Xbox-style controller |
+| --- | --- | --- |
+| Control stick | W A S D | Left stick |
+| D-pad (moves through menus) | Arrow keys | D-pad |
+| A | X, or left click in menus | A |
+| B | C | B |
+| Start | Space | Start |
+| Z | Z | Left trigger |
+| L / R (page through menus) | Q / E | LB / RB |
+| C buttons | I J K L, or right click for C-down | Right stick; Y = C-up, X = C-down |
+| Sprint (new) | Shift | Left stick click |
+
+- **The camera** turns with the mouse or the right stick while you walk, and pulls in at walls. The N64 had no way to turn it. Conversations keep the developers' camera shots.
+- **SPRINT** (Options, Controls; on by default) gives a button that doubles your stride while walking. Press it again to stop.
+- **Skipping conversations:** hold Start for 3 seconds and a conversation runs on to its next question or its end. A bar fills while you hold, and letting go early cancels it.
+
+## When something goes wrong: reports
+
+Every crash, every freeze and every F11 press writes a report folder next to the game. Sending that folder is the most useful bug report you can make.
+
+| What happened | Where the report goes | What you see |
+| --- | --- | --- |
+| The game crashes | `crashes/<date-time>/` | A box saying where the report is |
+| The game freezes for 10 seconds | `crashes/<date-time>/` (a "freeze report") | A box saying where the report is. Close the game or wait: if it comes back, it carries on |
+| You press F11 while playing | `reports/<date-time>/`, with a screenshot | Nothing; the game carries on |
+
+Each folder holds `report.txt` (what happened, where you were on the map, your party and their stats, your settings, the code's stack at that moment and the last lines of the log), plus a copy of the full log and your settings file. F11 is the way to name a spot: a hole in the floor, a wall you walk through, a floating object. Press it standing right there. F12 takes a plain screenshot into `screens/`.
+
+**Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. The game's log lists each mod it loaded, with its name, version and author.
+
+## Left as the game shipped
+
+This port fixes what is broken and keeps what the designers meant, even when players dislike it. The ideas below change the game's design, so they are saved for a separate **Reimagined** version instead of being slipped into this one.
+
+| Report | Why it stays | Where it goes |
+| --- | --- | --- |
+| B08 Farris's story ends abruptly | The story as written | Reimagined |
+| B09 Sholeh's rescue text | The story as written | Reimagined |
+| B16 Necromancy staff missing | Cut before release | Reimagined |
+| B18 Shops close at night | Designed that way | Reimagined |
+| B30 Escape spell missing | Cut before release | Reimagined |
+| E03 Drain spells too strong | Balance as shipped | Reimagined |
+| E06 Re-rolling loot by reloading | Balance as shipped | Reimagined |
+| Q01 Slow combat | Design | Reimagined |
+| Q02 Too many misses | Design | Reimagined |
+| Q05 Party formations | New feature | Reimagined |
+| Q09 Thin shops | Design | Reimagined |
+| Q10 Recruits' magic | Design | Reimagined |
+| Q11 Slow opening | Design | Reimagined |
+| Q12 Sparse music | Design | Reimagined |
+| Q15 Fast travel | New feature | Reimagined |
+| Q17 Area-spell accuracy | Balance as shipped | Reimagined |
+| Q19 Bigger party | New feature | Reimagined |
+
+**Checked and not bugs:** B15, B19 and B28 behave the same on the N64.
+
+**Not found yet:** B12 (walking through walls) and B31 (a hole in the sky, a wall with a wrong texture). If you hit either, press F11 right there and send the `reports/` folder.
