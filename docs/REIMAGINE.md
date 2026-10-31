@@ -26,6 +26,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R13 | Area spells that hit reliably | Q17 (first half) | Idea |
 | R14 | Area names: label the game's areas with their names | | Idea |
 | R15 | A gentler opening and help finding the way (map markers, where to go next) | Q11 | Idea |
+| R16 | More music: songs across the Overworld's silent cells and the silent regions | Q12 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -142,6 +143,21 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   and changes the game". Not researched yet; the map screens are `src/ui/menus/WorldMap.cpp`, `src/world/MiniMap.cpp`.
   To decide: markers on the map screen, a pointer to the next quest step, a shorter opening. Goes with R14 (area
   names).
+
+## R16. More music across the Overworld and the silent regions (2026-10-30; from Q12)
+
+- **What the ROM has (N9 research, `docs/BUGS.md` Q12):** region songs (`BorgMaps::LoadMap`, `SetBGM` per cell:
+  the lists of zone ids are in the code, re-run at every cell change) for Gwernia Castle, Erromon, Ehud's Tower,
+  Ugarit, Chaos Isle, battles, 7 mage-school cells and the Overworld's south-east (13 cells 0x62C, 22 desert cells
+  0x5EA); 13 music objects (`VOXEL_Audio` + `VoxAudio_BGM`, circles of 70-145 units on the towns' gates and the
+  bog's tower door, loudness falling linearly with distance). 136 of the Overworld's 172 cells and eight whole regions
+  (Port Saiid, Goblin Camp, Lighthouse, Terminor, Barrow, Roog's Cave, Ugarit2, the interiors) have no music.
+- **Design (to decide):** which songs where: extend the zone lists (a song per terrain, or per area with R14's
+  names), or place music objects with the N64 Editor (a mod: the point sources are map objects, so no code at all for
+  those); a fade at the cell boundary instead of the ROM's hard stop (`clear_music_values`); whether the towns' point
+  sources hold full volume inside their circle. Jeremy (2026-10-30): "it is a remastered. It isn't a QoL".
+- **Open questions:** the songs available (the ROM's 30-odd Borg12 songs: cinematic tracks could serve as area
+  music); whether silence on the roads was meant as atmosphere.
 
 ## Port features carried over
 

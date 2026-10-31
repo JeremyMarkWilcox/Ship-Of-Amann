@@ -3524,3 +3524,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   draws a frame): judged by the four screenshots and in play (a fighter near a wall or a slope: the line's samples
   that miss the ground, and whether the depth test hides the line behind a rise).
 
+## 2026-10-30: N9, Q12 music gaps: research, closed as design (Reimagined R16)
+
+- **Method:** a throwaway census (`$HOME/k1/music_census.cpp`, linked against the port's objects: `Rom::Load`,
+  `Port_FillData`, `Port_InitGameHeap`, `SetBorgListing`, then `getBorgItem` on every region's cells through the
+  `mapDataList_*` tables) listing every `VOXEL_Audio` object (position, `header.size` = its range, song, `soundFlag`,
+  `flagC` show rule, pak bits) and sampling every cell at 5-unit steps for "within a BGM object's range, the object in
+  the cell's 3 x 3 minus the hidden neighbours (byte 0x1A)". A second throwaway resolved `LoadMap`'s zone-id lists
+  (cell scene file numbers, `gLoadedMapIndecies[x][y][0]`) to cells. A probed `update_BGM_` and `LoadMap` (with a
+  backtrace) in a scripted walk between (18,21) and (17,21) (noclip: the edge there is blocked on foot) showed the
+  song queued on entering the listed cell and `-1` on leaving: **a walk across a cell edge is a teleport**
+  (`ZoneEngine.cpp` ~872 `set_teleport_obj_A` -> `TeleportPlayer` -> `LoadMap(map, -1)`), so `SetBGM` runs per cell.
+- **Found:** 1,038 audio objects, 13 of them music (`VoxAudio_BGM`), all with the repeat flag, none on an event flag,
+  all songs present (listing type 12). Overworld: (1,6) songs 1935 and 1527 (one per pak), (3,15) 1577 (0x629),
+  (8,8) 1483 range 70, (9,13) 1490, (13,7) 1486 range 125, (16,17) 1503 (= `BORG12_Ehud`); Misc Interiors (3,3)
+  1579 range 50, (5,5) 1481; Terminor (7,1) 1526, (7,3) and (7,5) 1525 (ranges 60-70 in 200-unit cells); Ehud (3,5)
+  1509 range 20. Region songs: `LoadMap` sets `Borg12Next = -1` first (stop), then Gwernia Castle 0x5FD, Erromon
+  0x790, Ehud 0x5DF, Ugarit 0x61B, Chaos Isle 0x5D5 / 0x5D7, battles random, Jundar's mage school cells (1,1) (9,7)
+  (9,9) (11,1) (11,5) (11,9) (13,1) 0x61C, Overworld zones1 = (13,23) (14,23) (14,24) (14,25) (15,22) (15,23)
+  (15,24) (15,25) (16,21) (16,22) (16,23) (16,24) (17,21) -> 0x62C / 0x62D, zones2 = the desert (14-20, 25-28, terrain
+  3) -> 0x5EA / 0x5EB. `update_BGM_`: a new song replaces the old at once (`clear_music_values`: no fade). Coverage:
+  the Overworld's mean 14 percent, 136 of 172 cells silent; every other region 0 except Terminor (3 cells) and Misc
+  Interiors (2). Loudness: `Sound_Volume_proximity` = 1 - distance / range for the objects without `VoxAudio_0004`
+  (the Overworld's 145-unit ones): faint past half way.
+- **Decision:** design (Jeremy: "it is a remastered. It isn't a QoL"): Q12 closed, Reimagined R16 (`docs/REIMAGINE.md`).
+  No code change. The sheet: Q12's status and green; the Reimagined tab's R16 row.
+

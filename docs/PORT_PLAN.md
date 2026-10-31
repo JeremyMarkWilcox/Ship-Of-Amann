@@ -1823,8 +1823,12 @@ The order: by severity, then the ones the research has already found.
   and a 0.12-wide white translucent line on the ground at the true edge, radius `moveRange`, sampled every half
   unit through `SetMarker`, drawn as plane-object triangles: `include/port/move_edge.h`, `src/port/move_edge.cpp`).
   Every fighter's turn (Jeremy: "both"). Script `move-edge.txt` (four screenshots). `fight` unchanged.
-- [ ] **N9. Q12 music gaps, sparse effects (Low).** Research first: are the silent stretches music zones the maps
-  don't cover (as designed) or broken (a missing song, a zone that never starts: then fixed outright)?
+- [x] **N9. Q12 music gaps, sparse effects (Low; 2026-10-30): research only, closed as design.** The ROM's music is
+  region songs (`LoadMap`/`SetBGM`, re-run at every cell change, a cell crossing being a teleport) for some regions
+  and the Overworld's south-east corner, plus 13 music objects (circles of 70-145 units on the towns' gates and the
+  bog's tower door, loudness falling linearly); 136 of the Overworld's 172 cells and eight regions have none; nothing
+  missing, hidden or failing to load (a census over every map). Jeremy: "it is a remastered. It isn't a QoL": moved
+  to Reimagined **R16**. Findings in `docs/BUGS.md` Q12.
 - [ ] **N10. Q20 more save slots (Low).** A pak file holds four 28-page saves: more paks (files) or a bigger one; the
   save menus show one pak.
 

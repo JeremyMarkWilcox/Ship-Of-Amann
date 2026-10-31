@@ -96,7 +96,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q09 | Shops are thin; Ugarit sells no reagents | QoL | enhanced | Medium | Shops, Ugarit | `QOL_SHOP_STOCK` | Moved to Reimagined (R09) | moved to Reimagined R09 (the original keeps its gameplay) |  |
 | Q10 | Four of 14 recruits can't learn magic; Elemental overrepresented | QoL | enhanced | Low | Party building | `QOL_MAGIC_SCHOOLS` | Moved to Reimagined (R10) | moved to Reimagined R10 (the original keeps its gameplay) |  |
 | Q11 | Slow opening and easy to get lost (areas look alike, hours finding the King) | QoL | enhanced | Low | Opening castle; overworld | `QOL_MAP_MARKERS` | Moved to Reimagined (R15) | 2026-10-30, Jeremy: "a huge undertaking and changes the game" |  |
-| Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Not started | open |  |
+| Q12 | Music often missing; sparse sound effects | QoL | enhanced | Low | Overworld | — | Moved to Reimagined (R16) | design: the ROM has 13 music objects and region songs only in the SE Overworld and some regions; nothing broken (N9 research) |  |
 | Q13 | Merchant skill seems to do nothing; players can't see the discount | QoL | enhanced | Low | Shops | `QOL_SHOW_DISCOUNT` | Done (N3) | PRICE DETAILS: ORIGINAL / SHOWN (a line under the value says what the haggle did) | `price-details.txt` |
 | Q14 | Troubadour skill's effect is never explained | QoL | enhanced | Low | Combat (party skill) | `QOL_SKILL_DESCRIPTIONS` | Done (N4) | SKILL DETAILS: ORIGINAL / WITH NUMBERS, every skill (src/port/skill_details.cpp; docs/SKILLS.md); THIEF HIT BONUS and RANGER HARVEST fix rows | check 366 |
 | Q15 | Fast travel between portals you have already found | QoL | enhanced | Low | Overworld portals | `QOL_PORTAL_TRAVEL` | Moved to Reimagined (R11) | moved to Reimagined R11 (the original keeps its gameplay) |  |
@@ -585,7 +585,23 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 ### Q12. Music often missing; sparse sound effects
 
 - **Repro:** Travel; long silent stretches.
-- **Code:** src/audio/ (Audio.cpp, Sfx.cpp).
+- **Code:** src/audio/ (Audio.cpp, Sfx.cpp); the region songs `src/world/BorgMaps.cpp` `LoadMap`/`SetBGM`; the music objects' bubbles `src/audio/Sfx.cpp`.
+- **Found (N9, 2026-10-30):** nothing is broken: the silence is the ROM's content. Two music layers, both working:
+  (1) **region songs** (`BorgMaps::LoadMap`, re-run at every cell change: a walk across a cell edge is a teleport,
+  `set_teleport_obj_A` -> `TeleportPlayer` -> `LoadMap`): Gwernia Castle, Erromon, Ehud's Tower, Ugarit, Chaos Isle
+  (two songs by cell parity), battles (a random track), the mage school's 7 cells of Jundar; the Overworld only in its
+  south-east corner (13 cells around (13-17, 21-25) play 0x62C, the 22 desert cells (14-20, 25-28) play 0x5EA);
+  everywhere else `Borg12Next = -1` stops the song at the cell boundary (no fade). Port Saiid, Goblin Camp, the
+  Lighthouse, Terminor, Barrow, Roog's Cave, Ugarit2 and every interior have no region song. (2) **point sources**:
+  the whole ROM has 13 music objects (`VOXEL_Audio` with `VoxAudio_BGM`) among 1,038 audio objects (1,025 ambience):
+  the Overworld's 7 are circles 70-145 units wide on Gwernia's gate (8,8), Port Saiid's dock (3,15), Erromon's gate
+  (9,13), Terminor's gate (13,7), the tower door in the bog (16,17) (the Ehud theme) and two at (1,6); Terminor town
+  3, Misc Interiors 2, Ehud 1. All repeat, none hidden by an event flag, every song file exists. Most fall off
+  linearly with distance (`Sound_Volume_proximity`): at the new-game start Gwernia's theme is 68 of 70 units away,
+  3 percent loud. 136 of the Overworld's 172 cells never hear music; the roads between the towns are silent by
+  design. Measured with a throwaway census over every map (`$HOME/k1/music_census.cpp`).
+- **Closed:** design, not a bug (Jeremy, 2026-10-30: "it is a remastered. It isn't a QoL"): moved to Reimagined
+  (R16, more music across the Overworld and the silent regions).
 - **Sources:** <https://www.neogaf.com/threads/lttp-aidyn-chronicles-the-first-mage.190773/>; <https://www.gamebits.net/aidyn/>
 
 ### Q13. Merchant skill seems to do nothing; players can't see the discount
