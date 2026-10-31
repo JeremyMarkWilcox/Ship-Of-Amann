@@ -59,6 +59,10 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 // PORT (stage I3): the options page is a page per group (Audio, Graphics, Controls, Game), C-left/right switching the
 // group; each group's lines come from a table in OptionsConfig.cpp. The page keeps the game's look: the title
 // picture, the group's header (with arrows) and its lines below; the highlighted line pulses.
+// The menus' accent (the options page's group arrows, rule and help line; the save pages' "More Files" arrow, N10c):
+// the header outline's purple, lighter (K3 follow-up, Jeremy: the gold looked wrong there). One place to tune.
+#define OPTIONS_ACCENT 175, 130, 240
+#define OPTIONS_ACCENT_DARK 110, 60, 170   // the same purple, darker, for text on the parchment (the save pages, N10d)
 #define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
 #define OPTIONS_ROWS 11            // the lines shown at once; the rest scroll (stage I4; 8 until Jeremy, 2026-10-30)
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88

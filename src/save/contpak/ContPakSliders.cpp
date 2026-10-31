@@ -22,6 +22,7 @@
 #include "ui/widgets/WidgetChild6.h"
 #include "ui/widgets/Utilities.h"
 #include "port/image2d.h"   // PORT (stage G): the save picture is a photo, always smooth
+#include "ui/widgets/optionsMenu.h"   // PORT (N10c): OPTIONS_ACCENT
 
 // the slider arrows: left only, both, right only
 #define ARROW_LEFT BORG8_SliderArrowL
@@ -71,8 +72,23 @@ ControllerPakSliders::ControllerPakSliders(SaveDatPointers* dat, s16* bounds, Co
     myColor->B = b;
     myColor->A = a;
     arrows = NULL;
+    moreFiles = NULL;
     SetWidgetBounds(this, fileBounds[0], fileBounds[1], fileBounds[2], fileBounds[3]);
     SetCoords(fileBounds[0], fileBounds[1]);
+}
+
+// PORT (N10c/d, Jeremy): the arrow to the other save files with a "More Files" label on its left, in the menus'
+// purple (darker, on the parchment), right of the picture above the name (the panel's top band holds the page's
+// title: "Load Game"; the empty space is beside the picture). Shared by both panel kinds.
+static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipText** label, u32 index, s16 x0, s16 y0) {
+    if (*arrows) return;
+    *label = Utilities::AddClipTextWidget(panel, "More Files", x0, y0, x0 + 120, y0 + 20, 16);
+    (*label)->SetColor(OPTIONS_ACCENT_DARK, panel->col.A);
+    (*label)->Tick();
+    *arrows = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0 + (*label)->GetWidth() + 6, y0 + 1);
+    (*arrows)->SetColor(OPTIONS_ACCENT_DARK, panel->col.A);
+    SetWidgetBounds(*arrows, (*arrows)->posX, (*arrows)->posY, (*arrows)->posX + (*arrows)->GetWidth(),
+                    (*arrows)->posY + (*arrows)->GetHeight());
 }
 
 // Free the panel and its child widgets.
@@ -232,15 +248,18 @@ void ControllerPakSliders::Free() {
         delete arrows;
         arrows = NULL;
     }
+    if (moreFiles) {   // (N10c)
+        Unlink(moreFiles);
+        delete moreFiles;
+        moreFiles = NULL;
+    }
     isEntrySet = false;
 }
 
-// Add the arrows picture `index` at (x, y) inside the panel (once).
+// Add the arrows picture `index` (once): above the picture with its "More Files" label (N10c; the ROM put it at
+// (x, y) = (116, 77), right of the picture under the name, in the panel's colour).
 void ControllerPakSliders::SetArrow(u32 index, s16 x, s16 y) {
-    if (arrows) return;
-    arrows = Utilities::AddBorg8Widget(this, loadBorg8(index), x + boundX0, y + boundY0);
-    arrows->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
-    SetWidgetBounds(arrows, boundX0, boundY0, boundX1, boundY1);
+    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36);
 }
 
 // ---- WidgetBlankFile: an empty save slot ----
@@ -272,6 +291,7 @@ WidgetBlankFile::WidgetBlankFile(const char* text, u16 (*bounds)[4], Color32* co
     this->offsetX = offsetX;
     this->offsetY = offsetY;
     arrows = NULL;
+    moreFiles = NULL;
     SetWidgetBounds(this, newBoundX0, newBoundY0, newBoundX1, newBoundY1);
     SetCoords(newBoundX0, newBoundY0);
 }
@@ -344,16 +364,15 @@ void WidgetBlankFile::Free() {
         delete arrows;
         arrows = NULL;
     }
+    if (moreFiles) {   // (N10c)
+        Unlink(moreFiles);
+        delete moreFiles;
+        moreFiles = NULL;
+    }
 }
 
-// Add the arrows picture `index` above the text (once).
+// Add the arrows picture `index` (once): at the panel's top with its "More Files" label (N10c; the ROM centred it
+// above the text).
 void WidgetBlankFile::SetArrow(u32 index) {
-    if (arrows) return;
-    arrows = Utilities::AddBorg8Widget(this, loadBorg8(index), 0, 0);
-    arrows->SetColor(col94.R, col94.G, col94.B, col94.A);
-    u16 halfArrow = arrows->GetWidth() >> 1;
-    u16 halfText = clipTxt->GetWidth() >> 1;
-    arrows->SetCoords(clipTxt->posX + halfText - halfArrow, clipTxt->posY - arrows->GetHeight() - 2);
-    SetWidgetBounds(arrows, arrows->posX, arrows->posY, arrows->posX + arrows->GetWidth(),
-                               arrows->posY + arrows->GetHeight());
+    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36);
 }

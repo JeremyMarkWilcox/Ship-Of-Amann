@@ -130,9 +130,8 @@ static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages s
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
-// The page's accent (the group arrows, the rule and the help line): the header outline's purple, lighter
-// (K3 follow-up, Jeremy: the gold looked wrong there). One place to tune.
-#define OPTIONS_ACCENT 175, 130, 240
+// The page's accent (the group arrows, the rule and the help line): OPTIONS_ACCENT in optionsMenu.h (N10c: the save
+// pages' "More Files" arrow uses it too).
 
 // The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
 // the page in drawing order: the outline first, then the two halves.

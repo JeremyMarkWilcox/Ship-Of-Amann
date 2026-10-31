@@ -57,6 +57,7 @@ class ControllerPakSliders: public WidgetSaveFile {
     u16 fileBounds[4]; // the slider's area x0, y0, x1, y1
     Color32 childCol;
     WidgetBorg8 *arrows;
+    WidgetClipText* moreFiles;   // PORT (N10c): the "More Files" label left of the arrow, above the picture
     ControllerPakSliders(SaveDatPointers *dat,s16 *bounds,Color32 *color);
     ~ControllerPakSliders();
     void Free();
@@ -82,6 +83,7 @@ class WidgetBlankFile: public WidgetSaveFile {
     u16 offsetX;   // where the file's contents sit inside its box
     u16 offsetY;
     WidgetBorg8* arrows;
+    WidgetClipText* moreFiles;   // PORT (N10c)
     WidgetBlankFile(const char* text,u16 (*bounds)[4],Color32 *color,u16 offsetX,u16 offsetY);
     ~WidgetBlankFile();
     void Free();
