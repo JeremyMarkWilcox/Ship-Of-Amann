@@ -39,14 +39,16 @@ WidgetMenuSpells::WidgetMenuSpells(DollMenuLists* lists, u8 sel) : WidgetMenu(),
 // Also frees the trainer's spell book and skills.
 WidgetMenuSpells::~WidgetMenuSpells() {
     PauseVars* pause = &gGlobals.pause;
+    // PORT: the trainer's skills and spells come from the game heap (init_skill_trainer's ALLOC). The ROM's `delete`
+    // was the game heap's free (it replaced operator delete); the port's `delete` is the system's, and handed these
+    // to it: closing any trainer's page crashed (Windows ended the game with no report). Neither class has a
+    // destructor, so FREE is what the N64 did.
     if (pause->shopSkills) {
-        delete pause->shopSkills;
-        pause->shopSkills = NULL;
+        FREE(pause->shopSkills, 0);
     }
     if (pause->ShopSpells) {
         pause->ShopSpells->Clear();
-        delete pause->ShopSpells;
-        pause->ShopSpells = NULL;
+        FREE(pause->ShopSpells, 0);
     }
 }
 

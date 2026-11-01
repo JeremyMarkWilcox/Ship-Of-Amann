@@ -45,6 +45,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | Unequipping gear with a spell leaks memory every time | Freed properly |
 | port | Swapping party members leaks a little memory | Freed properly |
 | port | Some animations read random memory when loaded twice | Each loads cleanly |
+| port | Closing a trainer's page crashes the game (B34) | Fixed |
 | port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
 | port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
 | port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |

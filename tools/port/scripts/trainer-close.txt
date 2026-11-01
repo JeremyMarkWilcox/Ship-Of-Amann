@@ -1,0 +1,24 @@
+# Closing a trainer's page (2026-10-31, Jeremy's crash after talking with Oriana): the page's destructor gave the
+# trainer's skills and spells (game heap, init_skill_trainer) to the system's `delete`; Windows ended the game at
+# once, with no report. Now freed with the game heap's FREE (src/ui/menus/party/MenuSpells.cpp). Oriana is in her
+# hut after the goblin ambush: event flags 48 and 49 put her there (found by trying the ambush save's flags; no
+# names in Flagindecies.h). Her talk (dialogue 916) opens the training page (game state 5); B closes it, back to
+# walking. Before the fix: "free(): invalid pointer" in ~WidgetMenuSpells here. About 15 seconds.
+# Windows: start "" /wait build\dev44\ship-of-amann.exe --script tools\port\scripts\trainer-close.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+flag 48 on                           # Oriana in her hut (the ambush's wake-up)
+flag 49 on
+warp 6 5 3 5.9 3.0                   # Oriana's hut, where the ambush's party wakes
+wait 300
+expect game 1
+talk 0236                            # Oriana
+press-until game 5 A every 60 timeout 6000   # through her talk to the training page
+wait 180
+screenshot trainer-close-1-page
+press B                              # close it: the crash was here
+wait 300
+screenshot trainer-close-2-closed
+expect game 1                        # walking again
+quit

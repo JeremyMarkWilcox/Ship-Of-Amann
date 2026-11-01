@@ -3754,3 +3754,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `tools/port/package.ps1`, `tools/port/README-TESTERS.txt`, README "A build for testers". The PowerShell is not run
   here (no pwsh): Jeremy's first package run is its test.
 
+## 2026-10-31: B34, a trainer's page crashed on closing
+
+- Jeremy's release build (`Desktop\Build`, 67ea401): after Oriana's talk (dialogue 916) the game went to state 5
+  (the training page); closing it ended the game. No `crashes/` folder: nothing ran. Linux, from his autosave
+  (`autosave-pak.mpk` note 4, play time 102708, converted with `Port_SaveSwapOrder` into a library save and
+  `load`ed): `free(): invalid pointer` in `WidgetMenuSpells::~WidgetMenuSpells` <- `~WidgetDollMenu` <-
+  `~PauseWidget` <- `ProcessFreeQueue`.
+- Cause: `delete pause->shopSkills` / `delete pause->ShopSpells` on game-heap pointers (`init_skill_trainer`'s
+  ALLOC). Fixed with FREE (neither class has a destructor). The game heap 4499 -> 4437 KB after the close.
+- `trainer-close.txt`: a new game, flags 48 and 49 (the 38 flags the ambush save adds over a new game, narrowed by
+  dropping them in turns; flags are numbered with bit 0 the byte's lowest), warp to the hut, talk 0236, B. Passes;
+  with HEAD's MenuSpells.cpp it aborts as above. `pause`, `price-details`, `bug-b24` pass.
+- A gap left: a free of a foreign pointer on Windows ends the process with no report (heap corruption is not an
+  exception the handlers see). Linux's allocator names it.
+

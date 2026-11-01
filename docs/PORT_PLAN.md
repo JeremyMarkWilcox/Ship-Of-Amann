@@ -1953,6 +1953,14 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   copied in: boots; without the ROM, the box; `start /wait ship-of-amann.exe --script <repo>\tools\port\scripts\
   freeze.txt` writes a freeze report whose stack names functions and whose build is the commit.
 
+- [x] **S7. B34, closing a trainer's page crashed** (Jeremy, in the testers' build: after talking with Oriana, the
+  training page closed and the game was gone, no report). `~WidgetMenuSpells` gave the trainer's skills and spells,
+  ALLOC'd on the game heap by `init_skill_trainer`, to the system's `delete` (the ROM's operator delete was the game
+  heap's; the port's is the standard one): Windows ends a process at once on that, past every handler. Now FREE.
+  Reproduced on Linux from his autosave (the pak note -> a library save) and from a new game with flags 48 and 49
+  (Oriana in her hut): `trainer-close.txt`, which fails on the old code. The other 85 `delete`s in src/ checked by
+  name against ALLOC'd pointers: none other found (a name check only).
+
 ## Stage M: mods
 
 **Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,
