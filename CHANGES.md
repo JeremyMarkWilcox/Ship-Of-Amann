@@ -115,10 +115,11 @@ Keyboard, mouse and any modern controller work out of the box. Every button can 
 | Start | Space | Start |
 | Z | Z | Left trigger |
 | L / R (page through menus) | Q / E | LB / RB |
-| C buttons | I J K L, or right click for C-down | Right stick; Y = C-up, X = C-down |
+| C buttons | I J K L, or right click for C-down | Right stick in menus (in battle: press the stick in and push); Y = C-up, X = C-down |
 | Sprint (new) | Shift | Left stick click |
 
 - **The camera** turns with the mouse or the right stick while you walk, and pulls in at walls. The N64 had no way to turn it. Conversations keep the developers' camera shots.
+- **The right stick in battle** turns the camera. To use it as the C buttons there (C-down the spells and skills, C-up the items), press the stick in and push it; Y and X stay C-up and C-down.
 - **SPRINT** (Options, Controls; on by default) gives a button that doubles your stride while walking. Press it again to stop.
 - **Skipping conversations:** hold Start for 3 seconds and a conversation runs on to its next question or its end. A bar fills while you hold, and letting go early cancels it.
 

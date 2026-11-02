@@ -26,6 +26,7 @@
 #include "libultraship/controller/controldeck/ControlDeck.h"
 #include "libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.h"
 #include "ship/controller/controldevice/controller/Controller.h"
+#include "ship/controller/controldevice/controller/ControllerButton.h"
 #include "libultraship/libultra/gbi.h"
 #include "ship/audio/Audio.h"
 #include "ship/config/Config.h"
@@ -109,6 +110,8 @@ std::shared_ptr<Ship::ControllerDefaultMappings> MakePadDefaults() {
     // menus' extra jobs: C-down held for details, C-left/right another member or group) on I/J/K/L and the right stick
     // (pushed; Y = C-up and X = C-down too); L / R (the pause menu's pages) on Q / E. The mouse (pad.cpp, the loop
     // below): walking free it turns the camera; elsewhere the left button is A and the right C-down.
+    // Layout 4 (P1, 2026-11-02): the right stick is no longer mapped to the C buttons here: pad.cpp makes the C
+    // presses from it (menus always; in battle while the stick is pressed in, the R-stick button below).
         std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<KbScancode>>{
             { BTN_A, { KbScancode::LUS_KB_X } },           { BTN_B, { KbScancode::LUS_KB_C } },
             { BTN_L, { KbScancode::LUS_KB_Q } },           { BTN_R, { KbScancode::LUS_KB_E } },
@@ -126,28 +129,49 @@ std::shared_ptr<Ship::ControllerDefaultMappings> MakePadDefaults() {
             { BTN_CUP, { SDL_GAMEPAD_BUTTON_NORTH } },         { BTN_CDOWN, { SDL_GAMEPAD_BUTTON_WEST } },
             { BTN_DUP, { SDL_GAMEPAD_BUTTON_DPAD_UP } },       { BTN_DDOWN, { SDL_GAMEPAD_BUTTON_DPAD_DOWN } },
             { BTN_DLEFT, { SDL_GAMEPAD_BUTTON_DPAD_LEFT } },   { BTN_DRIGHT, { SDL_GAMEPAD_BUTTON_DPAD_RIGHT } },
-            { PORT_BTN_SPRINT, { SDL_GAMEPAD_BUTTON_LEFT_STICK } } },
+            { PORT_BTN_SPRINT, { SDL_GAMEPAD_BUTTON_LEFT_STICK } },
+            { PORT_BTN_RSTICK, { SDL_GAMEPAD_BUTTON_RIGHT_STICK } } },
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, SDL_GamepadButton>>>{},
         std::unordered_map<CONTROLLERBUTTONS_T, std::vector<std::pair<SDL_GamepadAxis, int32_t>>>{
-            { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } },
-            { BTN_CUP, { { SDL_GAMEPAD_AXIS_RIGHTY, -1 } } },   { BTN_CDOWN, { { SDL_GAMEPAD_AXIS_RIGHTY, 1 } } },
-            { BTN_CLEFT, { { SDL_GAMEPAD_AXIS_RIGHTX, -1 } } }, { BTN_CRIGHT, { { SDL_GAMEPAD_AXIS_RIGHTX, 1 } } } },
+            { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } } },   // (P1: the right stick's C buttons are pad.cpp's)
         std::unordered_map<Ship::StickIndex, std::vector<std::pair<Ship::Direction, std::pair<SDL_GamepadAxis, int32_t>>>>{});   // (both sticks: the default)
 }
 std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
     return { { BTN_A, "A" },         { BTN_B, "B" },         { BTN_L, "L" },         { BTN_R, "R" },
              { BTN_Z, "Z" },         { BTN_START, "Start" }, { BTN_CLEFT, "CLeft" }, { BTN_CRIGHT, "CRight" },
              { BTN_CUP, "CUp" },     { BTN_CDOWN, "CDown" }, { BTN_DLEFT, "DLeft" }, { BTN_DRIGHT, "DRight" },
-             { BTN_DUP, "DUp" },     { BTN_DDOWN, "DDown" }, { PORT_BTN_SPRINT, "Sprint" } };
+             { BTN_DUP, "DUp" },     { BTN_DDOWN, "DDown" }, { PORT_BTN_SPRINT, "Sprint" },
+             { PORT_BTN_RSTICK, "RStick" } };
 }
 // Port 1's saved mapping predates this layout (a config from before stage I, with libultraship's defaults: the
 // right stick on the C buttons): replaced by the layout above once, remembered by the CVar.
 void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
-    const int kLayout = 3;   // 2: one button per action (I4e); 3: arrows / D-pad navigate, C on I/J/K/L and the right stick,
-                             // L/R on Q/E (2026-10-30); a config from before is reset once
-    if (cvars.GetInteger("gAmannPadLayout", 0) >= kLayout) return;
+    const int kLayout = 4;   // 2: one button per action (I4e); 3: arrows / D-pad navigate, C on I/J/K/L and the right stick,
+                             // L/R on Q/E (2026-10-30); 4: the right stick's C buttons made by pad.cpp, R3 a button
+                             // (P1, 2026-11-02); a config from before 3 is reset once, a layout 3 one only changed
+    int had = cvars.GetInteger("gAmannPadLayout", 0);
+    if (had >= kLayout) return;
     auto controller = deck.GetControllerByPort(0);
-    if (controller) {
+    if (controller && had == 3) {
+        // (P1) only what layout 4 changed, so the player's own rebinds stay: each C button's mappings from the right
+        // stick's axes go (libultraship's id "P<port>-B<bit>-SDLA<axis>-AD<P|N>"; SDL's right stick is axes 2 and 3),
+        // and the R-stick button gets its default (the stick's click)
+        int dropped = 0;
+        for (CONTROLLERBUTTONS_T bit : { BTN_CUP, BTN_CDOWN, BTN_CLEFT, BTN_CRIGHT }) {
+            auto button = controller->GetButton(bit);
+            if (!button) continue;
+            std::vector<std::string> ids;
+            for (auto& [id, mapping] : button->GetAllButtonMappings())
+                if (id.find("-SDLA" + std::to_string((int)SDL_GAMEPAD_AXIS_RIGHTX) + "-") != std::string::npos ||
+                    id.find("-SDLA" + std::to_string((int)SDL_GAMEPAD_AXIS_RIGHTY) + "-") != std::string::npos)
+                    ids.push_back(id);
+            for (auto& id : ids) button->ClearButtonMapping(id);
+            dropped += (int)ids.size();
+        }
+        auto rstick = controller->GetButton(PORT_BTN_RSTICK);
+        if (rstick && rstick->GetAllButtonMappings().empty()) rstick->AddDefaultMappings(Ship::PhysicalDeviceType::SDLGamepad);
+        Port_Log("pad: port 1's layout 3 changed to layout 4: %d right-stick C mappings dropped, R3 added", dropped);
+    } else if (controller) {
         controller->ClearAllMappings();
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Keyboard);
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Mouse);
@@ -290,7 +314,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
 
     // The window finds the control deck through the Context when it needs it.
     auto window = std::make_shared<Fast::Fast3dWindow>(config, cvars);
-    auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT },
+    auto controlDeck = std::make_shared<LUS::ControlDeck>(std::vector<CONTROLLERBUTTONS_T>{ PORT_BTN_SPRINT, PORT_BTN_RSTICK },
                                                           MakePadDefaults(), PadButtonNames(), window, cvars);
     children.Add(controlDeck);
     Port_PadBindSetDeck(controlDeck, config, cvars);   // the Controls page's rebinding (stage I4, port/pad_bind.h)

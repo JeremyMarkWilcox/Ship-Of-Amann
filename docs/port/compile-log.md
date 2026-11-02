@@ -3769,3 +3769,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - A gap left: a free of a foreign pointer on Windows ends the process with no report (heap corruption is not an
   exception the handlers see). Linux's allocator names it.
 
+
+## 2026-11-02: S8 (B35), the right stick in battle
+- Jeremy, testing: in battle a push of the right stick turned the camera and pressed a C button. Found: layout 3's
+  defaults (`MakePadDefaults`) mapped the stick's axes to the C buttons (libultraship's axis-to-button mapping, 25
+  percent), and `Port_PadRead` gave the same stick to the camera (`ActorMove.cpp`, the player's walk, battle too).
+  The map reads no C button, so walking showed nothing; battle reads C-down / C-up held (the skills and items
+  menus) and C-left / C-right (a throw's target).
+- Fix (Jeremy's design): layout 4 drops the axis mappings; `Port_PadRead` returns the C bits the stick presses
+  (menus always, walking free never, battle only with R3 = `PORT_BTN_RSTICK`, 0x0080, the camera zeroed then), and
+  `Controller::ReadInput` ORs them in before masking the port bits. `MigratePadLayout`: a layout 3 config drops the C
+  buttons' mappings whose id has `-SDLA2-` / `-SDLA3-` and gives R3 its default (rebinds kept); older ones reset.
+- Script: button `RStick`; `camera <x> <y> held` (the camera stick stays pushed until the next camera line: a plain
+  `camera` is reset each read). `battle-stick.txt`: stick down alone in battle leaves combat 1 (before: 22); with R3
+  held it opens 22; letting go closes it, taking the cursor's entry as the C-down key does (Perform: 25).
+- Linux: 372 checks; `battle-stick`, `camera`, `fight` (`5c77549f...`, unchanged) pass; `menus`
+  `966767d6c7b1722687c45169a849fd4b57de4094`, the same as HEAD's build (it changed in stage S, not here: the
+  handoff's `a804447b...` is older). `--syntax` ok (`main.cpp`, `pad_bind.cpp`).
+- Not done: the Controls page can still bind a stick push to a C button by hand (its listening takes any input):
+  that would bring the double back for that player.

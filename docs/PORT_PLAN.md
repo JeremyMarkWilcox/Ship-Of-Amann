@@ -1960,6 +1960,23 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   Reproduced on Linux from his autosave (the pak note -> a library save) and from a new game with flags 48 and 49
   (Oriana in her hut): `trainer-close.txt`, which fails on the old code. The other 85 `delete`s in src/ checked by
   name against ALLOC'd pointers: none other found (a name check only).
+- [x] **S8. B35, the right stick in battle** (Jeremy, 2026-11-01, testing: "in battle both come together"). Layout 3
+  mapped the right stick to the C buttons everywhere, and the camera read the same stick: walking it didn't matter
+  (the map reads no C button), in battle a push turned the camera and pressed C (down: the spells and skills menu,
+  up: the items menu; C-left/right pick a throw's target, `Controls.cpp`, `CVertMenus.cpp`). Jeremy's design: in
+  battle the stick is the camera, **pressed in (R3) it is the C buttons**. Layout 4 (`port/main.cpp`): no stick-to-C
+  mapping; a new port button `PORT_BTN_RSTICK` (0x0080, the stick's click; ControlDeck's extra bitmasks). `pad.cpp`
+  `Port_PadRead` makes the stick's C presses itself (on at 0.3, held to 0.2): menus, title, shops, conversations
+  always; walking free never; in battle (`GameStateA_Combat`) only with R3 held, the camera still then; not while the
+  Controls page listens. A layout 3 config is changed in place (each C button's mappings from SDL axes 2 / 3
+  dropped, R3 given its default: the player's rebinds kept); older configs reset as before. Script button `RStick`,
+  `camera <x> <y> held`; `battle-stick.txt`. The keyboard (I/J/K/L) and Y / X unchanged. CHANGES.md's controls.
+- [ ] **S9. Quit Game** (Jeremy, 2026-11-01): on the title's start menu and in the pause menu, each with a "Quit?"
+  box (the pause one: unsaved progress is lost). No Back to Title.
+- [ ] **S10. Continue** on the title: loads the newest save, autosave or normal; hidden with no saves. Research: does
+  a save record when it was made (play time, a date)? If not, a timestamp in the port's part of the save.
+- [ ] **S11. A controls pop-up** (View/Back on the pad, Tab on the keyboard): the current screen's controls (walking,
+  battle, pause menu, shop, conversation, title), from a table, keyboard or pad labels by the last device used.
 
 ## Stage M: mods
 

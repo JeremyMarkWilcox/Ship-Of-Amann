@@ -5,16 +5,25 @@
 //     world it turns and tilts the camera as R + the stick does, without stopping the walk (ActorMove.cpp).
 //   - the Sprint button: an extra button bit libultraship maps like the N64 ones (the left stick's click, Shift on
 //     the keyboard); a press toggles sprinting (port/sprint.h).
+//   - the right stick as the C buttons (stage P1, 2026-11-02, Jeremy: in battle the stick both turned the camera and
+//     pressed C, opening the spells menu): the pad layout no longer maps the stick to the C buttons; the port makes
+//     the C presses from it here, by where the player is. Menus, the title, shops, conversations: the stick is the C
+//     buttons. Walking free: the camera only (the map reads no C button). In battle: the camera, and with the stick
+//     pressed in (the R-stick button, R3) the C buttons, the camera held still. The keyboard's I/J/K/L and the pad's
+//     Y / X (C-up / C-down) are C buttons everywhere, as before.
 // Scripts: `camera <x> <y>` holds the camera stick (port/script.h). Code: src/port/pad.cpp.
 #pragma once
 
 #include "typedefs.h"
 
 #define PORT_BTN_SPRINT 0x0040   // a free bit of the N64 button word (0x0080 and 0x0040 are unused by the N64)
+#define PORT_BTN_RSTICK 0x0080   // (P1) the right stick pressed in: in battle the stick is the C buttons while held
 
 // Each read of port 1 (Controller::ReadInput): the camera stick -1..1 (0 inside a small dead zone) and the extra
-// buttons' bits; a Sprint press toggles sprinting here.
-void Port_PadRead(float cameraX, float cameraY, u32 buttons);
+// buttons' bits; a Sprint press toggles sprinting here. Returns the C buttons the right stick presses now (P1; the
+// caller adds them to the pad's word), and holds the camera still while the stick is the C buttons in battle.
+u16 Port_PadRead(float cameraX, float cameraY, u32 buttons);
+bool Port_PadStickIsC();     // (P1) the right stick is the C buttons on this read (the camera ignores it)
 // The mouse (layout 3, 2026-10-30; the program's loop, port/main.cpp, each frame): the right button is C-down (an
 // item's details, the skills menu in combat), the left button A except while walking free (menus, conversations,
 // combat); `look` (walking free: the program captures the mouse then) makes the mouse's movement (pixels since the

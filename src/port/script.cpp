@@ -1,5 +1,6 @@
 // PORT: scripted runs (stage A4 M8). See include/port/script.h.
 
+#include "port/pad.h"
 #include "port/script.h"
 #include "port/gfx_walk.h"
 
@@ -69,6 +70,7 @@ struct Run {
     u16 held = 0;       // hold: buttons held until release (A5 G8)
     s8 stickX = 0, stickY = 0;
     s8 camX = 0, camY = 0;   // the camera stick (stage I2)
+    s8 camHeldX = 0, camHeldY = 0;   // (P1) camera <x> <y> held: pushed on every read until the next camera line
     int failures = 0;
 } gRun;
 
@@ -77,7 +79,7 @@ bool ParseButtons(const std::string& s, u16* out) {
         {"A", CONT_A},       {"B", CONT_B},         {"Z", CONT_G},         {"Start", CONT_START},
         {"L", CONT_L},       {"R", CONT_R},         {"CUp", CONT_E},       {"CDown", CONT_D},
         {"CLeft", CONT_C},   {"CRight", CONT_F},    {"DUp", CONT_UP},      {"DDown", CONT_DOWN},
-        {"DLeft", CONT_LEFT}, {"DRight", CONT_RIGHT},
+        {"DLeft", CONT_LEFT}, {"DRight", CONT_RIGHT}, {"RStick", PORT_BTN_RSTICK},   // (P1: the right stick pressed in)
     };
     *out = 0;
     std::stringstream ss(s);
@@ -319,7 +321,16 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Camera;
         c->count = 30;
         int x, y;
-        ok = (in >> x >> y) && x >= -80 && x <= 80 && y >= -80 && y <= 80 && ParseOptions(in, c);
+        ok = (bool)(in >> x >> y) && x >= -80 && x <= 80 && y >= -80 && y <= 80;
+        std::streampos at = in.tellg();
+        if (ok && (in >> a) && a == "held") {   // (P1) camera <x> <y> held: stays pushed until the next camera line
+            c->value = 1;
+            ok = !(in >> a);
+        } else if (ok) {
+            in.clear();
+            in.seekg(at);
+            ok = ParseOptions(in, c);
+        }
         c->x = (s8)x;
         c->y = (s8)y;
     } else if (op == "sprint") {   // sprint on|off (stage I0)
@@ -616,7 +627,8 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     if (!gRun.active) return false;
     gRun.buttons = gRun.held;
     gRun.stickX = gRun.stickY = 0;
-    gRun.camX = gRun.camY = 0;
+    gRun.camX = gRun.camHeldX;
+    gRun.camY = gRun.camHeldY;
     // run commands until one needs this retrace (a press or a wait), or the script ends
     while (gRun.next < gRun.commands.size()) {
         const Command& c = gRun.commands[gRun.next];
@@ -906,6 +918,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Camera:   // (stage I2): as Stick, for the camera stick
+            gRun.camHeldX = gRun.camHeldY = 0;   // (P1: any camera line ends a held one)
+            if (c.value == 1) {   // (P1) held: pushed from now on, until the next camera line
+                gRun.camX = gRun.camHeldX = c.x;
+                gRun.camY = gRun.camHeldY = c.y;
+                done = true;
+                break;
+            }
             if (gRun.left > 0) {
                 gRun.camX = c.x;
                 gRun.camY = c.y;

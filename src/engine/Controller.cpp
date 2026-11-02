@@ -163,8 +163,9 @@ void Controller::ReadInput() {
     Port_ToolsWarpTick();                    // PORT (stage T4): the warp
     Port_ToolsEncounterTick();               // PORT (stage T7): an encounter
     // PORT (stage I): the camera stick and the extra buttons of port 1 (port/pad.h); the game sees only the N64's bits
-    Port_PadRead(pads[0].right_stick_x / STICK_RANGE, pads[0].right_stick_y / STICK_RANGE, pads[0].button);
-    pads[0].button &= 0xFFFF & ~PORT_BTN_SPRINT & ~0x0080;
+    // (P1) and the C buttons the right stick presses where it is the C buttons (menus; in battle with R3 held)
+    pads[0].button |= Port_PadRead(pads[0].right_stick_x / STICK_RANGE, pads[0].right_stick_y / STICK_RANGE, pads[0].button);
+    pads[0].button &= 0xFFFF & ~PORT_BTN_SPRINT & ~PORT_BTN_RSTICK;
     for (u8 port = 0; port < gContManager.ports; port++) {
         controllerBuffer *buffer = &gContManager.BufferPointer[port];
         if (buffer->ContGet < INPUT_LOG_SIZE) {   // the buffer isn't full

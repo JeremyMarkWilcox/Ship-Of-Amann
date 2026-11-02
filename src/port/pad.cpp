@@ -14,11 +14,34 @@ const float kDeadZone = 0.15f;
 bool sMouseLeft = false, sMouseRight = false, sMouseLook = false;
 float sMouseDX = 0.0f, sMouseDY = 0.0f;   // (pixels not yet handed to the camera)
 const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: Jeremy, "a little more quickly")
+// (P1) the right stick as the C buttons: pressed past kStickCOn, kept until back inside kStickCOff (no flicker at
+// the edge; libultraship's own axis-to-button mapping, which this replaces, pressed at 25 percent)
+const float kStickCOn = 0.3f, kStickCOff = 0.2f;
+u16 sStickC = 0;
+bool sStickIsC = false;
+u16 StickAxisC(float v, u16 minusBit, u16 plusBit) {
+    float on = kStickCOn;
+    if ((v > 0.0f && (sStickC & plusBit)) || (v < 0.0f && (sStickC & minusBit))) on = kStickCOff;
+    if (v > on) return plusBit;
+    if (v < -on) return minusBit;
+    return 0;
+}
 } // namespace
 
-void Port_PadRead(float cameraX, float cameraY, u32 buttons) {
+u16 Port_PadRead(float cameraX, float cameraY, u32 buttons) {
+    // (P1) where the stick is the C buttons: in battle only with the stick pressed in; walking free never (it is the
+    // camera there, and the map reads no C button); everywhere else (menus, conversations, shops, the title) always
+    bool battle = Port_GameBooted() && gGlobals.gameStateA == GameStateA_Combat;
+    if (battle) sStickIsC = (buttons & PORT_BTN_RSTICK) != 0;
+    else sStickIsC = !Port_PadFreeWalking();
+    u16 stickC = 0;
+    if (sStickIsC && !Port_PadBinding()) {   // (not while the Controls page listens for a press)
+        stickC = StickAxisC(cameraX, 0x0002, 0x0001)      // C-left, C-right
+               | StickAxisC(cameraY, 0x0004, 0x0008);     // C-down, C-up (the stick's up is plus)
+    }
+    sStickC = stickC;
     float push = cameraX * cameraX + cameraY * cameraY;
-    if (push < kDeadZone * kDeadZone) cameraX = cameraY = 0.0f;
+    if (push < kDeadZone * kDeadZone || (battle && sStickIsC)) cameraX = cameraY = 0.0f;   // (P1: still while it is C)
     sCamX = cameraX > 1.0f ? 1.0f : cameraX < -1.0f ? -1.0f : cameraX;
     sCamY = cameraY > 1.0f ? 1.0f : cameraY < -1.0f ? -1.0f : cameraY;
     if (sMouseLook) {   // (layout 3: the mouse adds its movement, once)
@@ -30,6 +53,10 @@ void Port_PadRead(float cameraX, float cameraY, u32 buttons) {
     u32 pressed = buttons & ~sButtons;
     sButtons = buttons;
     if ((pressed & PORT_BTN_SPRINT) && !Port_PadBinding()) Port_SprintToggle();
+    return stickC;
+}
+bool Port_PadStickIsC() {
+    return sStickIsC;
 }
 float Port_PadCameraX() {
     return sCamX;

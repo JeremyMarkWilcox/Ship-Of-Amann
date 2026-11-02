@@ -1,0 +1,39 @@
+# P1 (2026-11-02): the right stick in battle. It was mapped to the C buttons everywhere, and the camera read it too,
+# so in battle a push turned the camera and pressed a C button (down: the spells menu, up: the items menu). Now the
+# port makes the stick's C presses itself (port/pad.h): in battle the stick is the camera, and with the stick pressed
+# in (R3, "RStick") the C buttons, the camera held still; in menus it is the C buttons as before. Here: in a rat
+# fight on Alaron's turn the stick pushed down opens nothing; R3 + down opens the spells menu (held open while held,
+# closed on letting go, taking the entry under the cursor as the C-down key does). Menus (the stick as C there
+# without R3) are judged in play. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\battle-stick.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+god on                               # T9: the party can't die
+wait 60
+encounter GiantRat
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+camera 0 -80 held                    # the stick down, not pressed in: the camera only
+wait 40
+expect combat 1                      # (before P1: 22, the spells menu)
+camera 0 0 for 1
+wait 10
+hold RStick                          # R3 held: the stick is the C buttons
+camera 0 -80 held                    # down = C-down: the spells and skills menu
+wait-until combat 22 timeout 40
+wait 30
+screenshot battle-stick-01-menu
+expect combat 22                     # still open while held
+camera 0 0 for 1                     # letting go of the stick closes it (the game's C-down hold menu, which takes
+release RStick                       # the entry under the cursor: Alaron knows no spell, so Perform, state 25)
+wait-until combat 25 timeout 40
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+god off
+quit
