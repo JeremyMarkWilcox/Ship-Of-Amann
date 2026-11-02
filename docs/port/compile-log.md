@@ -3833,3 +3833,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 373 checks; `controls` passes (title, map, battle, the battle's menu; Start and A under the panel did
   nothing); `new-game` (`6c1bc575...`), `menus` (`966767d6...`), `pause` (`4b679e3e...`), `fight` (`5c77549f...`)
   unchanged; `battle-stick` passes; `--syntax` ok (`main.cpp`). The look is judged on Windows (Linux draws nothing).
+
+## 2026-11-02: S11b, Start's name on the pad
+- Jeremy's `controls.txt` screenshots: the map's "Pause menu" and the battle's "Battle menu" lines were missing on
+  the pad: libultraship names the pad's Start (Menu) button by an icon alone (`ICON_FA_BARS`), which `PlainName`
+  (`port/pad_bind.cpp`) dropped, leaving no name (the Controls page showed "-" for START's pad binding too). It
+  is "MENU" now. `--syntax` ok.
+- Seen again: in the Windows script screenshot of the battle's pause menu (`controls-04-menu-keys`) the panel isn't
+  on screen, as the quit box wasn't (S9b), though the quit box shows in play: anything drawn after the pause menu's
+  widgets is missing from script screenshots in the pause states. To look at.
+- The panel's foot as a text per word with a 6 px gap ("VIEW / B: CLOSE", Jeremy's wording): the font's narrow space
+  made "OR B" read as "ORB", and two spaces looked nearly the same (Jeremy's screenshots). `controls` passes; 373 checks.

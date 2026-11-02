@@ -149,9 +149,17 @@ void Build(int page, int device) {
     sPanel = new WidgetDebugBG(10, 8, 6, 225);
     std::vector<WidgetText*> w(n), k(n);
     std::string title = std::string("CONTROLS: ") + p.title;
-    std::string foot = device ? "VIEW OR B: CLOSE" : "TAB OR B: CLOSE";
+    // the foot, a text per word with a real gap: the font's space is narrow and a second one adds little ("OR B"
+    // read as "ORB", Jeremy's screenshots)
+    const char* footWords[4] = { device ? "VIEW" : "TAB", "/", "B:", "CLOSE" };   // (Jeremy: "View / B")
+    const s16 wordGap = 6;
     WidgetText* tt = Text(sPanel, title, 0, 0, OPTIONS_ACCENT);
-    WidgetText* ft = Text(sPanel, foot, 0, 0, OPTIONS_ACCENT);
+    WidgetText* ft[4];
+    s16 footW = -wordGap;
+    for (int i = 0; i < 4; i++) {
+        ft[i] = Text(sPanel, footWords[i], 0, 0, OPTIONS_ACCENT);
+        footW += ft[i]->GetWidth() + wordGap;
+    }
     s16 whatW = 0, keysW = 0;
     for (int i = 0; i < n; i++) {
         w[i] = Text(sPanel, what[i], 0, 0, 255, 255, 255);
@@ -161,7 +169,7 @@ void Build(int page, int device) {
     }
     s16 inner = whatW + gap + keysW;
     if (tt->GetWidth() > inner) inner = tt->GetWidth();
-    if (ft->GetWidth() > inner) inner = ft->GetWidth();
+    if (footW > inner) inner = footW;
     s16 width = inner + margin * 2;
     s16 height = margin * 2 + lineH * (n + 2) + 8;
     s16 x0 = (SCREEN_WIDTH - width) / 2, y0 = (SCREEN_HEIGHT - height) / 2;
@@ -177,7 +185,11 @@ void Build(int page, int device) {
         k[i]->SetCoords(x0 + margin + whatW + gap, y);
     }
     y += 4;
-    ft->SetCoords(x0 + (width - ft->GetWidth()) / 2, y);
+    s16 fx = x0 + (width - footW) / 2;
+    for (int i = 0; i < 4; i++) {
+        ft[i]->SetCoords(fx, y);
+        fx += ft[i]->GetWidth() + wordGap;
+    }
     sBuiltPage = page;
     sBuiltDevice = device;
 }
@@ -257,7 +269,7 @@ bool Port_ControlsCheckTexts(char* why, int size) {
         }
         return true;
     };
-    const char* foots[] = { "VIEW OR B: CLOSE", "TAB OR B: CLOSE", "CONTROLS: " };
+    const char* foots[] = { "VIEW", "TAB", "/", "B:", "CLOSE", "CONTROLS: " };
     char bad = 0;
     for (const char* f : foots)
         if (!drawable(f, &bad)) { snprintf(why, size, "'%s' has '%c'", f, bad); return false; }

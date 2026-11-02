@@ -92,7 +92,8 @@ int Port_PadBindListen(u16 bit) {
 // directions; those become words, anything else beyond ASCII is dropped, and the rest is upper case.
 static std::string PlainName(std::string name) {
     static const struct { const char* icon; const char* word; } kIcons[] = {
-        { "\xef\x81\xa2", "UP" }, { "\xef\x81\xa3", "DOWN" }, { "\xef\x81\xa0", "LEFT" }, { "\xef\x81\xa1", "RIGHT" } };
+        { "\xef\x81\xa2", "UP" }, { "\xef\x81\xa3", "DOWN" }, { "\xef\x81\xa0", "LEFT" }, { "\xef\x81\xa1", "RIGHT" },
+        { "\xef\x83\x89", "MENU" } };   // (S11: libultraship names the pad's Start (Menu) button by its icon alone)
     for (auto& i : kIcons) {
         size_t at;
         while ((at = name.find(i.icon)) != std::string::npos) name.replace(at, strlen(i.icon), i.word);
