@@ -2014,6 +2014,14 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   buttons held when it closes stay from the game until let go (the title's "press start" took the closing B
   otherwise). Data check 373: every text has the font's cells. Script `controls [pad|keyboard]`, `expect controls
   <page>`; `controls.txt` (four screenshots).
+- [x] **S12. Ranged targets on the pad** (Jeremy, 2026-11-02: the pad had no C-left / C-right; "the left and right
+  input of the left stick should replace the left and right of the pad", no free aim). Aiming a throw or a shot
+  (combat state 18: bows, throwing weapons, flasks; `combat_control_case_0x12`, `Controls.cpp`) the stick's and the
+  D-pad's left / right step through the targets as C-left / C-right do, as attack and spell targeting (states 9,
+  10) always did; the free-aim marker (the stick moving it, the fighter within 1 unit chosen: it could only pick a
+  fighter) is gone. Log "battle: throw target -> fighter N". The controls panel's battle page: "Pick a target:
+  Stick or D-pad, left, right" (keys: "A or D, arrows") for every kind of target. Script `throw-target.txt` (a Great
+  Bow, STR raised for it, three rats).
 
 ## Stage M: mods
 

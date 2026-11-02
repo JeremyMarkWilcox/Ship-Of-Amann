@@ -3844,3 +3844,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
   widgets is missing from script screenshots in the pause states. To look at.
 - The panel's foot as a text per word with a 6 px gap ("VIEW / B: CLOSE", Jeremy's wording): the font's narrow space
   made "OR B" read as "ORB", and two spaces looked nearly the same (Jeremy's screenshots). `controls` passes; 373 checks.
+
+## 2026-11-02: S12, ranged targets with the stick and the D-pad
+- `src/combat/Controls.cpp` `combat_control_case_0x12` (state 18: bows, throwing weapons, flasks): left / right of
+  the stick (`ANA_LEFT`/`ANA_RIGHT`) and the D-pad step the targets with C-left / C-right; the free-aim branch
+  (`MoveSpellMarker` + `SelectNearMarker`) removed (both still serve area spells, state 11). A log line per step.
+  `controls_help.cpp`: the battle page's "Pick a target" line. `tools/port/scripts/throw-target.txt` (new).
+- Linux: 373 checks; `throw-target` passes (D-pad right, stick right, stick left, C-left: four steps logged);
+  `fight` (`5c77549f...`, unchanged), `battle-stick`, `controls`, `battle-info`, `tools-fight`, `spell-details`,
+  `bug-q22` pass.

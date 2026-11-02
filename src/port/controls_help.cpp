@@ -47,7 +47,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "End the turn", kZ | kL },
         { "Spells and skills, hold", kCDown },
         { "Items, hold", kCUp },
-        { "Throw at another", kCLeft | kCRight },
+        { "Pick a target", 0, "Stick or D-pad, left, right", "A or D, arrows" },
         { "Turn the camera", 0, "Right stick", "Hold E, W A S D" },
         { "Battle menu", kStart } } },
     { "MENU",

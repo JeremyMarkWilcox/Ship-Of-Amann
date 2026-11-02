@@ -22,6 +22,7 @@
 // BUILD: combat/controls 84630   (yaml file name, ROM start: this file is finished and built into the ROM)
 // =============================================================================
 
+#include "port/port_log.h"
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/markers.h"
@@ -410,8 +411,11 @@ void SelectNearMarker(CombatSubstructB *list){
   }
 }
 
-// State 18 (throwing): A confirms, C-left/C-right pick a target, the stick
+// State 18 (throwing, shooting): A confirms, C-left/C-right pick a target, the stick
 // moves the marker within the weapon's range.
+// PORT (S12, Jeremy 2026-11-02): the stick's and the D-pad's left / right step through the targets as the C
+// buttons do (the pad had no C-left / C-right), as in the attack and spell targeting (states 9, 10); the free-aim
+// marker (the stick moving it, the fighter within 1 unit of it chosen) is gone: it could only pick a fighter.
 void combat_control_case_0x12(controller_aidyn *cont,u8 firstInput){
   if (!LZBStart_to_cancel_Turn(cont)) {
     u32 button = cont->pressed;
@@ -420,15 +424,16 @@ void combat_control_case_0x12(controller_aidyn *cont,u8 firstInput){
       bool moved = false;
       CombatSubstructB *sub = gCombatP->substruct2;
       CombatEntity *ent = gCombatP->current_Ent;
-      if (button & C_LEFT) {
+      if (button & (C_LEFT|D_LEFT|ANA_LEFT)) {   // PORT (S12): and the D-pad's and the stick's
         Targets_MoveCursorMarker(sub,1);
         moved = true;
       }
-      if (button & C_RIGHT) {
+      if (button & (C_RIGHT|D_RIGHT|ANA_RIGHT)) {
         Targets_MoveCursorMarker(sub,-1);
         moved = true;
       }
       if (moved) {
+        Port_Log("battle: throw target -> fighter %u", sub->cursor);   // PORT (S12)
         TurnToListTarget(sub,ent);
         playerData *actor = gGlobals.combatActors[CombatEnt(sub->cursor)->index];
         if (actor) {
@@ -436,9 +441,7 @@ void combat_control_case_0x12(controller_aidyn *cont,u8 firstInput){
           (gCombatP->SpellMarkerPos).y = (actor->collision).pos.z;
         }
       }
-      else if ((firstInput == 1) && (MoveSpellMarker(cont,ent->GetAttackReach()))) {
-        SelectNearMarker(sub);
-      }
+      (void)firstInput;   // PORT (S12): no free aim (was: the stick moved the marker, SelectNearMarker)
     }
   }
 }

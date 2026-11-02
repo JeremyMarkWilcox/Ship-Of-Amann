@@ -1,0 +1,41 @@
+# S12 (2026-11-02, Jeremy): aiming a throw or a shot (combat state 18: bows, throwing weapons, flasks), the stick's and
+# the D-pad's left / right step through the targets, as C-left / C-right do and as attack and spell targeting do;
+# the free-aim marker is gone (it could only pick the fighter nearest it). Here Alaron with a Great Bow against three
+# giant rats: A (attack) into state 18, then D-pad right, the stick right and left, C-left: each a "battle: throw
+# target -> fighter N" line in the log; a screenshot of the aim; then A shoots. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\throw-target.txt
+
+skip-splash
+start-game
+god on
+stat 0 STR 30                        # (the bow wants more Strength than Alaron starts with: the game's own check)
+give 0718                            # a Great Bow
+equip 0 0718
+wait 60
+encounter GiantRat GiantRat GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800     # Alaron's turn
+press A                              # attack: with a bow, the aim (state 18)
+wait-until combat 18 timeout 60
+wait 30
+press DRight
+wait 30
+stick 80 0 for 10                    # the stick right
+wait 30
+stick -80 0 for 10                   # and left
+wait 30
+press CLeft
+wait 30
+screenshot throw-target-01-aim
+expect combat 18
+press A                              # shoot
+wait 120
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+god off
+quit
