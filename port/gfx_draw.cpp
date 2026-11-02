@@ -17,6 +17,7 @@
 #include "port/picture.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 
 #include <vector>
@@ -86,6 +87,18 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
 void TakeScreenshot() {
     auto gfx = sWindow->GetInterpreterWeak().lock();
     if (!gfx) return;
+    // research knob (2026-11-02): AMANN_SHOT_DIRECT=1 reads the picture Fast3D drew into (its game frame buffer)
+    // instead of the port's copy, to tell a copy that misses something from a frame that never had it
+    static const bool direct = getenv("AMANN_SHOT_DIRECT") != nullptr;
+    if (direct) {
+        int fb = gfx->mRendersToFb ? gfx->mGameFb : 0;
+        u32 w = gfx->mCurDimensions.width, h = gfx->mCurDimensions.height;
+        std::vector<u16> pixels((size_t)w * h);
+        gfx->mRapi->ReadFramebufferToCPU(fb, w, h, pixels.data());
+        Port_Log("screenshot: read directly from frame buffer %d (renders to a frame buffer: %d)", fb, (int)gfx->mRendersToFb);
+        Port_ScreenshotSave(pixels.data(), w, h);
+        return;
+    }
     auto it = gfx->mFrameBuffers.find(sDrawnFb);
     if (it == gfx->mFrameBuffers.end()) return;
     u32 w = it->second.applied_width, h = it->second.applied_height;

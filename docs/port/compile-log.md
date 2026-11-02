@@ -3853,3 +3853,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 373 checks; `throw-target` passes (D-pad right, stick right, stick left, C-left: four steps logged);
   `fight` (`5c77549f...`, unchanged), `battle-stick`, `controls`, `battle-info`, `tools-fight`, `spell-details`,
   `bug-q22` pass.
+
+## 2026-11-02: script screenshots in the pause menu (solved)
+- Seen in S9b and S11: the Windows script screenshots of the pause menu missed the quit box and the controls panel
+  (they show in play). Found with a research knob, `AMANN_SHOT_DIRECT=1` (`port/gfx_draw.cpp` `TakeScreenshot`:
+  read the picture Fast3D drew into, not the port's copy), and a log line per panel draw: the log had "controls:
+  drawn (MENU)", then "controls: closed", then the screenshot. A `screenshot` line only asks for a shot (taken
+  from the frame drawn in that retrace), and the script ran its next line in the same retrace before the frame: in
+  the pause scripts that line closed the box (`press B`, `press A` on Quit, `controls`). On the map and in battle the
+  next press was one the panel blocks, so those shots looked right. Not the copy, not the drawing.
+- Fix (`src/port/script.cpp` `Op::Screenshot`): the line waits until its shot is taken (at most 120 retraces, then
+  a log line and on); where nothing is drawn (Linux) no shot is pending and it goes on at once, so the Linux
+  scripts keep their timing (`new-game` `6c1bc575...`, `pause` `4b679e3e...` unchanged). On Windows each shot now
+  costs the script one retrace. The knob stays (no cost unless set).
+- The battle page's "Pick a target" keys shortened ("Stick or D-pad"): the S12 text made the panel the 4:3
+  screen's full width.
+- Linux: 373 checks; `controls`, `quit-game`, `new-game`, `pause` pass.

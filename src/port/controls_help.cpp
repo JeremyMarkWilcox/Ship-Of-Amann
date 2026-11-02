@@ -47,7 +47,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "End the turn", kZ | kL },
         { "Spells and skills, hold", kCDown },
         { "Items, hold", kCUp },
-        { "Pick a target", 0, "Stick or D-pad, left, right", "A or D, arrows" },
+        { "Pick a target", 0, "Stick or D-pad", "A, D or arrows" },
         { "Turn the camera", 0, "Right stick", "Hold E, W A S D" },
         { "Battle menu", kStart } } },
     { "MENU",
@@ -246,7 +246,11 @@ Gfx* Port_ControlsDraw(Gfx* g) {
     }
     int page = CurrentPage();   // (the screen can change under it: a battle starts)
     sPage = page;
-    if (!sPanel || page != sBuiltPage || sDevice != sBuiltDevice) Build(page, sDevice);
+    if (!sPanel || page != sBuiltPage || sDevice != sBuiltDevice) {
+        Build(page, sDevice);
+        Port_Log("controls: drawn (%s) at (%d, %d) %u x %u, game state %d", kPages[page].title, sPanel->posX, sPanel->posY,
+                 sPanel->GetWidth(), sPanel->GetHeight(), gGlobals.gameStateA);
+    }
     RSPFUNC6(g);
     g = sPanel->Render(g, FULL_SCREENSPACE);
     RSPFUNC6(g);

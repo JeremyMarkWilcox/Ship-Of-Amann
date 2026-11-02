@@ -875,8 +875,23 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         }
         case Op::Screenshot:
-            Port_ScreenshotRequest(c.name);   // taken from the frame drawn this retrace
-            done = true;
+            // taken from the frame drawn this retrace. PORT (2026-11-02): the next line waits for it: run in the
+            // same retrace, a line that closed a box (`press B`) closed it before the frame was drawn, and the shot
+            // missed it (the pause menu's quit box, S9; the controls panel, S11). Where nothing is drawn (Linux)
+            // no shot is pending and the script goes on at once, as before (the recorded sounds keep their timing).
+            if (gRun.phase == 0) {
+                Port_ScreenshotRequest(c.name);
+                gRun.phase = 1;
+                if (Port_ScreenshotPending()) return true;
+                done = true;
+            } else if (!Port_ScreenshotPending()) {
+                done = true;
+            } else if ((int)elapsed >= 120) {
+                Port_Log("script line %d: screenshot %s not taken in 120 retraces (no frame drawn); going on", c.line, c.name.c_str());
+                done = true;
+            } else {
+                return true;
+            }
             break;
         case Op::WalkTo: {
             // steer the stick towards the point (up is the way the camera looks), until there or no longer walking
