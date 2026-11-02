@@ -1981,6 +1981,9 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   `freeWidgetFunc` when set, and a choice box sets it: returning the title screen freed it (a crash); the handlers
   return NULL when the box was just opened (`Port_QuitJustAsked`). The pause menu already returned NULL. Script
   `quit-game.txt` (five screenshots: judge the map's eight entries). Box on the title too (no stray close); no key.
+  **S9b** (Jeremy's screenshots): the title's shadow box one entry taller; the quit box's fill darkened (`Darken`, a
+  near-opaque rectangle under its text: the game's stretched-pixel fill draws as a light veil on PC). The map's
+  eight entries fit (the screenshot).
 - [ ] **S10. Continue** on the title: loads the newest save, autosave or normal; hidden with no saves. Research: does
   a save record when it was made (play time, a date)? If not, a timestamp in the port's part of the save.
 - [ ] **S11. A controls pop-up** (View/Back on the pad, Tab on the keyboard): the current screen's controls (walking,

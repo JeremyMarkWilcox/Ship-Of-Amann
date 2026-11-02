@@ -280,7 +280,7 @@ void IntroMenu::ShowStartGameMenu() {
     u16 x = sub->StartMenu->posX;
     u16 y = sub->StartMenu->posY;
     oldShadow = shadow;
-    shadow = IntroMenu_ShadowBG(x - 66, y - 48, x + 66, y + 68);
+    shadow = IntroMenu_ShadowBG(x - 66, y - 48, x + 66, y + 68 + 22);   // PORT (S9): one entry more (Quit Game)
     sub->menuState = IntroM_processIntoMenu;
     sub->page = sub->StartMenu;
     Link(sub->StartMenu);

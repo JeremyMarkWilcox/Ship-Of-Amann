@@ -3800,3 +3800,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 372 checks; `quit-game` passes (title Stay / Quit, map B / Quit, battle Quit: count 3); `menus`
   (`966767d6...`), `new-game` (`6c1bc575...`), `pause` (`4b679e3e...`) unchanged; `game-settings`, `autosave`,
   `enhance-options` pass; `--syntax` ok.
+
+## 2026-11-02: S9b, the quit box and the title's shadow (Jeremy's screenshots)
+- The title's shadow box ended above Quit Game: `ShowStartGameMenu`'s box is 22 px taller (`y + 68 + 22`).
+- The choice box's fill (BORG8_Pixel stretched, black 255) draws as a light veil on PC, so over the menu the box
+  read as an overlap: `quit.cpp` `Darken` puts a dark rectangle (10, 8, 6, alpha 225; `WidgetDebugBG`) in the box's
+  children right after the fill, under the text and choices. Only the quit box; the game's other choice boxes
+  (shops, trainers, traps) are as before.
+- Seen: in the Windows script screenshots `quit-03-pause-box` and `quit-05-battle-box` the box isn't on screen at all
+  (only the list's highlight differs from the shot before), though a Linux log shows every piece rendered with
+  full colour. Not explained yet; Jeremy saw the boxes in play.
+- Linux: `quit-game` passes.

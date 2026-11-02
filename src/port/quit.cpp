@@ -7,6 +7,7 @@
 #include "ui/widgets/WidgetChoiceDia.h"
 #include "ui/widgets/WidgetClipText.h"
 #include "ui/widgets/textPopup.h"
+#include "ui/widgets/debugBG.h"
 
 namespace {
 bool sPending = false;
@@ -23,6 +24,25 @@ BaseWidget* Quit(BaseWidget*, BaseWidget*) {
     }
     return NULL;
 }
+// The choice box's own fill (a stretched pixel picture) shows as a light veil over a busy menu (Jeremy, 2026-11-02:
+// "should be darker so it doesn't look like an overlap"): a near-opaque dark rectangle goes over it, under the text
+// and the choices (put in the box's children right after the fill, so it draws in that order).
+void Darken(WidgetChoiceDia* box) {
+    BaseWidget* a = box->borg8WidgetA;
+    if (!a) return;
+    WidgetDebugBG* fill = new WidgetDebugBG(10, 8, 6, 225);
+    fill->SetCoords(a->posX, a->posY);
+    fill->SetWidth(a->GetWidth());
+    fill->SetHeight(a->GetHeight());
+    fill->SetBounds(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);   // (Y0, X0, X1, Y1)
+    fill->parent = box;
+    fill->siblingL = a;
+    fill->siblingR = a->siblingR;
+    if (a->siblingR) a->siblingR->siblingL = fill;
+    else box->link4 = fill;
+    a->siblingR = fill;
+}
+
 BaseWidget* Stay(BaseWidget*, BaseWidget*) {
     Port_Log("quit: Stay");
     return NULL;
@@ -45,6 +65,7 @@ void Port_QuitAsk(bool inGame) {
     stay->AButtonFunc = Stay;
     box->AppendScrollMenu(stay);
     box->Update();
+    Darken(box);
     WHANDLE->AddWidget(box);
 }
 
