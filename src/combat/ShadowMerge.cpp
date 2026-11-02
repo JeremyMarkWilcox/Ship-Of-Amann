@@ -47,8 +47,9 @@ void ShadowMergeBoost(s8 shadowIndex) {
             mySkills->AddToBaseWeapon(i, gain);
         }
     }
-    // (only when the Shadow has NO shield skill: probably a bug)
-    if (!shadowSkills->getModdedSheild()) {
+    // PORT (U4, sweep S-07): when the Shadow HAS a shield skill, as for the skills and weapons above; the ROM's test
+    // was inverted (`!`), and the Shadow has Shield 8: Alaron never got the gain
+    if (shadowSkills->getModdedSheild()) {
         gain = shadowSkills->capSheildBaseMax() - mySkills->capSheildBaseMax();
         if (gain < 1) gain = 2;
         mySkills->AddToBaseShield(gain);

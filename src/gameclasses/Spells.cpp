@@ -137,6 +137,8 @@ void TempEnchant::Init(Temp_enchant *ench, u8 index, u8 level, u32 timer, u8 var
     ench->school = gSpellDBp->spells[index].school;
     ench->varB = varB;
     ench->SpellVisualIndex = 0xFFFF;
+    ench->unkc = 0;    // PORT (U5): no applied amount kept (the ROM left these two unused and unset)
+    ench->unk10 = 0;
 }
 
 // Stop the enchantment's visual effect (only in combat, if it has one).

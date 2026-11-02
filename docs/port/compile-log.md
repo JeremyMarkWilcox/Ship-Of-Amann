@@ -3869,3 +3869,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - The battle page's "Pick a target" keys shortened ("Stick or D-pad"): the S12 text made the panel the 4:3
   screen's full width.
 - Linux: 373 checks; `controls`, `quit-game`, `new-game`, `pause` pass.
+
+## 2026-11-02: U1-U5, the sweep's first fixes
+- `src/port/dialogue_patch.cpp`: `OpPatch` has the ROM's next line (`oldChild`; 0xFF for B10's line, which ended); ten
+  lines of dialogue 1233 (5, 6, 9, 10, 13, 14, 17, 18, 21, 22) jump one line back, so each member check runs (U1).
+  `port/check_borg.cpp` `CheckDialoguePatches`: a second check for 1233.
+- `src/combat/ai/Ai.cpp` `WalkStraightLine`: `*toX/*toY = lastX/lastY` in both branches (U2).
+- `src/gameclasses/Entity.cpp` `RemoveStatBuff`: no `isDead` test (U3). `port/check_data.cpp`: "a spell ends on a
+  fallen character".
+- `src/combat/ShadowMerge.cpp`: the shield test without the `!` (U4).
+- `tools/port/scripts/lugash-scene.txt` (new): Lugash's scene with Alaron alone, four screenshots (Windows: only Lugash
+  and Alaron in them). Windows (Jeremy): the four shots show only Lugash and Alaron; script passed.
+- U5 (S-08): `include/gameclasses/itemInstances.h` (comments only: `unkc`/`unk10` used), `src/gameclasses/Spells.cpp`
+  `TempEnchant::Init` clears them, `src/gameclasses/Entity.cpp` Weakness keeps the change it made and gives that back.
+  `port/check_data.cpp`: "Weakness gives back what it took". Linux: 376 checks; the 49 scripts pass; the recorded
+  sounds as above (`fight` `59ef4ee3...`).
+- Linux: 375 checks (two new). Scripts: the 49 non-recorded ones pass; `new-game`, `pause`, `late-skip`, `video-modes`,
+  `menus` unchanged; `fight` `59ef4ee3bc7351ab727c429017094539faa6815e` (was `5c77549f...`: the enemies' moves; HEAD's
+  `Ai.cpp` gives the old one). Throwaway runs: Lugash's scene with Alaron alone creates only Lugash and Alaron, with
+  Dougal recruited Dougal too; five fight scripts, 52 enemy moves, none onto another fighter (was 5 of 40).
+

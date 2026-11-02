@@ -2023,6 +2023,38 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   Stick or D-pad, left, right" (keys: "A or D, arrows") for every kind of target. Script `throw-target.txt` (a Great
   Bow, STR raised for it, three rats).
 
+## Stage U: the sweep's fixes (2026-11-02)
+
+A bug sweep (research only; the findings, S-01 to S-20, are in the claude.ai project's `claude/SWEEP_FINDINGS.md`)
+found bugs none of the tracker's rows had. Jeremy chose five to fix first (2026-11-02). All original bugs, fixed
+outright (Jeremy: "def fix", S-02 "not is better").
+
+- [x] **U1. Lugash's scene placed recruits who weren't in the party (S-15).** Dialogue 1233 (the Barrow) asks in turn
+  whether Brenna, Dougal, Sholeh, Baird and Donovan are with the party, each "yes" placing that member in the scene.
+  In the ROM both branches of each check jumped to the next member's placing line, one line past the next check:
+  Dougal, Sholeh, Baird and Donovan stood in the scene whatever the party (seen in a run: four actors created with
+  Alaron alone). `src/port/dialogue_patch.cpp`: ten jump lines one line back (a patch now names the ROM's next line,
+  `oldChild`). Check: the ROM's lines, the patched walk, a second patch changing nothing.
+- [x] **U2. Enemies whose path was blocked stepped into the blocked square (S-02).** `Ai.cpp` `WalkStraightLine`
+  gave back the cell that failed instead of the last good one (its own description says the last good one);
+  `FollowPath` moved the fighter onto it: 4 of 36 enemy moves in the 10-rat fight ended on top of another fighter.
+  Now the last good cell: 0 of 52 moves over five fight scripts. `fight`'s sound changes (the enemies walk
+  differently): `59ef4ee3bc7351ab727c429017094539faa6815e` (HEAD's `Ai.cpp` gives the old `5c77549f...`).
+- [x] **U3. A spell or potion ending on a fallen character didn't come off (S-09).** A fall ends every spell and
+  potion with the character at 0 HP, and `Entity::RemoveStatBuff` skipped the dead: a member brought back by REVIVAL
+  or FIGHT ON (or Alaron after the goblin ambush, in the ROM) kept the buff or drain until the next load. Now it
+  comes off (Jeremy: "death should reset the buffs"). Check: Strength 5 and Clumsiness 5, a fall, getting up: STR
+  and DEX back where they started.
+- [x] **U4. The Shadow merge never raised Alaron's Shield skill (S-07).** `ShadowMerge.cpp`: the shield's test was
+  inverted (`!`; the skills and weapons above add when the Shadow has them), and the Shadow has Shield 8. Now
+  Alaron gets the Shadow's level less his own, at least 2, as for the skills.
+- [x] **U5. Weakness gave back more Endurance than it took (S-08).** The drain stops Endurance at 1
+  (`LimitStatAdd`), and its end gave back the full level x 2: END 6, Weakness 5 -> 1 -> 11 until the next load (the
+  Bandit Bosses, Spirit Wolves, Wraiths and Lugash cast it). The effect now keeps the change it really made (the
+  ROM's two unused fields of `Temp_enchant`, `unkc` / `unk10`, cleared by `TempEnchant::Init`) and its end gives
+  that back: 6 -> 1 -> 6. Still a temporary ailment, as the game made it (Jeremy: it mustn't leave players down).
+  Check: rank 5 on END 6 (floored), rank 2 (not).
+
 ## Stage M: mods
 
 **Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,

@@ -690,6 +690,8 @@ u16 Entity::ApplySpellEffect(CharSheet* chara, u8 id, u8 level, u32 timer, u8 po
     u32 varB = 0;       // 1: a debuff (or a control spell that worked)
     s32 slot = FindFreeEffect(chara);
     u32 isNew = 0;      // a free slot, and the spell isn't on yet
+    s8 applied = 0;     // PORT (U5): the stat change a drain really made
+    bool keptApplied = false;
     if (!HasSpellEffect(chara, id)) isNew = (u32)~slot >> 31;
     switch (id) {
         case SpellInd_SenseAura:
@@ -738,6 +740,10 @@ u16 Entity::ApplySpellEffect(CharSheet* chara, u8 id, u8 level, u32 timer, u8 po
         case SpellInd_Weakness:
             if (isNew) {
                 varB = 1;
+                // PORT (U5, sweep S-08): keep what the drain really took (LimitStatAdd stops Endurance at 1), so its
+                // end gives back that much; the ROM gave back the full level x 2: END 6, Weakness 5 -> 1 -> 11
+                applied = isDead(chara) ? 0 : LimitStatAdd(chara, STAT_END, -(level * 2));
+                keptApplied = true;
                 EffectModStats(chara, STAT_END, -(level * 2));
             }
             break;
@@ -864,6 +870,10 @@ u16 Entity::ApplySpellEffect(CharSheet* chara, u8 id, u8 level, u32 timer, u8 po
     if (!isNew) return -1;
     ALLOCL(chara->effects[slot], 2057);
     TempEnchant::Init(chara->effects[slot], id, level, timer, pow, varB);
+    if (keptApplied) {   // PORT (U5)
+        chara->effects[slot]->unkc = (u32)(s32)applied;
+        chara->effects[slot]->unk10 = 1;
+    }
     return slot;
 }
 
@@ -893,7 +903,9 @@ void Entity::ReverseSpellEffect(CharSheet* chara, u8 slot, CombatEntity* cEnt) {
         case SpellInd_Strength: RemoveStatBuff(chara, STAT_STR, ench->lv * 2); break;
         case SpellInd_Wind: TerrainPointer->windByte = WIND_FOG; break;
         case SpellInd_Endurance: RemoveStatBuff(chara, STAT_END, ench->lv * 2); break;
-        case SpellInd_Weakness: RemoveStatBuff(chara, STAT_END, -(ench->lv * 2)); break;
+        case SpellInd_Weakness:   // PORT (U5): give back what it took (the ROM: always level x 2)
+            RemoveStatBuff(chara, STAT_END, ench->unk10 == 1 ? (s8)(s32)ench->unkc : -(ench->lv * 2));
+            break;
         case SpellInd_Darkness:
         case SpellInd_Light:
             World::dec_dayNightMagic(TerrainPointer);
@@ -1438,9 +1450,13 @@ void Entity::EffectModStats(CharSheet* chara, u8 stat, s8 amount) {
     if (!isDead(chara)) CharStats::AddModdedMagic(chara->Stats, stat, LimitStatAdd(chara, stat, amount));
 }
 
-// Lower `stat` by magic (unless the character is dead).
+// Lower `stat` by magic (undo a raise; a negative `amount` undoes a drain).
+// PORT (U3, sweep S-09): also while the character is down. A fall ends every spell and potion (DamageToLevel: the
+// character at 0 HP), and the ROM skipped the stat part for the dead: the change stayed. As shipped the fallen were
+// erased (and only Alaron came back, after the goblin ambush); the port's REVIVAL and FIGHT ON brought them back with
+// the buff or drain still on (measured: a Strength spell, STR 15 -> 25, still 25 after getting up).
 void Entity::RemoveStatBuff(CharSheet* chara, u8 stat, s8 amount) {
-    if (!isDead(chara)) CharStats::SubModdedMagic(chara->Stats, stat, LimitStatSub(chara, stat, amount));
+    CharStats::SubModdedMagic(chara->Stats, stat, LimitStatSub(chara, stat, amount));
 }
 
 // End spell effect `slot`.

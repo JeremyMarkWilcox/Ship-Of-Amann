@@ -16,8 +16,8 @@ struct Temp_enchant {
     s8 varA;   /* s8: compared with -1 */
     u32 varB;
     u32 timer;
-    u32 unkc; /* unused */
-    u32 unk10; /* unused */
+    u32 unkc; /* unused by the ROM; PORT (U5): the stat change a drain really made (see applied) */
+    u32 unk10; /* unused by the ROM; PORT (U5): 1 when unkc holds it */
     u32 SpellVisualIndex;
 };
 

@@ -1399,6 +1399,36 @@ void CheckDialoguePatches() {
               "dialogue fixes: Sholeh's inn talk (1220) line 12 ends the talk in the ROM; loaded by the game it adds her "
               "(47 024D) and goes on to line 37 (sets 523); a second patch changes nothing; freed again");
     });
+    // U1 (sweep S-15): Lugash's scene (1233) asks for five members in turn; in the ROM each pair of branches jumps to
+    // the next member's placing line, so the checks at 7, 11, 15, 19 and 23 never run
+    Guarded("dialogue patches: Lugash", [] {
+        u32 used0 = get_memUsed();
+        const u8 checks[] = {3, 7, 11, 15, 19, 23};
+        clearBorgFlag();
+        Borg13Header* raw = (Borg13Header*)getBorgItem(1233);
+        bool rom = raw != NULL;
+        for (int k = 0; rom && k < 5; k++) {   // the ROM: the "not in party" branch of check k goes past check k+1
+            const borg13command& no = raw->dat->commands_pointer[raw->dat->commands_pointer[checks[k]].children[1]];
+            rom = no.children[0] == checks[k + 1] + 1;
+        }
+        passto_borg13_free(raw);
+        Borg13Header* a = loadBorg13(1233);
+        bool fixed = a != NULL;
+        for (int k = 0; fixed && k < 5; k++) {
+            const borg13command* L = a->dat->commands_pointer;
+            u8 yes = L[checks[k]].children[0], no = L[checks[k]].children[1];
+            // "yes" places the member (CreateActor) then goes on to the next check; "no" goes straight there
+            fixed = L[checks[k]].ops[0].com == B13Com_CheckMemberInParty && L[L[yes].children[0]].children[0] == checks[k + 1] &&
+                    L[no].children[0] == checks[k + 1] && L[no].ops[0].val == checks[k + 1];
+        }
+        bool last = fixed && a->dat->commands_pointer[23].ops[0].com == B13Com_CheckEventFlag && a->dat->commands_pointer[23].ops[0].val == 548;
+        int again = Port_PatchDialogue(1233, a->dat);
+        passto_borg13_free(a);
+        Check(rom && fixed && last && again == 0 && get_memUsed() == used0,
+              "dialogue fixes: Lugash's scene (1233): in the ROM each member check's branches skip the next check (Dougal, "
+              "Sholeh, Baird, Donovan always placed); loaded by the game each branch goes on to the next check, the last "
+              "the flag 548 one; a second patch changes nothing; freed again");
+    });
 }
 
 // K11k (B26): containers whose "opened" flag is shared with another container, set by a dialogue, or a fixed flag

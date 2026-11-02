@@ -1,0 +1,28 @@
+# U1 (sweep S-15): Lugash's scene in the Barrow (dialogue 1233, region 9 cell (7, 3)) places each of Brenna, Dougal,
+# Sholeh, Baird and Donovan only if they are in the party. In the ROM the checks skipped each other and Dougal,
+# Sholeh, Baird and Donovan stood in the scene whatever the party. A new game with Alaron alone: flag 4279 shows
+# Lugash (computed flag 5250: 4279 alone of 532, 533, 548, 4279); the warp puts Alaron in reach of him. The screenshots
+# follow the scene's first lines: only Lugash and Alaron should be in them. About 30 seconds; it ends in the battle.
+# Windows: start "" /wait build\dev44\ship-of-amann.exe --script tools\port\scripts\lugash-scene.txt
+
+skip-splash
+start-game
+god on                               # (the battle at the end)
+expect party 1
+flag 4279 on
+warp 9 7 3 18 12
+wait 200
+press-until game 12 A every 30 timeout 900   # the scene starts
+wait 120
+screenshot lugash-scene-1
+press A
+wait 120
+screenshot lugash-scene-2
+press A
+wait 120
+screenshot lugash-scene-3
+press A
+wait 120
+screenshot lugash-scene-4
+press-until game 2 A every 20 timeout 6000   # through the talk to the battle
+quit

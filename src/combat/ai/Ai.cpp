@@ -1032,8 +1032,11 @@ u8 WalkStraightLine(u8 x, u8 y, u8* toX, u8* toY, u8 size) {
             px += stepX;
             cx = nextX >> 16;
             if (!CanWalkStep(grid, lastX, lastY, cx, cy) || !SquareIsFree(grid, cx, cy, size)) {
-                *toX = cx;
-                *toY = cy;
+                // PORT (U2, sweep S-02): the last good cell, as this function's own description says; the ROM gave
+                // back the blocked one (cx, cy), and FollowPath moved the fighter onto it: on top of another fighter
+                // (measured: 4 of 36 enemy moves in the 10-rat fight), up a step too high, or off the field
+                *toX = lastX;
+                *toY = lastY;
                 return lastX != x;
             }
         }
@@ -1058,8 +1061,8 @@ u8 WalkStraightLine(u8 x, u8 y, u8* toX, u8* toY, u8 size) {
                 // (the original calls both checks again here and ignores the results)
                 CanWalkStep(grid, lastX, lastY, cx, cy);
                 SquareIsFree(grid, cx, cy, size);
-                *toX = cx;
-                *toY = cy;
+                *toX = lastX;   // PORT (U2, S-02): the last good cell (the ROM: the blocked one)
+                *toY = lastY;
                 return lastY != y;
             }
         }

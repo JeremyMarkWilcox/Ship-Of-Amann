@@ -1292,6 +1292,53 @@ void CheckInventoryCharges() {
 
 // K11c (B24): a character made and freed gives back every byte (Entity::Init / Entity::Free), for every recruit.
 void CheckEntityLeak() {
+    // U3 (sweep S-09): a fall ends every spell while the character is at 0 HP; the ROM skipped the stat part for the
+    // dead (RemoveStatBuff), so a member brought back (REVIVAL, FIGHT ON) kept the buff or drain
+    Guarded("a spell ends on a fallen character", [] {
+        load_gamestateFunnel();
+        CharSheet* c;
+        ALLOC(c, 952);
+        Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+        s32 str0 = CharStats::getModded(c->Stats, STAT_STR), dex0 = CharStats::getModded(c->Stats, STAT_DEX);
+        u16 s1 = Entity::ApplySpellEffect(c, SpellInd_Strength, 5, 100, 5, NULL);
+        u16 s2 = Entity::ApplySpellEffect(c, SpellInd_Clumsiness, 5, 100, 5, NULL);
+        s32 strUp = CharStats::getModded(c->Stats, STAT_STR), dexDown = CharStats::getModded(c->Stats, STAT_DEX);
+        Entity::DamageToLevel(c, 500, NULL);
+        bool down = Entity::isDead(c);
+        Entity::ClearSpellEffect(c, (u8)s1, NULL);   // as CombatEntity::ClearSpellEffects at the fall
+        Entity::ClearSpellEffect(c, (u8)s2, NULL);
+        Entity::addHP(c, 1);                          // as the REVIVAL enhancement
+        s32 str1 = CharStats::getModded(c->Stats, STAT_STR), dex1 = CharStats::getModded(c->Stats, STAT_DEX);
+        Entity::Free(c);
+        HFREE(c, __LINE__);
+        clear_gamestatefunnel();
+        Check(strUp == str0 + 10 && dexDown == dex0 - 10 && down && str1 == str0 && dex1 == dex0,
+              "a spell ends on a fallen character: Strength 5 (STR %d -> %d) and Clumsiness 5 (DEX %d -> %d), the character "
+              "falls, both end at 0 HP, then gets up: STR %d, DEX %d (the ROM kept the spells' changes)", str0, strUp, dex0, dexDown, str1, dex1);
+    });
+    // U5 (sweep S-08): Weakness stops Endurance at 1; the ROM gave back the full level x 2 when it ended
+    Guarded("Weakness gives back what it took", [] {
+        load_gamestateFunnel();
+        CharSheet* c;
+        ALLOC(c, 952);
+        Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+        CharStats::addModdedHealth(c->Stats, STAT_END, 6 - CharStats::getModded(c->Stats, STAT_END));   // END 6
+        s32 e0 = CharStats::getModded(c->Stats, STAT_END);
+        u16 s1 = Entity::ApplySpellEffect(c, SpellInd_Weakness, 5, 100, 5, NULL);   // -10, stopped at 1
+        s32 e1 = CharStats::getModded(c->Stats, STAT_END);
+        Entity::ClearSpellEffect(c, (u8)s1, NULL);
+        s32 e2 = CharStats::getModded(c->Stats, STAT_END);
+        u16 s2 = Entity::ApplySpellEffect(c, SpellInd_Weakness, 2, 100, 5, NULL);   // -4: no floor
+        s32 e3 = CharStats::getModded(c->Stats, STAT_END);
+        Entity::ClearSpellEffect(c, (u8)s2, NULL);
+        s32 e4 = CharStats::getModded(c->Stats, STAT_END);
+        Entity::Free(c);
+        HFREE(c, __LINE__);
+        clear_gamestatefunnel();
+        Check(e0 == 6 && e1 == 1 && e2 == 6 && e3 == 2 && e4 == 6,
+              "Weakness gives back what it took: rank 5 on END %d -> %d, ended: %d (the ROM: 11); rank 2 -> %d, ended: %d",
+              e0, e1, e2, e3, e4);
+    });
     Guarded("entity init and free", [] {
         load_gamestateFunnel();
         u32 worst = 0;

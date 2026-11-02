@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-31 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+36 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -38,6 +38,11 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | E05 | Four treasures refill every time you come back | They are taken for good (monsters and plants still return, as designed) |
 | E07 | Strength potions and spells let you equip weapons you are too weak for | Requirements are checked against your trained stats |
 | Q29 | Thin sky-coloured lines along ground edges and up cliffs | The map's pieces are joined, so the lines are gone |
+| port | Lugash's scene in the Barrow shows Dougal, Sholeh, Baird and Donovan even when they aren't in the party | Only the members with you appear |
+| port | An enemy whose way is blocked steps onto the blocked square, on top of another fighter | It stops on the last free square |
+| port | A spell or potion still on a member when they fall stays on them if they get up again | It ends with the fall: they get up as they were |
+| port | Merging with the Shadow never raises Alaron's Shield skill | It rises like his other skills |
+| port | A Weakness that takes Endurance down to 1 gives back more than it took when it ends | It gives back what it took |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
