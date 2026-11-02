@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-10-28: 60 rows (Q20 added in L0; Q21, Q22 in L1).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-02: 90 rows (B45-B49 added after sweep 2).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (44)
+## Bugs (49)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -79,6 +79,11 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B42 | Haste, Stellar Gravity and the shield spells don't do what their texts say | bug | fixes | Low | Combat | — | Fixed (port, U7/U8) | fixed 07a18d8 (Haste 2 per rank, Stellar Gravity to 0 in `SetMovementRange`; the shields' texts say 2 per rank; sweep S-11) | `spell-movement.txt` |
 | B43 | The Charisma Potion takes 2 Gemstones; its description says 1 | bug | fixes | Low | Alchemy | — | Fixed (port, U6) | fixed 07a18d8 (`potionRecipies`: 1 Gemstone; sweep S-12) |  |
 | B44 | Text slips: Tap Stamina scroll text, swapped Teleportation / Wraith Touch names, Oriana's Scroll's placeholder | bug | fixes | Low | Item names and descriptions | — | Fixed (port, U8) | fixed 07a18d8 (`Port_PatchRomStrings`, `Port_PatchItemName`; sweep S-13) |  |
+| B45 | Sense Aura calls a monster's weakness "Resistant to ..." (Trolls to fire, Skeletons to smashing) | bug | fixes | Low | Combat, Sense Aura rank 7+ | — | Fixed (port, U10) | fixed 397a1fe (`print_element_resist`: "Vulnerable to" above 1.0; sweep 2 S2-01) | `item-details.txt` |
+| B46 | The item panel shows a weakness as a negative resistance ("Resists: Fire -50" on the Ice Stiletto) | bug | fixes | Low | Item details | — | Fixed (port, U10) | fixed 397a1fe (`ItemDetail.cpp PrintResistance`: "Vulnerable:" with "+50"; sweep 2 S2-02) | `item-details.txt` |
+| B47 | The armour panel's "Total Protection" and "Total Defense" count only the armour and shield | bug (label) | fixes | Low | Item details, armour and shields | — | Fixed (port, U10) | fixed 397a1fe (renamed "Armor Protection" / "Shield Defense", Jeremy's choice; sweep 2 S2-03) | `item-details.txt` |
+| B48 | The Chaos Shield is priced 1,000, below weaker shields (the Spirit Shield 1,750) | bug (balance) | fixes | Low | Shops, Chaos enemies' loot | — | Fixed (port, U10) | fixed 397a1fe (`Port_PatchArmor`: 2,500, Jeremy's choice; sweep 2 S2-07) | `item-details.txt` |
+| B49 | The Throwing Iron's range is 100, ten times the other short throwing weapons | bug (data) | fixes | Low | Combat, thrown weapons | — | Fixed (port, U11) | fixed 0d60e5c (`Port_PatchWeapon`: 10, Jeremy's choice; sweep 2 S2-07) |  |
 
 ## Exploits (8)
 
@@ -447,6 +452,15 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - The whole evidence for each (code, ROM data, runs) is in `claude/SWEEP_FINDINGS.md` in the claude.ai project:
   B36 = S-01, B37 = S-02, B38 = S-03, B39 = S-07, B40 = S-09, B41 = S-15, B42 = S-11, B43 = S-12, B44 = S-13.
   Fixed in stage U (`docs/PORT_PLAN.md`): U1-U5 `db7b138`, U6-U8 `07a18d8`. E08 = S-08 (U5).
+
+### B45-B49. Found by sweep 2 (2026-11-02)
+
+- The evidence is in `claude/SWEEP2_FINDINGS.md` in the claude.ai project: B45 = S2-01, B46 = S2-02, B47 = S2-03,
+  B48 and B49 = S2-07 (the balance outliers; Jeremy chose to fix these two). Fixed in U10 `397a1fe` and U11 `0d60e5c`.
+- All five are text or data only: the damage rules are untouched. The data check holds the Chaos Shield's price
+  (2,500), the Throwing Iron's range (10) and Sense Aura's words for x0, x0.5, x1.25, x1.5 and x2.
+- Left as shipped: S2-04 (armour's unused Strength value: Reimagined R23), the clones (R24), S2-05 / S2-06 (the
+  debug weapons in hidden chests and the ST Gem: notes for R19), the EXP outliers (to discuss).
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

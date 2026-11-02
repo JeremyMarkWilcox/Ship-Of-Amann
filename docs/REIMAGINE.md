@@ -33,8 +33,8 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R20 | The monster parties that never appear | sweep S-19 | Idea |
 | R21 | The cut dialogue: Farris's Oriana hint, the book's other messages, unplaced talks | sweep S-20 | Idea |
 | R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea |
-| R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea (not on the sheet yet) |
-| R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea (not on the sheet yet) |
+| R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea |
+| R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
