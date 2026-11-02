@@ -27,6 +27,12 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R14 | Area names: label the game's areas with their names | | Idea |
 | R15 | A gentler opening and help finding the way (map markers, where to go next) | Q11 | Idea |
 | R16 | More music: songs across the Overworld's silent cells and the silent regions | Q12 | Idea |
+| R17 | The Dragon's horn test: a weak Troubadour can fail it (the written, bypassed branches) | sweep S-16 | Idea (not on the sheet yet) |
+| R18 | The 20 shops no one can open: their stock brought into the game | sweep S-17, R09 | Idea (not on the sheet yet) |
+| R19 | Cut spells and items given a place (12 unlearnable spells, amulets, wands, keys, maps) | sweep S-18, R04 | Idea (not on the sheet yet) |
+| R20 | The monster parties that never appear | sweep S-19 | Idea (not on the sheet yet) |
+| R21 | The cut dialogue: Farris's Oriana hint, the book's other messages, unplaced talks | sweep S-20 | Idea (not on the sheet yet) |
+| R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea (not on the sheet yet) |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -158,6 +164,46 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
   sources hold full volume inside their circle. Jeremy (2026-10-30): "it is a remastered. It isn't a QoL".
 - **Open questions:** the songs available (the ROM's 30-odd Borg12 songs: cinematic tracks could serve as area
   music); whether silence on the roads was meant as atmosphere.
+
+## R17-R22. From the bug sweep (2026-11-02; Jeremy: "make a note to explore in reimagined")
+
+Cut or unfinished content the sweep found in the ROM's data (the whole evidence: `claude/SWEEP_FINDINGS.md` in the
+claude.ai project). Not on the sheet's Reimagined tab yet (with the sweep's tracker rows, at Jeremy's OK).
+
+- **R17, the Dragon's horn test (S-16).** Dialogue 1268 (Roog's Cave, "DragonStage", end flag 587), line 36: a
+  Troubadour check (skill 9) with outcomes 0 -> line 37, 1 -> 43, 2+ -> 50. Lines 37 and 43 are jumps straight to 50
+  (the success), so the written failures never play: 38-42 ("the sound is wrong your song is weak ... weak human
+  remove yourself or burn") and 44-49 ("why is it the same but different from the song that was played at Darkling
+  Hills", with a choice: "You have aged and hear things differently" -> "NO ... Begone!", or "I am the one who was
+  there" -> on). **Open question:** what a failure costs (the scene ends with "Begone!": a retry later, a cost?).
+- **R18, the shops no one can open (S-17).** 20 of the 75 shop records are never opened by a dialogue (a shop opens
+  only with its keeper speaking, command 44). With stock worth having: **STUG09 (02D1)**, standing in Ugarit cell
+  (1, 9) with a "news" talk (1203) and no shop line (three wands 1010, 100F, 100E; scrolls 115B, 1146, 1150
+  Photosynthesis, 114C Light, 1135; the Lunar Ring 0C08; 0C0A); **STTA08-STTA11 (02AE-02B1)**, four Talewok scroll
+  shops (20 scrolls, some sold nowhere else: vs Star, Dragon Flames, Immolation, Lightning, Strength, Dispel Star);
+  **STTE01 (02B4)** Terminor weapons and armour, **STTE08 (02BB)** shields; STUG12 (02D4), STMI03 (029A), Xibid
+  (02DB, weapons and a Sapphire), Cadme (02DD). The rest belong to non-merchants (a Dryad, Ardra, Bowden, Gabrion, Dust
+  Devils: a reagent or two). Goes with R09 (Ugarit sells no reagents).
+- **R19, cut spells and items (S-18).** No shop, chest, loot table, dialogue, trainer or recruit gives: the spells
+  Escape (R04), Control Marquis, Detecting Traps, Opening, Wraith Touch, Crushing Death, Poison, Photosynthesis and
+  Light (only in the unopened STUG09), Detect Moon Phase, Detect Sun Phase, Stealth; 15 of the 18 map items (the pause
+  map comes from walking instead); the Wizard's Wand (0D0B), Boots of Striding (0F05), the Marquis', Mirror and Haste
+  Amulets (1309, 1306, 1304), the ST Gem (1303), the Gem of Aspect (0D1C), wands Immolation (0D18), Teleportation
+  (0D15), Frozen Doom (0D11), Darkness (0D10), vs Necromancy (0D06), the Blood and Skull Keys, the Letter to Kitarak,
+  Sulphur, and 14 scrolls (among them Fireball's; the spell itself is taught). Four of the spells have no description
+  text (Detecting Traps, Opening, Detect Moon, Detect Sun: the spell panel's lookup would need one, sweep S-14).
+- **R20, monster parties that never appear (S-19).** Eight parties are shown by a flag nothing sets: on the first map
+  (Overworld (9, 8)) two Wolves, a Giant Rat and a Goblin Scout (flags 52, 64); a Goblin Scout in (10, 8) and a Bear in
+  (10, 9) (flag 64); a Lizard Man Sgt in Misc Interiors (11, 5) (1536); a Firelord in Ehud's Tower (7, 13) (4297).
+  Probably a tutorial or story trigger that was removed.
+- **R21, cut dialogue (S-20).** Farris's hint in 1168 behind flag 454 (lines 62-88: "Use the portals, use them well.
+  Go where Oriana dwells. Go before you are too late and darkest magic seals her fate."); the talking book 1209's other
+  messages behind flag 542 (lines 3-15, "...you must only find me and cast the spell of joining"); three shop talks
+  placed nowhere (945, 1084, 1085); 52 stray lines in 34 dialogues (mostly alternate greetings).
+- **R22, Wind (S-10).** Its text: "attacks one target, and dispels any fog that may be present on the battlefield".
+  Nothing clears the fog: cast on an enemy it only damages; cast on an ally it stores an effect nothing reads, and when
+  that ends the battle's weather is set to fog (every ranged attack then takes the fog penalty). Left as shipped in the
+  original (Jeremy, 2026-11-02: "sounds like the spell should be called fog").
 
 ## Port features carried over
 

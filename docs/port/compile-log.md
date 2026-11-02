@@ -3889,3 +3889,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `Ai.cpp` gives the old one). Throwaway runs: Lugash's scene with Alaron alone creates only Lugash and Alaron, with
   Dougal recruited Dougal too; five fight scripts, 52 enemy moves, none onto another fighter (was 5 of 40).
 
+## 2026-11-02: U6-U8, the sweep's second round
+- `src/port/data_patch.cpp`, `include/port/data_patch.h` (new): `Port_PatchData` (called at the end of
+  `Port_FillData`, `src/port/data_image.cpp`): S-01 `key_item_flags_2` slots 14/15, S-12 the Charisma recipe's
+  Gemstones; `Port_PatchItemName` (`src/data/ItemDB.cpp` `LoadItem`): 1105 / 0D15 names; `Port_PatchRomStrings`
+  (`src/game/RomStrings.cpp` `RomString::Load`): the three shield descriptions, item texts 16 and 64;
+  `Port_RomStringFixes(bool)` for the data check.
+- `src/world/globals/ZoneEngine.cpp`: `EnvPropBools` 26 entries (U6, S-03).
+- `src/combat/CombatEntity.cpp` `SetMovementRange`: Haste 2 per rank, Stellar Gravity to 0 (U7).
+- `port/check_data.cpp`: `CheckSweepDataFixes` (the data and text fixes, the two names); the string tables' walk with
+  the fixes off.
+- `tools/port/scripts/spell-movement.txt` (new).
+- `docs/REIMAGINE.md`: R17-R22 (the sweep's cut content and Wind; not on the sheet yet).
+- Linux: 378 checks (two new); the 51 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`).
+  AddressSanitizer: no more `InitEnvProps` overflow (`autosave.txt`). Throwaway range log: Haste 5 -> 13 (cap), the
+  rat under Stellar Gravity 10 -> 0.

@@ -2055,6 +2055,29 @@ outright (Jeremy: "def fix", S-02 "not is better").
   that back: 6 -> 1 -> 6. Still a temporary ailment, as the game made it (Jeremy: it mustn't leave players down).
   Check: rank 5 on END 6 (floored), rank 2 (not).
 
+The second round (Jeremy, 2026-11-02, on the rest of the findings: S-10 Wind left as shipped, "sounds like the spell
+should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md` as R17-R22, with Wind as R22):
+
+- [x] **U6. Data fixes (S-01, S-03, S-12).** `src/port/data_patch.cpp` (new; `Port_PatchData` at the end of
+  `Port_FillData`, each fix checking the ROM's value first): the map items' regions (`key_item_flags_2`: Cradawgh's
+  Body revealed the Eastern Beach on the pause map, Map 13 nothing; now Map 13 does, the body nothing) and the Charisma
+  Potion's recipe (2 Gemstones; its description says 1: Jeremy "make it cost 1"). `EnvPropBools` gets its 26th entry
+  (`{0,0}`, as the ROM's bytes after the table): `InitEnvProps` sets up 26 collision properties and read past the
+  25-entry table (no effect in the builds so far: the stray bytes happened to be 0; AddressSanitizer reported it on
+  every map load, and no more).
+- [x] **U7. Haste and Stellar Gravity as their descriptions say (S-11).** `CombatEntity::SetMovementRange`: Haste
+  +2 per rank (the ROM 1); Stellar Gravity can take the range to 0, "then he cannot move" (the ROM stopped at 1;
+  Jeremy: "make immobile"). Range 0 was already Pochanargat's. Script `spell-movement.txt` (Haste 5 on Alaron: range 5
+  -> 13, the game's cap; the ROM 10. Stellar Gravity 10 on a rat: its range 0, the ROM 1; measured with a throwaway log).
+- [x] **U8. Texts (S-11, S-13).** The shield spells give 2 Protection per rank and their descriptions said 1: the
+  texts now say 2 (Jeremy: "correct the text for the protection and leave it at that"). The Tap Stamina scroll's text
+  said "Tap Strength"; Oriana's Scroll had a placeholder ("It's got a Strength spell on it.": now "A scroll from Oriana.
+  Allows a character of the Elemental school to learn the Strength spell."). Scroll 1105 was named "Teleportation" but
+  teaches Wraith Touch, and wand 0D15 the other way round: their names swapped (nothing in the game gives either).
+  `Port_PatchRomStrings` at the end of `RomString::Load` (by table, index and the ROM's exact text; a fix that fits is
+  written in place, a longer one swaps the string's pointer, never string 0's); `Port_PatchItemName` at the end of
+  `ItemDB::LoadItem`. The data check's walk of the raw tables turns the fixes off (`Port_RomStringFixes`).
+
 ## Stage M: mods
 
 **Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,

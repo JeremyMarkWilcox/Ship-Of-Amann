@@ -233,11 +233,14 @@ void CombatEntity::SetMovementRange() {
     for (; i < MAGIC_FXMAX; i++) {
         Temp_enchant* effect = chara->effects[i];
         if (effect) {
+            // PORT (U7, sweep S-11): the two spells as their descriptions say. Stellar Gravity: "reduced by 1 per Rank.
+            // If the target's Movement Rate is reduced to zero, then he cannot move" (the ROM stopped at 1); Haste:
+            // "increased by 2 per Rank" (the ROM gave 1 per rank)
             if (effect->index == SpellInd_StellarGravity) {
                 if (moveRange > effect->lv) moveRange -= effect->lv;
-                else moveRange = 1;
+                else moveRange = 0;
             }
-            else if (effect->index == SpellInd_Haste) moveRange += effect->lv;
+            else if (effect->index == SpellInd_Haste) moveRange += effect->lv * 2;
         }
     }
     UnsetFlag(COMBATENT_FLAG7);

@@ -1,0 +1,49 @@
+# U7 (sweep S-11): Haste and Stellar Gravity as their descriptions say. Haste: "movement rate increased by 2 per Rank"
+# (the ROM gave 1 per rank); Stellar Gravity: "reduced by 1 per Rank. If the target's Movement Rate is reduced to
+# zero, then he cannot move" (the ROM stopped at 1). MOVEMENT EDGE's RING setting logs each fighter's range at the
+# start of its turn ("move edge: <name>: range R"). Alaron (DEX 15: range 5) casts Haste 5 on himself: range 5 + 10,
+# held at the game's cap of 13 (the ROM: 10). Then Stellar Gravity 10 on the rat: its next turn has range 0 (the ROM:
+# 1). The dice are forced (`roll 1`) so both casts work. About a minute; the battle is won at the end.
+# Windows: start "" /wait build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-movement.txt
+
+skip-splash
+start-game
+enhance move-edge ring
+god on                               # the party can't die
+spell 0 30 5                         # Haste, rank 5
+spell 0 56 10                        # Stellar Gravity, rank 10
+give 0111 9                          # the ingredients
+give 0112 9
+give 0113 9
+skill 0 Wizard 10
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800     # Alaron's turn
+roll 1
+hold CDown                           # the spells menu: Perform, Haste, Stellar Gravity
+wait 20
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 30
+press-until combat 1 A every 30 timeout 2400   # cast on himself; the rat's turn passes
+screenshot spell-movement-1-haste
+hold CDown                           # (the menu remembers Haste)
+wait 20
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 30
+wait-until combat 10 timeout 120     # aiming at the rat
+press A
+wait 120
+press-until combat 1 A every 30 timeout 2400   # the rat's turn: it can't move
+roll off
+win-battle
+wait-until game 6 timeout 1200
+quit

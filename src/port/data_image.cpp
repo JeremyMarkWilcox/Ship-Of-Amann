@@ -1,5 +1,6 @@
 // PORT: the data block image and the start-up fill (see port/data_image.h).
 
+#include "port/data_patch.h"
 #include "port/data_image.h"
 
 #include <cstring>
@@ -91,5 +92,6 @@ int Port_FillData(std::string* error) {
     gImage.resize(kDataBlockEnd - kDataBlockStart);
     Rom::Read(gImage.data(), kDataBlockRom, gImage.size());
     for (const Filler& f : Fillers()) f.fn();
+    Port_PatchData();   // PORT (U6): fixes to the tables just filled (port/data_patch.h)
     return (int)Fillers().size();
 }

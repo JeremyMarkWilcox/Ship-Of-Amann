@@ -20,6 +20,7 @@
 
 #define FILENAME "../data/itemdb.cpp"   // for RomCopy's error messages
 
+#include "port/data_patch.h"
 #include "data/itemDB.h"
 #include "engine/romcopy.h"
 #include "engine/heapN64.h"
@@ -76,6 +77,7 @@ void ItemDB::LoadItem(u8 index, int* pos) {
     item->elementResist = buf.rom.ElementResist;
     *pos = p + sizeof(Gear_Rom);
     item->ResistPercent = (float)buf.rom.ResistPercent * 0.25f;   // stored in quarters
+    Port_PatchItemName(item->ID, item->name);   // PORT (U8): fixes to item names (port/data_patch.h)
 }
 
 // Load the whole item table into RAM, group by group.

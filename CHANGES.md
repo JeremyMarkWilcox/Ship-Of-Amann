@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-36 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+41 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -43,6 +43,11 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | A spell or potion still on a member when they fall stays on them if they get up again | It ends with the fall: they get up as they were |
 | port | Merging with the Shadow never raises Alaron's Shield skill | It rises like his other skills |
 | port | A Weakness that takes Endurance down to 1 gives back more than it took when it ends | It gives back what it took |
+| port | Cradawgh's Body reveals the Eastern Beach on the pause map | Map 13 does, as the other maps reveal theirs |
+| port | Haste adds 1 movement per rank (its description: 2) | 2 per rank |
+| port | Stellar Gravity never stops a target (its description: at zero he cannot move) | It can hold a target in place |
+| port | The Charisma Potion takes 2 Gemstones (its description: 1) | 1 Gemstone |
+| port | Descriptions: the shield spells say 1 Protection per rank (they give 2), the Tap Stamina scroll says "Tap Strength", Oriana's Scroll has a placeholder, two items have each other's names | The texts say what the items and spells do |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |

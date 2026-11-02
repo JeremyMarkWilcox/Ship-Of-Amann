@@ -67,6 +67,11 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "port/skill_details.h"   // N4
 #include "port/spell_details.h"   // N5
 #include "port/battle_info.h"   // N6
+#include "port/data_patch.h"   // U6-U8
+#include "ui/menus/crafting/potion.h"
+#include "gameclasses/potion.h"
+#include "data/itemDB.h"
+extern u16 key_item_flags_2[31];   // src/gameclasses/PartyInventory.cpp (U6; at file scope: see the handoff)
 
 #define FILENAME "port/check_data.cpp"
 
@@ -624,7 +629,9 @@ void CheckStringTables() {
         Guarded(t.name, [&] {
             u32 used = get_memUsed();
             u32 unpacked = Rom::Be16(t.start);
+            Port_RomStringFixes(false);   // U8: the ROM's raw table (the fixes are checked below)
             char** strings = RomString::Load(ROM_PTR(u8, t.start), t.end - t.start);
+            Port_RomStringFixes(true);
             // the table: u16 count, then for each string a length byte and the text; it fills the unpacked size
             const u8* table = (const u8*)strings[0] - 3;
             u16 count = *(const u16*)table;
@@ -642,6 +649,35 @@ void CheckStringTables() {
             Check(get_memUsed() == used, "%s: freed again", t.name);
         });
     }
+}
+
+// U6-U8 (the sweep): the data fixes (port/data_patch.cpp) are in place after Port_FillData and the item and text loads
+void CheckSweepDataFixes() {
+    Guarded("sweep data fixes", [] {
+        bool regions = key_item_flags_2[14] == 0 && key_item_flags_2[15] == 799;
+        u8 gems = 0xFF;
+        for (const potionRecipie& r : potionRecipies)
+            if (r.ID == POTION_CHARISMA) gems = r.gemstone;
+        Check(regions && gems == 1, "data fixes: Cradawgh's Body reveals no region, Map 13 the Eastern Beach (799); the "
+              "Charisma Potion takes %u Gemstone (the ROM: 2)", gems);
+        u32 used = get_memUsed();
+        char** spells = RomString::Load(ROM_PTR(u8, spelldetails_ROM_START_OFFSET), spelldetails_ROM_END_OFFSET - spelldetails_ROM_START_OFFSET);
+        char** items = RomString::Load(ROM_PTR(u8, itemdetails_ROM_START_OFFSET), itemdetails_ROM_END_OFFSET - itemdetails_ROM_START_OFFSET);
+        bool shields = strstr(spells[0], "add 2 per Rank") && strstr(spells[23], "add 2 per Rank") && strstr(spells[32], "add 2 per Rank");
+        bool oriana = strncmp(items[16], "A scroll from Oriana.", 21) == 0;
+        bool tap = strstr(items[64], "Tap Stamina spell.") != NULL;
+        RomString::Free(items);
+        RomString::Free(spells);
+        const char* scroll = "?";
+        const char* wand = "?";
+        for (u32 i = 0; i < gItemDBp->total; i++) {
+            if (gItemDBp->Gear[i].ID == 0x1105) scroll = gItemDBp->Gear[i].name;
+            if (gItemDBp->Gear[i].ID == 0x0D15) wand = gItemDBp->Gear[i].name;
+        }
+        Check(shields && oriana && tap && !strcmp(scroll, "Wraith Touch") && !strcmp(wand, "Teleportation") && get_memUsed() == used,
+              "text fixes: the shields' texts say 2 per rank; Oriana's Scroll and the Tap Stamina scroll described; scroll "
+              "1105 \"%s\", wand 0D15 \"%s\" (the ROM had their names swapped); freed again", scroll, wand);
+    });
 }
 
 void CheckCinematicText() {
@@ -1552,6 +1588,7 @@ void CheckJournal() {
 void CheckTables() {
     Section("D5 text and tables");
     CheckStringTables();
+    CheckSweepDataFixes();
     CheckCinematicText();
     CheckEventFlags();
     CheckAudioKeys();

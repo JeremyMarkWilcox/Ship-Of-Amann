@@ -17,6 +17,7 @@
 // =============================================================================
 // BUILD: romstrings 83f80
 
+#include "port/data_patch.h"
 #include "globals.h"
 #include "game/romstring.h"
 #include "lib/decompress.h"
@@ -54,6 +55,7 @@ char** RomString::Load(void* romAddr, size_t size) {
         some_string_func(strings[i]);
         bytes += length + 1;
     }
+    Port_PatchRomStrings(romAddr, strings, count);   // PORT (U8): fixes to the description texts (port/data_patch.h)
     return strings;
 }
 
