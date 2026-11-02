@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-44 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+46 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -51,6 +51,8 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | Sense Aura calls a weakness "Resistant" (Trolls to fire, Skeletons to smashing) | "Vulnerable to ..." |
 | port | An item that makes you take more damage shows it as a negative resistance ("Resists: Fire -50" on the Ice Stiletto) | "Vulnerable: Fire +50" |
 | port | The armor panel's "Total Protection" and "Total Defense" count only the armor and shield | Named "Armor Protection" and "Shield Defense" |
+| port | The Throwing Iron throws as far as a bow (the other plain throws reach 10) | Range 10, as the Throwing Knife |
+| port | The Chaos Shield (the best shield sold) is priced under weaker ones (1,000) | 2,500 |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |

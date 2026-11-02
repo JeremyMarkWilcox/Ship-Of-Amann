@@ -22,6 +22,7 @@
 
 #include "gameclasses/itemIDList.h"
 #include "data/armordb.h"
+#include "data/weapondb.h"
 #include "gameclasses/potion.h"
 #include "ui/menus/crafting/potion.h"
 
@@ -53,6 +54,12 @@ void Port_PatchArmor(ArmorRam* armor) {
     // sweep 2, S2-07 (Jeremy): the Chaos Shield (Defense 8, Protection 8, no Dexterity loss) was priced 1,000, under
     // the weaker Spirit Shield's 1,750
     if (armor->ID == 0x061B && armor->price == 1000) armor->price = 2500;
+}
+
+void Port_PatchWeapon(WeaponRam* weapon) {
+    // sweep 2, S2-07 (Jeremy: "set it to 10"): the Throwing Iron (100 gold, damage 4) had range 100, a bow's
+    // (unlimited in any battle); the other plain throws (the Throwing Knife, Hatchet, Poison Dart) have 10
+    if (weapon->ID == 0x071D && weapon->Range == 100) weapon->Range = 10;
 }
 
 void Port_PatchItemName(u16 id, char* name) {

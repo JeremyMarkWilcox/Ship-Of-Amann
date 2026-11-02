@@ -11,6 +11,9 @@ int Port_PatchData();
 // Fix armor or shield record `armor` (loaded by ArmorDB::Load) if it's one Jeremy changed. Takes an ArmorRam*.
 struct ArmorRam;
 void Port_PatchArmor(ArmorRam* armor);
+// The same for weapon record `weapon` (WeaponDB::Load, after the range is scaled).
+struct WeaponRam;
+void Port_PatchWeapon(WeaponRam* weapon);
 
 // Fix item `id`'s name (21 bytes, loaded by ItemDB::LoadItem) if it's one the sweep found wrong.
 void Port_PatchItemName(u16 id, char* name);

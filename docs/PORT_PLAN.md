@@ -2099,8 +2099,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
     (`src/port/data_patch.cpp`, called at the end of `ArmorDB::Load`).
   - Check 379 (the price and Sense Aura's words); script `item-details.txt` (the panels, Sense Aura on a Troll).
   - Noted, not changed: S2-04 armor's unused Strength value (Reimagined R23), the EXP outliers (to discuss with Ken),
-    the Heater Shield / Buckler clone (R24), the Throwing Iron's range (Jeremy's call), the debug weapons and the ST Gem
-    (R19's note).
+    the Heater Shield / Buckler clone (R24), the debug weapons and the ST Gem (R19's note).
+  - Windows (`397a1fe`): 379 checks; the panels seen (the Ice Stiletto "Vulnerable: Fire +50", the plate's "Armor
+    Protection" / "Shield Defense"); the script's Sense Aura shot came before the battle's first turn (no wait after
+    `game 2`): fixed in U11.
+- [x] **U11. The Throwing Iron's range (S2-07, Jeremy: "set it to 10").** It had 100 (unlimited in any battle, as a
+  bow) for 100 gold and damage 4; the other plain throws (Throwing Knife, Hatchet, Poison Dart) have 10:
+  `Port_PatchWeapon` (`src/port/data_patch.cpp`, called at the end of `WeaponDB::Load`, after the range is scaled).
+  Check 379 now also holds the range. `item-details.txt`: a wait after `game 2` (Sense Aura cast on the Troll: the
+  log shows it), a seventh panel (the Chaos Shield).
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 

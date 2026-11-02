@@ -23,6 +23,7 @@
 #include "data/armordb.h"
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/data_patch.h"
 
 static u8* const weaponDBROM = ROM_PTR(u8, weaponDBROM_OFFSET);   // the weapon table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
@@ -80,6 +81,7 @@ void WeaponDB::Load(u8 index, int* pos) {
     weapon->elementResist = buf.rom.ResistElement;
     *pos = p + sizeof(Weapon_ROM);
     weapon->ResistPercent = buf.rom.ResistPercent * 0.25f;   // stored in quarters
+    Port_PatchWeapon(weapon);   // PORT (sweep 2): the Throwing Iron's range (port/data_patch.h)
 }
 
 // Load the whole weapon table into RAM, class by class.

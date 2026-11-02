@@ -3927,3 +3927,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `tools/port/scripts/item-details.txt` (new): the inventory's item panels, then Sense Aura on a Troll.
 - Linux: 379 checks; `item-details` passes.
 
+## 2026-11-02: U11, the Throwing Iron's range
+- `src/port/data_patch.cpp` `Port_PatchWeapon` (0x071D range 100 -> 10), called from `src/data/WeaponDB.cpp`
+  `WeaponDB::Load`; `include/port/data_patch.h`. `port/check_data.cpp`: the sweep 2 check also holds the range.
+- `tools/port/scripts/item-details.txt`: `wait 240` after `game 2` (Windows took the Sense Aura shot during the
+  fade-in), a seventh item panel.
+- Linux: 379 checks; the 51 non-recorded scripts and `item-details` pass (the log: "Alaron casts Sense Aura at Troll");
+  `fight`'s sound unchanged (`59ef4ee3...`).
+
