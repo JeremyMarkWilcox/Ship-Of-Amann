@@ -1971,8 +1971,16 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   Controls page listens. A layout 3 config is changed in place (each C button's mappings from SDL axes 2 / 3
   dropped, R3 given its default: the player's rebinds kept); older configs reset as before. Script button `RStick`,
   `camera <x> <y> held`; `battle-stick.txt`. The keyboard (I/J/K/L) and Y / X unchanged. CHANGES.md's controls.
-- [ ] **S9. Quit Game** (Jeremy, 2026-11-01): on the title's start menu and in the pause menu, each with a "Quit?"
-  box (the pause one: unsaved progress is lost). No Back to Title.
+- [x] **S9. Quit Game** (Jeremy, 2026-11-01; no Back to Title): `include/port/quit.h`, `src/port/quit.cpp`. The last
+  entry of the title's start menu (`IntroMenu::StartGameMenu`, 5 of 7) and of the pause menu's list (`OptionN_Quit`
+  9997; on the map eight entries now, the list's capacity 7 -> 8; in battle Options, [Flee], Quit Game). Both ask in
+  the shops' choice box (white on tan, `WidgetChoiceDia`, B = Stay): "Quit the game?" / in a game "Quit the game?
+  Anything since your last save is lost." Quit sets a flag the main loop (`port/main.cpp`) takes after the frame:
+  the same shutdown as closing the window. In a script it is counted, not acted on (`expect quit <n>`). **Title
+  lesson:** a widget the title's A / Start handler returns goes to its input loop, which hands it to
+  `freeWidgetFunc` when set, and a choice box sets it: returning the title screen freed it (a crash); the handlers
+  return NULL when the box was just opened (`Port_QuitJustAsked`). The pause menu already returned NULL. Script
+  `quit-game.txt` (five screenshots: judge the map's eight entries). Box on the title too (no stray close); no key.
 - [ ] **S10. Continue** on the title: loads the newest save, autosave or normal; hidden with no saves. Research: does
   a save record when it was made (play time, a date)? If not, a timestamp in the port's part of the save.
 - [ ] **S11. A controls pop-up** (View/Back on the pad, Tab on the keyboard): the current screen's controls (walking,

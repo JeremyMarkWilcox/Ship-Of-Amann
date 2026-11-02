@@ -14,6 +14,7 @@
 // =============================================================================
 // BUILD: introMenu 432e0
 
+#include "port/quit.h"
 #include "globals.h"
 #include "engine/crash.h"
 #include "ui/widgets/optionsMenu.h"
@@ -428,6 +429,7 @@ WidgetScrollMenu* IntroMenu::StartGameMenu() {
     scroll->Append(WText(gGlobals.CommonStrings[0xA0]));   // Load Game
     scroll->Append(WTextSafe((char*)"Autosaves"));          // PORT (O2)
     scroll->Append(WText(gGlobals.CommonStrings[0xA1]));   // Options
+    scroll->Append(WTextSafe((char*)"Quit Game"));          // PORT (S9)
     ((WSMSub*)scroll->substruct)->vSpace = 8;
     scroll->SetFlags(4);
     return scroll;
@@ -441,6 +443,7 @@ void IntroMenu::ProcessIntroMenu(BaseWidget* entry) {
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;
     else if (N64strcmp(text->str, "Autosaves") == 0) sub->menuState = IntroM_Autosaves;   // PORT (O2)
+    else if (N64strcmp(text->str, "Quit Game") == 0) Port_QuitAsk(false);   // PORT (S9): asks, the menu stays
     else CRASH("IntroMenu::ProcessIntroMenu()", "Unknown scroll menu item");
 }
 

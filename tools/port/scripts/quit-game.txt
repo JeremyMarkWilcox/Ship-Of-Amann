@@ -1,0 +1,125 @@
+# S9 (2026-11-02): Quit Game. The title's start menu and the pause menu's list (on the map and in battle) end with
+# "Quit Game"; it asks in the game's choice box (Quit / Stay, B = Stay). In a script Quit is counted, not acted on
+# (port/quit.h), so the run goes on: on the title Stay, then Quit; then on the map's pause menu B, then Quit; then in
+# a battle's pause menu (Options, Flee, Quit Game) Quit. Screenshots of the boxes and the pause list (build/dev44/screens/quit-*.png): judge that
+# the map's eight entries fit. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\quit-game.txt
+
+skip-splash
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300       # the start menu: New Game, Load Game, Autosaves, Options, Quit Game
+wait 120
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown                          # Quit Game
+wait 20
+press A
+wait 60
+screenshot quit-01-title-box
+press DDown                          # Stay
+wait 20
+press A
+wait 60
+expect quit 0
+expect title 1                       # still the start menu
+press A                              # Quit Game again
+wait 60
+press A                              # Quit (the box opens on it)
+wait 60
+expect quit 1
+expect title 1                       # (a script doesn't close)
+press DUp
+wait 20
+press DUp
+wait 20
+press DUp
+wait 20
+press DUp                            # back to New Game, then as start-game
+wait 20
+turbo 8
+press A
+wait-until title 2 timeout 300
+wait 180
+press Start
+wait 60
+press A
+wait-until title 12 timeout 300
+wait 90
+press Start
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600
+wait 120
+press Start
+wait-until game 12 timeout 1200
+skip on
+press-until game 1 A every 120 timeout 7200
+skip off
+wait 120
+turbo 1
+# the map's pause menu
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 90 timeout 600
+wait 60
+screenshot quit-02-pause-list
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown                          # Quit Game, the eighth
+wait 20
+press A
+wait 60
+screenshot quit-03-pause-box
+press B                              # B: Stay
+wait 60
+expect quit 1
+expect game 8
+press A
+wait 60
+press A                              # Quit
+wait 60
+expect quit 2
+press Start                          # back to the map
+wait-until game 1 timeout 300
+wait 60
+# a battle's pause menu
+god on
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240                             # (the battle's fade-in: combat 1 is the last fight's state until then)
+wait-until combat 1 timeout 1800
+press Start
+wait-until game 3 timeout 300        # the battle's pause menu: Options (Flee when the fight allows), Quit Game
+wait 60
+press-until pause 0 L every 90 timeout 600
+wait 60
+screenshot quit-04-battle-pause
+press DDown                          # (the list: Options, Flee, Quit Game; the cursor on Options)
+wait 20
+press DDown                          # Quit Game
+wait 20
+press A
+wait 60
+screenshot quit-05-battle-box
+press A                              # Quit
+wait 60
+expect quit 3
+god off
+quit

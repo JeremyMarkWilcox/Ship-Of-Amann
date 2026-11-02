@@ -13,6 +13,7 @@
 // =============================================================================
 // BUILD: widget/Calendar 40d60   (yaml file name, ROM start: this file is finished and built into the ROM)
 
+#include "port/quit.h"
 #include "globals.h"
 #include "ui/widgets/optionsMenu.h"
 #include "ui/widgets/PauseWidget.h"
@@ -83,6 +84,9 @@ BaseWidget* PauseMenuSelectCallback(BaseWidget* w0, BaseWidget* menu) {
                     return NULL;
                 case OptionN_Autosaves:   // PORT (O2)
                     pause->optionsMenu->ContPakLoad(true);
+                    return NULL;
+                case OptionN_Quit:   // PORT (S9): asks; the list stays
+                    Port_QuitAsk(true);
                     return NULL;
                 case OptionN_Config:
                     pause->optionsMenu->InitConfigMenu();

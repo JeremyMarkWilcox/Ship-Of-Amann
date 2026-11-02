@@ -14,6 +14,7 @@
 // BUILD: introMenuControl 44af0
 // =============================================================================
 
+#include "port/quit.h"
 #include "globals.h"
 
 // The title menu's own data (w1 is the title menu).
@@ -103,6 +104,10 @@ BaseWidget* IntroMenu_StartFunc(BaseWidget* w0, BaseWidget* w1) {
             break;
         case IntroM_processIntoMenu:
             gGlobals.title.titleScreen->ProcessIntroMenu(result);
+            if (Port_QuitJustAsked()) {   // PORT (S9): Quit Game's box opened: nothing for the title's loop to free
+                PLAYSFX(SFX_SELECT, 0, 1.0, 60, 0);
+                return NULL;
+            }
             break;
         case IntroM_NameEntry:
             gGlobals.title.titleScreen->ConfirmName(result);
@@ -132,6 +137,10 @@ BaseWidget* IntroMenu_AFunc(BaseWidget* w0, BaseWidget* w1) {
             break;
         case IntroM_processIntoMenu:
             gGlobals.title.titleScreen->ProcessIntroMenu(result);
+            if (Port_QuitJustAsked()) {   // PORT (S9): Quit Game's box opened: nothing for the title's loop to free
+                PLAYSFX(SFX_SELECT, 0, 1.0, 60, 0);
+                return NULL;
+            }
             break;
         case IntroM_NameEntry:
             gGlobals.title.titleScreen->ConfirmName(result);

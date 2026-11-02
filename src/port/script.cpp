@@ -1,6 +1,7 @@
 // PORT: scripted runs (stage A4 M8). See include/port/script.h.
 
 #include "port/pad.h"
+#include "port/quit.h"
 #include "port/script.h"
 #include "port/gfx_walk.h"
 
@@ -35,7 +36,7 @@ enum class Op {
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
     Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit };
 
 struct Command {
     Op op;
@@ -112,6 +113,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "line") *w = What::Line;
     else if (s == "gold") *w = What::Gold;
     else if (s == "region") *w = What::Region;   // N2: the map region (mapDatA; -1: no game)
+    else if (s == "quit") *w = What::Quit;       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
     else return false;
     return true;
@@ -135,11 +137,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Gold: return Port_ToolsGold();
     case What::Region: return Port_ToolsRegion();
     case What::Cell: return Port_ToolsCell();
+    case What::Quit: return Port_QuitCount();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit"};
     return kNames[(int)w];
 }
 

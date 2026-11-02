@@ -139,7 +139,7 @@ void WidgetOptionsMenu::MakeScrollList() {
         sub->page = NULL;
     }
     if (sub->ScrollMenu == NULL) {
-        sub->ScrollMenu = new WidgetScrollMenu(7);   // PORT (O2): room for the Autosaves entry (seven at the title, six in the game)
+        sub->ScrollMenu = new WidgetScrollMenu(8);   // PORT (O2, S9): room for Autosaves and Quit Game (eight on the map)
         WidgetBorg8* title = WidgetB8(BORG8_TitleMenui);
         title->SetCoords(SCREEN_CENTER_X - (title->GetWidth() / 2), 70);
         sub->ScrollMenu->Link(title);
@@ -177,6 +177,9 @@ void WidgetOptionsMenu::MakeScrollList() {
             entry->varU16 = OptionN_Flee;
             sub->ScrollMenu->Append(entry);
         }
+        entry = WClipTXTSafe("Quit Game");   // PORT (S9): last, on the map and in battle
+        entry->varU16 = OptionN_Quit;
+        sub->ScrollMenu->Append(entry);
         sub->ScrollMenu->SetCoords(SCREEN_CENTER_X, 110);
         Utilities::SetArrayVSpace(sub->ScrollMenu, 5);
         sub->ScrollMenu->SetFlags(4);

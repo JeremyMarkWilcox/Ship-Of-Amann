@@ -3788,3 +3788,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
   handoff's `a804447b...` is older). `--syntax` ok (`main.cpp`, `pad_bind.cpp`).
 - Not done: the Controls page can still bind a stick push to a C button by hand (its listening takes any input):
   that would bring the double back for that player.
+
+## 2026-11-02: S9, Quit Game
+- `include/port/quit.h`, `src/port/quit.cpp` (new); `IntroMenu.cpp` (the entry), `IntroMenuControl.cpp` (A / Start
+  return NULL when the box opened), `OptionsMenu.cpp` (the entry, capacity 8), `OptionsControl.cpp`
+  (`OptionN_Quit`), `optionsMenu.h`, `port/main.cpp` (the loop's break), `script.cpp` / `script.h` (`quit`).
+- First run: a crash on the title right after the box opened (`Port_GetGameStatus` reading the freed title screen):
+  the title's A handler returns its own widget, and the title's input loop frees what it gets when `freeWidgetFunc`
+  is set, which the choice box's constructor sets. Fixed as above.
+- Battle's pause list: Options, Flee (offered against the rat), Quit Game; the cursor starts on Options.
+- Linux: 372 checks; `quit-game` passes (title Stay / Quit, map B / Quit, battle Quit: count 3); `menus`
+  (`966767d6...`), `new-game` (`6c1bc575...`), `pause` (`4b679e3e...`) unchanged; `game-settings`, `autosave`,
+  `enhance-options` pass; `--syntax` ok.

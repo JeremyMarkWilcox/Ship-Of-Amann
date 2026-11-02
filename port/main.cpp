@@ -48,6 +48,7 @@
 #include "port/report.h"
 #include "port/tools.h"
 #include "port/mods.h"
+#include "port/quit.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <crtdbg.h>
@@ -736,6 +737,10 @@ int main(int argc, char** argv) {
             Port_Image2DReport();
         }
         if (scriptEnded) break;
+        if (Port_QuitTake()) {   // (S9) Quit Game: the shutdown below, as closing the window
+            Port_Log("quit: the player chose Quit Game");
+            break;
+        }
     }
     Port_WatchdogStop();
     Port_DrawCounts draws = Port_GetDrawCounts();

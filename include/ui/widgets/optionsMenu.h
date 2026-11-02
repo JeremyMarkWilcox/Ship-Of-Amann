@@ -45,6 +45,7 @@ class WidgetOptionsMenu: public WidgetMenu{
 #define OptionN_Theatre COMMONSTRING_OptionsTheatre
 #define OptionN_Credits 9999
 #define OptionN_Autosaves 9998   // PORT (O2): the Autosaves page (the Load page over the autosaves' pak)
+#define OptionN_Quit 9997        // PORT (S9): Quit Game (asks first: port/quit.h)
 
 // PORT (stage I4): the "Menu"-style text title (OptionsConfig.cpp), shared with the Autosaves page (O2): `parts` is
 // OPTIONS_TITLE_PARTS widgets, linked to `page`; parts[0] is the one to measure.

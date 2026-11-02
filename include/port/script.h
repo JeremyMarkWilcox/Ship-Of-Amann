@@ -72,6 +72,7 @@
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,
 // 3 Controller Pak), widgets (how many are open: a popup adds one), combat (the fight's state, -1 outside one), music
 // or effects (the options' volumes, 0-100; A6 S5), filter2d (the options' 2D filter: 0 smooth, 1 sharp, 2 crisp; stage G), picture (0 4:3, 1 wide; stage H);
+// quit (S9: how many times Quit Game's Quit was chosen; a script never closes on it);
 // see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight RStick (P1: the right stick pressed in),
 // joined with '+' (A+B).
