@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (33)
+## Bugs (44)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -70,8 +70,17 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B33 | The Stamina spell lowers Stamina instead of raising it (and lowers it again when it ends) | bug | fixes | Medium | Combat (Necromancy; the scroll in shops 32 and 70) | `FIX_STAMINA_SPELL` | Fixed (port, L4 236a55e) | fixed (L4 236a55e: +2 per rank, taken back when it ends; check 362) |  |
 | B34 | Closing a trainer's page crashes the game (no report, no box) | bug | port | High | Any trainer: first met at Oriana's, after the goblin ambush | — | Fixed (port, 2026-10-31) | fixed: the page freed the trainer's skills and spells (game heap) with the system's `delete` (the ROM's operator delete was the game heap's; the port's is not); Windows ended the game at once. Now FREE (src/ui/menus/party/MenuSpells.cpp). Found by Jeremy in the testers' build; reproduced from his autosave | trainer-close.txt |
 | B35 | In battle the right stick both turns the camera and presses the C buttons (pushing it down opens the spells menu) | bug | port | Medium | Any battle, with a gamepad | — | Fixed (port, S8, 2026-11-02) | fixed: the stick is no longer mapped to the C buttons; the port makes them from it: menus always, walking never, in battle only with the stick pressed in (R3), the camera still then. Found by Jeremy testing | battle-stick.txt |
+| B36 | Cradawgh's Body reveals the Eastern Beach on the pause map (the region was meant for Map 13) | bug | fixes | Low | Pause map; Cradawgh's Body (dialogue 1069) | `FIX_MAP13_REGION` | Fixed (port, U6) | fixed 07a18d8 (`key_item_flags_2` slots 14/15 in `src/port/data_patch.cpp`; sweep S-01) |  |
+| B37 | Enemies whose path is blocked step into the blocked square (ending on top of another fighter) | bug | fixes | Medium | Every battle | `FIX_AI_BLOCKED_STEP` | Fixed (port, U2) | fixed db7b138 (`Ai.cpp` `WalkStraightLine`: the last good cell; sweep S-02) | `bug-b03.txt` |
+| B38 | Collision property 25 reads past the end of its table (no effect so far; depends on the build) | bug | port | Low | Every map load | — | Fixed (port, U6) | fixed 07a18d8 (`EnvPropBools` 26 entries; sweep S-03) |  |
+| B39 | The Shadow merge never raises Alaron's Shield skill (the test is inverted) | bug | fixes | Low | After the Shadow battle | `FIX_SHADOW_SHIELD` | Fixed (port, U4) | fixed db7b138 (`ShadowMerge.cpp`; sweep S-07) |  |
+| B40 | A fallen member revived (REVIVAL, FIGHT ON) keeps the spell and potion buffs or drains they fell with | bug | port | Low | Battles with REVIVAL or FIGHT ON | — | Fixed (port, U3) | fixed db7b138 (`Entity::RemoveStatBuff` without the dead test; sweep S-09) |  |
+| B41 | Lugash's scene in the Barrow shows Dougal, Sholeh, Baird and Donovan even when they aren't in the party | bug | fixes | Medium | The Barrow, Lugash (dialogue 1233) | `FIX_LUGASH_ACTORS` | Fixed (port, U1) | fixed db7b138 (`dialogue_patch.cpp`: the member checks' jumps; sweep S-15) | `lugash-scene.txt` |
+| B42 | Haste, Stellar Gravity and the shield spells don't do what their texts say | bug | fixes | Low | Combat | — | Fixed (port, U7/U8) | fixed 07a18d8 (Haste 2 per rank, Stellar Gravity to 0 in `SetMovementRange`; the shields' texts say 2 per rank; sweep S-11) | `spell-movement.txt` |
+| B43 | The Charisma Potion takes 2 Gemstones; its description says 1 | bug | fixes | Low | Alchemy | — | Fixed (port, U6) | fixed 07a18d8 (`potionRecipies`: 1 Gemstone; sweep S-12) |  |
+| B44 | Text slips: Tap Stamina scroll text, swapped Teleportation / Wraith Touch names, Oriana's Scroll's placeholder | bug | fixes | Low | Item names and descriptions | — | Fixed (port, U8) | fixed 07a18d8 (`Port_PatchRomStrings`, `Port_PatchItemName`; sweep S-13) |  |
 
-## Exploits (7)
+## Exploits (8)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -82,6 +91,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E05 | Respawning enemies and regenerating gold allow unlimited farming | exploit | enhanced | Low | Erromon (back room: 444 gold), Cave Bear tent, Talewok Wizards' School wolves, Port Saiid outskirts, Dryad Forest | — | Fixed (port, L5 4c07186) | fixed (L5 4c07186: the four treasures without flags get their own, `map_patch.cpp`; the respawning packs and regrowing plants kept, as designed) | `bug-e05.txt` |
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
+| E08 | Weakness that hits the 1-Endurance floor gives back more than it took (a lasting Endurance gain until a load) | exploit | fixes | Low | Battles with Weakness casters | `FIX_WEAKNESS_CLAMP` | Fixed (port, U5) | fixed db7b138 (the effect keeps what it took in `Temp_enchant`'s `unkc`/`unk10`: 6 -> 1 -> 6; sweep S-08) |  |
 
 ## Quality of life (28)
 
@@ -431,6 +441,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Found (L4):** with the ROM's line the check reads rank 1: 30 > 28 > 26; repeated casts drain Stamina to 0 and past
   it the byte wraps (rank 10 read 106 > 86 > 66). **Fixed:** the cast adds 2 per rank and the existing end takes exactly
   that back (check 362: ranks 1-10, e.g. rank 5: 30 > 40 > 30).
+
+### B36-B44. Found by the bug sweep (2026-11-02)
+
+- The whole evidence for each (code, ROM data, runs) is in `claude/SWEEP_FINDINGS.md` in the claude.ai project:
+  B36 = S-01, B37 = S-02, B38 = S-03, B39 = S-07, B40 = S-09, B41 = S-15, B42 = S-11, B43 = S-12, B44 = S-13.
+  Fixed in stage U (`docs/PORT_PLAN.md`): U1-U5 `db7b138`, U6-U8 `07a18d8`. E08 = S-08 (U5).
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

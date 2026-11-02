@@ -27,12 +27,12 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R14 | Area names: label the game's areas with their names | | Idea |
 | R15 | A gentler opening and help finding the way (map markers, where to go next) | Q11 | Idea |
 | R16 | More music: songs across the Overworld's silent cells and the silent regions | Q12 | Idea |
-| R17 | The Dragon's horn test: a weak Troubadour can fail it (the written, bypassed branches) | sweep S-16 | Idea (not on the sheet yet) |
-| R18 | The 20 shops no one can open: their stock brought into the game | sweep S-17, R09 | Idea (not on the sheet yet) |
-| R19 | Cut spells and items given a place (12 unlearnable spells, amulets, wands, keys, maps) | sweep S-18, R04 | Idea (not on the sheet yet) |
-| R20 | The monster parties that never appear | sweep S-19 | Idea (not on the sheet yet) |
-| R21 | The cut dialogue: Farris's Oriana hint, the book's other messages, unplaced talks | sweep S-20 | Idea (not on the sheet yet) |
-| R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea (not on the sheet yet) |
+| R17 | The Dragon's horn test: a weak Troubadour can fail it (the written, bypassed branches) | sweep S-16 | Idea |
+| R18 | The 20 shops no one can open: their stock brought into the game | sweep S-17, R09 | Idea |
+| R19 | Cut spells and items given a place (12 unlearnable spells, amulets, wands, keys, maps) | sweep S-18, R04 | Idea |
+| R20 | The monster parties that never appear | sweep S-19 | Idea |
+| R21 | The cut dialogue: Farris's Oriana hint, the book's other messages, unplaced talks | sweep S-20 | Idea |
+| R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -168,7 +168,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 ## R17-R22. From the bug sweep (2026-11-02; Jeremy: "make a note to explore in reimagined")
 
 Cut or unfinished content the sweep found in the ROM's data (the whole evidence: `claude/SWEEP_FINDINGS.md` in the
-claude.ai project). Not on the sheet's Reimagined tab yet (with the sweep's tracker rows, at Jeremy's OK).
+claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
 
 - **R17, the Dragon's horn test (S-16).** Dialogue 1268 (Roog's Cave, "DragonStage", end flag 587), line 36: a
   Troubadour check (skill 9) with outcomes 0 -> line 37, 1 -> 43, 2+ -> 50. Lines 37 and 43 are jumps straight to 50
