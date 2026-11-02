@@ -25,6 +25,7 @@
 #include "engine/Controller.h"
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
+#include "port/controls_help.h"
 #include "port/threads.h"   // PORT: the controller thread as a step (A4 M1)
 #include "port/pad.h"       // PORT (stage I): the camera stick and the extra buttons
 #include "port/tools.h"     // PORT (stage T): the skip tool
@@ -155,6 +156,8 @@ void Controller::ReadInput() {
     osContGetReadData(pads);
     Port_ScriptPads(pads);   // PORT: a scripted run replaces port 1's pad (port/script.h; A4 M8)
     pads[0].button |= Port_PadMouseButtons();   // PORT (layout 3): the right mouse button is C-down
+    // PORT (S11): the controls pop-up open: B closes it, and the game gets nothing
+    Port_ControlsPad(&pads[0].button, &pads[0].stick_x, &pads[0].stick_y, &pads[0].right_stick_x, &pads[0].right_stick_y);
     Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
     Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question

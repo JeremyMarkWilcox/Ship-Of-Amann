@@ -3,6 +3,7 @@
 #include "port/pad.h"
 #include "port/quit.h"
 #include "port/continue.h"
+#include "port/controls_help.h"
 #include "port/script.h"
 #include "port/gfx_walk.h"
 
@@ -35,9 +36,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls };
 
 struct Command {
     Op op;
@@ -115,7 +116,8 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "gold") *w = What::Gold;
     else if (s == "region") *w = What::Region;   // N2: the map region (mapDatA; -1: no game)
     else if (s == "quit") *w = What::Quit;
-    else if (s == "continue") *w = What::Continue;   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
+    else if (s == "continue") *w = What::Continue;
+    else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
     else return false;
     return true;
@@ -141,11 +143,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Cell: return Port_ToolsCell();
     case What::Quit: return Port_QuitCount();
     case What::Continue: return Port_ContinueScriptValue();
+    case What::Controls: return Port_ControlsOpenPage();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls"};
     return kNames[(int)w];
 }
 
@@ -339,6 +342,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         }
         c->x = (s8)x;
         c->y = (s8)y;
+    } else if (op == "controls") {   // controls [pad|keyboard] (S11): a press of View / Tab, the labels of that device
+        c->op = Op::Controls;
+        c->value = -1;
+        if (in >> a) {
+            ok = (a == "pad" || a == "keyboard") && !(in >> b);
+            c->value = a == "pad" ? 1 : 0;
+        }
     } else if (op == "sprint") {   // sprint on|off (stage I0)
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
@@ -1099,6 +1109,12 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Enhance:   // (stage L0)
             Port_EnhanceSet((u8)c.count, (u8)c.value, false);
+            done = true;
+            break;
+        case Op::Controls:   // (S11)
+            if (c.value >= 0) Port_ControlsSetDevice(c.value);
+            Port_ControlsToggle();
+            Port_Log("script line %d: controls (page %d)", c.line, Port_ControlsOpenPage());
             done = true;
             break;
         case Op::Sprint:   // (stage I0)

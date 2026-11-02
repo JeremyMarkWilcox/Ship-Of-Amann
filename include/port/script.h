@@ -50,6 +50,7 @@
 //   sprint on|off                            sprinting (port/sprint.h, stage I0), as the Sprint button toggles it
 //   camera <x> <y> [for N]                   hold the camera stick (the gamepad's right stick, port/pad.h, stage I2)
 //   camera <x> <y> held                      (P1) push it and leave it pushed until the next camera line
+//   controls [pad|keyboard]                  (S11) a press of View / Tab (the controls pop-up), that device's labels
 //                                            there for N retraces (30), as `stick`
 //   picture 4:3|wide                         the picture's shape (port/picture.h, stage H), as the options line
 //                                            sets it (saved to the config when a program runs the script)
@@ -74,6 +75,8 @@
 // or effects (the options' volumes, 0-100; A6 S5), filter2d (the options' 2D filter: 0 smooth, 1 sharp, 2 crisp; stage G), picture (0 4:3, 1 wide; stage H);
 // quit (S9: how many times Quit Game's Quit was chosen; a script never closes on it); continue (S10: the save the
 // title's Continue would load: 0 none, else pak * 100 + note + 1, the autosaves' pak 1; use with expect only);
+// controls (S11: the controls pop-up's page, -1 closed: 0 title, 1 map, 2 battle, 3 menu, 4 shop, 5 trainer,
+// 6 conversation, 7 cinematic);
 // see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight RStick (P1: the right stick pressed in),
 // joined with '+' (A+B).

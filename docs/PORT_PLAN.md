@@ -1998,8 +1998,22 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   Linux with a throwaway build keeping the script paks between runs (the newest loaded, on the map).
   **Open (test tools):** the Windows script screenshots don't show the quit box in the pause menu and in battle,
   though it shows in play (S9b; the title's shows in both).
-- [ ] **S11. A controls pop-up** (View/Back on the pad, Tab on the keyboard): the current screen's controls (walking,
-  battle, pause menu, shop, conversation, title), from a table, keyboard or pad labels by the last device used.
+- [x] **S11. The controls pop-up** (Jeremy, 2026-11-02: View / Tab; the same button or B closes; input blocked, the
+  game runs on: "battle is turn based"; R3 not listed: "a little more confusing"). `include/port/controls_help.h`,
+  `src/port/controls_help.cpp`. The N64's button word has no free bit, so `port/main.cpp` reads View
+  (`SDL_GAMEPAD_BUTTON_BACK` on port 1's pads) and Tab (`window->GetLastScancode()`, not while libultraship's GUI
+  has the keyboard) and the device used last (a key held; a pad button or a stick past half) each frame:
+  `Port_ControlsInput`. Not while the Controls page listens (View is its cancel). Pages (`kPages`): TITLE, MAP,
+  BATTLE, MENU, SHOP, TRAINER, CONVERSATION, CINEMATIC, picked each frame from the app and game states (a talk on
+  the map: CONVERSATION). A line is a "what" and N64 bits (the player's bindings, `Port_PadBindingText` split at
+  " / " for the device) or fixed names (sticks, mouse, D-pad); a line with nothing bound on that device is left out
+  (the pad has no C-left / C-right: "Throw at another" shows with the keys only). Drawn from `N64Print::Draw` (every
+  state's last call; empty in the shipped game): a `WidgetDebugBG` (10, 8, 6, alpha 225) with `WidgetText`s,
+  measured and centred, the title and the foot ("VIEW OR B: CLOSE" / "TAB OR B: CLOSE") in `OPTIONS_ACCENT`, the
+  keys gold. Open: `Controller::ReadInput` hands the game nothing (`Port_ControlsPad`; the mouse look too), and the
+  buttons held when it closes stay from the game until let go (the title's "press start" took the closing B
+  otherwise). Data check 373: every text has the font's cells. Script `controls [pad|keyboard]`, `expect controls
+  <page>`; `controls.txt` (four screenshots).
 
 ## Stage M: mods
 

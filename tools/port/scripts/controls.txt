@@ -1,0 +1,64 @@
+# S11 (2026-11-02): the controls pop-up. View (pad) or Tab (keyboard) opens a panel of the current screen's controls;
+# the same button or B closes it; while it is open the game gets no input (port/controls_help.h). Here: on the title
+# (opened, B closes), on the map (pad labels: Start does nothing under it), in a battle (A does nothing under it) and
+# in the pause menu (keyboard labels). Screenshots build/dev44/screens/controls-*.png. About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\controls.txt
+
+skip-splash
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+controls keyboard
+wait 30
+expect controls 0                    # the title's page
+screenshot controls-01-title
+press B
+wait 30
+expect controls -1                   # B closed it
+expect title 0                       # and did nothing else
+start-game
+controls pad
+wait 30
+expect controls 1                    # the map's page, the pad's names
+screenshot controls-02-map-pad
+press Start                          # under the panel: nothing
+wait 60
+expect game 1
+controls                             # the same button closes it
+wait 30
+expect controls -1
+god on
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800
+controls pad
+wait 30
+expect controls 2                    # the battle's page
+screenshot controls-03-battle
+press A                              # under the panel: nothing
+wait 60
+expect combat 1
+press B
+wait 30
+expect controls -1
+press Start
+wait-until game 3 timeout 300        # the battle's pause menu
+wait 60
+controls keyboard
+wait 30
+expect controls 3                    # the menu's page, the keyboard's names
+screenshot controls-04-menu-keys
+controls
+wait 30
+expect controls -1
+press Start                          # back to the battle
+wait 120
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+god off
+quit

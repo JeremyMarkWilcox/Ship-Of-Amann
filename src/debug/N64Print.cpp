@@ -14,6 +14,7 @@
 // BUILD: n64print 278d0   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "debug/N64Print.h"
+#include "port/controls_help.h"
 
 // Turn the debug text on or off and remember the old setting (UnkB restores it).
 void N64Print::UnkA(s32 unused, u16 show) {
@@ -113,5 +114,5 @@ void N64Print::Print() {
 // Draw the debug text into the display list `gfx` and return the new end.
 // The retail game draws nothing and returns `gfx` unchanged.
 Gfx* N64Print::Draw(Gfx* gfx, s16 delta) {
-    return gfx;
+    return Port_ControlsDraw(gfx);   // PORT (S11): the controls pop-up, over every screen (every state ends here)
 }

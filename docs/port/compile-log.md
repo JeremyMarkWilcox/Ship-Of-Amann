@@ -3822,3 +3822,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   with the script paks' removal taken out) ran a title-only script after `continue.txt`: "continue: 3 save(s); the
   newest: the player's note 1 (Alaron, play time 3639, stamped)", loaded, walking in (9, 8).
 - S9b's note: Jeremy saw the quit boxes in play; only the Windows script screenshots miss them in the pause menu.
+
+## 2026-11-02: S11, the controls pop-up
+- New: `include/port/controls_help.h`, `src/port/controls_help.cpp`, `tools/port/scripts/controls.txt`. Changed:
+  `port/main.cpp` (View, Tab, the device), `src/debug/N64Print.cpp` (the draw), `src/engine/Controller.cpp` (input
+  blocked), `src/port/pad.cpp` (no mouse look under it), `script.cpp/.h` (`controls`), `port/check_data.cpp` (373).
+- First run: on the title the B that closed the panel reached the "press start" screen on the next read (the panel
+  had zeroed the read before, so the game saw a new press): buttons held at closing are now kept from the game until
+  let go.
+- Linux: 373 checks; `controls` passes (title, map, battle, the battle's menu; Start and A under the panel did
+  nothing); `new-game` (`6c1bc575...`), `menus` (`966767d6...`), `pause` (`4b679e3e...`), `fight` (`5c77549f...`)
+  unchanged; `battle-stick` passes; `--syntax` ok (`main.cpp`). The look is judged on Windows (Linux draws nothing).

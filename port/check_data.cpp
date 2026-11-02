@@ -2,6 +2,7 @@
 
 #include <functional>
 #include "check_data.h"
+#include "port/controls_help.h"
 #include "port/flag_patch.h"
 #include "check_report.h"
 #include "check_borg.h"
@@ -867,6 +868,13 @@ void CheckEnhancements() {
     Check(ok && back == Port_EnhanceDef(PORT_ENH_POTION_PRICES)->settings - 1 && round == 0 && allOff,
           "enhancements: %u row(s), each found by name, ID and flag; texts fit; a step wraps round (%u, %u) %s",
           (unsigned)PORT_ENH_COUNT, back, round, why.c_str());
+
+    // S11: the controls pop-up's texts are drawable in the game's font (it has no '%', ';' draws as ':', N3)
+    {
+        char why[96];
+        bool ok2 = Port_ControlsCheckTexts(why, sizeof(why));
+        Check(ok2, "controls pop-up: every page's text has the game's font cells %s", why);
+    }
 
     // N4 (Q14): the skill texts with the numbers: one for each of the 18 lines when WITH NUMBERS (the Ranger's and
     // the Thief's follow their fix rows), none when ORIGINAL, each under 280 characters (the panel's twelve lines)

@@ -49,6 +49,8 @@
 #include "port/tools.h"
 #include "port/mods.h"
 #include "port/quit.h"
+#include "port/controls_help.h"
+#include "ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <crtdbg.h>
@@ -677,6 +679,29 @@ int main(int argc, char** argv) {
             bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
             bool right = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_RIGHT);
             Port_PadSetMouse(left, right, look, look ? delta.x : 0, look ? delta.y : 0);
+        }
+        {   // (S11) the controls pop-up: the pad's View or the keyboard's Tab (the N64's button word has no bit for
+            // them), and which device was used last for its labels. The keyboard: libultraship's last key down
+            // (the window's; -1 when none is held); the pad: any button or a stick pushed past half.
+            int device = -1;
+            int32_t key = window->GetLastScancode();
+            bool keyboardFree = !(deck && deck->KeyboardGameInputBlocked());
+            bool view = keyboardFree && key == (int32_t)Ship::KbScancode::LUS_KB_TAB;
+            if (key != -1 && keyboardFree) device = 0;
+            if (deck) {
+                for (auto& [id, pad] : deck->GetConnectedPhysicalDeviceManager()->GetConnectedSDLGamepadsForPort(0)) {
+                    if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK)) view = true;
+                    bool used = false;
+                    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && !used; b++)
+                        used = SDL_GetGamepadButton(pad, (SDL_GamepadButton)b);
+                    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT && !used; a++) {
+                        int v = SDL_GetGamepadAxis(pad, (SDL_GamepadAxis)a);
+                        used = v > 16384 || v < -16384;
+                    }
+                    if (used) device = 1;
+                }
+            }
+            Port_ControlsInput(view, device);
         }
         // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
         // runs (its last commands may have asked for something of this frame: a screenshot).

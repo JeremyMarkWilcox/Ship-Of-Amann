@@ -3,6 +3,7 @@
 #include "port/sprint.h"
 #include "port/port_log.h"
 #include "port/boot.h"
+#include "port/controls_help.h"
 #include "globals.h"
 #include "game/game.h"
 #include <cstring>
@@ -44,7 +45,7 @@ u16 Port_PadRead(float cameraX, float cameraY, u32 buttons) {
     if (push < kDeadZone * kDeadZone || (battle && sStickIsC)) cameraX = cameraY = 0.0f;   // (P1: still while it is C)
     sCamX = cameraX > 1.0f ? 1.0f : cameraX < -1.0f ? -1.0f : cameraX;
     sCamY = cameraY > 1.0f ? 1.0f : cameraY < -1.0f ? -1.0f : cameraY;
-    if (sMouseLook) {   // (layout 3: the mouse adds its movement, once)
+    if (sMouseLook && Port_ControlsOpenPage() < 0) {   // (layout 3: the mouse adds its movement, once; S11: not under the pop-up)
         float mx = sMouseDX * kMouseX, my = -sMouseDY * kMouseY;
         sCamX += mx > 6.0f ? 6.0f : mx < -6.0f ? -6.0f : mx;
         sCamY += my > 6.0f ? 6.0f : my < -6.0f ? -6.0f : my;
