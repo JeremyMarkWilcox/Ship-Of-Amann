@@ -359,6 +359,7 @@ void Dialoug_commands(dialougeInstance* inst, Borg13Data* dat, u8 line) {
                 if (k == 12) {
                     CRASH("./src/dialog.cpp", "Dialog LoadMonster command: Too many monsters");
                     found = true;
+                    break;   // PORT: (CRASH doesn't return) don't read past encounterEnemies' 12 entries
                 }
                 if (inst->encounterEnemies[k] == 0) {
                     found = true;

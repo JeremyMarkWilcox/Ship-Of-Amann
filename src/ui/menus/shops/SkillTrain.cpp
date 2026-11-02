@@ -247,7 +247,7 @@ void WidgetSkillTrain::Purchase(u16 id, u8 member) {
         pause->dollmenu->spells_widget->SetHighlight();
         pause->dollmenu->spells_widget->GetPrices();
     } else pause->dollmenu->lists->ShowEXPCosts();
-    sprintf(Utilities::GetWidgetText(pause->dollmenu->charStats_widget->GoldText), "%ld", PARTY->Gold);
+    sprintf(Utilities::GetWidgetText(pause->dollmenu->charStats_widget->GoldText), "%d", PARTY->Gold);
     pause->dollmenu->charStats_widget->Update(chara);
 }
 

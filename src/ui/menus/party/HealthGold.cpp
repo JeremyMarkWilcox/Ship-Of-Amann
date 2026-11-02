@@ -55,7 +55,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->LevelText->SetCoords(223, 55);
     this->LevelText->SetColor(COLOR_RED1);
     this->Link(this->LevelText);
-    sprintf(buff, "%ld", PARTY->Gold);
+    sprintf(buff, "%d", PARTY->Gold);
     this->GoldText = new WidgetClipText(buff, 10);
     this->GoldText->SetCoords(223, 69);
     this->GoldText->SetColor(COLOR_RED1);

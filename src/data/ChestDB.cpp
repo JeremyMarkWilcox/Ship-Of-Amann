@@ -104,8 +104,12 @@ void get_chest_loot(ChestDB* db, container_Dat* chest) {
     u8 slot = item_chances(chest, loot->reagentchance, loot->reagentLlo, loot->reagentHi, 0,
                            itemID_array[(u8)rand_range(ItemInd_Spice, ItemInd_Gemstone)], true);
     for (u16 i = 0; i < ITEM_DROPS; i++) {
-        slot = item_chances(chest, loot->itemDropChances[i], loot->itemLo[i], loot->itemHi[i], slot,
-                            loot->itemDrops[i], i < DROPS_WITH_AMOUNT);
+        // PORT: itemLo/itemHi hold only the first DROPS_WITH_AMOUNT drops; the ROM read past them for the rest
+        // (the values unused: item_chances reads the range only with an amount). Reading past an array is undefined
+        // behaviour an optimiser may use to cut this loop to 2 drops, so the rest get 0 (the same rolls).
+        bool withAmount = i < DROPS_WITH_AMOUNT;
+        slot = item_chances(chest, loot->itemDropChances[i], withAmount ? loot->itemLo[i] : 0,
+                            withAmount ? loot->itemHi[i] : 0, slot, loot->itemDrops[i], withAmount);
     }
 }
 

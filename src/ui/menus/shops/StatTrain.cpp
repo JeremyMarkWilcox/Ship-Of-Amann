@@ -96,11 +96,11 @@ void WidgetStatTrain::InitMenu() {
             if (sub->numChoices - 1 < (s32)highlight) sub->highlight = sub->numChoices - 1;
             else sub->highlight = highlight;
         }
-        sprintf(Utilities::GetWidgetText(this->expSpending), "%ld", chara->EXP->spending);
-        sprintf(Utilities::GetWidgetText(this->expTotal), "%ld", chara->EXP->total);
+        sprintf(Utilities::GetWidgetText(this->expSpending), "%d", chara->EXP->spending);
+        sprintf(Utilities::GetWidgetText(this->expTotal), "%d", chara->EXP->total);
         s32 nextLevel = Entity::GetEXPTNL(chara);
         if (nextLevel == -1) sprintf(Utilities::GetWidgetText(this->expPrice), Cstring(ExpMax));
-        else sprintf(Utilities::GetWidgetText(this->expPrice), "%ld", nextLevel - chara->EXP->total);
+        else sprintf(Utilities::GetWidgetText(this->expPrice), "%d", nextLevel - chara->EXP->total);
         this->Tick();
         this->scrollMenu->Update();
     }

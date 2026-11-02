@@ -121,7 +121,7 @@ BaseWidget* DollBarterConfirm::AFunc() {
         pause->dollmenu->lists->invMenu->Tick();
         pause->dollmenu->lists->invMenu->scrollMenu->Update();
     }
-    sprintf(Utilities::GetWidgetText(pause->dollmenu->charStats_widget->GoldText), "%ld", PARTY->Gold);
+    sprintf(Utilities::GetWidgetText(pause->dollmenu->charStats_widget->GoldText), "%d", PARTY->Gold);
     pause->dollmenu->barter_widget->m80044a94();
     pause->dollmenu->barter_widget->UpdateGoldText();
     this->SetState(WidgetS_Closing);

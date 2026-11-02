@@ -2077,6 +2077,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `Port_PatchRomStrings` at the end of `RomString::Load` (by table, index and the ROM's exact text; a fix that fits is
   written in place, a longer one swaps the string's pointer, never string 0's); `Port_PatchItemName` at the end of
   `ItemDB::LoadItem`. The data check's walk of the raw tables turns the fixes off (`Port_RomStringFixes`).
+- [x] **U9. Hardening from the performance review (2026-11-02, `claude/PERF_FINDINGS.md` P-06/P-07).** No change to
+  play. The review found no bottleneck in the game's code (about 0.1 ms of CPU a retrace at `-O2`); the compiler's
+  warnings (the build hides them with `-w`) found four things to make safe:
+  - `src/data/ChestDB.cpp` `get_chest_loot`: the loop over the 6 item drops read `itemLo[i]` / `itemHi[i]`, which have
+    2 entries (the ROM's code: the values past them unused). That read is undefined behaviour, which lets an optimiser
+    cut the loop to 2 drops; now drops 3-6 pass 0 (the same rolls and dice).
+  - `src/ui/menus/TrapMenu.cpp`: the damage text's join buffer 512 bytes (as `text`) and `snprintf`.
+  - `src/dialogue/DialogNode.cpp` Load Monster: `break` after the "too many monsters" crash (no read of entry 12).
+  - `%ld` / `%lu` given 32-bit values (20 places: gold, prices, experience, item details, the crash and build texts) now
+    `%d` / `%u`: the same text on Windows (`long` is 32 bits there), right on a 64-bit Linux build.
+- **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
+  lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 
 ## Stage M: mods
 

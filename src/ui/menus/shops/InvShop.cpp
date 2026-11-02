@@ -302,7 +302,7 @@ bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u
                 if (((ItemInstance*)sub->items[i]->ZFunc())->id == id) {
                     char buff[64];
                     BaseWidget* count = sub->items[i]->BFunc();
-                    sprintf(buff, "%ld", have);
+                    sprintf(buff, "%d", have);
                     Utilities::ChangeWidgetText(count, buff, true);
                     count->varU16 = have;
                     return true;

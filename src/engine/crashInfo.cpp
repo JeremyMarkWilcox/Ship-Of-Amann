@@ -70,7 +70,7 @@ void crash_text(CrashSub* crash, CrashBuff* screen) {
         pos = 47;
     } else {
         crash_print(screen, "Thread:", 20, 38, 0xFF, 0xFF, 0);
-        sprintf(line, "%ld", thread->id);
+        sprintf(line, "%d", thread->id);
         crash_print(screen, line, 30, 47, 0, 0xFF, 0);
         crash_print(screen, "Position:", 20, 65, 0xFF, 0xFF, 0);
         sprintf(line, "%08x", thread->context.pc);

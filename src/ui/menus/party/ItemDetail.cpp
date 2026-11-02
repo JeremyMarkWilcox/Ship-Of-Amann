@@ -518,7 +518,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         COMPILER_BARRIER();
         s32 defWith = Entity::GetShieldDefence(member, (ItemID)this->varU16);
         COMPILER_BARRIER();   // (as in the ROM, see above)
-        sprintf(buff, "(%ld)", defWith);
+        sprintf(buff, "(%d)", defWith);
         w = WClipTXT(buff);
         u16 x = DETAIL_RIGHT;
         this->bottom -= w->GetHeight();
@@ -528,7 +528,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         if (defNow < defWith) w->SetColor(0, 0x80, 0, 0xFF);
         else if (defWith < defNow) w->SetColor(0x80, 0, 0, 0xFF);
         else w->SetColor(COLOR_RED1);
-        sprintf(buff, "%ld ", defNow);
+        sprintf(buff, "%d ", defNow);
         w = WClipTXT(buff);
         w->SetColor(COLOR_RED1);
         w->SetCoords((u16)(x - w->GetWidth()), this->bottom);
@@ -541,7 +541,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         COMPILER_BARRIER();   // (as in the ROM, see above)
         s32 protWith = Entity::GetArmorProtect(member, this->varU16);
         COMPILER_BARRIER();   // (as in the ROM, see above)
-        sprintf(buff, "(%ld)", protWith);
+        sprintf(buff, "(%d)", protWith);
         w = WClipTXT(buff);
         x = DETAIL_RIGHT;
         this->bottom -= w->GetHeight();
@@ -551,7 +551,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         if (protNow < protWith) w->SetColor(0, 0x80, 0, 0xFF);
         else if (protWith < protNow) w->SetColor(0x80, 0, 0, 0xFF);
         else w->SetColor(COLOR_RED1);
-        sprintf(buff, "%ld ", protNow);
+        sprintf(buff, "%d ", protNow);
         w = WClipTXT(buff);
         w->SetColor(COLOR_RED1);
         w->SetCoords((u16)(x - w->GetWidth()), this->bottom);

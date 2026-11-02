@@ -124,7 +124,7 @@ static bool appProc_Step() {
                 Port_DrawDistanceNoteList(size / sizeof(Gfx));   // PORT (N1)
                 if (maxCommands * sizeof(Gfx) < size) {
                     size /= sizeof(Gfx);
-                    sprintf(gGlobals.text, "GLIST OVERWRITE!!\nCurrent: %lu\nAllocated: %lu\nOverwrite: %lu",
+                    sprintf(gGlobals.text, "GLIST OVERWRITE!!\nCurrent: %u\nAllocated: %u\nOverwrite: %u",
                             size, maxCommands, size - maxCommands);
                     CRASH("app.cpp::AppProc", gGlobals.text);
                 }

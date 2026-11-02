@@ -197,7 +197,7 @@ u8 Cheats::_bingo(void) {
     setEventFlag(FLAG_Bingo, true);
     BaseWidget* goldText = PauseSub->dollmenu->charStats_widget->GoldText;
     PARTY->Gold += 100000;
-    sprintf(Utilities::GetWidgetText(goldText), "%ld", PARTY->Gold);
+    sprintf(Utilities::GetWidgetText(goldText), "%d", PARTY->Gold);
     return true;
 }
 
@@ -216,7 +216,7 @@ u8 Cheats::keepbusy(void) {
 // "!version": show the version, build date and code size, and turn on the
 // position display.
 u8 Cheats::_version(void) {
-    Gsprintf("Aidyn Chronicles\nVersion: 02.16a-LOT-CHECK\nCompile: %s-%s\nCode: %lu",
+    Gsprintf("Aidyn Chronicles\nVersion: 02.16a-LOT-CHECK\nCompile: %s-%s\nCode: %u",
              "Feb 16 2001", "16:35:25", CODESIZE);
     TextPopup_New(gGlobals.text, 200, 50, COLOR_WHITE, 50, 50, 50, 150, true);
     version_flag = 1;

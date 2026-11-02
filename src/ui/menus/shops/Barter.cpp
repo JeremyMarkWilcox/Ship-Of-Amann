@@ -48,7 +48,7 @@
 
 // "%ld", the format for the party's gold after a purchase.
 // PORT: our own copy (was an asm label for the ROM's copy, which sits after the file's vtable).
-static const char sBarterGoldFormat[] = "%ld";
+static const char sBarterGoldFormat[] = "%d";
 
 // Leaving: free the other side's inventory.
 WidgetBarter::~WidgetBarter() {

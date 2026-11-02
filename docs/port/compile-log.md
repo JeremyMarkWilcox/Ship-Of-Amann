@@ -3904,3 +3904,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 378 checks (two new); the 51 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`).
   AddressSanitizer: no more `InitEnvProps` overflow (`autosave.txt`). Throwaway range log: Haste 5 -> 13 (cap), the
   rat under Stellar Gravity 10 -> 0.
+
+## 2026-11-02: U9, hardening from the performance review
+- Review (research, `claude/PERF_FINDINGS.md`): an `-O2` Linux check and a sampling profiler (`perf` is locked on the
+  VM) over `fight`, `draw-distance`, `menus`, `pause`, `new-game`: 0.08-0.11 ms of CPU a retrace; no bottleneck in the
+  game's code. Every `src` file compiled with 22 warning groups: about 70 warnings, four worth fixing (below), the rest
+  as the ROM meant (fall-throughs, struct-spanning copies).
+- `src/data/ChestDB.cpp`: drops 3-6 no longer read past `itemLo` / `itemHi` (2 entries). `src/ui/menus/TrapMenu.cpp`:
+  `combined` 512 bytes, `snprintf`. `src/dialogue/DialogNode.cpp`: `break` after the Load Monster crash. 20 `%ld` /
+  `%lu` with 32-bit values -> `%d` / `%u` (`App.cpp`, `crashInfo.cpp`, `CheatCodes.cpp`, `Entity.cpp`, `HealthGold.cpp`,
+  `ItemDetail.cpp`, `Barter.cpp`, `BarterConfirm.cpp`, `InvShop.cpp`, `SkillTrain.cpp`, `SpellTrain.cpp`, `StatTrain.cpp`).
+- Linux: 378 checks; the 51 non-recorded scripts pass; the recorded sounds unchanged (`new-game` `6c1bc575...`, `pause`
+  `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`, `fight` `59ef4ee3...`).
+  The changed files compile without their warnings (TrapMenu's bounded join leaves only g++'s truncation note).
+

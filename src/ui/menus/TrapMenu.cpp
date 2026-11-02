@@ -133,7 +133,7 @@ void TrapMenu::TrapExploded(void) {
 BaseWidget* TrapMenu::TakeDamage(s16 level, char* firstLine) {
     char text[512];
     char line[256];
-    char combined[256];
+    char combined[512];   // PORT: as big as `text` (the ROM's 256 could be passed by two lines joined)
     u32 width = 0;
     int started = false;
     int height = 0;
@@ -166,7 +166,7 @@ BaseWidget* TrapMenu::TakeDamage(s16 level, char* firstLine) {
             started = true;
             height = Font::GetHeight(gGlobals.scene.font, text, 0, SCREEN_WIDTH);
         } else {
-            sprintf(combined, "%s\n%s", text, line);
+            snprintf(combined, sizeof combined, "%s\n%s", text, line);   // PORT: bounded (four lines never reach it)
             N64strcpy(text, combined);
         }
         lines++;

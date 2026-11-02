@@ -646,7 +646,7 @@ void senseAura(CombatEntity* target, u8 level) {
         length = AppendText(text, line, length);
     }
     if (level > 4) {
-        sprintf(line, "Level %lu", CharStats::getBase(chara->Stats, STAT_LV));
+        sprintf(line, "Level %u", CharStats::getBase(chara->Stats, STAT_LV));
         length = AppendText(text, line, length);
     }
     if (level > 6) {
