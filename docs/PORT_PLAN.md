@@ -2087,6 +2087,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   - `src/dialogue/DialogNode.cpp` Load Monster: `break` after the "too many monsters" crash (no read of entry 12).
   - `%ld` / `%lu` given 32-bit values (20 places: gold, prices, experience, item details, the crash and build texts) now
     `%d` / `%u`: the same text on Windows (`long` is 32 bits there), right on a 64-bit Linux build.
+- [x] **U10. Sweep 2's fixes (2026-11-02, `claude/SWEEP2_FINDINGS.md`).** Jeremy: "1 and 2 should be fixed", 3 renamed,
+  6 "increase the chaos price higher than [the Spirit Shield's]".
+  - S2-01: Sense Aura (`Entity.cpp` `print_element_resist`) says "Vulnerable to" for any value above 1 (the ROM only from
+    2: Trolls' 1.5x fire and the Skeletons' 1.5x smashing read "Resistant").
+  - S2-02: the item panel (`ItemDetail.cpp` `PrintResistance`) shows a value above 1 as "Vulnerable:" and "+50" (the ROM:
+    "Resists:" and "-50": the Ice Stiletto, the Heart of Elisheva, the Amulet of Pork).
+  - S2-03: the armor panel's footers renamed "Armor Protection" and "Shield Defense" (were "Total ...": they count only
+    the armor and shield; combat adds gear, Warrior, potions and spells).
+  - S2-07: the Chaos Shield costs 2,500 (was 1,000, under the weaker Spirit Shield's 1,750): `Port_PatchArmor`
+    (`src/port/data_patch.cpp`, called at the end of `ArmorDB::Load`).
+  - Check 379 (the price and Sense Aura's words); script `item-details.txt` (the panels, Sense Aura on a Troll).
+  - Noted, not changed: S2-04 armor's unused Strength value (Reimagined R23), the EXP outliers (to discuss with Ken),
+    the Heater Shield / Buckler clone (R24), the Throwing Iron's range (Jeremy's call), the debug weapons and the ST Gem
+    (R19's note).
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 

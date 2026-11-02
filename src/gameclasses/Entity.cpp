@@ -624,7 +624,9 @@ u8 print_element_resist(ElemResist* resist, char* text, char* line, u8 length) {
     if (!resist->element) return length;
     const char* format = "Immune to %s";   // PORT: const (points at literals)
     if (0.0f < resist->percent) format = "Resistant to %s";
-    if (2.0f <= resist->percent) format = "Vulnerable to %s";
+    // PORT (sweep 2, S2-01): damage is multiplied by the value, so above 1 is a weakness; the ROM said "Vulnerable"
+    // only from 2 and "Resistant" for 1.25 and 1.5 (Trolls to fire, Skeletons to smashing)
+    if (1.0f < resist->percent) format = "Vulnerable to %s";
     sprintf(line, format, element_labels[resist->element]);
     return AppendText(text, line, length);
 }

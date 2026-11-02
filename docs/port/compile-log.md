@@ -3918,3 +3918,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`, `fight` `59ef4ee3...`).
   The changed files compile without their warnings (TrapMenu's bounded join leaves only g++'s truncation note).
 
+## 2026-11-02: U10, sweep 2's fixes
+- `src/gameclasses/Entity.cpp` `print_element_resist`: "Vulnerable to" above 1. `src/ui/menus/party/ItemDetail.cpp`:
+  `PrintResistance` "Vulnerable:" / "+n" above 1; the armor panel's footers "Armor Protection" / "Shield Defense".
+  `src/port/data_patch.cpp` `Port_PatchArmor` (the Chaos Shield 1,000 -> 2,500), called from `src/data/ArmorDB.cpp`
+  `ArmorDB::Load`; `include/port/data_patch.h`. `port/check_data.cpp`: the price and Sense Aura's words (x0 Immune,
+  x0.5 Resistant, x1.25 / x1.5 / x2 Vulnerable; the labels set for the check).
+- `tools/port/scripts/item-details.txt` (new): the inventory's item panels, then Sense Aura on a Troll.
+- Linux: 379 checks; `item-details` passes.
+

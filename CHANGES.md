@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-41 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+44 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -48,6 +48,9 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | Stellar Gravity never stops a target (its description: at zero he cannot move) | It can hold a target in place |
 | port | The Charisma Potion takes 2 Gemstones (its description: 1) | 1 Gemstone |
 | port | Descriptions: the shield spells say 1 Protection per rank (they give 2), the Tap Stamina scroll says "Tap Strength", Oriana's Scroll has a placeholder, two items have each other's names | The texts say what the items and spells do |
+| port | Sense Aura calls a weakness "Resistant" (Trolls to fire, Skeletons to smashing) | "Vulnerable to ..." |
+| port | An item that makes you take more damage shows it as a negative resistance ("Resists: Fire -50" on the Ice Stiletto) | "Vulnerable: Fire +50" |
+| port | The armor panel's "Total Protection" and "Total Defense" count only the armor and shield | Named "Armor Protection" and "Shield Defense" |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |

@@ -447,10 +447,14 @@ void WidgetItemDetail::PrintEnchantment(SpellCharges* charges) {
 void WidgetItemDetail::PrintResistance(ElemResist* resist) {
     char buff[256];
     if (resist && resist->element != ELEMENT_NONE) {
-        WidgetClipText* w = AddLeftText(Cstring(ResistsColon));
+        // PORT (sweep 2, S2-02): a value above 1 makes the wearer take more damage: the ROM printed it under
+        // "Resists:" as a negative number ("Fire -50" on the Ice Stiletto); now "Vulnerable:" and "+50"
+        bool weak = 1.0f < resist->percent;
+        WidgetClipText* w = AddLeftText(weak ? (char*)"Vulnerable:" : Cstring(ResistsColon));
         this->bottom += w->GetHeight();
         AddLeftText(element_labels[resist->element])->SetCoords(this->posX + 16, this->bottom);
-        sprintf(buff, "%.0f", (1.0f - resist->percent) * 100.0f);
+        if (weak) sprintf(buff, "+%.0f", (resist->percent - 1.0f) * 100.0f);
+        else sprintf(buff, "%.0f", (1.0f - resist->percent) * 100.0f);
         w = AddRightText(buff);
         this->bottom += w->GetHeight();
     }
@@ -533,7 +537,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         w->SetColor(COLOR_RED1);
         w->SetCoords((u16)(x - w->GetWidth()), this->bottom);
         this->Link(w);
-        w = WClipTXT(Cstring(TotalDefense));
+        w = WClipTXT((char*)"Shield Defense");   // PORT (sweep 2, S2-03): was "Total Defense"; only the shield's is counted
         w->SetColor(COLOR_RED1);
         w->SetCoords(this->posX, this->bottom);
         this->Link(w);
@@ -556,7 +560,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         w->SetColor(COLOR_RED1);
         w->SetCoords((u16)(x - w->GetWidth()), this->bottom);
         this->Link(w);
-        w = WClipTXT(Cstring(TotalProtection));
+        w = WClipTXT((char*)"Armor Protection");   // PORT (S2-03): was "Total Protection"; armor and shield only (combat adds gear, Warrior, potions, spells)
         w->SetColor(COLOR_RED1);
         w->SetCoords(this->posX, this->bottom);
         this->Link(w);

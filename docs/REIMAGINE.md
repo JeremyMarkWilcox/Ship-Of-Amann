@@ -33,6 +33,8 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R20 | The monster parties that never appear | sweep S-19 | Idea |
 | R21 | The cut dialogue: Farris's Oriana hint, the book's other messages, unplaced talks | sweep S-20 | Idea |
 | R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea |
+| R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea (not on the sheet yet) |
+| R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea (not on the sheet yet) |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -204,6 +206,20 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   Nothing clears the fog: cast on an enemy it only damages; cast on an ally it stores an effect nothing reads, and when
   that ends the battle's weather is set to fog (every ranged attack then takes the fog penalty). Left as shipped in the
   original (Jeremy, 2026-11-02: "sounds like the spell should be called fog").
+
+## R23-R24. From sweep 2 (2026-11-02, `claude/SWEEP2_FINDINGS.md`)
+
+- **R23, armor's Strength requirement (S2-04).** Each armor and shield record has a value (`rom0x1d`) the game copies
+  and never reads: Cloth 0, Leather 7, Scale and Chainmail 8, the plates 10-12, Chaos Armor 18, Sheridan's Armor and
+  Shield 20, shields 8-16. The same range as the weapons' Strength requirement, which is enforced (as gear's Strength
+  and Intelligence are). Enforcing it would be a new rule: anyone can wear plate in the original.
+- **R24, clones and price outliers (S2-07).** The Heater Shield is the Buckler exactly (Defense 2, Protection 1, 50
+  gold). (The Chaos Shield's price, 1,000 under the weaker Spirit Shield's 1,750, was raised to 2,500 in the port: U10.)
+- **Noted for R19 (cut items):** two debug weapons, the Hockey Stick and Lightreaver (hit 100, damage 10, 32,000;
+  Lightreaver makes its wielder immune to physical damage), lie in chests no flag shows (Gwernia Castle (5, 3), Misc
+  Interiors (5, 3)); the ST Gem's text says it stores Stamina but its record does nothing.
+- **To discuss (Jeremy with Ken):** the EXP outliers: the first map's Wolf (level 2) gives 450, a level 1 Town Guard
+  250, the Giant Bat (level 2) 50; most give 50-150 a level.
 
 ## Port features carried over
 

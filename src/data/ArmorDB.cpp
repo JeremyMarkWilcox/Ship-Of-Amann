@@ -23,6 +23,7 @@
 #include "borg/Borgindecies.h"
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/data_patch.h"
 
 static u8* const armorDBROM = ROM_PTR(u8, armorDBROM_OFFSET);   // the armor table in the cartridge ROM  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
@@ -77,6 +78,7 @@ void ArmorDB::Load(u8 index, u32* pos) {
     armor->magicLV = buf.rom.magicLV;
     armor->element = buf.rom.Element;
     armor->resistpercent = buf.rom.ElementResist * 0.25f;   // stored in quarters
+    Port_PatchArmor(armor);   // PORT (sweep 2): the Chaos Shield's price (port/data_patch.h)
     *pos = p + sizeof(ArmorRom);
 }
 

@@ -21,6 +21,7 @@
 #include <cstring>
 
 #include "gameclasses/itemIDList.h"
+#include "data/armordb.h"
 #include "gameclasses/potion.h"
 #include "ui/menus/crafting/potion.h"
 
@@ -46,6 +47,12 @@ int Port_PatchData() {
             changed++;
         }
     return changed;
+}
+
+void Port_PatchArmor(ArmorRam* armor) {
+    // sweep 2, S2-07 (Jeremy): the Chaos Shield (Defense 8, Protection 8, no Dexterity loss) was priced 1,000, under
+    // the weaker Spirit Shield's 1,750
+    if (armor->ID == 0x061B && armor->price == 1000) armor->price = 2500;
 }
 
 void Port_PatchItemName(u16 id, char* name) {

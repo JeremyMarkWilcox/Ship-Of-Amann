@@ -1,5 +1,7 @@
 // The data check mode. Stage A3 adds a check here for each kind of data as it gets converted.
 
+#include <string>
+#include "combat/CombatStruct.h"
 #include <functional>
 #include "check_data.h"
 #include "port/controls_help.h"
@@ -677,6 +679,31 @@ void CheckSweepDataFixes() {
         Check(shields && oriana && tap && !strcmp(scroll, "Wraith Touch") && !strcmp(wand, "Teleportation") && get_memUsed() == used,
               "text fixes: the shields' texts say 2 per rank; Oriana's Scroll and the Tap Stamina scroll described; scroll "
               "1105 \"%s\", wand 0D15 \"%s\" (the ROM had their names swapped); freed again", scroll, wand);
+        // sweep 2: the Chaos Shield's price (S2-07) and Sense Aura's words for a resistance (S2-01)
+        u16 chaosPrice = 0;
+        if (gArmorDBp)
+            for (u32 i = 0; i < gArmorDBp->total; i++)
+                if (gArmorDBp->Armor[i].ID == 0x061B) chaosPrice = gArmorDBp->Armor[i].price;
+        char* labels[17];
+        for (int i = 0; i < 17; i++) labels[i] = (char*)"Fire";
+        char** savedLabels = element_labels;
+        element_labels = labels;
+        auto word = [](float percent) {
+            static char text[128], line[64];
+            ElemResist r = {};
+            r.element = ELEMENT_FIRE;
+            r.percent = percent;
+            text[0] = 0;
+            print_element_resist(&r, text, line, 0);
+            return std::string(text);
+        };
+        std::string w0 = word(0.0f), w5 = word(0.5f), w15 = word(1.5f), w125 = word(1.25f), w2 = word(2.0f);
+        element_labels = savedLabels;
+        Check(chaosPrice == 2500 && w0.find("Immune") == 0 && w5.find("Resistant") == 0 && w125.find("Vulnerable") == 0 &&
+                  w15.find("Vulnerable") == 0 && w2.find("Vulnerable") == 0,
+              "sweep 2: the Chaos Shield costs %u (the ROM: 1,000); Sense Aura: x0 \"%s\", x0.5 \"%s\", x1.25 \"%s\", "
+              "x1.5 \"%s\", x2 \"%s\" (the ROM called 1.25 and 1.5 resistant)", chaosPrice, w0.c_str(), w5.c_str(),
+              w125.c_str(), w15.c_str(), w2.c_str());
     });
 }
 

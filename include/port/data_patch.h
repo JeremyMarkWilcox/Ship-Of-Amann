@@ -8,6 +8,10 @@
 // Apply the fixes. Returns how many values it changed.
 int Port_PatchData();
 
+// Fix armor or shield record `armor` (loaded by ArmorDB::Load) if it's one Jeremy changed. Takes an ArmorRam*.
+struct ArmorRam;
+void Port_PatchArmor(ArmorRam* armor);
+
 // Fix item `id`'s name (21 bytes, loaded by ItemDB::LoadItem) if it's one the sweep found wrong.
 void Port_PatchItemName(u16 id, char* name);
 

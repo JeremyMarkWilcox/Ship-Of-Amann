@@ -1,0 +1,93 @@
+# Sweep 2 (S2-01, S2-02, S2-03): the words for resistances and the armour panel's footer.
+# 1. The party page's inventory with the Ice Stiletto (it makes its wielder take 1.5x fire damage: the item panel said
+#    "Resists: Fire -50", now "Vulnerable: Fire +50"), the Chaos Shield and Full Platemail (their footers now read
+#    "Shield Defense" and "Armor Protection", not "Total ..."). C-down held on each of the first six items: screenshots
+#    item-details-01 to -06 (build/dev44/screens/).
+# 2. Sense Aura (rank 8) on a Troll, which takes 1.5x fire damage: the ROM said "Resistant to Fire", now "Vulnerable
+#    to Fire" (screenshot item-details-07-sense-aura; the box isn't the battle text, so only the screenshot shows it).
+#    About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\item-details.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+god on                               # T9: the party can't die
+give 073C                            # Ice Stiletto
+give 061B                            # Chaos Shield
+give 0505                            # Full Platemail
+wait 60
+press Start
+press-until pause 1 R every 90 timeout 600   # the party page: the inventory list
+wait 60
+hold CDown
+wait 40
+screenshot item-details-01
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot item-details-02
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot item-details-03
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot item-details-04
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot item-details-05
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot item-details-06
+release CDown
+wait 30
+press-until game 1 B every 60 timeout 600    # back to the map
+
+spell 0 21 8                         # Sense Aura at level 8 (rank 7 and up names the target's resistances)
+skill 0 Wizard 10
+give 0111 9                          # the ingredients (spice, herb, gemstone)
+give 0112 9
+give 0113 9
+roll 1                               # every die shows 1: the cast succeeds, nothing resists
+wait 60
+encounter Troll
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+hold CDown                           # the spells and skills menu (Perform first, then Sense Aura)
+wait 20
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 30
+press-until combat 24 A every 60 timeout 600   # (aiming, if the spell asks for a target), the cast
+wait 40
+screenshot item-details-07-sense-aura          # the Sense Aura box (its words are checked by the data check too)
+roll off
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+god off
+quit
