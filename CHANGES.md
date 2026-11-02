@@ -89,6 +89,7 @@ You get 16 save slots instead of 4, autosaves that never touch your own saves, a
 - **A backup on every write.** The previous pak is kept as `controller-pak-1.mpk.bak`. If the pak is damaged at start-up, the backup is used and the damaged file is kept as `.bad` for a bug report.
 - **Autosaves.** After every battle, through every door, and at least every 10 minutes of play, the game saves to its own file, `saves/autosave-pak.mpk`. It keeps the last 5. They are never written into your own saves, so a bad autosave can't cost you a game. Load them from **Autosaves**, on the title screen after Load Game and in the pause menu after Save Game, newest first. AUTOSAVING shows in the top-right corner while it saves. It never saves mid-battle or mid-conversation, which the game can't do either. There is no setting: if you don't want them, don't load them.
 - **Each game keeps its own settings**, as in Enhancements above.
+- **Continue** starts the title's menu when you have a save: it loads your newest save, yours or an autosave. Saves made with this version record when they were made; older saves count as older than those.
 - **Quit Game** ends the title's start menu and the pause menu (on the map and in battle). It asks first; in a game it reminds you that anything since your last save is lost.
 
 ## Picture and sound

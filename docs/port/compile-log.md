@@ -3811,3 +3811,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (only the list's highlight differs from the shot before), though a Linux log shows every piece rendered with
   full colour. Not explained yet; Jeremy saw the boxes in play.
 - Linux: `quit-game` passes.
+
+## 2026-11-02: S10, Continue
+- New: `include/port/continue.h`, `src/port/continue.cpp`. Changed: `save_layout.h/.cpp` (the stamp),
+  `QuestData.cpp` (written in `SaveToFile`), `IntroMenu.cpp` (the entry, the shadow by entry count),
+  `save_roundtrip.cpp` (the stamp carried before the compare), `script.cpp/.h` (`continue`).
+- First run: `new-game`'s save round trip failed at byte 0x21 (the second save's later stamp): fixed as above.
+- Linux: 372 checks; `continue`, `quit-game`, `save-slots`, `autosave`, `game-settings` pass; `new-game`
+  (`6c1bc575...`), `menus` (`966767d6...`), `pause` (`4b679e3e...`) unchanged. A throwaway `checkkeep` (contpak.cpp
+  with the script paks' removal taken out) ran a title-only script after `continue.txt`: "continue: 3 save(s); the
+  newest: the player's note 1 (Alaron, play time 3639, stamped)", loaded, walking in (9, 8).
+- S9b's note: Jeremy saw the quit boxes in play; only the Windows script screenshots miss them in the pause menu.

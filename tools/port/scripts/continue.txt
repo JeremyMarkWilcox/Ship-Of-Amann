@@ -1,0 +1,67 @@
+# S10 (2026-11-02): Continue. Every save now records when it was made (port/save_layout.h Port_SaveStampWrite), and
+# the title's start menu opens with "Continue" when a save exists, loading the newest of the player's saves and the
+# autosaves (port/continue.h). A script starts with empty paks, so here: no saves (the start menu is as before, no
+# Continue: the rest of the title presses are start-game's), a save through the pause menu (Continue's pick: the
+# player's note 0), a battle (its autosave becomes the pick: the autosaves' pak), another save through the menu (the
+# pick goes back to the player's, note 1). Continue itself is tried in play (a script can't return to the title).
+# Under two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\continue.txt
+
+skip-splash
+expect continue 0                    # (empty paks)
+start-game                           # (its title presses: New Game is still the first entry)
+expect continue 0
+wait 60
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A                              # Create New Save
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B                              # back to the map
+wait-until game 1 timeout 300
+wait 60
+expect continue 1                    # the player's note 0
+god on
+encounter GiantRat                   # a battle: its autosave after
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 240
+expect autosaves 1
+expect continue 101                  # the autosaves' note 0: newer than the menu's save
+press Start
+wait-until game 8 timeout 300
+press-until pause 0 L every 90 timeout 600   # (after a battle the pause opens on the party's section)
+wait 60
+press DDown                          # Save Game
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight                         # past the save made, to Create New Save
+wait 60
+press A
+wait 120
+press A                              # yes
+wait-until options 0 timeout 600
+wait 60
+press B
+wait-until game 1 timeout 300
+wait 60
+expect continue 2                    # the player's note 1: the newest again
+god off
+quit

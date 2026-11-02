@@ -72,6 +72,9 @@ bool Port_SaveRoundTrip(std::string* report) {
     QuestData::SetPointers(&read, &p);
     QuestData::LoadFile(&p, false);
     QuestData::InitSaveFile(&second);
+    // (S10: the two saves were made at different moments: the second takes the first's timestamp, port/save_layout.h)
+    memcpy((u8*)&second + 0x21, (u8*)&first + 0x21, 8);
+    Port_SaveSetChecksum(&second);
     int diff = FirstDifference(&first, &second, sizeof(first));
     if (diff < 0) r += "loaded and saved again: the same bytes";
     else r += Fmt("loaded and saved again: DIFFERENT from byte 0x%X (%02X, was %02X)", diff, ((u8*)&second)[diff],

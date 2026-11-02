@@ -15,6 +15,7 @@
 // BUILD: introMenu 432e0
 
 #include "port/quit.h"
+#include "port/continue.h"
 #include "globals.h"
 #include "engine/crash.h"
 #include "ui/widgets/optionsMenu.h"
@@ -280,7 +281,9 @@ void IntroMenu::ShowStartGameMenu() {
     u16 x = sub->StartMenu->posX;
     u16 y = sub->StartMenu->posY;
     oldShadow = shadow;
-    shadow = IntroMenu_ShadowBG(x - 66, y - 48, x + 66, y + 68 + 22);   // PORT (S9): one entry more (Quit Game)
+    // PORT (S9, S10): 22 more for each entry past the ROM's three (Autosaves, Quit Game, Continue)
+    s16 extra = 22 * (((WSMSub*)sub->StartMenu->substruct)->numChoices - 4);
+    shadow = IntroMenu_ShadowBG(x - 66, y - 48, x + 66, y + 68 + extra);
     sub->menuState = IntroM_processIntoMenu;
     sub->page = sub->StartMenu;
     Link(sub->StartMenu);
@@ -425,6 +428,7 @@ WidgetScrollMenu* IntroMenu::StartGameMenu() {
     scroll->SetCoords(SCREEN_CENTERW, 115);
     scroll->Link(title);
     scroll->StartButtonFunc = scroll->AButtonFunc;
+    if (Port_ContinueAvailable()) scroll->Append(WTextSafe((char*)"Continue"));   // PORT (S10): the newest save
     scroll->Append(WText(gGlobals.CommonStrings[0x9F]));   // New Game
     scroll->Append(WText(gGlobals.CommonStrings[0xA0]));   // Load Game
     scroll->Append(WTextSafe((char*)"Autosaves"));          // PORT (O2)
@@ -439,6 +443,10 @@ WidgetScrollMenu* IntroMenu::StartGameMenu() {
 void IntroMenu::ProcessIntroMenu(BaseWidget* entry) {
     widgetTextSubstruct* text = (widgetTextSubstruct*)entry->substruct;
     IntroMenuSub* sub = IntroSub;
+    if (N64strcmp(text->str, "Continue") == 0) {   // PORT (S10): load the newest save, as the Load page does
+        if (Port_ContinueLoad()) IntroMenu_SavedGameLoaded();
+        return;
+    }
     if (N64strcmp(text->str, gGlobals.CommonStrings[0x9F]) == 0) NamePlayer();
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA1]) == 0) InitOptionsMenu();
     else if (N64strcmp(text->str, gGlobals.CommonStrings[0xA0]) == 0) sub->menuState = IntroM_LoadGame;

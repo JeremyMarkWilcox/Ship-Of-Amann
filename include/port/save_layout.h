@@ -33,3 +33,9 @@ void Port_SaveLayoutBegin(void* record);
 u8 Port_SaveLayoutRead(const void* record);
 // Back to the newest layout (after a read).
 void Port_SaveLayoutEnd();
+
+// (S10, Continue) When a save was made: milliseconds since 1970 in unk0x20[1..8] (little-endian bytes; the pak's
+// byte-order swap leaves the u8 array alone), written with the layout byte on every save (the player's, the
+// autosaves, the tools'). 0: a save made before S10 (or by the N64), whose age is unknown.
+void Port_SaveStampWrite(void* record);
+u64 Port_SaveStampRead(const void* record);

@@ -195,6 +195,7 @@ void QuestData::CopyEngineZone(mapFloatDat* out, u32 copy) {
 // Write everything into the parts of a save file.
 void QuestData::SaveToFile(SaveDatPointers* p, u32 copy) {
     Port_SaveLayoutBegin(p->datStart);   // PORT (K1): the version byte, and the newest widths
+    Port_SaveStampWrite(p->datStart);    // PORT (S10): when it was made, for the title's Continue
     SavePartyPlaytime(p->savePartyHead);
     CopyEngineZone(p->mapdata, copy);
     SaveGameState(gameStates, p->EventFlags);

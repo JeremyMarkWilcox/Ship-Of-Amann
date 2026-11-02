@@ -1984,8 +1984,20 @@ Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own
   **S9b** (Jeremy's screenshots): the title's shadow box one entry taller; the quit box's fill darkened (`Darken`, a
   near-opaque rectangle under its text: the game's stretched-pixel fill draws as a light veil on PC). The map's
   eight entries fit (the screenshot).
-- [ ] **S10. Continue** on the title: loads the newest save, autosave or normal; hidden with no saves. Research: does
-  a save record when it was made (play time, a date)? If not, a timestamp in the port's part of the save.
+- [x] **S10. Continue** on the title (Jeremy, 2026-11-02: as planned, first in the list). **Found:** a save keeps only
+  its play time (no date); the autosaves' ring orders the five autosaves only. **The stamp:** every save writes the
+  milliseconds since 1970 into `unk0x20[1..8]` with the layout byte (`Port_SaveStampWrite` in
+  `QuestData::SaveToFile`; `port/save_layout.h`; u8 bytes, so the pak's byte swap leaves them; under the checksum;
+  the layout version unchanged: an older port ignores them). **Continue** (`include/port/continue.h`,
+  `src/port/continue.cpp`): the start menu's first entry when either pak holds a save (`Port_ContinueAvailable`,
+  read as the menu is made); the newest by stamp, unstamped saves older than any stamped, among them the newest
+  autosave (ring order), then the most play time; a bad checksum passed over; loaded at once as the Load page does
+  (`QuestData::LoadFromMemPak`, `IntroMenu_SavedGameLoaded`). The start menu's shadow grows 22 per entry past four.
+  `save_roundtrip.cpp`: the second save takes the first's stamp before comparing. Script `continue.txt` (the pick
+  after a menu save, an autosave, another save: `expect continue <pak*100+note+1>`); Continue's load itself checked on
+  Linux with a throwaway build keeping the script paks between runs (the newest loaded, on the map).
+  **Open (test tools):** the Windows script screenshots don't show the quit box in the pause menu and in battle,
+  though it shows in play (S9b; the title's shows in both).
 - [ ] **S11. A controls pop-up** (View/Back on the pad, Tab on the keyboard): the current screen's controls (walking,
   battle, pause menu, shop, conversation, title), from a table, keyboard or pad labels by the last device used.
 
