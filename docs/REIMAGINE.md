@@ -38,6 +38,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R25 | Nine journal entries no event writes (the Mirari caves, the first Dryad, the dark lighthouse, the knight on the road, the sea voyage, Fyrsil's hope, Lugash and the Horn under the Barrow, find Fyrsil) | sweep 3 C-04 | Idea |
 | R26 | EXP outliers: the first map's Wolf (level 2) gives 450, Town Guard and Female Jundar (level 1) 250, the Giant Bat (level 2) 50 | sweep 2 S2-07 | Idea |
 | R27 | A guide line on the ground: a path round cliffs and water to the quest guide's next door or goal | Q34 (stage V) | Idea |
+| R28 | A bigger pack (128 different items now), and no gift lost when it's full | sweep 4 C4-05 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -252,3 +253,14 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   a walkable path. A trail drawn on the ground from the player to the next door or goal, walking round cliffs and water,
   would search a path over the cell's collision triangles (Borg9). Open: its look (dotted trail, footprints, a glow),
   its cost a frame, and whether it fits the original's look.
+
+## R28. Moved here (2026-11-03)
+
+- **R28, a bigger pack (sweep 4 C4-05; Jeremy: "lets leave it ... Add to Reimagined since that is where we are going
+  to tear everything open").** The pack holds 128 different items (the same item stacks to 99 in one slot); a save
+  stores exactly those 128 slots (`PartyInventory.cpp` `Save` / `Load`), so a bigger pack is a new save layout (older
+  saves still loading, as K1 did). A gift from a conversation into a full pack is lost without a word
+  (`DialogueActors.cpp` `B13Com_AddItem` ignores `AddItem`'s false). Short of a bigger pack: hold a gift that didn't fit
+  until there's room, or open the treasure screen with it so the player can drop something. Open: how big (or
+  unlimited); the pack menu with many more rows; folding in the 80 fixed stack slots and 13 special ones (unused, as
+  on the N64).
