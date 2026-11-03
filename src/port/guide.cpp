@@ -14,6 +14,7 @@
 #include "borg/borg9/b9voxel.h"
 #include "world/borgMaps.h"
 #include "world/wander.h"
+#include "world/MiniMap.h"
 #include "engine/mathN64.h"
 #include <chrono>
 #include <cstdio>
@@ -179,6 +180,7 @@ void Port_GuideLog() {
         else
             Port_Log("guide:   %c%02d %s: %s", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
     }
+    if (Port_GuideCompassOn()) Port_GuideLogMinimap();
 }
 
 void Port_GuideTick(u16 buttons) {
@@ -463,4 +465,72 @@ Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir) {
         drawn++;
     }
     return g;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// V2b: the corner map indoors (Gwernia Castle, Ehud's Tower, Erromon, the mage school, Roog's Cave, the Barrow),
+// where no compass is drawn: a gold dot on the map's section (a cell's picture) of the step's target, or of the first
+// door on the way (the way's first door is always in the player's own region), placed in the picture by the place in
+// the cell; only on the floor shown, inside the map's box.
+// Where step `i`'s dot goes on the corner map (screen x, y; `section` the map table's entry). False: not on the
+// floor shown, no picture, or off the box.
+static bool MinimapDot(int i, int* outX, int* outY, int* section) {
+    MiniMap& m = gGlobals.minimap;
+    if (!m.active || !m.current || !m.mapdat) return false;
+    const GlobalsSub& v = gGlobals.gameVars;
+    int wx, wy;
+    float px, pz;
+    if (!Waypoint(kSteps[i], v.mapDatA, v.mapShort1, v.mapShort2, &wx, &wy, &px, &pz)) return false;
+    int found = -1;
+    for (u16 k = 0; m.mapdat[k].borg8 != 0; k++)
+        if (m.mapdat[k].mapshort1 == wx && m.mapdat[k].mapshort2 == wy && m.mapdat[k].flagIndex == m.floor &&
+            m.ShowingSpecialSection(k)) {
+            found = k;
+            break;
+        }
+    if (found < 0) return false;   // (another floor, or no picture for that cell)
+    // the section's picture size: its own widget if shown, else the current section's
+    BaseWidget* pic = m.current;
+    for (BaseWidget* w = m.sections; w != NULL; w = w->siblingR)
+        if (w->varU8 == found) pic = w;
+    float w = pic->GetWidth(), h = pic->GetHeight();
+    float fx = v.mapCellSize.x > 0 ? px / v.mapCellSize.x : 0.5f, fz = v.mapCellSize.y > 0 ? pz / v.mapCellSize.y : 0.5f;
+    fx = fx < 0 ? 0 : fx > 1 ? 1 : fx;
+    fz = fz < 0 ? 0 : fz > 1 ? 1 : fz;
+    int x = (int)(m.offsetX + m.mapdat[found].x + fx * w), y = (int)(m.offsetY + m.mapdat[found].y + fz * h);
+    *section = found;
+    *outX = x;
+    *outY = y;
+    return !(x < m.mapX + 2 || x > m.mapRight - 2 || y < m.mapY + 2 || y > m.mapBottom - 2);
+}
+
+Gfx* Port_GuideMinimapDraw(Gfx* g) {
+    if (!Port_GuideCompassOn() || gGlobals.playerCharStruct.gameStateB != GameStateB_3) return g;
+    MiniMap& m = gGlobals.minimap;
+    if (!m.active || !m.current || !m.mapdat || !m.ShowMinimap) return g;
+    int drawn = 0;
+    for (int i = 0; i < kStepCount && drawn < 3; i++) {
+        if (!kSteps[i].main || !Current(kSteps[i])) continue;
+        int x, y, sec;
+        if (!MinimapDot(i, &x, &y, &sec)) continue;
+        g = DrawRectangle(g, x - 3, y - 3, x + 3, y + 3, 0, 0, 0, 200);
+        g = DrawRectangle(g, x - 2, y - 2, x + 2, y + 2, 230, 200, 120, 255);   // gold: the main path
+        drawn++;
+    }
+    return g;
+}
+
+void Port_GuideLogMinimap() {
+    MiniMap& m = gGlobals.minimap;
+    if (!InGame() || !m.active) {
+        Port_Log("guide: no corner map here");
+        return;
+    }
+    for (int i = 0; i < kStepCount; i++) {
+        if (!kSteps[i].main || !Current(kSteps[i])) continue;
+        int x = 0, y = 0, sec = -1;
+        bool on = MinimapDot(i, &x, &y, &sec);
+        Port_Log("guide: corner map (floor %u, shown %u): M%02d %s (section %d, at %d, %d)", m.floor, m.ShowMinimap,
+                 kSteps[i].id, on ? "dot drawn" : "no dot", sec, x, y);
+    }
 }

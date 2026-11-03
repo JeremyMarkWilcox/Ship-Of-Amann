@@ -3976,3 +3976,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (+ MAPS), `src/ui/menus/WorldMap.cpp` (the marks), `port/check_borg.cpp` (the world map places),
   `tools/port/scripts/quest-guide.txt`; docs.
 - Linux: 387 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged.
+
+## 2026-11-03: V2b, the quest guide's dot on the corner map
+- `src/port/guide.cpp` (`Port_GuideMinimapDraw`, `Port_GuideLogMinimap`), `include/port/guide.h`, `src/game/GameTrek.cpp`
+  (after `MiniMap::Render`), `tools/port/scripts/quest-guide.txt`; docs.
+- Linux: 387 checks; the 55 non-recorded scripts pass (the castle: "M05 dot drawn (section 5, at 244, 117)"); the
+  recorded sounds unchanged.

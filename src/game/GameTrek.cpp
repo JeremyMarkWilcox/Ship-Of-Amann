@@ -416,7 +416,8 @@ Gfx* draw_hud_elements(Gfx* g, u8 delta) {
                 // PORT (O3c): at the right edge when wide, as the compass (both of the map's sizes are anchored on
                 // the right: the big one only reaches further left and up)
                 Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
-                return gGlobals.minimap.Render(g);
+                g = gGlobals.minimap.Render(g);
+                return Port_GuideMinimapDraw(g);   // PORT (V2b): the quest guide's dot on the corner map
             }
         }
         if (gGlobals.sky.Type == SkyTypeOutdoor) {

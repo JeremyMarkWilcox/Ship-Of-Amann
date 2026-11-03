@@ -10,7 +10,8 @@
 #    as the step, toward the castle's door on the way (quest-guide-06).
 # 6. V3, + MAPS: on the calendar page's world map, a gold mark at the castle's door (the throne room's way) and a
 #    blue one at the forest road's spot (quest-guide-07).
-# 7. The guide off: no step (expect guide 0). About two minutes.
+# 7. V2b: in Gwernia Castle (no compass indoors), a gold dot on the corner map at the way's door (quest-guide-08).
+# 8. The guide off: no step (expect guide 0). About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\quest-guide.txt
 
 skip-splash
@@ -68,6 +69,10 @@ wait 120
 screenshot quest-guide-07            # a gold mark at the castle's door, a blue one at the forest road's spot
 press-until game 1 B every 60 timeout 1200
 wait 60
+warp 4 1 1                           # V2b: into Gwernia Castle (its corner map; no compass indoors)
+wait 300
+guide                                # (the log: "corner map ... dot drawn")
+screenshot quest-guide-08            # a gold dot on the corner map toward the throne room's way
 enhance quest-guide off
 wait 10
 expect guide 0                       # off: nothing

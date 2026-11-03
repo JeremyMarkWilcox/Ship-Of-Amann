@@ -54,3 +54,6 @@ bool Port_GuideMapPlaceFrom(int step, int r, int x, int y, int* cellX, int* cell
 // The marks on the compass ring (GameTrek.cpp, after Compass::Draw; outdoors, where the compass is drawn).
 struct vec2f;
 Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir);
+// V2b: indoors, a dot on the corner map (GameTrek.cpp, after MiniMap::Render; + COMPASS and more).
+Gfx* Port_GuideMinimapDraw(Gfx* g);
+void Port_GuideLogMinimap();   // (a script's `guide`: where the corner map's dots go)

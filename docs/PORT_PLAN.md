@@ -2171,8 +2171,12 @@ riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, fl
   (Overworld (16, 24), map 4387 object 10, one of his eight). M02's hint "Follow the road east" was wrong (the ambush
   is the cell west): "Follow the forest road". Checks: `CheckGuideWay` (the way reaches all 45 main targets from the
   new game's cell; M04 walked to). Script `quest-guide.txt` steps 5-6 (the log: "points at a door on the way").
-- [ ] **V2b.** A dot on the indoor minimap (Gwernia Castle, Ehud, Erromon, the mage school, Roog's Cave, the
-  Barrows: `MiniMap.cpp`), where the compass isn't drawn.
+- [x] **V2b.** Indoors, where the compass isn't drawn (Gwernia Castle, Ehud, Erromon, the mage school, Roog's Cave,
+  the Barrow: `MiniMap.cpp`), a gold dot on the corner map with + COMPASS or more (`Port_GuideMinimapDraw` after
+  `MiniMap::Render` in `GameTrek.cpp`): on the section (a cell's picture) of the step's target or of the way's first
+  door (always in the player's own region), placed in the picture by the place in the cell (`mapCellSize`), only on
+  the floor shown (`flagIndex == floor`, `ShowingSpecialSection`) and inside the map's box. The script's `guide`
+  logs it ("corner map (floor F, shown S): Mnn dot drawn (section N, at x, y)"). Script `quest-guide.txt` step 7.
 - [x] **V3. + MAPS** (the fourth setting): marks on the calendar page's world map (`WidgetMenuWorldMap::Init`, the
   party marker's picture `BORG8_WorldMapMarker`, gold for main steps, blue for optional, steady while the party's
   blinks; children of the map). A step on the Overworld at its own place; elsewhere at the Overworld door its way
