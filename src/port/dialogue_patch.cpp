@@ -15,9 +15,30 @@
 // line short, so Dougal, Sholeh, Baird and Donovan stood in the scene whether or not they were with the party, and the
 // last check (23, flag 548) never ran. The fix points each jump (its note command 2 and its next line) one line back.
 
+//
+// U15 (sweep 4, B4-07; Jeremy 2026-11-03: "fix it and write that line"), two 1-gold payments that went through with
+// no gold: B13Com_TakeGold does nothing when the party has less, and neither conversation checks first.
+//   dialogue 1054 (the sailor's legend, Port Saiid): "Tell the legend. I'll give the coin." -> "Pay the money and
+//     you'll have the tale." -> "All right." (line 43) -> the payment (44) -> the tale (45). Now "All right." goes to a
+//     new check line (64: the sailor, "Let's see that coin first, lad.", the party's gold): with none, a new line (65:
+//     "No coin, no tale. Move along, boy!", the end); with any, the payment (44, its range 1 and up) and the tale.
+//   dialogue 913 (Pogerol's Spice, Edur and Yuli on the forest road): Yuli's "Indeed we do. Suppose we shall that
+//     this one time a single gold piece will do." (line 77) -> the camera lines (78-80) -> the payment (81) -> the
+//     spice (82). Line 77 itself becomes the gold check (its text and speaker as they were): with any gold, on to 78
+//     (its range 1 and up) as shipped; with none, a new line (98: Yuli, "Not a single coin? Then the Pogerol stays with
+//     us, pup.") and on to their farewell (85, past Alaron's "Thank you!"). (The scene plays on every new game: the
+//     paying path is the ROM's to the line, so the fight script's recorded sound stays the same.)
+// A check line picks the next line whose range holds the value (as the inn's "Let me see your gold" in 903). The new
+// lines live in a copy of the file's line table and text, kept by the port for the run (the file's own block, which
+// the dialogue cache frees, is untouched); a file loaded again is patched again from the ROM's lines.
+
 #include "port/dialogue_patch.h"
 
 #include "borg/borg13.h"
+#include <cstring>
+#include <map>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -49,11 +70,116 @@ const OpPatch kPatches[] = {
     {1233, 22, 0, kB13Jump, 24, kB13Jump, 23, 23, 24},
 };
 
+// U15 (B4-07): lines added to a file, and the links and ranges of its own lines that lead to them.
+constexpr u8 kTypePlain = 1;   // (a line's bitmask: plain, as the ROM's)
+constexpr u8 kTypeCheck = 4;   // (a "case": the next line whose range holds the check's value)
+
+struct NewLine {
+    u8 type;
+    u16 speaker;                  // B13Com_SetEnt's value
+    u8 com2;                      // a second command (0: none) and its value
+    u16 val2;
+    const char* text;
+    u16 minValue, maxValue;       // its range under a check line
+    u8 children[3];               // 0xFF: none
+};
+struct LinkPatch { u8 line; u8 oldChild; u8 newChild; };
+struct RangePatch { u8 line; u16 minValue, maxValue; };
+struct AddPatch {
+    u32 file;
+    u8 romCount;                  // the ROM's line count (the new lines go after)
+    u8 checkLine; u8 checkCom; u16 checkVal;   // a line that must hold this command first (the ROM's file)
+    std::vector<NewLine> lines;
+    std::vector<LinkPatch> links;
+    std::vector<RangePatch> ranges;
+    u8 toCheck = 0xFF;            // a plain line of the ROM's made a gold check (its text kept): its next lines
+    u8 toCheckChildren[2] = {0xFF, 0xFF};
+};
+
+const AddPatch kAdds[] = {
+    {1054, 64, 44, B13Com_TakeGold, 1,
+     {{kTypeCheck, 517, B13Com_CheckPartyGoldU16, 0, "Let's see that coin first, lad.", 0, 0, {65, 44, 0xFF}},
+      {kTypePlain, 517, B13Com_EndDialoug, 0, "No coin, no tale. Move along, boy!", 0, 0, {0xFF, 0xFF, 0xFF}}},
+     {{43, 44, 64}},
+     {{44, 1, 65000}}},
+    {913, 98, 81, B13Com_TakeGold, 1,
+     {{kTypePlain, 523, 0, 0, "Not a single coin? Then the Pogerol stays with us, pup.", 0, 0, {85, 0xFF, 0xFF}}},
+     {},
+     {{78, 1, 65000}},
+     77, {98, 78}},
+};
+
+struct Added {
+    std::vector<borg13command> lines;
+    std::vector<char> text;
+};
+std::map<u32, Added> sAdded;   // (per file: the copies the loaded file points at)
+
+int AddLines(u32 index, Borg13Data* dat) {
+    int changed = 0;
+    for (const AddPatch& a : kAdds) {
+        if (a.file != index || dat->CmdCount != a.romCount || a.checkLine >= dat->CmdCount) continue;
+        if (dat->commands_pointer[a.checkLine].ops[0].com != a.checkCom ||
+            dat->commands_pointer[a.checkLine].ops[0].val != a.checkVal)
+            continue;   // not the ROM's file (or patched already)
+        bool linksOk = true;
+        for (const LinkPatch& l : a.links)
+            if (l.line >= dat->CmdCount || dat->commands_pointer[l.line].children[0] != l.oldChild) linksOk = false;
+        if (a.toCheck != 0xFF) {   // (a plain line with one next line, the second of its two, and no second command)
+            const borg13command& c = dat->commands_pointer[a.toCheck];
+            if (a.toCheck >= dat->CmdCount || (c.bitmask & 7) != kTypePlain || c.children[0] != a.toCheckChildren[1] ||
+                c.children[1] != 0xFF || c.ops[1].com != 0)
+                linksOk = false;
+        }
+        if (!linksOk || a.romCount + a.lines.size() > 0xFE) continue;
+        Added& out = sAdded[index];
+        out.lines.assign(dat->commands_pointer, dat->commands_pointer + dat->CmdCount);
+        out.text.assign(dat->text, dat->text + dat->baseTextSize);
+        for (const NewLine& n : a.lines) {
+            borg13command c;
+            memset(&c, 0, sizeof c);
+            c.ops[0].com = B13Com_SetEnt;
+            c.ops[0].val = n.speaker;
+            if (n.com2) {
+                c.ops[1].com = n.com2;
+                c.ops[1].val = n.val2;
+            }
+            c.text_marker = (s16)out.text.size();
+            out.text.insert(out.text.end(), n.text, n.text + strlen(n.text) + 1);
+            c.minValue = n.minValue;
+            c.maxValue = n.maxValue;
+            memset(c.children, 0xFF, sizeof c.children);
+            for (int k = 0; k < 3; k++) c.children[k] = n.children[k];
+            c.bitmask = n.type;
+            out.lines.push_back(c);
+        }
+        for (const LinkPatch& l : a.links) out.lines[l.line].children[0] = l.newChild;
+        if (a.toCheck != 0xFF) {
+            borg13command& c = out.lines[a.toCheck];
+            c.ops[1].com = B13Com_CheckPartyGoldU16;
+            c.ops[1].val = 0;
+            c.bitmask = (u8)((c.bitmask & ~7) | kTypeCheck);
+            c.children[0] = a.toCheckChildren[0];
+            c.children[1] = a.toCheckChildren[1];
+            changed++;
+        }
+        for (const RangePatch& r : a.ranges) {
+            out.lines[r.line].minValue = r.minValue;
+            out.lines[r.line].maxValue = r.maxValue;
+        }
+        dat->commands_pointer = out.lines.data();
+        dat->text = out.text.data();
+        dat->CmdCount = (u8)out.lines.size();
+        changed += (int)(a.lines.size() + a.links.size() + a.ranges.size());
+    }
+    return changed;
+}
+
 } // namespace
 
 int Port_PatchDialogue(u32 index, Borg13Data* dat) {
     if (!dat || !dat->commands_pointer) return 0;
-    int changed = 0;
+    int changed = AddLines(index, dat);
     for (const OpPatch& p : kPatches) {
         if (p.file != index || p.line >= dat->CmdCount) continue;
         borg13command& c = dat->commands_pointer[p.line];

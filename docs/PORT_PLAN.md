@@ -2172,6 +2172,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Asked back (Jeremy's questions, 2026-11-03): C4-05 (a gift into a full pack: "drop on the floor?"), B4-06 (Oriana's
   Letter: "is it needed for anything?"), B4-07 (the 1-gold payments).
 
+- [x] **U16. Sweep 4's B4-07: the two 1-gold payments** (Jeremy 2026-11-03: "fix it and write that line"):
+  `B13Com_TakeGold` does nothing when the party has less, and neither talk checks first, so with no gold the spice
+  (913) and the sailor's legend (1054) came free. `dialogue_patch.cpp` can now add lines (a copy of the file's line
+  table and text, kept by the port; the cached file's block untouched) and make a plain line a gold check:
+  - 913: Yuli's line 77 ("...a single gold piece will do.") is the check (its text as shipped, so the paying path is
+    the ROM's: the fight script's sound unchanged); no gold: new line 98 "Not a single coin? Then the Pogerol stays
+    with us, pup." and on to the farewell (85).
+  - 1054: "All right." goes to new line 64 (the sailor: "Let's see that coin first, lad.", the check; one extra line on
+    the paying path: a check needs text and the line after the answer has none); no gold: new line 65 "No coin, no
+    tale. Move along, boy!" (the end).
+  `CheckDialogueGoldChecks`; a script on the forest road: with 0 gold the refusal and the farewell, gold 0, no spice;
+  with 1 gold the spice, gold 0.
+  C4-05 (a gift into a full pack): asked back (Jeremy: "would the easiest solution just be to not have a cap?").
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

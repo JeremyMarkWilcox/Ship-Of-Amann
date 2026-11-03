@@ -3998,3 +3998,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `HealingFunc2`: the herb after the checks), `port/check_borg.cpp` (`CheckPartySizes`), `CHANGES.md` (62 bugs); docs.
 - Linux: 390 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged; the desert party (sweep 4's
   `desert` script, four first waits): the whole party each time (the ROM: a lone Skeleton in 3 of 4).
+
+## 2026-11-03: U16, the 1-gold payments (sweep 4 B4-07)
+- `src/port/dialogue_patch.cpp` (added lines, a line made a gold check: dialogues 913 and 1054), `port/check_borg.cpp`
+  (`CheckDialogueGoldChecks`), `CHANGES.md` (63 bugs), `docs/BUGS.md` (B67-B69, E12 mirrored); docs.
+- Linux: 391 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`: the
+  first try, a new check line on 913's paying path, changed it to `a1acbba4...`; Yuli's own line as the check keeps
+  it); the forest road with 0 and 1 gold (throwaway scripts in `$HOME/k1/u15/`).

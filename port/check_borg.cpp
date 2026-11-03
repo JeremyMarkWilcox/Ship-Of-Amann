@@ -1432,6 +1432,48 @@ void CheckDialoguePatches() {
     });
 }
 
+// U15 (sweep 4, B4-07): the two 1-gold payments get a gold check (the sailor's a new line, Yuli's her own line 77):
+// with no gold a new refusal line, with any the way to the ROM's payment. Picks the check's next line as the game does (the first whose
+// range holds the value).
+void CheckDialogueGoldChecks() {
+    Guarded("dialogue patches: gold checks", [] {
+        u32 used0 = get_memUsed();
+        // (`pay`: the check's next line with gold; `takes`: the ROM's 1-gold payment line)
+        struct { u32 file; u8 romCount, from, check, refusal, pay, takes; const char* refusalText; } want[] = {
+            {1054, 64, 43, 64, 65, 44, 44, "No coin, no tale."}, {913, 98, 76, 77, 98, 78, 81, "Not a single coin?"}};
+        bool ok = true;
+        char bad[120] = "";
+        for (auto& w : want) {
+            clearBorgFlag();
+            Borg13Header* raw = (Borg13Header*)getBorgItem(w.file);
+            bool rom = raw && raw->dat->CmdCount == w.romCount && raw->dat->commands_pointer[w.takes].ops[0].com == B13Com_TakeGold;
+            passto_borg13_free(raw);
+            Borg13Header* h = loadBorg13(w.file);
+            const Borg13Data* d = h->dat;
+            const borg13command* L = d->commands_pointer;
+            auto pick = [&](int value) {
+                for (int i = 0; i < 8 && L[w.check].children[i] != 0xFF; i++) {
+                    const borg13command& c = L[L[w.check].children[i]];
+                    if (c.minValue <= value && (value <= c.maxValue || c.maxValue == 65000)) return (int)L[w.check].children[i];
+                }
+                return -1;
+            };
+            bool fine = rom && d->CmdCount == w.romCount + (w.check >= w.romCount ? 2 : 1) && L[w.from].children[0] == w.check &&
+                        (L[w.check].bitmask & 7) == 4 && L[w.check].ops[1].com == B13Com_CheckPartyGoldU16 &&
+                        d->text[L[w.check].text_marker] != 0 && pick(0) == w.refusal && pick(1) == w.pay &&
+                        pick(500) == w.pay && strstr(d->text + L[w.refusal].text_marker, w.refusalText) != NULL;
+            int again = Port_PatchDialogue(w.file, h->dat);
+            passto_borg13_free(h);
+            if (!fine && ok) snprintf(bad, sizeof bad, " (dialogue %u)", w.file);
+            ok = ok && fine && again == 0;
+        }
+        Check(ok && get_memUsed() == used0,
+              "dialogue fixes: the sailor's legend (1054) and Pogerol's Spice (913) check the party's gold before the 1-gold "
+              "payment (no gold: a new refusal line; 1 or more: the ROM's payment); a second patch changes nothing; "
+              "freed again%s", bad);
+    });
+}
+
 // K11k (B26): containers whose "opened" flag is shared with another container, set by a dialogue, or a fixed flag
 // (0, 1): such a chest can be found open without having been opened.
 void ListChestFlags() {
@@ -1854,6 +1896,7 @@ void CheckPipeline() {
     CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();
+    CheckDialogueGoldChecks();                         // U15 (sweep 4, B4-07)
     ListFlagRefs();
     ListPlacements();
     if (getenv("AMANN_FLOATERS")) ListFloaters();

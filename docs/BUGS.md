@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 111 rows (B63-B66 from sweep 4, 2026-11-03).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 115 rows (B63-B69 and E12 from sweep 4, 2026-11-03).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (66)
+## Bugs (69)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -101,8 +101,11 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B64 | QUEST GUIDE: the marks can point at a door not shown yet or locked for good | bug (port) | fixes | Low | The quest guide | — | Fixed (port, U14) | fixed cd7e7ee (`guide.cpp` `DoorOpen`; `CheckGuideWay` with the story's flags; A4-02) | |
 | B65 | The aim marker for a thrown weapon is magenta, not green | bug (port) | fixes | Low | Combat | — | Fixed (port, U14) | fixed cd7e7ee (`GameCombat.cpp`; A4-01) | |
 | B66 | Two stacks of one item (a used and a fresh wand): picking either uses the first | bug (port) | fixes | Low | The pack | — | Fixed (port, U14) | fixed cd7e7ee (`InvShopControl.cpp`, `InvShop.cpp`; C4-03) | |
+| B67 | The desert party of Skeleton Archers and Wights is often a single Skeleton, and beating it removes it for good | bug (data) | fixes | Medium | Overworld (15,25) | — | Fixed (port, U15) | fixed 78f6107 (`map_patch.cpp` size 5-6; `CheckPartySizes`; sweep 4 C4-01) | |
+| B68 | Some monster parties never field their last enemy (a Bandit Boss, a Human Bandit) | bug (data) | fixes | Low | Overworld (8,12), (5,8) | — | Fixed (port, U15) | fixed 78f6107 (`map_patch.cpp` sizes; C4-02) | |
+| B69 | Heal With Herbs uses up the herb when the healer is too tired to try | bug | fixes | Low | The Healer menu | — | Fixed (port, U15) | fixed 78f6107 (`Party.cpp` `HerbHeal`, `HealingFunc2`; C4-04) | |
 
-## Exploits (11)
+## Exploits (12)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -117,6 +120,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E09 | Taking Endurance gear on and off while wounded raises max HP each time | exploit | fixes | Medium | Party menu, Endurance gear | — | Fixed (port, U13) | fixed 6eacf39 (the maximum takes and gives back the whole amount; sweep 3 B-04) |  |
 | E10 | Saving wounded with +Endurance gear loads at full health with hidden extra HP | exploit | fixes | Medium | Saves | — | Fixed (port, U13) | fixed 6eacf39 (`CharStats::Save` at 0 or more; B-05) |  |
 | E11 | Re-hiring a benched member adds their spare starting weapons again | exploit | fixes | Low | Keelin, Abrecan, Arturo, Becan | — | Left as shipped (Jeremy) | left (B-01: "most won't bother with that exploit") |  |
+| E12 | Oriana's Letter sells for 100; every other story item is worth 0 | exploit | fixes | Low | Shops | — | Left as shipped (Jeremy) | left (B4-06: "they probably gave it so that you could get money early on") | |
 
 ## Quality of life (29)
 

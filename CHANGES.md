@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-62 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+63 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -68,6 +68,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | The desert party of Skeleton Archers and Wights south of the desert gate is often a single Skeleton, and beating it removes the real party for good | The whole party is always there |
 | port | Some monster parties never field their last enemy (a Bandit Boss never joins his bandits; one of two Human Bandits never comes) | Every enemy listed is there |
 | port | Heal With Herbs (and restoring a stat with a herb) uses up the herb even when the healer is too tired to try | The herb is kept when the healer can't try |
+| port | With no gold at all, the traders' spice on the forest road and the sailor's legend in Port Saiid (1 gold each) come free | With no gold they say no |
 | port | A trap's message shows the rolled damage even when the "never below 1 Endurance" rule took less | It shows what was taken |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
