@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 107 rows (Q34 the quest guide, 2026-11-03).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 111 rows (B63-B66 from sweep 4, 2026-11-03).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (62)
+## Bugs (66)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -97,6 +97,10 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B60 | Experience above 16,777,215 wraps around when saved and lowers the level | bug | fixes | Low | Saves | — | Fixed (port, U13) | fixed 6eacf39 (held in `AddExp`; B-06) |  |
 | B61 | Trahern's Sword can be sold before it is returned (his quest can't finish) | bug | fixes | Low | Shops; dialogue 936 | — | Fixed (port, U13) | fixed 6eacf39 (`Barter.cpp`; C-05) |  |
 | B62 | A trap's message shows the rolled damage, not what was taken | bug (text) | fixes | Low | Traps | — | Fixed (port, U13) | fixed 6eacf39 (`TrapMenu.cpp`; C-05) |  |
+| B63 | QUEST GUIDE: a finished step comes back as the next step (after the voyage home, Niesen's sacrifice, Roog's Cave, a dismissal, Dougal's betrayal) | bug (port) | fixes | Medium | The quest guide | — | Fixed (port, U14) | fixed cd7e7ee (`guide.cpp` done flags; `CheckGuideClears`; sweep 4 B4-01 to B4-05) | |
+| B64 | QUEST GUIDE: the marks can point at a door not shown yet or locked for good | bug (port) | fixes | Low | The quest guide | — | Fixed (port, U14) | fixed cd7e7ee (`guide.cpp` `DoorOpen`; `CheckGuideWay` with the story's flags; A4-02) | |
+| B65 | The aim marker for a thrown weapon is magenta, not green | bug (port) | fixes | Low | Combat | — | Fixed (port, U14) | fixed cd7e7ee (`GameCombat.cpp`; A4-01) | |
+| B66 | Two stacks of one item (a used and a fresh wand): picking either uses the first | bug (port) | fixes | Low | The pack | — | Fixed (port, U14) | fixed cd7e7ee (`InvShopControl.cpp`, `InvShop.cpp`; C4-03) | |
 
 ## Exploits (11)
 
