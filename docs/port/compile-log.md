@@ -3940,3 +3940,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `Port_ToolsSenseAuraOpen`. `tools/port/scripts/item-details.txt`: `press-until aura 1 A`, the shot, `expect aura 1`,
   `press A`, `wait-until aura 0` (before, the next A closed the box before the shot).
 - Linux: 379 checks; `item-details` passes (the log: `aura 1 at retrace 3290`, `aura 0 at retrace 3340`).
+
+## 2026-11-02: U13, sweep 3's fixes
+- Port bugs: `include/borg/borg9/b9voxel.h` (`LockLV` a `u16`), `src/world/Lockpick.cpp`, `src/world/ObjectJumpTables.cpp`,
+  `src/port/tools.cpp`, `port/check_borg.cpp`; `src/save/SaveParty.cpp` (`LoadSpellEffect`, `LoadPotionEffect` read in
+  order; `SaveTimer` 0xFFF for ever; `Port_LoadSheetEffects`), `include/save/savefiles.h`.
+- ROM bugs: `src/combat/CombatEntity.cpp` (gear loops, fire flasks' resistances, "is unharmed"), `src/gameclasses/Entity.cpp`
+  (gear loops, Endurance gear, holds, EXP ceiling), `src/gameclasses/Party.cpp` (gear loops), `src/gameclasses/Stats.cpp`
+  (current Endurance saved at 0 or more), `src/ui/menus/shops/InvShop.cpp` (gear list, price cap), `src/dialogue/DialogueMode.cpp`
+  (price cap), `src/ui/menus/shops/Barter.cpp` (Trahern's Sword), `src/ui/menus/TrapMenu.cpp` (the damage taken),
+  `src/port/map_patch.cpp` (the Goblin Camp chest, flag 4981), `src/port/data_patch.cpp` (the Acid Flask's text).
+- `port/check_data.cpp` `CheckSweep3Fixes`; `port/check_borg.cpp` the map fixes and free flags. Scripts (new):
+  `tools/port/scripts/gear-slots.txt`, `tools/port/scripts/chest-lock.txt`.
+- Linux: 384 checks; the 54 non-recorded scripts pass (with the two new ones); the recorded sounds unchanged (`new-game`
+  `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`,
+  `fight` `59ef4ee3...`).

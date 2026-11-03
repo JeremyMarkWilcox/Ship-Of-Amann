@@ -216,7 +216,7 @@ void loot_func(voxelObject *v, u16 A, u16 B) {
         TrapMenu::InitMenu(v);
         return;
     }
-    if (*(u16 *)cont->LockLV != 0) {
+    if (cont->LockLV != 0) {
         lockpicking_check(v);
         return;
     }
@@ -414,7 +414,7 @@ u8 exploding_container_check(voxelObject *v, Borg9Data *map) {
     if (container_open_check(cont->openFlag) || used) {
         // opened: show the opened model, nothing left inside
         replace_container_voxel(v, 1, map);
-        *(u16 *)cont->LockLV = 0;
+        cont->LockLV = 0;
         cont->trapArmed = 0;
         cont->Gold = 0;
         SetVoxelActive(v, false);

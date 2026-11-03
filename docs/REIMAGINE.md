@@ -35,6 +35,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea |
 | R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea |
 | R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea |
+| R25 | Nine journal entries no event writes (the Mirari caves, the first Dryad, the dark lighthouse, the knight on the road, the sea voyage, Fyrsil's hope, Lugash and the Horn under the Barrow, find Fyrsil) | sweep 3 C-04 | Idea (not on the sheet yet) |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -225,3 +226,16 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
 
 - The conversation skip (Q26, L9: hold Start 3 s, to the next question) is wanted in the Reimagined version too
   (Jeremy, 2026-10-29); it is port code (`src/port/dialog_skip.cpp`), so a Reimagined build has it as is.
+
+## R25. From sweep 3 (2026-11-02, `claude/SWEEP3_FINDINGS.md`)
+
+- **R25, the journal's unwritten entries (C-04; Jeremy: "reimagined").** Nine of the journal's 71 entries are shown by
+  event flags nothing sets (no dialogue, map object, computed flag or code; `AMANN_FIND_FLAGS` lists none): 142 the Mirari
+  caves, 223 the first Dryad (`FLAG_JournalMetDryad`, unused), 274 the lighthouse is dark, 287 a knight blocks the road,
+  297 the sea voyage began, 390 hope from Fyrsil, 511 Lugash under the Barrow, 512 the Horn under the Barrow, 513 find
+  Fyrsil. (Entry 66, flag 542, is R21's.) Each could be set from the event it describes (`kImplications` in
+  `src/port/flag_patch.cpp`).
+- **Kept as shipped (Jeremy):** enemies that flee still give their EXP and loot ("you deserve the loot"); reinforcements
+  step in for the fallen each round, and only while more than half the enemies stand can a waiting one with low morale
+  run off instead (A-03). Re-hiring a benched member (Keelin, Abrecan, Arturo, Becan) adds their spare starting weapons
+  to the pack again (B-01): left ("most won't bother with that exploit").

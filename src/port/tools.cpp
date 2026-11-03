@@ -499,7 +499,7 @@ static ItemInstance* WornItem(int member, u16 id, int* gearIndex) {
     if (c->armor[0] && c->armor[0]->base.id == id) { *gearIndex = -2; return &c->armor[0]->base; }
     if (c->armor[1] && c->armor[1]->base.id == id) { *gearIndex = -3; return &c->armor[1]->base; }
     if (c->pItemList)
-        for (u32 i = 0; i < c->pItemList->usedItems; i++)
+        for (u32 i = 0; i < c->pItemList->maxItems; i++)
             if (c->pItemList->pItem[i] && c->pItemList->pItem[i]->base.id == id) {
                 *gearIndex = (int)i;
                 return &c->pItemList->pItem[i]->base;
@@ -883,7 +883,7 @@ bool Port_ToolsUse(int object) {
     if (v->header.type == VOXEL_Container)
         Port_Log("tools: use %d: a container at (%.1f, %.1f), opened flag %u (%s), blown-up flag %u (%s), trap %u armed %u, lock %u", object, v->header.pos.x,
                  v->header.pos.z, v->container.openFlag, getEventFlag(v->container.openFlag) ? "on" : "off", v->container.explodeFlag,
-                 getEventFlag(v->container.explodeFlag) ? "on" : "off", v->container.trap_lv, v->container.trapArmed, v->container.LockLV[0]);
+                 getEventFlag(v->container.explodeFlag) ? "on" : "off", v->container.trap_lv, v->container.trapArmed, v->container.LockLV);
     else Port_Log("tools: use %d: kind %u at (%.1f, %.1f)", object, v->header.type, v->header.pos.x, v->header.pos.z);
     run_voxelFuncs0(v, (u16)object, 0);
     return true;

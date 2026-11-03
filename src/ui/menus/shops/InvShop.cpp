@@ -144,7 +144,7 @@ void WidgetInvShop::InitMenu() {
             if (PARTY->Members[member]->armor[1])
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->armor[1]->base, 1, member));
             CharGear* gear = PARTY->Members[member]->pItemList;
-            for (u32 n = 0; n < MEMBER_ITEMS && n < gear->usedItems; n++) {
+            for (u32 n = 0; n < MEMBER_ITEMS && n < gear->maxItems; n++) {   // PORT (U13, A-01): every slot
                 GearInstance* item = gear->pItem[n];
                 if (item) {
                     SMIItem* entry = new SMIItem(&item->base, 1, member);
@@ -229,7 +229,9 @@ u32 WidgetInvShop::GetGoldPrice(u16 index) {
     if (selling) ret = (u16)(price * (1.0f - barter) * 0.5f);
     else {
         float gold = price;
-        ret = (u16)(barter * gold + gold);
+        // PORT (U13, sweep 3 C-03): held at 65,535 (the ROM wrapped a marked-up price past it)
+        float cost = barter * gold + gold;
+        ret = cost > 65535.0f ? 65535 : (u16)cost;
     }
     this->pricedItem = item;
     return ret;

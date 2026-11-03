@@ -69,7 +69,7 @@ struct container_Dat {
     u16 trapArmed; // the trap is set (the trap menu opens only while this is set and trap_lv != 0xFF)
     ItemID LootCat; /* chestdb id */
     u16 LootType; // uses TreasureType
-    u8 LockLV[2];
+    u16 LockLV; // the lock level (U13: was u8[2], so the converter left it unswapped and PC read 0x0N00 as 0)
     u16 Gold; /* money */
     ItemID item; /* static item */
     u16 unk1A; /* align? */

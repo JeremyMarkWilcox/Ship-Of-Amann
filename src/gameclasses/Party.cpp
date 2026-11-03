@@ -468,7 +468,7 @@ u8 itemtype_gear(Party* p, u8 slot, ItemInstance* item, CharSheet* chara, ItemID
     CharGear* gear = chara->pItemList;
     u32 i = 0;
     u8 type = ITEMIDTYPE(id);   // a byte (found by the permuter)
-    for (; i < gear->usedItems; i++) {
+    for (; i < gear->maxItems; i++) {   // PORT (U13, sweep 3 A-01): every slot (a gap hid the last piece)
         GearInstance* worn = gear->pItem[i];
         if (worn && ITEMIDTYPE(worn->base.id) == type) {
             if (oId) *oId = worn->base.id;
@@ -1666,7 +1666,7 @@ u8 Party::UnequipMemberItemOfID(s32 slot, ItemID id) {
         return true;
     }
     CharGear* gear = chara->pItemList;
-    for (u32 i = 0; i < gear->usedItems; i++) {
+    for (u32 i = 0; i < gear->maxItems; i++) {   // PORT (U13, A-01): every slot
         if (gear->pItem[i] && gear->pItem[i]->base.id == id) {
             Entity::UnequipGear(chara, i);
             return true;
@@ -1719,7 +1719,7 @@ u8 Party::GetEquipError3(u8 slot, ItemInstance* item, CharSheet* chara, u8 max, 
     u32 worn = 0;
     CharGear* gear = chara->pItemList;
     u8 type = ITEMIDTYPE(id);   // a byte (found by the permuter)
-    for (; i < gear->usedItems; i++) {
+    for (; i < gear->maxItems; i++) {   // PORT (U13, sweep 3 A-01): every slot (a gap hid the last piece)
         if (gear->pItem[i] && ITEMIDTYPE(gear->pItem[i]->base.id) == type) worn++;
     }
     if (worn >= max) return 1;

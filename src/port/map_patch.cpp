@@ -9,7 +9,9 @@
 //              loot 0802); they share the blown-up flag 1655 too
 //   flag 1928  GoblinCamp (3,9) map 13703 object 14 (loot 083D)   and  GoblinCamp (3,5) map 13710 object 12 (loot
 //              083C), whose blown-up flag is 1928 as well
-// The second chest of each pair gets flags of its own: 4990-4987, flags no dialogue, map object, computed flag or code
+//   flag 1985  GoblinCamp (5,7) map 13652 object 33 (loot 083D)   and  GoblinCamp (5,3) map 13653 object 15 (loot
+//              083C): their blown-up flag (U13, sweep 3 C-02: one exploding removed the other untouched)
+// The second chest of each pair gets flags of its own: 4990-4987 and 4981, flags no dialogue, map object, computed flag or code
 // uses (the data check lists the free ones and checks these). Left as they are: maps 4524 / 4526 (two versions of one
 // Goblin Camp room, the same chest) and 4328 / 4332 (Overworld (15,16) and (15,17): the same chest twice, same loot).
 //
@@ -53,6 +55,7 @@ const ObjectPatch kPatches[] = {
     {5272, 14, kExplodeFlag, 1655, 4988},
     {13710, 12, kOpenFlag, 1928, 4987},
     {13710, 12, kExplodeFlag, 1928, 4987},
+    {13653, 15, kExplodeFlag, 1985, 4981},  // U13 (C-02)
     {4418, 11, kPosY, 0, 0, -24.9058f, -27.49f},   // B14
     {4300, 37, kOpenFlag, 0, 4986},         // E05
     {4735, 45, kOpenFlag, 0, 4985},
@@ -97,7 +100,7 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
 }
 
 namespace {
-const u16 kGivenFlags[] = {4990, 4989, 4988, 4987, 4986, 4985, 4984, 4982};   // (B26: 4990-4987; E05: the rest)
+const u16 kGivenFlags[] = {4990, 4989, 4988, 4987, 4986, 4985, 4984, 4982, 4981};   // (B26: 4990-4987; E05: 4986-4982; U13: 4981)
 } // namespace
 int Port_MapPatchFlagCount() { return (int)(sizeof kGivenFlags / sizeof kGivenFlags[0]); }
 u16 Port_MapPatchFlag(int i) { return i >= 0 && i < Port_MapPatchFlagCount() ? kGivenFlags[i] : 0; }

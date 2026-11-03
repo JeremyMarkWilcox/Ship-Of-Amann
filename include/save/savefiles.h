@@ -64,6 +64,7 @@ struct SaveParty {
     static void LoadArmor(SaveFile *sav,CharSheet *chara);
     static void LoadGear(SaveFile *sav,CharSheet *chara);
 };
+void Port_LoadSheetEffects(SaveFile* sav, CharSheet* chara);   // PORT (U13): LoadCharSheetEffects' effects part
 
 struct SavePartyHeader {
     int time;

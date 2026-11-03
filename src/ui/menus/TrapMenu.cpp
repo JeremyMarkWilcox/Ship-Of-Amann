@@ -156,8 +156,12 @@ BaseWidget* TrapMenu::TakeDamage(s16 level, char* firstLine) {
         CharStats_s* stats = member->Stats;
         if (damage < CharStats::getModded(stats, STAT_END))
             CharStats::addModdedHealth(stats, STAT_END, -damage);
-        else   // never below 1 endurance
-            CharStats::addModdedHealth(stats, STAT_END, -CharStats::getModded(stats, STAT_END) + 1);
+        else {   // never below 1 endurance
+            // PORT (U13, sweep 3 C-05): the message says what was really taken (the ROM showed the roll)
+            s16 taken = CharStats::getModded(stats, STAT_END) - 1;
+            CharStats::addModdedHealth(stats, STAT_END, -taken);
+            damage = taken;
+        }
         sprintf(line, Cstring(TrapMenuDamage), member->name, damage);
         u32 lineWidth = Font::GetWidthScaled(gGlobals.scene.font, line, 1.0f);
         if (width < lineWidth) width = lineWidth;

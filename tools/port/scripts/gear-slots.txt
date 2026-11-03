@@ -1,0 +1,21 @@
+# Sweep 3 A-01 (U13): a gap in the gear list. Taking off a piece that isn't the last left a hole the game's loops
+# (to the count of pieces worn) never looked past, so the last piece was skipped: new boots went on beside the worn
+# ones (two pairs' Protection), more than two rings fit, and that piece's resistance was ignored.
+# Helm, cloak and Boots of Adamant on; the helm off; Leather Boots on: they replace the Boots of Adamant, which go
+# back to the pack. No screenshots. A few seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\gear-slots.txt
+
+skip-splash
+start-game
+give 0903                            # a helm
+give 0A00                            # a cloak
+give 0F01                            # Boots of Adamant
+give 0F04                            # Leather Boots
+equip 0 0903
+equip 0 0A00
+equip 0 0F01
+unequip 0 0903                       # the gap
+equip 0 0F04
+expect item 0F01 1                   # the Boots of Adamant are back in the pack (the ROM: still worn)
+expect item 0F04 0
+quit

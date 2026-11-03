@@ -43,7 +43,10 @@ u8 SaveParty::LoadPotionEffect(SaveFile* sav, CharSheet* chara) {
         Advance(sav, SaveBits_PotionPower + SaveBits_Timer);
         return 0;
     }
-    Entity::ApplyPotionEffect(chara, id, LoadBits(sav, SaveBits_PotionPower), LoadTimer(sav));
+    // U13: read in the save's order (the arguments' order is unspecified in C++: g++ read the timer first)
+    u8 power = LoadBits(sav, SaveBits_PotionPower);
+    s32 timer = LoadTimer(sav);
+    Entity::ApplyPotionEffect(chara, id, power, timer);
     return 0;
 }
 
@@ -68,8 +71,11 @@ Temp_enchant* SaveParty::LoadSpellEffect(SaveFile* sav) {
     }
     Temp_enchant* ench;
     ALLOC(ench, 167);
-    TempEnchant::Init(ench, LoadBits(sav, SaveBits_SpellIndex), level, 0, LoadBits(sav, SaveBits_SpellVarA),
-                      (u8)LoadBits(sav, SaveBits_SpellVarB) != 0);
+    // U13: read in the save's order (the arguments' order is unspecified in C++: g++ read varB first)
+    u8 index = LoadBits(sav, SaveBits_SpellIndex);
+    u8 varA = LoadBits(sav, SaveBits_SpellVarA);
+    bool varB = (u8)LoadBits(sav, SaveBits_SpellVarB) != 0;
+    TempEnchant::Init(ench, index, level, 0, varA, varB);
     if (ench->varA == 0x1F) ench->varA = -1;   // 5 bits: 0x1F stands for -1
     ench->timer = LoadTimer(sav);
     return ench;
@@ -220,7 +226,10 @@ u32 SaveParty::LoadGold(SaveFile* sav) {
 
 // Save a timer, in units of 2 in-game minutes.
 void SaveParty::SaveTimer(SaveFile* sav, u32 t) {
-    SaveBits(sav, (u16)(t / MINUTES(2)), SaveBits_Timer);
+    // U13: "forever" (-1) as 0xFFF, the value LoadTimer reads back as -1 (the ROM wrote 2603: 87 hours)
+    u32 v = t == (u32)-1 ? 0xFFF : t / MINUTES(2);
+    if (v > 0xFFF) v = 0xFFE;
+    SaveBits(sav, (u16)v, SaveBits_Timer);
 }
 
 // Load a timer (-1 for "forever").
@@ -315,13 +324,25 @@ CharSheet* SaveParty::LoadCharSheetEffects(SaveFile* sav) {
         Advance(sav, SaveBits_SpellEffects + SaveBits_PotionEffects);
         return NULL;
     } else {
-        for (i = 0; i < MAGIC_FXMAX; i++) chara->effects[i] = LoadSpellEffect(sav);
-        ALLOCS(chara->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, 1855);
-        N64memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
-        for (i = 0; i < POTION_FXMAX; i++) LoadPotionEffect(sav, chara);
+        Port_LoadSheetEffects(sav, chara);
         chara->portrait = loadBorg8(gEntityDB->GetPortrait(chara->ID));
     }
     return chara;
+}
+
+// The spell and potion effects of a loaded sheet (LoadCharSheetEffects; apart so the data check can run it without
+// the portrait).
+void Port_LoadSheetEffects(SaveFile* sav, CharSheet* chara) {
+    for (u8 i = 0; i < MAGIC_FXMAX; i++) {
+        Temp_enchant* ench = SaveParty::LoadSpellEffect(sav);
+        // PORT (U13, sweep 3 B-03): a slot the loaded gear already filled keeps the gear's own effect (the ROM
+        // overwrote it: the gear's copy leaked and RemoveEquipment no longer found its "forever" timer)
+        if (ench && chara->effects[i]) { FREE(ench, 3125); }
+        else if (ench) chara->effects[i] = ench;
+    }
+    ALLOCS(chara->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, 1855);
+    N64memset(chara->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+    for (u8 i = 0; i < POTION_FXMAX; i++) SaveParty::LoadPotionEffect(sav, chara);
 }
 
 // Load and equip the shield.

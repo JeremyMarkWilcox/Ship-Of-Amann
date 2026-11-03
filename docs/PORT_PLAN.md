@@ -2113,6 +2113,30 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   **`aura`** (`Port_ToolsSenseAuraOpen`: 1 while `gCombatP->SenseAuraWidget` is open, 0 not, -1 no battle) for
   `wait-until` / `press-until` / `expect`; `item-details.txt` presses until `aura 1`, takes the shot, `expect aura 1`,
   then closes it (`aura 0`).
+- [x] **U13. Sweep 3's fixes** (research: `claude/SWEEP3_FINDINGS.md`; Jeremy's choices 2026-11-02). Two the port broke:
+  - **C-01** chest locks: `container_Dat::LockLV` was `u8[2]`, left unswapped by `convert_b9.cpp` and read as one `u16`
+    (lock 8 read 0x0800, cut to 0 by `Party::Lockpicking(u8)`: any Thief opened every locked chest). Now a `u16`
+    (`b9voxel.h`; `Lockpick.cpp`, `ObjectJumpTables.cpp` `loot_func`, the `use` tool, `check_borg`). **The editor
+    compiles `convert_b9.cpp` with this header: a use of `LockLV[0]` there needs the same change.**
+  - **B-02** effects loaded out of order: `LoadSpellEffect` / `LoadPotionEffect` passed several `LoadBits` as one call's
+    arguments (C++ leaves their order open; g++ read them backwards: Boots of Speed came back as Debilitation). Read
+    into locals in order.
+  The ROM's own, fixed outright: **A-01** the gear list's gaps (loops to `usedItems` skipped the last piece after an
+  unequip: `itemtype_gear`, the ring count, `CalcGearResist`, `MagicResistChecks`, `EquipStamina`, `CampHeal`, the item
+  lookup, `Party.cpp` ~1669, the `use` tool, the shop's list: now to `maxItems`); **B-03** `SaveTimer` writes "for ever"
+  as 0xFFF, and `Port_LoadSheetEffects` (`LoadCharSheetEffects`' effects part, apart for the data check) keeps a slot the
+  loaded gear already filled; **B-04** Endurance gear: the maximum takes and gives back the whole amount, only the
+  current value is held at 1 (`ApplyEquipment` / `RemoveEquipment`); **B-05** `CharStats::Save` writes a current
+  Endurance below 0 as 0; **B-06** experience held at 0xFFFFFF (`AddExp`, `ModExpTotal`); **C-02** GoblinCamp map
+  13653 object 15's blown-up flag 1985 -> 4981 (`map_patch.cpp`); **A-05** fire flasks through `CalcAttackResist`;
+  **A-06** a hold ends only when no other hold is left (`ReverseSpellEffect`); **C-03** shop prices held at 65,535
+  (`InitShop`, `GetGoldPrice`); **A-07** "<target> is unharmed." for a 0-damage hit (only an immunity gives 0); trap
+  messages show the Endurance taken; Trahern's Sword (073A) can't be sold or dropped at a treasure (`Barter.cpp`). Text:
+  **A-04** the Acid Flask's description (potion text 3: it lowers Protection; Jeremy: "much more useful"). Left (Jeremy):
+  B-01 (spare weapons on a re-hire), A-02 (fled enemies pay out), A-03 (the reinforcements' flee test); C-04 the cut
+  journal entries -> Reimagined R25. Checks 380-384 (`CheckSweep3Fixes`: Endurance gear, the boots and a potion through
+  a save, a wounded save, the EXP ceiling, the Acid text; `CheckMapPatches`: the Goblin Camp pair and the lock level);
+  scripts `gear-slots.txt` (A-01), `chest-lock.txt` (C-01).
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 

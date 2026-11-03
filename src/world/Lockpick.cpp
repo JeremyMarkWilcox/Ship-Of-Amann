@@ -20,7 +20,7 @@
 void lockpicking_check(voxelObject* vox) {
     u16 type = vox->header.type;
     u16* lockLevel = NULL;
-    if (type == VOXEL_Container) lockLevel = (u16*)vox->container.LockLV;
+    if (type == VOXEL_Container) lockLevel = &vox->container.LockLV;
     if (type == VOXEL_Teleporter) lockLevel = &vox->teleport.lock_lv;
     if (PARTY->Lockpicking(*lockLevel, gGlobals.text)) {
         // it worked: closing the message opens the object

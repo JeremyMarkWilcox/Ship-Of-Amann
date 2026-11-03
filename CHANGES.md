@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-46 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+59 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -53,6 +53,19 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | The armor panel's "Total Protection" and "Total Defense" count only the armor and shield | Named "Armor Protection" and "Shield Defense" |
 | port | The Throwing Iron throws as far as a bow (the other plain throws reach 10) | Range 10, as the Throwing Knife |
 | port | The Chaos Shield (the best shield sold) is priced under weaker ones (1,000) | 2,500 |
+| port | After taking off a piece of gear that isn't the last one, a second piece of the same kind can be worn (two pairs of boots, three rings), and that piece's resistance is ignored | Each kind is worn once, and every piece counts |
+| port | Taking Endurance gear (the Ring of Healing, the Haste Amulet, ...) on and off while wounded raises max HP each time | Max HP stays as it was |
+| port | Saving while wounded with +Endurance gear on loads at full health with hidden extra hit points | You load as hurt as you saved |
+| port | Gear spells that last for ever (Boots of Speed's Haste) get an 87-hour timer after a load | They last as long as the gear is worn |
+| port | Two Goblin Camp chests share one trap mark: when one explodes, the other vanishes untouched | Each chest has its own |
+| port | Fire and Inferno Flasks ignore resistances (they hurt the fire-immune Fire Elemental in full) | Fire resistances and weaknesses count, as for weapons and spells |
+| port | With two holding spells on one target (Wall of Bones, Frozen Doom, Web of Starlight), the first to end frees it | It stays held until the last ends |
+| port | Items priced above 65,535 gold cost almost nothing (Boots of Speed at Tamberlain: as little as 2,847) | They cost 65,535, the most a price holds |
+| port | The Acid Flask's description promises continuous damage; it lowers Protection instead | The description says what it does |
+| port | A hit on a target immune to the weapon reads as a dodge | "... is unharmed" |
+| port | Experience above 16,777,215 wraps around when saved and lowers the level | It stops there, so a save keeps it |
+| port | Trahern's Sword can be sold before you return it, and then his quest can't finish | Shops won't take it |
+| port | A trap's message shows the rolled damage even when the "never below 1 Endurance" rule took less | It shows what was taken |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |

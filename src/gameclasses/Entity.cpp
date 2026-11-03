@@ -377,7 +377,12 @@ void Entity::ApplyEquipment(CharSheet* chara, WeaponInstance* item, StatMod* mod
     if (mod && mod->stat != STAT_STAM) {
         s8 amount = LimitStatAdd(chara, mod->stat, mod->mod);
         if (mod->stat != STAT_END) CharStats::AddModded(chara->Stats, mod->stat, amount);
-        else CharStats::AddModdedMagic(chara->Stats, STAT_END, amount);
+        else {
+            // PORT (U13, sweep 3 B-04): the maximum takes the item's whole amount; only the current value is held
+            // at 1 or more. The ROM limited both, so on and off didn't cancel while wounded (max HP crept up).
+            CharStats::AddModdedMagic(chara->Stats, STAT_END, amount);
+            chara->Stats->magicMod[STAT_END] += mod->mod - amount;
+        }
     }
     chara->spellSwitch = 0;
     if (withEffect) ApplyEquipEffect(chara, item);
@@ -441,7 +446,11 @@ void Entity::RemoveEquipment(CharSheet* chara, WeaponInstance* item, u32 withEff
         if (mod->stat != STAT_STAM) {
             s8 amount = LimitStatSub(chara, mod->stat, mod->mod);
             if (mod->stat != STAT_END) CharStats::SubModded(chara->Stats, mod->stat, amount);
-            else CharStats::SubModdedMagic(chara->Stats, STAT_END, amount);
+            else {
+                // PORT (U13, B-04): the maximum gives back the item's whole amount (see ApplyEquipment)
+                CharStats::SubModdedMagic(chara->Stats, STAT_END, amount);
+                chara->Stats->magicMod[STAT_END] -= mod->mod - amount;
+            }
         }
     }
     chara->spellSwitch = 0;
@@ -918,7 +927,17 @@ void Entity::ReverseSpellEffect(CharSheet* chara, u8 slot, CombatEntity* cEnt) {
         case SpellInd_WallOfBones:
         case SpellInd_FrozenDoom:
         case SpellInd_WebOfStarlight:
-            if (cEnt) cEnt->SetFlag(COMBATENT_CANMOVE);
+            if (cEnt) {
+                // PORT (U13, sweep 3 A-06): stay held while another hold (Wall of Bones, Frozen Doom, Web of
+                // Starlight) is still on; the ROM freed the target when the first of two ended
+                bool held = false;
+                for (u32 i = 0; i < MAGIC_FXMAX; i++) {
+                    Temp_enchant* other = chara->effects[i];
+                    if (other && other != ench && (other->index == SpellInd_WallOfBones || other->index == SpellInd_FrozenDoom ||
+                                                   other->index == SpellInd_WebOfStarlight)) held = true;
+                }
+                if (!held) cEnt->SetFlag(COMBATENT_CANMOVE);
+            }
             break;
         case SpellInd_SpiritShield:
         case SpellInd_StarlightShield:
@@ -1067,7 +1086,7 @@ int Entity::EquipStamina(CharSheet* chara, s16 stam, u32 pay) {
     s16 left = AddEquipStamina(chara, &chara->weapons->base, stam, pay);
     left = AddEquipStamina(chara, &chara->armor[0]->base, left, pay);
     left = AddEquipStamina(chara, &chara->armor[1]->base, left, pay);
-    for (u32 i = 0; i < chara->pItemList->usedItems; i++)
+    for (u32 i = 0; i < chara->pItemList->maxItems; i++)   // PORT (U13, A-01): every slot
         left = AddEquipStamina(chara, &chara->pItemList->pItem[i]->base, left, pay);
     if (left <= 0) return 0;
     s16 missing = left;
@@ -1106,7 +1125,7 @@ void Entity::CampHeal(CharSheet* chara, float healing, u32 time) {
     ItemCampStamina(&chara->weapons->base, healing);
     ItemCampStamina(&chara->armor[0]->base, healing);
     ItemCampStamina(&chara->armor[1]->base, healing);
-    for (u32 i = 0; i < chara->pItemList->usedItems; i++) ItemCampStamina(&chara->pItemList->pItem[i]->base, healing);
+    for (u32 i = 0; i < chara->pItemList->maxItems; i++) ItemCampStamina(&chara->pItemList->pItem[i]->base, healing);
 }
 
 // Can the spell be cast at this time of day? 0 yes, 3 or 4 no.
@@ -1165,12 +1184,17 @@ void Entity::AddExp(CharSheet* chara, s32 x) {
     float exp = x * 1.5f;
     chara->EXP->total += (s32)exp;
     chara->EXP->spending += (s32)exp;
+    // PORT (U13, sweep 3 B-06): the save keeps 24 bits of experience; held at the most it can store, so the game and
+    // a loaded save agree (the ROM wrapped it, and the next gain then lowered the level)
+    if ((u32)chara->EXP->total > 0xFFFFFF) chara->EXP->total = 0xFFFFFF;
+    if ((u32)chara->EXP->spending > 0xFFFFFF) chara->EXP->spending = 0xFFFFFF;
     CharStats::AddBase(chara->Stats, STAT_LV, GetLevel(chara) - CharStats::getBase(chara->Stats, STAT_LV));
 }
 
 // Add `x` * 1.5 to the experience total only (to test for a level up).
 void Entity::ModExpTotal(CharSheet* chara, s32 x) {
     chara->EXP->total += (s32)(x * 1.5f);
+    if ((u32)chara->EXP->total > 0xFFFFFF) chara->EXP->total = 0xFFFFFF;   // PORT (U13, B-06)
 }
 
 // Heal `low`-`high` percent of the maximum hit points (not on the Shadow in combat).
@@ -1385,7 +1409,7 @@ ItemInstance* Entity::HasItemEquipped(CharSheet* chara, ItemID id) {
             if (item && item->id == id) return item;
             break;
         default:
-            for (u32 i = 0; i < chara->pItemList->usedItems; i++) {
+            for (u32 i = 0; i < chara->pItemList->maxItems; i++) {   // PORT (U13, A-01): every slot
                 if (chara->pItemList->pItem[i] && chara->pItemList->pItem[i]->base.id == id)
                     return &chara->pItemList->pItem[i]->base;
             }

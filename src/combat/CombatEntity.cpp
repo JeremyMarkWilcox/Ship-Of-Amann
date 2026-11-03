@@ -1093,7 +1093,7 @@ u8 CombatEntity::CalcGearResist(u8 element, float* multiplier) {
         factor *= weapon->resist->percent;
     }
     CharGear* gear = charSheetP->pItemList;
-    for (i = 0; i < gear->usedItems; i++) {
+    for (i = 0; i < gear->maxItems; i++) {   // PORT (U13, sweep 3 A-01): every slot (a gap hid the last piece)
         GearInstance* item = gear->pItem[i];
         if (item && item->resist && DoesElementResist(element, item->resist->element)) {
             found = true;
@@ -1178,7 +1178,7 @@ u8 CombatEntity::MagicResistChecks(SpellInstance* spell, float* multiplier) {
         factor *= weapon->resist->percent;
     }
     CharGear* gear = charSheetP->pItemList;
-    for (i = 0; i < gear->usedItems; i++) {
+    for (i = 0; i < gear->maxItems; i++) {   // PORT (U13, sweep 3 A-01): every slot (a gap hid the last piece)
         GearInstance* item = gear->pItem[i];
         if (item && item->resist && CanResistSpell(spell, item->resist->element)) {
             found = true;
@@ -1337,6 +1337,13 @@ u16 CombatEntity::UseWeaponEnchantment(CombatEntity* target) {
 
 // A weapon attack on `target`: roll to hit, print the result and return the
 // damage.
+// PORT (U13, sweep 3 A-07): a hit on a target immune to the weapon's element does 0 damage; the ROM printed the
+// dodge text for it. "<target> is unharmed" instead (after the game's own "<attacker> attacks <target>").
+static void PortPrintUnharmed(CombatEntity* target) {
+    Gsprintf("%s is unharmed.", target->charSheetP->name);
+    print_combat_textbox(gCombatP, gGlobals.text, 0);
+}
+
 u16 CombatEntity::CalculateWeaponAttack(CombatEntity* target) {
     WeaponInstance* weapon = charSheetP->weapons;
     if (!weapon) return 0;
@@ -1366,7 +1373,7 @@ u16 CombatEntity::CalculateWeaponAttack(CombatEntity* target) {
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
     if (damage) PrintDamage(target, damage);
-    else PrintEvade(target);
+    else PortPrintUnharmed(target);   // PORT (U13, A-07): only an immunity gives 0 here (else at least 1)
     return damage;
 }
 
@@ -1512,7 +1519,7 @@ u16 CombatEntity::WeaponAttack(CombatEntity* target) {
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
     if (damage) PrintDamage(target, damage);
-    else PrintSwingAndMiss(target);
+    else PortPrintUnharmed(target);   // PORT (U13, A-07): only an immunity gives 0 here
     WeaponSkillUpChance(practice, weaponType);
     return damage;
 }
@@ -2073,6 +2080,9 @@ void CombatEntity::FlaskAttack(CombatEntity* target, s16 damage) {
         }
         if (dist > damage) continue;
         s16 splash = damage / dist;
+        // PORT (U13, sweep 3 A-05): fire flasks meet fire resistances, as weapons and spells do (the ROM skipped
+        // them: the fire-immune Fire Elemental took full damage, Trolls no extra)
+        if (item == POTION_FIRE || item == POTION_INFERNO) splash = CalcAttackResist(ent, splash, ELEMENT_FIRE);
         if (ent == target) PrintDamage(ent, splash);
         // only the target itself can be killed by the splash
         if (item == POTION_SLEEP) {

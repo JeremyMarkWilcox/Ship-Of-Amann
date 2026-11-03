@@ -1,0 +1,25 @@
+# Sweep 3 C-01 (U13): a chest's lock level. The map data keeps it as two bytes the port read the wrong way round
+# (0x0800 for lock 8, cut to 0), so any Thief opened every locked chest. Thief must beat the lock, as on the N64.
+# Gwernia Castle (11, 9): the lock-8 chest (object 8, 4,000 gold). Thief 1: "beyond your skill", it stays shut;
+# Thief 9: it opens. No screenshots. A few seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\chest-lock.txt
+
+skip-splash
+start-game
+warp 4 11 9 9 7
+wait 120
+skill 0 Thief 1
+wait 30
+use 8                                # Thief 1 against lock 8
+wait 30
+press A                              # the message
+wait 60
+expect flag 3311 off                 # still shut (the port before U13: opened)
+skill 0 Thief 9
+wait 30
+use 8                                # Thief 9 against lock 8
+wait 30
+press A
+wait 60
+expect flag 3311 on                  # opened
+quit

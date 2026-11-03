@@ -307,8 +307,10 @@ BaseWidget* WidgetBarter::AFunc() {
             m80044a94();
             UpdateGoldText();
             sprintf(Utilities::GetWidgetText(PauseSub->dollmenu->charStats_widget->GoldText), sBarterGoldFormat, PARTY->Gold);
-        } else if (price < 2) {
+        } else if (price < 2 || *(ItemID*)w->ZFunc() == 0x073A) {
             // selling (dropping at a treasure) the party's item
+            // PORT (U13, sweep 3 C-05): nor Trahern's Sword (073A), which his quest needs back (dialogue 936; the
+            // ROM sold it for 750 and the quest could no longer end)
             if (isShop) {
                 ErrPopup(Cstring(MerchantRefuse));
                 return NULL;

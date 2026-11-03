@@ -1011,7 +1011,7 @@ bool MapSane(borgHeader* header, const std::vector<u8>& n64, char* why, size_t w
             else if (H.type == VOXEL_Container)
                 snprintf(more, sizeof more, " opened flag %u exploded %u, loot %04X item %04X gold %u, type %u, lock %u trap %u",
                          V.container.openFlag, V.container.explodeFlag, V.container.LootCat, V.container.item, V.container.Gold,
-                         V.container.LootType, V.container.LockLV[0], V.container.trap_lv);
+                         V.container.LootType, V.container.LockLV, V.container.trap_lv);
             Line("    map file %d object %u: %s at (%.1f, %.1f, %.1f) size %.1f, bits %04X, flags A %u B %u C %u;%s", header->index, i,
                  H.type < 13 ? kKinds[H.type] : "?", H.pos.x, H.pos.y, H.pos.z, H.size, H.Bitfeild, H.flagA, H.flagB, H.flagC, more);
         }
@@ -1486,7 +1486,7 @@ void ListFreeFlags() {
     clear_gamestatefunnel();
     Line("    free event flags (4800-4990, from the top):%s", free.c_str());
     gFreeFlagCount = n;
-    Check(patchFlagsFree && n > 0, "free flags: the map fixes' flags (4990-4984, 4982) are held by no dialogue, map object or "
+    Check(patchFlagsFree && n > 0, "free flags: the map fixes' flags (4990-4984, 4982, 4981) are held by no dialogue, map object or "
           "computed flag and start clear (%u free from 4990 down listed)", n);
 }
 
@@ -1496,7 +1496,7 @@ void CheckMapPatches() {
         u32 used0 = get_memUsed();
         struct { u32 file; u16 object; u16 open, explode; } want[] = {
             {3914, 37, 4990, 1765}, {5272, 14, 4989, 4988}, {13710, 12, 4987, 4987}, {3818, 20, 1854, 1960}, {4028, 56, 1654, 1655},
-            {13703, 14, 1928, 1987}};
+            {13703, 14, 1928, 1987}, {13653, 15, 1924, 4981}, {13652, 33, 1918, 1985}};   // (U13, C-02: the last two)
         bool ok = true;
         char bad[120] = "";
         for (auto& w : want) {
@@ -1522,13 +1522,19 @@ void CheckMapPatches() {
             remove_borg_9(h);
         }
         ok = ok && refillOk;
+        // U13 (sweep 3 C-01): a chest's lock level reads as the ROM's number (it read 0x0800, cut to 0, before)
+        Borg9Header* locked = loadBorg9(5653);
+        u16 lock = locked->dat.voxelObjs[8].container.LockLV;
+        remove_borg_9(locked);
+        if (lock != 8 && ok) snprintf(bad, sizeof bad, " (Gwernia Castle's lock-8 chest reads %u)", lock);
+        ok = ok && lock == 8;
         Borg9Header* tree = loadBorg9(4418);   // K11o (B14): the floating palm, on the ground
         float treeY = tree->dat.voxelObjs[11].header.pos.y;
         bool treeType = tree->dat.voxelObjs[11].header.type == VOXEL_Scene;
         remove_borg_9(tree);
         Check(ok && treeType && treeY > -27.5f && treeY < -27.48f && get_memUsed() == used0,
-              "map fixes: the three pairs of chests that shared an opened flag have one each when loaded (the first of each "
-              "keeps the ROM's); the four treasures that refilled (E05) have flags of their own; the floating palm of Overworld (17,18) stands at y %.2f (the ROM's -24.91); freed again%s",
+              "map fixes: the four pairs of chests that shared an opened or blown-up flag have one each when loaded (the first of each "
+              "keeps the ROM's); the four treasures that refilled (E05) have flags of their own; the floating palm of Overworld (17,18) stands at y %.2f (the ROM's -24.91); Gwernia Castle's lock-8 chest reads 8 (U13); freed again%s",
               treeY, bad);
     });
 }

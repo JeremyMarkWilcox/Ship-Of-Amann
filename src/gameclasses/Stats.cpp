@@ -47,7 +47,9 @@ void CharStats::Save(CharStats_s* stats, SaveFile* save) {
     SaveParty::SaveBits(save, stats->Base[STAT_STR], SaveBits_StatOther);
     SaveParty::SaveBits(save, stats->Base[STAT_DEX], SaveBits_StatOther);
     SaveParty::SaveBits(save, stats->health[STAT_STAM], SaveBits_StatStam);
-    SaveParty::SaveBits(save, stats->health[STAT_END], SaveBits_StatEndLV);
+    // PORT (U13, sweep 3 B-05): the current Endurance leaves out the gear's bonus, so a wounded wearer of +END
+    // gear has it below 0; the ROM saved -3 as 61 in 6 bits (full health and a hidden buffer after a load).
+    SaveParty::SaveBits(save, stats->health[STAT_END] < 0 ? 0 : stats->health[STAT_END], SaveBits_StatEndLV);
     SaveParty::SaveBits(save, stats->health[STAT_LV], SaveBits_StatEndLV);
     SaveParty::SaveBits(save, stats->health[STAT_WIL], SaveBits_StatOther);
     SaveParty::SaveBits(save, stats->health[STAT_INT], SaveBits_StatOther);

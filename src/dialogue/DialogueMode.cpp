@@ -361,7 +361,10 @@ void InitShop(void) {
             Inventory_item *entry = inv->GetItemEntry(inv->GetItemIndex(item));
             f32 price_multis[] = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f, 5.0f};
             STACK_PAD(price_multis);
-            entry->base.price = (f32)entry->base.price * price_multis[shop->multi[1][i]];
+            // PORT (U13, sweep 3 C-03): held at 65,535, the most the price field keeps (the ROM wrapped it: Boots
+            // of Speed x5 = 125,000 became 59,464, then less with the barter)
+            f32 marked = (f32)entry->base.price * price_multis[shop->multi[1][i]];
+            entry->base.price = marked > 65535.0f ? 65535 : (u16)marked;
         }
     }
     for (; i < 23; i++) {

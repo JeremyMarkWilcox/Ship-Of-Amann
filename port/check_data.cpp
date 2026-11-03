@@ -60,6 +60,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "port/rom_records.h"
 #include "port/theatre.h"
 #include "save/savefiles.h"
+#include "world/world.h"
 #include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
 class Party; struct StatMod;
@@ -708,6 +709,134 @@ void CheckSweepDataFixes() {
               "sweep 2: the Chaos Shield costs %u (the ROM: 1,000), the Throwing Iron's range %u (the ROM: 100); Sense Aura: x0 \"%s\", x0.5 \"%s\", x1.25 \"%s\", "
               "x1.5 \"%s\", x2 \"%s\" (the ROM called 1.25 and 1.5 resistant)", chaosPrice, ironRange, w0.c_str(), w5.c_str(),
               w125.c_str(), w15.c_str(), w2.c_str());
+    });
+}
+
+// U13 (sweep 3): equipment's Endurance, gear spells and potions through a save, experience's ceiling, the Acid
+// Flask's text (the gear list's gaps: script gear-slots.txt). Each on a fresh Alaron sheet, freed again.
+void CheckSweep3Fixes() {
+    Guarded("sweep 3 fixes", [] {
+        load_gamestateFunnel();
+        u32 used0 = get_memUsed();
+        auto make = []() {
+            CharSheet* c;
+            ALLOC(c, __LINE__);
+            Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+            c->Stats->Base[STAT_STR] = c->Stats->magicMod[STAT_STR] = c->Stats->Modded[STAT_STR] = 30;
+            c->Stats->Base[STAT_INT] = c->Stats->magicMod[STAT_INT] = c->Stats->Modded[STAT_INT] = 30;
+            Entity::UnequipAll(c);
+            if (!c->potionEffects) {   // (kind 3 makes none)
+                ALLOCS(c->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, __LINE__);
+                N64memset(c->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+            }
+            return c;
+        };
+        auto drop = [](CharSheet* c) { Entity::Free(c); HFREE(c, __LINE__); };
+        auto wound = [](CharSheet* c) {   // down to Endurance 2
+            s32 stam = CharStats::getModded(c->Stats, STAT_STAM), end = CharStats::getModded(c->Stats, STAT_END);
+            if (end > 2) Entity::DecreaseHP(c, stam + end - 2);
+        };
+        auto unequip = [](CharSheet* c, ItemID id) {
+            u16 slot = c->pItemList->GetSlotByID(id);
+            if (slot != 0xFFFF) Entity::UnequipGear(c, (u8)slot);
+        };
+        // B-04: the Ring of Healing (+5 END) taken off while wounded, three times; the Haste Amulet (-3) put on wounded
+        CharSheet* c = make();
+        u32 max0 = Entity::getHPMax(c), maxRing = max0;
+        for (int i = 0; i < 3; i++) {
+            Entity::EquipGear(c, 0x0C1F, NULL);
+            wound(c);
+            unequip(c, 0x0C1F);
+            Entity::addHP(c, 200);
+            maxRing = Entity::getHPMax(c);
+            if (maxRing != max0) break;
+        }
+        u32 maxAmulet = max0;
+        for (int i = 0; i < 2; i++) {
+            wound(c);
+            Entity::EquipGear(c, 0x1304, NULL);
+            unequip(c, 0x1304);
+            Entity::addHP(c, 200);
+            maxAmulet = Entity::getHPMax(c);
+        }
+        bool alive = !Entity::isDead(c);
+        drop(c);
+        // B-02 / B-03: Boots of Speed (Haste for ever) and a Strength potion through the save, as a party member's sheet
+        c = make();
+        Entity::EquipGear(c, 0x0F2A, NULL);
+        Entity::ApplyPotionEffect(c, POTION_STRENGTH, 7, HOURS(2));
+        s32 str0 = CharStats::getModded(c->Stats, STAT_STR);
+        static u8 buf[4096];
+        memset(buf, 0, sizeof buf);
+        SaveFile sav;
+        SaveParty::Init(&sav, buf);
+        SaveParty::SaveCharSheetEffects(&sav, c);
+        SaveParty::Init(&sav, buf);
+        CharSheet* b = SaveParty::LoadCharSheet(&sav);   // as LoadCharSheetEffects, without the portrait
+        if (b->potionEffects) FREE(b->potionEffects, __LINE__);
+        Port_LoadSheetEffects(&sav, b);
+        int haste = 0, wrong = 0;
+        for (int i = 0; i < MAGIC_FXMAX; i++)
+            if (b->effects[i]) {
+                if (b->effects[i]->index == SpellInd_Haste && b->effects[i]->timer == (u32)-1) haste++;
+                else wrong++;
+            }
+        u8 power = 0;
+        u32 timer = 0;
+        for (int i = 0; i < POTION_FXMAX; i++)
+            if (b->potionEffects && b->potionEffects[i] && b->potionEffects[i]->ID == POTION_STRENGTH) {
+                power = b->potionEffects[i]->power;
+                timer = b->potionEffects[i]->timer;
+            }
+        s32 strLoaded = CharStats::getModded(b->Stats, STAT_STR);
+        Entity::ResetEffects(b);   // a battle's end
+        s32 str1 = CharStats::getModded(b->Stats, STAT_STR);
+        unequip(b, 0x0F2A);
+        int left = 0;
+        for (int i = 0; i < MAGIC_FXMAX; i++)
+            if (b->effects[i]) left++;
+        drop(b);
+        drop(c);
+        // B-05: saved wounded with the ring on
+        c = make();
+        Entity::EquipGear(c, 0x0C1F, NULL);
+        wound(c);
+        u32 hpSaved = Entity::getHPCurrent(c);
+        memset(buf, 0, sizeof buf);
+        SaveParty::Init(&sav, buf);
+        SaveParty::SaveCharSheet(&sav, c);
+        SaveParty::Init(&sav, buf);
+        b = SaveParty::LoadCharSheet(&sav);
+        u32 hpLoaded = Entity::getHPCurrent(b), hpMax = Entity::getHPMax(b);
+        drop(b);
+        drop(c);
+        // B-06: experience held at the 24 bits the save keeps
+        c = make();
+        Entity::AddExp(c, 20000000);
+        u32 exp = c->EXP->total;
+        u32 level = CharStats::getBase(c->Stats, STAT_LV);
+        drop(c);
+        u32 usedEnd = get_memUsed();   // (before the flag table goes)
+        clear_gamestatefunnel();
+        // A-04: the Acid Flask's text
+        char** potions = RomString::Load(ROM_PTR(u8, potiondetails_ROM_START_OFFSET), potiondetails_ROM_END_OFFSET - potiondetails_ROM_START_OFFSET);
+        bool acid = strstr(potions[3], "lowering its Protection") != NULL;
+        char acidText[72];
+        snprintf(acidText, sizeof acidText, "%s", potions[3]);
+        RomString::Free(potions);
+        Check(maxRing == max0 && maxAmulet == max0 && alive,
+              "sweep 3 B-04: Endurance gear on and off while wounded leaves max HP %u (ring: %u, amulet: %u; the ROM grew it)",
+              max0, maxRing, maxAmulet);
+        Check(haste == 1 && wrong == 0 && power == 7 && timer == HOURS(2) && str1 <= strLoaded && left == 0,
+              "sweep 3 B-02/B-03: after a save and load the boots' Haste is back for ever (%d, %d wrong), the Strength potion "
+              "power %u timer %u (saved 7, %u); a battle's end leaves STR %d (loaded %d, saved %d; the ROM's Debilitation "
+              "reversed gave +10); taking the boots off ends it (%d left)",
+              haste, wrong, power, timer, (u32)HOURS(2), str1, strLoaded, str0, left);
+        Check(hpLoaded <= hpSaved + 5 && hpLoaded < hpMax,
+              "sweep 3 B-05: saved wounded with the Ring of Healing on at %u HP, loaded at %u of %u (the ROM: full)", hpSaved,
+              hpLoaded, hpMax);
+        Check(exp == 0xFFFFFF && level == 40, "sweep 3 B-06: experience held at %u (24 bits), level %u", exp, level);
+        Check(acid && usedEnd == used0, "sweep 3 A-04: the Acid Flask's text says it lowers Protection (\"%s...\"); freed again (%d bytes left)", acidText, (int)(usedEnd - used0));
     });
 }
 
@@ -1620,6 +1749,7 @@ void CheckTables() {
     Section("D5 text and tables");
     CheckStringTables();
     CheckSweepDataFixes();
+    if (gEntityDB && gItemDBp) CheckSweep3Fixes();   // U13
     CheckCinematicText();
     CheckEventFlags();
     CheckAudioKeys();

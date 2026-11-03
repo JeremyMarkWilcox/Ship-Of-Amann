@@ -89,6 +89,10 @@ const TextFix kTextFixes[] = {
      "A scroll from Oriana. Allows a character of the Elemental school to learn the Strength spell."},
     {itemdetails_ROM_START_OFFSET, 64, "Allows a character of the Necromancy school to learn the Tap Strength spell.",
      "Allows a character of the Necromancy school to learn the Tap Stamina spell."},
+    // U13 (sweep 3 A-04, Jeremy: "correct that text that it lowers defense"): the Acid Flask does no damage;
+    // it lowers the Protection of everyone near where it lands until the battle ends
+    {potiondetails_ROM_START_OFFSET, 3, "This vicious fluid eats into the flesh of any creature it touches, doing continuous damage.  Creating an Acid Flask requires 3 Gemstones, 2 Spices, and an Alchemist rank of at least 5.",
+     "This vicious fluid eats into the armor of any creature it touches, lowering its Protection for the rest of the battle.  Creating an Acid Flask requires 3 Gemstones, 2 Spices, and an Alchemist rank of at least 5."},
 };
 
 } // namespace
