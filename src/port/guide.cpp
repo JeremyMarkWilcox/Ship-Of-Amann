@@ -14,6 +14,7 @@
 #include "borg/borg9/b9voxel.h"
 #include "world/borgMaps.h"
 #include "world/wander.h"
+#include "world/vobjects.h"
 #include "world/MiniMap.h"
 #include "engine/mathN64.h"
 #include <chrono>
@@ -30,6 +31,12 @@ namespace {
 // The hints say only what the game has told the player when the step appears (Jeremy, 2026-11-03: no spoilers): 18
 // were reworded from the research's (names the story hadn't given yet: Edur, Kitarak, Pandara, Captain Amann, Loden,
 // Pochanargat, the Oisin portal, the recruits; "the strange spirit" at the start).
+// U14 (sweep 4, B4-01 to B4-05; Jeremy 2026-11-03: "per step"): the game clears some done flags again later (dialogue
+// 1072 and the Port Saiid docks clear 3210, Roog's Cave's entrance trigger clears 587, a member leaving clears their
+// joined flag: 412 Niesen, 89-91 the castle's three (5004), 574 Dougal), so those steps also count as done once a later
+// story flag is set: M06 122 (Erromon reached), M24 308 (the island), M30 438 (the tower entered) and 448 (Niesen's
+// sacrifice), M43 588, O17 582 (Dougal turned enemy). None of these is cleared by a dialogue. Before the tower, a
+// Niesen who leaves brings M30 back on purpose (the tower's door wants him).
 // {id, main, hint, needs (all), clear (none), until, region, cellX, cellY, x, z}
 const PortGuideStep kSteps[] = {
     {1, true, "Talk to the man on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
@@ -37,7 +44,7 @@ const PortGuideStep kSteps[] = {
     {3, true, "Leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified
     {4, true, "Go to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
     {5, true, "See the King in the throne room", {63}, {67}, 0, 4, 9, 1, 8.0f, 8.0f},   // M05 verified
-    {6, true, "Find two companions in the castle", {67}, {5004}, 0, 4, 7, 1, 13.0f, 10.0f},   // M06 verified
+    {6, true, "Find two companions in the castle", {67}, {5004, 122}, 0, 4, 7, 1, 13.0f, 10.0f},   // M06 verified
     {7, true, "Go to Erromon, the Mirari city", {5004}, {122}, 0, 0, 3, 9, 79.0f, 87.0f},   // M07 verified
     {8, true, "Meet King Txomin", {122}, {140, 166}, 0, 7, 11, 9, 14.0f, 8.0f},   // M08 verified
     {9, true, "Go to the goblin camp", {140}, {154}, 0, 1, 3, 1, 3.0f, 3.0f},   // M09 verified
@@ -56,13 +63,13 @@ const PortGuideStep kSteps[] = {
     {21, true, "Get the lighthouse keeper's key", {250}, {285}, 0, 0, 5, 15, 12.0f, 48.0f},   // M21 verified
     {22, true, "Light the lighthouse", {276, 285}, {286}, 0, 3, 1, 5, 1.0f, 3.0f},   // M22 verified
     {23, true, "Tell the captain the lighthouse is lit", {277}, {278}, 0, 0, 3, 15, 72.0f, 84.0f},   // M23 verified
-    {24, true, "Board the captain's ship", {278}, {3210}, 0, 0, 3, 15, 77.0f, 84.0f},   // M24 verified
+    {24, true, "Board the captain's ship", {278}, {3210, 308}, 0, 0, 3, 15, 77.0f, 84.0f},   // M24 verified
     {25, true, "Explore the island the storm hit", {3210}, {308}, 0, 0, 4, 22, 94.0f, 94.0f},   // M25 reasoned
     {26, true, "Find Cradawgh on his island", {308}, {320}, 0, 0, 1, 22, 46.0f, 29.0f},   // M26 verified
     {27, true, "Sail back with Captain Amann", {320}, {323}, 0, 0, 1, 22, 84.0f, 82.0f},   // M27 verified
     {28, true, "Return to Ardra in Talewok", {321, 327, 335}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified
     {29, true, "Find Tamberlain in Terminor", {343}, {372}, 0, 8, 7, 1, 60.0f, 108.0f},   // M29 verified
-    {30, true, "Meet Niesen at the Terminor inn", {320}, {412}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
+    {30, true, "Meet Niesen at the Terminor inn", {320}, {412, 438, 448}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
     {31, true, "Go to Shamsuk's tower", {403, 412}, {438}, 0, 0, 16, 17, 78.0f, 49.0f},   // M31 verified
     {32, true, "Climb to the top of the tower", {438}, {2133}, 0, 12, 7, 17, 65.0f, 61.0f},   // M32 verified
     {33, true, "Defeat Shamsuk", {2133}, {458}, 0, 0, 9, 8, 2.0f, 38.0f},   // M33 verified
@@ -75,7 +82,7 @@ const PortGuideStep kSteps[] = {
     {40, true, "Return to Zaratas", {551}, {560}, 0, 13, 15, 3, 36.0f, 11.0f},   // M40 verified
     {41, true, "Meet the Shadow", {560}, {563}, 0, 0, 16, 24, 4.3f, 64.7f},   // M41 verified (V2: the desert gate's spot, map 4387 object 10, one of eight; met elsewhere, the flag still ends it)
     {42, true, "Join with the Shadow", {563}, {566}, 0, 0, 16, 24, 4.3f, 64.7f},   // M42 reasoned (V2: as M41)
-    {43, true, "Find the dragon Rooughah", {566}, {587}, 0, 10, 1, 3, 7.0f, 19.0f},   // M43 verified
+    {43, true, "Find the dragon Rooughah", {566}, {587, 588}, 0, 10, 1, 3, 7.0f, 19.0f},   // M43 verified
     {44, true, "Return to Gwernia Castle", {588}, {595}, 0, 0, 13, 6, 69.0f, 70.0f},   // M44 reasoned
     {45, true, "Find Sheridan in the castle", {595}, {597}, 0, 4, 1, 1, 62.0f, 47.0f},   // M45 verified
     {46, true, "Face what waits in the castle", {597}, {598}, 0, 4, 1, 1, 66.0f, 14.0f},   // M46 verified
@@ -94,7 +101,7 @@ const PortGuideStep kSteps[] = {
     {114, false, "Meet the stranger to the south", {351}, {360}, 0, 0, 9, 19, 67.0f, 15.0f},   // O14 reasoned
     {115, false, "Two in Terminor may join you", {458}, {380, 382}, 0, 8, 3, 5, 16.0f, 11.0f},   // O15 verified
     {116, false, "Someone in Ugarit may join you", {458}, {523}, 0, 13, 5, 9, 29.0f, 18.0f},   // O16 verified (V1: needs 458, Shamsuk defeated, so it waits for the desert; the draft had none)
-    {117, false, "Someone in Terminor may join you", {551}, {574}, 0, 8, 3, 5, 10.0f, 5.0f},   // O17 verified
+    {117, false, "Someone in Terminor may join you", {551}, {574, 582}, 0, 8, 3, 5, 10.0f, 5.0f},   // O17 verified
     {118, false, "Visit Gotzone", {566}, {567}, 44, 0, 3, 9, 73.0f, 78.0f},   // O18 verified
 };
 const int kStepCount = (int)(sizeof kSteps / sizeof kSteps[0]);
@@ -175,10 +182,10 @@ void Port_GuideLog() {
         float dx = 0, dz = 0;
         bool door = false;
         if (Port_GuideCompassOn() && Port_GuidePoint(cur[i], &dx, &dz, &door))
-            Port_Log("guide:   %c%02d %s: %s (points %s: %.1f east, %.1f south)", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100,
+            Port_Log("guide:   %c%02d %s: %s (points %s: %.1f east, %.1f south)", s.id < 100 ? 'M' : 'O', s.id < 100 ? s.id : s.id - 100,
                      s.main ? "main" : "optional", s.hint, door ? "at a door on the way" : "at the target", dx, dz);
         else
-            Port_Log("guide:   %c%02d %s: %s", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
+            Port_Log("guide:   %c%02d %s: %s", s.id < 100 ? 'M' : 'O', s.id < 100 ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
     }
     if (Port_GuideCompassOn()) Port_GuideLogMinimap();
 }
@@ -259,7 +266,32 @@ struct Door {
     u8 region, x, y;     // where it stands
     float px, pz;        // its place in that cell
     u8 toRegion, toX, toY;
+    // U14 (sweep 4, A4-02): what the game asks before it shows or opens the door (TP_lock_secret_check,
+    // Teleporter_DistCheck, VoxelObjects_Activate, teleporter_vobject_func)
+    u16 bits, flagA, flagC;
+    u16 secretVal, secretFlag;
+    u16 lockLv, lockFlag;
 };
+// U14 (A4-02): can the player use door `d` now, as the game would show and open it? Not when hidden by its flags
+// (flag C with bit 0x80, flag A with bit 0x100), when only for a game without the Expansion Pak (the port always has
+// it), while a secret door is unfound (its flag is set when found), or while a lock of 10 (a key or an event: no pick
+// opens it) has its lock flag unset. A lower lock can be picked: the door counts. When no way is open, the way may use
+// a lock of 10 the player can see (the story's way often runs through one: Oriana's hut, the tower's inner door, the
+// Ugarit gate by night): the mark then points at that door, where the story moves on. A hidden door is never used.
+bool sAllOpen = false;   // (the data check's comparison: every door counted)
+bool sLocksOk = false;   // (the second try: a visible lock of 10 counts)
+bool DoorOpen(const Door& d) {
+    if (sAllOpen) return true;
+    if (d.bits & VOXEL_JumperPak) return false;
+    if (!gameStates) return true;   // (no game: the data check's table walk; its flag walk loads a game)
+    if (!trigger_event_flag_check(d.flagC, d.bits, VOXEL_CheckFlagC)) return false;
+    if (!trigger_event_flag_check(d.flagA, d.bits, VOXEL_Flag100)) return false;
+    if (d.secretVal && d.secretFlag && !getEventFlag(d.secretFlag)) return false;
+    if (!sLocksOk && d.lockLv >= 10 && !(d.lockFlag && getEventFlag(d.lockFlag))) return false;
+    return true;
+}
+// The search with the doors open now; else with the visible locks of 10 counted too.
+bool SearchOpen(int start, int goal);
 const int kRegions = 16, kGrid = 32;
 std::vector<Door> sDoors;
 bool sCell[kRegions][kGrid][kGrid];
@@ -296,13 +328,21 @@ void BuildDoors() {
                 const teleport_dat& t = v.teleport;
                 if (t.MapDatA >= kRegions || t.MapShort1 >= kGrid || t.MapShort2 >= kGrid) continue;
                 sDoors.push_back({(u8)r, (u8)m->mapShortA, (u8)m->MapShortB, v.header.pos.x, v.header.pos.z,
-                                  (u8)t.MapDatA, (u8)t.MapShort1, (u8)t.MapShort2});
+                                  (u8)t.MapDatA, (u8)t.MapShort1, (u8)t.MapShort2, v.header.Bitfeild, v.header.flagA,
+                                  v.header.flagC, t.secretDoorVal, t.secrect_door_flag, t.lock_lv, t.lock_flag});
             }
             remove_borg_9(h);
         }
     sBuilt = cells > 0;   // (none: the map files aren't listed yet, as early in the data check; tried again later)
     long ms = (long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
-    Port_Log("guide: the way's table: %d cells, %zu doors (%ld ms)", cells, sDoors.size(), ms);
+    int byFlag = 0, secret = 0, locked = 0;
+    for (const Door& d : sDoors) {
+        if (d.flagA > 1 || d.flagC > 1) byFlag++;
+        if (d.secretVal) secret++;
+        if (d.lockLv >= 10) locked++;
+    }
+    Port_Log("guide: the way's table: %d cells, %zu doors (%d shown by flags, %d secret, %d with lock 10; %ld ms)", cells,
+             sDoors.size(), byFlag, secret, locked, ms);
 }
 
 // Where to point for step `s` from the player's cell (region r, cell x, y): the target, or the first door on the
@@ -316,7 +356,13 @@ bool Waypoint(const PortGuideStep& s, int r, int x, int y, int* wx, int* wy, flo
     }
     std::vector<int>& from = sFrom;
     std::vector<int>& via = sVia;
-    if (!Search(Node(r, x, y), Node(s.region, s.cellX, s.cellY))) return false;
+    if (!SearchOpen(Node(r, x, y), Node(s.region, s.cellX, s.cellY))) {
+        // U14: no way the game would let the player take now (a door still hidden by the story); in the target's own
+        // region (inside a building), point at the target itself rather than at nothing
+        if (r != s.region) return false;
+        *wx = s.cellX; *wy = s.cellY; *px = s.x; *pz = s.z;
+        return true;
+    }
     int goal = Node(s.region, s.cellX, s.cellY);
     int firstDoor = -1;
     for (int c = goal; from[c] != -1; c = from[c])
@@ -354,7 +400,7 @@ bool Search(int start, int goal) {
         }
         for (size_t i = 0; i < sDoors.size(); i++) {
             const Door& dr = sDoors[i];
-            if (dr.region != cr || dr.x != cx || dr.y != cy) continue;
+            if (dr.region != cr || dr.x != cx || dr.y != cy || !DoorOpen(dr)) continue;
             int nn = Node(dr.toRegion, dr.toX, dr.toY);
             if (from[nn] != -2) continue;
             from[nn] = c;
@@ -363,6 +409,14 @@ bool Search(int start, int goal) {
         }
     }
     return from[goal] != -2;
+}
+
+bool SearchOpen(int start, int goal) {
+    if (Search(start, goal)) return true;
+    sLocksOk = true;
+    bool found = Search(start, goal);
+    sLocksOk = false;
+    return found;
 }
 
 // The bearing from the player to place (cell wx, wy; px, pz in it), in world units along x (east) and z (south).
@@ -388,6 +442,34 @@ bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* do
 }
 int Port_GuideDoorCount() { BuildDoors(); return (int)sDoors.size(); }
 
+bool Port_GuideWayBlocker(int step, int r, int x, int y, u16* flag) {
+    if (step < 0 || step >= kStepCount) return false;
+    const PortGuideStep& s = kSteps[step];
+    if (s.region < 0 || s.cellX < 0) return false;
+    BuildDoors();
+    int goal = Node(s.region, s.cellX, s.cellY);
+    sAllOpen = true;
+    bool found = Search(Node(r, x, y), goal);
+    sAllOpen = false;
+    if (!found) return false;
+    for (int c = goal; sFrom[c] != -1; c = sFrom[c]) {
+        if (sVia[c] < 0) continue;
+        const Door& d = sDoors[sVia[c]];
+        sLocksOk = true;
+        bool open = DoorOpen(d);
+        sLocksOk = false;
+        if (open) continue;
+        // the flag that holds it: the first of the game's tests that fails (a flag of 0 or 1 holds it for good)
+        if (d.bits & VOXEL_JumperPak) return false;
+        if (!trigger_event_flag_check(d.flagC, d.bits, VOXEL_CheckFlagC)) *flag = d.flagC;
+        else if (!trigger_event_flag_check(d.flagA, d.bits, VOXEL_Flag100)) *flag = d.flagA;
+        else if (d.secretVal && d.secretFlag && !getEventFlag(d.secretFlag)) *flag = d.secretFlag;
+        else return false;
+        return *flag > 1;
+    }
+    return false;
+}
+
 bool Port_GuideMapPlace(int step, int* cellX, int* cellY, float* px, float* pz) {
     if (!InGame()) return false;
     const GlobalsSub& v = gGlobals.gameVars;
@@ -405,7 +487,7 @@ bool Port_GuideMapPlaceFrom(int step, int r, int x, int y, int* cellX, int* cell
     BuildDoors();
     // elsewhere: the last Overworld cell on the way from the player, at the door that leaves it
     int goal = Node(s.region, s.cellX, s.cellY);
-    if (Search(Node(r, x, y), goal)) {
+    if (SearchOpen(Node(r, x, y), goal)) {
         for (int c = goal; sFrom[c] != -1; c = sFrom[c]) {
             int p = sFrom[c];
             if (p / (kGrid * kGrid) == 0 && sVia[c] >= 0) {   // (the door out of the Overworld toward the goal)
@@ -417,7 +499,7 @@ bool Port_GuideMapPlaceFrom(int step, int r, int x, int y, int* cellX, int* cell
     }
     // (the way doesn't cross the Overworld, as inside the same town): any Overworld door into the target's region
     for (const Door& d : sDoors)
-        if (d.region == 0 && d.toRegion == s.region) {
+        if (d.region == 0 && d.toRegion == s.region && DoorOpen(d)) {
             *cellX = d.x; *cellY = d.y; *px = d.px; *pz = d.pz;
             return true;
         }

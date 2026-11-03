@@ -295,22 +295,36 @@ bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u
     ItemInstance* item;
     WSMSub* sub = (WSMSub*)this->scrollMenu->substruct;
     if (owner == 0xFF) {
-        s32 slot = this->inventory->GetItemIndex(id);
-        if (slot == -1) return false;
-        item = &this->inventory->GetItemEntry(slot)->base;
-        u32 have = this->inventory->GetItemQuantity(slot);
-        if (have > 1) {
-            for (s32 i = sub->numChoices - 1; i >= 0; i--) {
-                if (((ItemInstance*)sub->items[i]->ZFunc())->id == id) {
+        // PORT (U14, sweep 4 C4-03): an item put back may join its stack or (K10a: a used wand or scroll) take a slot
+        // of its own; the ROM updated the first row of that ID. Match the pack's rows to their slots (varU8): each
+        // slot of this item gets its count, a slot without a row gets a new one.
+        bool any = false;
+        s32 max = this->inventory->GetMaxQuantity();
+        for (s32 slot = 0; slot < max; slot++) {
+            Inventory_item* at = this->inventory->GetItemEntry(slot);
+            if (!at || at->base.id != id) continue;
+            any = true;
+            u32 have = this->inventory->GetItemQuantity(slot);
+            BaseWidget* row = NULL;
+            for (s32 i = 0; i < sub->numChoices && !row; i++)
+                if (!sub->items[i]->AFunc() && sub->items[i]->varU8 == slot &&
+                    ((ItemInstance*)sub->items[i]->ZFunc())->id == id)
+                    row = sub->items[i];
+            if (row) {
+                BaseWidget* count = row->BFunc();
+                if (count->varU16 != have) {
                     char buff[64];
-                    BaseWidget* count = sub->items[i]->BFunc();
                     sprintf(buff, "%d", have);
                     Utilities::ChangeWidgetText(count, buff, true);
                     count->varU16 = have;
-                    return true;
                 }
+            } else {
+                SMIItem* added = new SMIItem(&at->base, (u8)have, 0xFF);
+                this->scrollMenu->Append(added);
+                added->varU8 = (u8)slot;
             }
         }
+        return any;
     } else {
         item = Entity::HasItemEquipped(PARTY->Members[owner], id);
     }

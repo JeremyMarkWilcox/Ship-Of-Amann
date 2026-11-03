@@ -31,6 +31,7 @@
 #include "combat/SpellMarker.h"
 #include "combat/Visuals.h"
 #include "combat/markers.h"
+#include <cstring>   // PORT (U14: memcpy)
 #include "combat/CombatCamera.h"
 #include "combat/CombatGui.h"
 #include "combat/control.h"
@@ -135,7 +136,12 @@ Gfx* DrawSpellTargetMarker(Gfx* g, u16 delta, CharSheet* caster) {
     } else if (combat->combatBytes[0] == CombatState_10) {
         if (spell) return CombatSpellMarker::Tick(g, delta, spell->range * Entity::CheckSpellWizard(caster, spell), 0xff0000ff);
     } else if (combat->combatBytes[0] == CombatState_18) {
-        g = CombatSpellMarker::Tick(g, delta, 1, 0x00ff00ff);
+        // PORT (U14, sweep 4 A4-01): SetSceneColors reads the colour's bytes as R, G, B, A in memory; the ROM's
+        // 0x00ff00ff (green on the big-endian N64) reads as magenta on PC. The same bytes, in memory order:
+        static const Color32 kGreen = {0x00, 0xff, 0x00, 0xff};
+        u32 green;
+        memcpy(&green, &kGreen, sizeof green);
+        g = CombatSpellMarker::Tick(g, delta, 1, green);
     }
     return g;
 }

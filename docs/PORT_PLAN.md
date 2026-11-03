@@ -2140,6 +2140,26 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 
+- [x] **U14. Sweep 4's port bugs** (research: `claude/SWEEP4_FINDINGS.md`, 2026-11-03; Jeremy: "fix all of those port
+  bugs", the guide "per step"):
+  - **B4-01 to B4-05** the quest guide's finished steps came back: the game clears some done flags again later
+    (dialogue 1072 and the Port Saiid docks clear 3210, Roog's Cave's entrance clears 587, a member leaving clears their
+    joined flag). Each also counts as done once a later flag is set: M06 122, M24 308, M30 438 / 448, M43 588, O17 582
+    (none cleared by any dialogue). `CheckGuideClears` walks the chain, clears those flags (and dismisses the castle's
+    companions) and expects the next step to stay (it fails on the old table: M06, M24, M30, M43, O17 each caught).
+  - **A4-02** the guide's way used every teleporter: now only the doors the game shows and opens now (`DoorOpen`: flag C
+    with bit 0x80, flag A with bit 0x100, not the no-Expansion-Pak ones, a found secret, a lock of 10 opened by its
+    flag); when none leads there, a visible lock of 10 counts (the story's way runs through some: Oriana's hut, the
+    tower's inner door, Ugarit by night) and the mark points at it; a hidden door never; in the target's own region
+    with no way, the mark points at the target. `CheckGuideWay` walks the story's flags: 39 of 44 legs reached, the
+    other 5 wait on a door a dialogue opens in play (217, 4300, 5543: listed), none without a way.
+  - **A4-01** the throw-aim marker was magenta (`0x00ff00ff` read as bytes on PC): green in memory order.
+  - **C4-03** two stacks of one item (K10a): using or equipping took the first stack, and a used wand put back got no
+    row of its own: each row now uses its own slot (`varU8`), and `AddItem` matches the pack's rows to their slots.
+  - **B4-08** the log named the optional M16 "O-84".
+  Left (notes): A4-03 (latent, unreachable), A4-04 (an autosave's `.bak`), A4-05 (the NEXT line in an autosave's picture).
+  The ROM findings (C4-01, C4-02, C4-04, C4-05, B4-06, B4-07) wait for Jeremy.
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

@@ -34,6 +34,22 @@
 #define FILENAME "./menus/submenuinventorycontroller.cpp"
 #define COMBAT_POTION_MAX 3        // potion indices above this can't be drunk in combat
 
+// PORT (U14, sweep 4 C4-03): since K10a a used wand or scroll keeps its own slot, so two rows can show one item;
+// the ROM looked the slot up by the item's ID (the first stack), so picking the second row used the first. Each row
+// knows its slot (varU8, set when the list is built): use it while it still holds that item.
+static s32 PortRowSlot(BaseWidget* entry, IInventory* inv, u16 id) {
+    s32 slot = entry->varU8;
+    Inventory_item* at = slot < inv->GetMaxQuantity() ? inv->GetItemEntry(slot) : NULL;
+    if (at && at->base.id == id) return slot;
+    return inv->GetItemIndex(id);
+}
+static u16 PortRowGearSlot(BaseWidget* entry, u16 member, u16 id) {
+    CharGear* gear = PARTY->Members[member]->pItemList;
+    u8 slot = entry->varU8;
+    if (slot < gear->maxItems && gear->pItem[slot] && gear->pItem[slot]->base.id == id) return slot;
+    return gear->GetSlotByID(id);
+}
+
 // A: take off, use or equip the highlighted item.
 BaseWidget* WidgetInvShop::AFunc() {
     BaseWidget* entry = this->scrollMenu->AFunc();
@@ -84,14 +100,13 @@ BaseWidget* WidgetInvShop::AFunc() {
                 TakeItem(1);
                 SortB();
             }
-        } else if (!PARTY->RemoveGearFrom(owner->varU16,
-                                          PARTY->Members[owner->varU16]->pItemList->GetSlotByID(id))) {
+        } else if (!PARTY->RemoveGearFrom(owner->varU16, PortRowGearSlot(entry, owner->varU16, id))) {
             AddItem(id, 1, 0xFF, FILENAME, 159);
             TakeItem(1);
             SortB();
         }
     } else {
-        s32 slot = this->inventory->GetItemIndex(id);
+        s32 slot = PortRowSlot(entry, this->inventory, id);   // PORT (U14, C4-03): the picked row's own slot
         if (item) {
             if (ITEMIDTYPE(item->id) == DB_POTION) {
                 if (gGlobals.combatBytes[0] == CombatState_14) {

@@ -3982,3 +3982,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (after `MiniMap::Render`), `tools/port/scripts/quest-guide.txt`; docs.
 - Linux: 387 checks; the 55 non-recorded scripts pass (the castle: "M05 dot drawn (section 5, at 244, 117)"); the
   recorded sounds unchanged.
+
+## 2026-11-03: U14, sweep 4's port bugs
+- `src/port/guide.cpp` (done flags for M06, M24, M30, M43, O17; the doors' show/lock data and `DoorOpen`, `SearchOpen`,
+  `Port_GuideWayBlocker`; the log's step names), `include/port/guide.h`, `src/combat/GameCombat.cpp` (the throw marker's
+  green), `src/ui/menus/shops/InvShopControl.cpp` (`PortRowSlot`, `PortRowGearSlot`), `src/ui/menus/shops/InvShop.cpp`
+  (`AddItem` by slot), `port/check_data.cpp` (`CheckGuideClears`), `port/check_borg.cpp` (`CheckGuideWay` with the
+  story's flags); docs.
+- Linux: 389 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game`
+  `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`);
+  sweep 4's `guide-m24`, `guide-m30`, `guide-m43` (failed before) pass.

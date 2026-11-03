@@ -1507,6 +1507,49 @@ void CheckGuideWay() {
             if (Port_GuideWayFrom(k, 0, 9, 8, &wx, &wy, &door)) reached++;
             else if (lost.size() < 60) lost += " M" + std::to_string(s->id);
         }
+        // U14 (sweep 4, A4-02): the way with the doors as the game shows and opens them at each step: the story's flags
+        // up to the step set (each earlier main step's needs and first done flag; the castle's companions once M06 is
+        // behind), from the place of the main step before it
+        int flagReached = 0, flagTargets = 0, flagWaits = 0;
+        std::string flagLost, waits;
+        int prev = -1;
+        for (int k = 0; k < steps; k++) {
+            const PortGuideStep* s = Port_GuideStep(k);
+            if (!s->main) continue;
+            if (s->region >= 0 && prev >= 0) {
+                const PortGuideStep* p = Port_GuideStep(prev);
+                load_gamestateFunnel();
+                for (int j = 0; j < k; j++) {
+                    const PortGuideStep* e = Port_GuideStep(j);
+                    if (!e->main) continue;
+                    for (int n = 0; n < 3 && e->needs[n]; n++) setEventFlag(e->needs[n], true);
+                    if (e->clear[0]) setEventFlag(e->clear[0], true);
+                    if (e->id == 6) {
+                        setEventFlag(89, true);
+                        setEventFlag(90, true);
+                    }
+                }
+                for (int n = 0; n < 3 && s->needs[n]; n++) setEventFlag(s->needs[n], true);
+                flagTargets++;
+                int wx, wy;
+                bool door;
+                u16 flag = 0;
+                if (Port_GuideWayFrom(k, p->region, p->cellX, p->cellY, &wx, &wy, &door)) flagReached++;
+                else if (Port_GuideWayBlocker(k, p->region, p->cellX, p->cellY, &flag)) {
+                    // a door the game keeps shut until a flag the check's chain doesn't set (a dialogue's, in play)
+                    flagWaits++;
+                    if (waits.size() < 90) waits += " M" + std::to_string(s->id) + ":" + std::to_string(flag);
+                } else if (flagLost.size() < 80)
+                    flagLost += " M" + std::to_string(p->id) + "->M" + std::to_string(s->id);
+                clear_gamestatefunnel();
+            }
+            if (s->region >= 0) prev = k;
+        }
+        Check(flagReached + flagWaits == flagTargets && flagTargets > 30 && flagReached > 30,
+              "quest guide: with the story's flags at each step (doors shown, found, unlocked as the game has them), the "
+              "way from each main step's place reaches the next: %d of %d; the others wait on a door's flag the "
+              "check's chain doesn't set (step:flag)%s%s%s", flagReached, flagTargets, waits.c_str(),
+              flagLost.empty() ? "" : "; no way at all:", flagLost.c_str());
         int m4x = 0, m4y = 0;
         bool m4door = true;
         for (int k = 0; k < steps; k++)

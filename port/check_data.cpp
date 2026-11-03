@@ -883,6 +883,69 @@ void CheckGuide() {
     });
 }
 
+// U14 (sweep 4, B4-01 to B4-05): the game clears some of the guide's done flags again later (dialogue 1072 and the
+// docks: 3210; Roog's Cave's entrance: 587; a member leaving: the joined flags 412 Niesen, 89-91 the castle's three,
+// 574 Dougal). Walk the main chain (each earlier step's needs and first done flag; the castle's companions joined
+// once M06 is behind: 5004 is computed from 89-91), then clear those flags: the first current main step must stay the same unless the step's own needs went.
+// Also Dougal's step (O17) after his betrayal (574 cleared, 582 set).
+void CheckGuideClears() {
+    Guarded("quest guide: flags the game clears", [] {
+        static const u16 kCleared[] = {3210, 587, 412, 574, 89, 90, 91};
+        int steps = Port_GuideStepCount(), cases = 0, kept = 0;
+        std::string bad;
+        u32 used = get_memUsed();
+        auto firstMain = [&]() {
+            for (int i = 0; i < steps; i++)
+                if (Port_GuideStep(i)->main && Port_GuideStepCurrent(i)) return (int)Port_GuideStep(i)->id;
+            return 0;
+        };
+        for (int k = 0; k < steps; k++) {
+            const PortGuideStep* s = Port_GuideStep(k);
+            if (!s->main) continue;
+            load_gamestateFunnel();
+            for (int j = 0; j < k; j++) {   // (the steps before: their needs too, as in play; the companions once M06 is behind)
+                const PortGuideStep* e = Port_GuideStep(j);
+                if (!e->main) continue;
+                for (int n = 0; n < 3 && e->needs[n]; n++) setEventFlag(e->needs[n], true);
+                if (e->clear[0]) setEventFlag(e->clear[0], true);
+                if (e->id == 6) {
+                    setEventFlag(89, true);
+                    setEventFlag(90, true);
+                }
+            }
+            for (int n = 0; n < 3 && s->needs[n]; n++) setEventFlag(s->needs[n], true);
+            int before = firstMain();
+            for (u16 f : kCleared) setEventFlag(f, false);
+            bool needsGone = false;
+            for (int n = 0; n < 3 && s->needs[n]; n++)
+                if (!getEventFlag(s->needs[n])) needsGone = true;
+            if (!needsGone && before) {
+                cases++;
+                int after = firstMain();
+                if (after == before) kept++;
+                else if (bad.size() < 60) bad += " M" + std::to_string(before) + "->M" + std::to_string(after);
+            }
+            clear_gamestatefunnel();
+        }
+        // O17: Dougal's step after he turned enemy
+        bool dougal = false;
+        for (int k = 0; k < steps; k++) {
+            if (Port_GuideStep(k)->id != 117) continue;
+            load_gamestateFunnel();
+            setEventFlag(551, true);
+            setEventFlag(574, true);
+            setEventFlag(574, false);
+            setEventFlag(582, true);
+            dougal = !Port_GuideStepCurrent(k);
+            clear_gamestatefunnel();
+        }
+        Check(cases > 30 && kept == cases && dougal && get_memUsed() == used,
+              "quest guide: the flags the game clears again (3210, 587, the joined flags) leave the next main step "
+              "where it was (%d of %d steps%s%s); Dougal's step ends with his betrayal: %s",
+              kept, cases, bad.empty() ? "" : ", moved:", bad.c_str(), dougal ? "yes" : "no");
+    });
+}
+
 void CheckCinematicText() {
     Guarded("cinematic captions", [] {
         u32 used = get_memUsed();
@@ -1794,6 +1857,7 @@ void CheckTables() {
     CheckSweepDataFixes();
     if (gEntityDB && gItemDBp) CheckSweep3Fixes();   // U13
     CheckGuide();                                     // V1 (Q34)
+    CheckGuideClears();                               // U14 (sweep 4, B4-01 to B4-05)
     CheckCinematicText();
     CheckEventFlags();
     CheckAudioKeys();

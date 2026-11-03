@@ -45,6 +45,9 @@ bool Port_GuidePoint(int step, float* dx, float* dz, bool* door);
 // door on the way. False: no way. The doors in the way's table (built on the first call).
 bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* door);
 int Port_GuideDoorCount();
+// (the data check, U14) the way to `step` from (r, x, y) exists with every door, and the first door on it the game keeps
+// shut now waits on `*flag` (unset): true
+bool Port_GuideWayBlocker(int step, int r, int x, int y, u16* flag);
 // V3 (+ MAPS): the setting is at + MAPS.
 bool Port_GuideMapsOn();
 // Where step `step` (a table index) goes on the world map: an Overworld cell and the place in it (the step's own on
