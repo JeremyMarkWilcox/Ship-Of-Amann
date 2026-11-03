@@ -1511,6 +1511,20 @@ void CheckGuideWay() {
         bool m4door = true;
         for (int k = 0; k < steps; k++)
             if (Port_GuideStep(k)->main && Port_GuideStep(k)->id == 4) Port_GuideWayFrom(k, 0, 9, 8, &m4x, &m4y, &m4door);
+        // V3: every step (main and optional) has a place on the world map from there, on the Overworld's cells
+        int placed = 0, all = 0;
+        std::string unplaced;
+        for (int k = 0; k < steps; k++) {
+            const PortGuideStep* s = Port_GuideStep(k);
+            if (s->region < 0) continue;
+            all++;
+            int cx, cy;
+            float px, pz;
+            if (Port_GuideMapPlaceFrom(k, 0, 9, 8, &cx, &cy, &px, &pz) && cx >= 1 && cx <= 20 && cy >= 4 && cy <= 28) placed++;
+            else if (unplaced.size() < 60) unplaced += std::string(" ") + (s->main ? "M" : "O") + std::to_string(s->main ? s->id : s->id - 100);
+        }
+        Check(placed == all, "quest guide V3: %d of %d steps have a place on the world map from Overworld (9, 8)%s%s", placed, all,
+              unplaced.empty() ? "" : ", not:", unplaced.c_str());
         Check(doors > 800 && reached == targets && !m4door && m4x == 13 && m4y == 6,
               "quest guide V2: the way's table holds %d doors; from Overworld (9, 8) the way reaches %d of %d main targets%s%s; "
               "M04 is walked to (cell %d, %d)", doors, reached, targets, lost.empty() ? "" : ", not:", lost.c_str(), m4x, m4y);

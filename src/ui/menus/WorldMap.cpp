@@ -23,6 +23,7 @@
 #include "game/Flagindecies.h"
 #include "borg/Borgindecies.h"
 #include "engine/heapN64.h"
+#include "port/guide.h"   // PORT (V3): the quest guide's marks
 
 #define FILENAME "./maps/worldmap.cpp"
 
@@ -83,6 +84,24 @@ bool WidgetMenuWorldMap::Init() {
     Link(Marker);
     Marker->posX = (s16)(mapX * 6.15f) + 35;
     Marker->posY = (s16)(mapY * 6.68f) + 29;
+    // PORT (V3, Q34): the quest guide's marks (+ MAPS): each current step where it is, or where its way leaves the
+    // Overworld; main steps gold, optional blue (the party's own marker blinks; these stay). Children: freed with it.
+    if (Port_GuideMapsOn()) {
+        int cur[12];
+        int n = Port_GuideCurrent(cur, 12);
+        for (int i = n - 1; i >= 0; i--) {   // (optional ones first: the main path's drawn over them)
+            const PortGuideStep* s = Port_GuideStep(cur[i]);
+            int cx, cy;
+            float px, pz;
+            if (!Port_GuideMapPlace(cur[i], &cx, &cy, &px, &pz)) continue;
+            WidgetBorg8* mark = WidgetB8(BORG8_WorldMapMarker);
+            if (s->main) mark->SetColor(230, 200, 120, 255);
+            else mark->SetColor(110, 150, 255, 255);
+            Link(mark);
+            mark->posX = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35 - 3;   // (the marker's own corner: the party's
+            mark->posY = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29 - 3;   //  sits at its cell's corner)
+        }
+    }
     return true;
 }
 

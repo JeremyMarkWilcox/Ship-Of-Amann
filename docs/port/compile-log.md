@@ -3970,3 +3970,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `port/check_borg.cpp` (`CheckGuideWay`), `tools/port/scripts/quest-guide.txt`, `src/world/Compass.cpp` (a note: its east and west pictures' names are swapped); docs. The first Windows run had the mark mirrored east-west (the formula took the code's names); fixed.
 - Linux: 386 checks (the way: 894 doors, all 45 main targets reached); the 55 non-recorded scripts pass; the recorded
   sounds unchanged.
+
+## 2026-11-03: V3, the quest guide's world map marks
+- `src/port/guide.cpp` (the search apart, `Port_GuideMapPlace`), `include/port/guide.h`, `src/port/enhance.cpp`
+  (+ MAPS), `src/ui/menus/WorldMap.cpp` (the marks), `port/check_borg.cpp` (the world map places),
+  `tools/port/scripts/quest-guide.txt`; docs.
+- Linux: 387 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged.

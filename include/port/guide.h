@@ -45,6 +45,12 @@ bool Port_GuidePoint(int step, float* dx, float* dz, bool* door);
 // door on the way. False: no way. The doors in the way's table (built on the first call).
 bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* door);
 int Port_GuideDoorCount();
+// V3 (+ MAPS): the setting is at + MAPS.
+bool Port_GuideMapsOn();
+// Where step `step` (a table index) goes on the world map: an Overworld cell and the place in it (the step's own on
+// the Overworld; elsewhere the Overworld door the way leaves by, or any Overworld door into its region).
+bool Port_GuideMapPlace(int step, int* cellX, int* cellY, float* px, float* pz);
+bool Port_GuideMapPlaceFrom(int step, int r, int x, int y, int* cellX, int* cellY, float* px, float* pz);   // (the check)
 // The marks on the compass ring (GameTrek.cpp, after Compass::Draw; outdoors, where the compass is drawn).
 struct vec2f;
 Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir);

@@ -8,7 +8,9 @@
 # 4. The controls pop-up's map page lists "Next step, quest guide": screenshot quest-guide-04.
 # 5. V2, + COMPASS: a gold mark on the compass ring toward the step (quest-guide-05), and with the throne room
 #    as the step, toward the castle's door on the way (quest-guide-06).
-# 6. The guide off: no step (expect guide 0). About a minute and a half.
+# 6. V3, + MAPS: on the calendar page's world map, a gold mark at the castle's door (the throne room's way) and a
+#    blue one at the forest road's spot (quest-guide-07).
+# 7. The guide off: no step (expect guide 0). About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\quest-guide.txt
 
 skip-splash
@@ -56,6 +58,16 @@ expect guide 5
 guide                                # (the log: "at a door on the way": the castle's door, east)
 wait 300
 screenshot quest-guide-06            # the mark toward the castle's door
+enhance quest-guide 3                # V3: + MAPS
+wait 30
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600   # the calendar page and its world map
+wait 120
+screenshot quest-guide-07            # a gold mark at the castle's door, a blue one at the forest road's spot
+press-until game 1 B every 60 timeout 1200
+wait 60
 enhance quest-guide off
 wait 10
 expect guide 0                       # off: nothing

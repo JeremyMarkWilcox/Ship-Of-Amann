@@ -264,6 +264,8 @@ bool sCell[kRegions][kGrid][kGrid];
 bool sBuilt = false;
 
 int Node(int r, int x, int y) { return (r * kGrid + x) * kGrid + y; }
+std::vector<int> sFrom, sVia;
+bool Search(int start, int goal);
 
 void BuildDoors() {
     if (sBuilt) return;
@@ -310,12 +312,31 @@ bool Waypoint(const PortGuideStep& s, int r, int x, int y, int* wx, int* wy, flo
         *wx = x; *wy = y; *px = s.x; *pz = s.z;
         return true;
     }
+    std::vector<int>& from = sFrom;
+    std::vector<int>& via = sVia;
+    if (!Search(Node(r, x, y), Node(s.region, s.cellX, s.cellY))) return false;
+    int goal = Node(s.region, s.cellX, s.cellY);
+    int firstDoor = -1;
+    for (int c = goal; from[c] != -1; c = from[c])
+        if (via[c] >= 0) firstDoor = via[c];
+    if (firstDoor < 0) {   // walked all the way: the target itself
+        *wx = s.cellX; *wy = s.cellY; *px = s.x; *pz = s.z;
+        return true;
+    }
+    const Door& dr = sDoors[firstDoor];
+    *wx = dr.x; *wy = dr.y; *px = dr.px; *pz = dr.pz;
+    return true;
+}
+
+// The breadth-first search from node `start` until node `goal` is reached: sFrom (the node each was reached from;
+// -1 the start, -2 not reached) and sVia (the door taken to reach it; -1 walked). True: the goal was reached.
+bool Search(int start, int goal) {
     const int n = kRegions * kGrid * kGrid;
-    static std::vector<int> from, via;   // the node it was reached from; the door taken (-1: walked)
+    std::vector<int>& from = sFrom;
+    std::vector<int>& via = sVia;
     from.assign(n, -2);
     via.assign(n, -1);
     std::vector<int> queue;
-    int start = Node(r, x, y), goal = Node(s.region, s.cellX, s.cellY);
     from[start] = -1;
     queue.push_back(start);
     for (size_t q = 0; q < queue.size() && from[goal] == -2; q++) {
@@ -339,17 +360,7 @@ bool Waypoint(const PortGuideStep& s, int r, int x, int y, int* wx, int* wy, flo
             queue.push_back(nn);
         }
     }
-    if (from[goal] == -2) return false;
-    int firstDoor = -1;
-    for (int c = goal; from[c] != -1; c = from[c])
-        if (via[c] >= 0) firstDoor = via[c];
-    if (firstDoor < 0) {   // walked all the way: the target itself
-        *wx = s.cellX; *wy = s.cellY; *px = s.x; *pz = s.z;
-        return true;
-    }
-    const Door& dr = sDoors[firstDoor];
-    *wx = dr.x; *wy = dr.y; *px = dr.px; *pz = dr.pz;
-    return true;
+    return from[goal] != -2;
 }
 
 // The bearing from the player to place (cell wx, wy; px, pz in it), in world units along x (east) and z (south).
@@ -374,6 +385,44 @@ bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* do
     return true;
 }
 int Port_GuideDoorCount() { BuildDoors(); return (int)sDoors.size(); }
+
+bool Port_GuideMapPlace(int step, int* cellX, int* cellY, float* px, float* pz) {
+    if (!InGame()) return false;
+    const GlobalsSub& v = gGlobals.gameVars;
+    return Port_GuideMapPlaceFrom(step, v.mapDatA, v.mapShort1, v.mapShort2, cellX, cellY, px, pz);
+}
+
+bool Port_GuideMapPlaceFrom(int step, int r, int x, int y, int* cellX, int* cellY, float* px, float* pz) {
+    if (step < 0 || step >= kStepCount) return false;
+    const PortGuideStep& s = kSteps[step];
+    if (s.region < 0 || s.cellX < 0) return false;
+    if (s.region == 0) {   // on the Overworld: its own place
+        *cellX = s.cellX; *cellY = s.cellY; *px = s.x; *pz = s.z;
+        return true;
+    }
+    BuildDoors();
+    // elsewhere: the last Overworld cell on the way from the player, at the door that leaves it
+    int goal = Node(s.region, s.cellX, s.cellY);
+    if (Search(Node(r, x, y), goal)) {
+        for (int c = goal; sFrom[c] != -1; c = sFrom[c]) {
+            int p = sFrom[c];
+            if (p / (kGrid * kGrid) == 0 && sVia[c] >= 0) {   // (the door out of the Overworld toward the goal)
+                const Door& d = sDoors[sVia[c]];
+                *cellX = d.x; *cellY = d.y; *px = d.px; *pz = d.pz;
+                return true;
+            }
+        }
+    }
+    // (the way doesn't cross the Overworld, as inside the same town): any Overworld door into the target's region
+    for (const Door& d : sDoors)
+        if (d.region == 0 && d.toRegion == s.region) {
+            *cellX = d.x; *cellY = d.y; *px = d.px; *pz = d.pz;
+            return true;
+        }
+    return false;
+}
+
+bool Port_GuideMapsOn() { return InGame() && Port_EnhanceLevel(PORT_ENH_QUEST_GUIDE) >= 3; }
 
 bool Port_GuideCompassOn() { return InGame() && Port_EnhanceLevel(PORT_ENH_QUEST_GUIDE) >= 2; }
 

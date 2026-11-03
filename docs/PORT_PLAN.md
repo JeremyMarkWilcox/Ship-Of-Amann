@@ -2173,7 +2173,11 @@ riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, fl
   new game's cell; M04 walked to). Script `quest-guide.txt` steps 5-6 (the log: "points at a door on the way").
 - [ ] **V2b.** A dot on the indoor minimap (Gwernia Castle, Ehud, Erromon, the mage school, Roog's Cave, the
   Barrows: `MiniMap.cpp`), where the compass isn't drawn.
-- [ ] **V3. + MAPS:** gold / blue markers on the calendar page's world map (`WidgetMenuWorldMap`).
+- [x] **V3. + MAPS** (the fourth setting): marks on the calendar page's world map (`WidgetMenuWorldMap::Init`, the
+  party marker's picture `BORG8_WorldMapMarker`, gold for main steps, blue for optional, steady while the party's
+  blinks; children of the map). A step on the Overworld at its own place; elsewhere at the Overworld door its way
+  leaves by (`Port_GuideMapPlace`: the same search), or any Overworld door into its region. Check 387 (every step with
+  a place gets one on the world map from Overworld (9, 8)). Script `quest-guide.txt` step 6 (screenshot 07).
 
 ## Stage M: mods
 
