@@ -4005,3 +4005,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 391 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`: the
   first try, a new check line on 913's paying path, changed it to `a1acbba4...`; Yuli's own line as the check keeps
   it); the forest road with 0 and 1 gold (throwaway scripts in `$HOME/k1/u15/`).
+
+## 2026-11-03: the cell tour (sweep idea 1) and C-01, the warp's camera
+- `6508eb5`: the script-only `battles on|off` (`src/port/script.cpp`, `src/port/tools.cpp`, `include/port/tools.h`;
+  off: `Wander.cpp` no party notices or chases, `ObjectJumpTables.cpp` touching one starts no battle) and the spot
+  finder (`port/check_borg.cpp` `ListCellSpots`, the full check with `AMANN_CELL_SPOTS=<file>`); `dc32f55`: spots
+  inside their cell (the region's cell size, placeholder cells). Throwaway scripts in `$HOME/k1/celltour/`; plan and
+  results in the project's `claude/CELL_TOUR_PLAN.md`.
+- The tour: 515 cells on Linux and on Windows (515 screenshots reviewed on contact sheets): no crash, no freeze, no
+  visual defect; 18 cells without ground to stand on (16 Overworld placeholder cells, JundarInteriors (5, 3),
+  Overworld (14, 20)).
+- C-01 (`src/port/tools.cpp`): a warp with a height (the loaded game's way; also Play here) started the camera on the
+  player (`cameraVec3 = pos`); at a world-edge corner (Overworld (9, 16) at (0.17, 0.17)) it couldn't pull back and
+  the game stopped ("Focus, and Camera at same Spot!"). The camera now starts where it was, moved with the player. A
+  real save and load at that corner was always fine.
+- Linux: 391 checks; the tour (515 cells: 494 OK, 3 OK after a talk, 18 without a spot), the corner scripts and the
+  22 scripts that warp pass; the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game` `6c1bc575...`, `pause`
+  `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`).

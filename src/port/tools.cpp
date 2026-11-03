@@ -279,7 +279,14 @@ void Port_ToolsWarpTick() {
         entry->MapShort1 = (s16)sWarpCellX;
         entry->MapShort2 = (s16)sWarpCellY;
         entry->playerVec3 = pos;
-        entry->cameraVec3 = pos;
+        // (C-01, the cell tour: the camera starts where it was, moved with the player, so it arrives behind him;
+        // started on him, where the camera can't pull back (a world-edge corner: Overworld (9, 16) at (0.17, 0.17))
+        // it stayed on its aim and the game stopped: "Focus, and Camera at same Spot!")
+        const vec3f& cam = gGlobals.gameVars.camera.pos;
+        const vec3f& was = gPlayer->collision.pos;
+        entry->cameraVec3.x = pos.x + (cam.x - was.x);
+        entry->cameraVec3.y = pos.y + (cam.y - was.y);
+        entry->cameraVec3.z = pos.z + (cam.z - was.z);
         gGlobals.playerCharStruct.mapLoadBool = 1;
         set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
         engineZone_flag = 0;   // (as QuestData::LoadFile: leaving the trek must not save the zone over this entry)
