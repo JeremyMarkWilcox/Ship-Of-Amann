@@ -422,6 +422,7 @@ Gfx* draw_hud_elements(Gfx* g, u8 delta) {
         if (gGlobals.sky.Type == SkyTypeOutdoor) {
             Port_PictureSideScope portSide(Port_PictureEdgeSide(1));   // PORT (O3b): the compass at the right edge when wide
             g = Compass::Draw(g, &vars->camera.rotationXZ);
+            g = Port_GuideCompassDraw(g, &vars->camera.rotationXZ);   // PORT (V2): the quest guide's marks
         }
     }
     return g;

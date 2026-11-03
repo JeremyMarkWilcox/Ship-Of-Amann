@@ -41,6 +41,8 @@ void Compass::Init(void) {
 }
 
 // Draw the compass, turned to match the camera's direction `dir` (x and z).
+// NOTE (V2, 2026-11-03): the names of the east and west pictures are the wrong way round: BORG8_CompassEast (gCompass->E)
+// shows "W" and is drawn where west is (+x is east, as on the world map); the screen is right, the names aren't.
 Gfx* Compass::Draw(Gfx* g, vec2f* dir) {
     vec2f axis;
     STACK_PAD(axis);

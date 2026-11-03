@@ -106,7 +106,7 @@ Seventeen settings change how the game plays or what it shows; each starts at OR
 | SPELL DETAILS | ORIGINAL, WITH NUMBERS | Battle messages show the rolls: why a spell failed or was resisted, and how strong it landed |
 | BATTLE INFO | ORIGINAL, SHOWN | Stamina shown as a yellow slice of each health bar; spell costs listed in the battle menu, unaffordable ones dimmed |
 | MOVEMENT EDGE | ORIGINAL, DENSE, RING | More markers around a fighter's movement area, or a line at its true edge |
-| QUEST GUIDE | ORIGINAL, NEXT STEP | For when you're lost: what to do next, from the story so far. The journal lists the next step (gold) and side things you can do (blue); a line at the bottom of the screen shows it when it changes, and on D-pad Up |
+| QUEST GUIDE | ORIGINAL, NEXT STEP, + COMPASS | For when you're lost: what to do next, from the story so far, without spoilers. The journal lists the next step (gold) and side things you can do (blue); a line at the bottom of the screen shows it when it changes, and on D-pad Up. + COMPASS also puts a gold mark on the compass toward the next step, or toward the door that leads there |
 
 DRAW DISTANCE is the seventeenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
 

@@ -35,6 +35,7 @@
 #include "game/eventFlag.h"
 #include "port/dialogue_patch.h"
 #include "port/map_patch.h"
+#include "port/guide.h"
 #include "borg/borg6.h"
 #include "borg/borg7.h"
 #include "dialogue/dialoug.h"
@@ -1490,6 +1491,32 @@ void ListFreeFlags() {
           "computed flag and start clear (%u free from 4990 down listed)", n);
 }
 
+// V2 (Q34): the quest guide's way over the map: from the new game's first cell (Overworld (9, 8)) every main step's
+// target is reached over the cells and the doors; M04 (Gwernia Castle's gate, on the Overworld) is walked to.
+void CheckGuideWay() {
+    Guarded("quest guide way", [] {
+        int steps = Port_GuideStepCount();
+        int doors = Port_GuideDoorCount(), reached = 0, targets = 0;
+        std::string lost;
+        for (int k = 0; k < steps; k++) {
+            const PortGuideStep* s = Port_GuideStep(k);
+            if (!s->main || s->region < 0) continue;
+            targets++;
+            int wx, wy;
+            bool door;
+            if (Port_GuideWayFrom(k, 0, 9, 8, &wx, &wy, &door)) reached++;
+            else if (lost.size() < 60) lost += " M" + std::to_string(s->id);
+        }
+        int m4x = 0, m4y = 0;
+        bool m4door = true;
+        for (int k = 0; k < steps; k++)
+            if (Port_GuideStep(k)->main && Port_GuideStep(k)->id == 4) Port_GuideWayFrom(k, 0, 9, 8, &m4x, &m4y, &m4door);
+        Check(doors > 800 && reached == targets && !m4door && m4x == 13 && m4y == 6,
+              "quest guide V2: the way's table holds %d doors; from Overworld (9, 8) the way reaches %d of %d main targets%s%s; "
+              "M04 is walked to (cell %d, %d)", doors, reached, targets, lost.empty() ? "" : ", not:", lost.c_str(), m4x, m4y);
+    });
+}
+
 // K11k (B26): the chest fixes are made by loadBorg9, on every load; the file as the sweep reads it keeps the ROM's.
 void CheckMapPatches() {
     Guarded("map fixes", [] {
@@ -1719,6 +1746,7 @@ void CheckPipeline() {
     ListChestFlags();
     ListFreeFlags();
     CheckMapPatches();
+    CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();
     ListFlagRefs();
     ListPlacements();

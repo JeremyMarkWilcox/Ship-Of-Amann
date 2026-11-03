@@ -34,5 +34,17 @@ int Port_GuideFirstMain();
 void Port_GuideTick(u16 buttons);
 // The HUD line on the map (GameTrek.cpp, after the autosave note): the current main steps, for four seconds.
 Gfx* Port_GuideDraw(Gfx* g);
-// A script's `guide`: log the current steps.
+// A script's `guide`: log the current steps (with V2 the bearing to each).
 void Port_GuideLog();
+// V2 (+ COMPASS): the setting is at + COMPASS or more.
+bool Port_GuideCompassOn();
+// Where step `step` (a table index) points from the player: the bearing in world units (x east, z south) to its
+// target, or to the first door on the way (`door` true). False: no target or no way.
+bool Port_GuidePoint(int step, float* dx, float* dz, bool* door);
+// The data check: the way from region r, cell (x, y) to step `step`'s target: the cell pointed at, and whether it's a
+// door on the way. False: no way. The doors in the way's table (built on the first call).
+bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* door);
+int Port_GuideDoorCount();
+// The marks on the compass ring (GameTrek.cpp, after Compass::Draw; outdoors, where the compass is drawn).
+struct vec2f;
+Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir);

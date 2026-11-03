@@ -3963,3 +3963,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (the lines), `src/port/controls_help.cpp` (the map page's line), `src/port/script.cpp` (`guide`), `port/check_data.cpp`
   (`CheckGuide`).
 - Linux: 385 checks; the 55 non-recorded scripts pass (with `quest-guide`); the recorded sounds unchanged.
+
+## 2026-11-03: V2, the quest guide's compass mark
+- `src/port/guide.cpp` (the way's table, the search, the bearing, `Port_GuideCompassDraw`; the Shadow's place; M02's
+  hint), `include/port/guide.h`, `src/port/enhance.cpp` (+ COMPASS), `src/game/GameTrek.cpp` (after `Compass::Draw`),
+  `port/check_borg.cpp` (`CheckGuideWay`), `tools/port/scripts/quest-guide.txt`, `src/world/Compass.cpp` (a note: its east and west pictures' names are swapped); docs. The first Windows run had the mark mirrored east-west (the formula took the code's names); fixed.
+- Linux: 386 checks (the way: 894 doors, all 45 main targets reached); the 55 non-recorded scripts pass; the recorded
+  sounds unchanged.

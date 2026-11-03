@@ -2160,8 +2160,19 @@ riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, fl
   pop-up's MAP page: "Next step, quest guide" with the guide on. Script: condition `guide` (the first main step's
   number), command `guide` (logs the steps); `quest-guide.txt`. Check 385 (`CheckGuide`: each main step current with its
   flags set and the ones before done; hints fit).
-- [ ] **V2. + COMPASS:** a gold / blue mark on the compass ring at the bearing to the target (`Compass::Draw`,
-  `GetActorPosOnWholeMap`), through the doors to other regions; a dot on the indoor minimap.
+- [x] **V2. + COMPASS** (the row's third setting): a gold mark on the compass ring for each current main step
+  (`Port_GuideCompassDraw` after `Compass::Draw`, outdoors: the compass is drawn only there), at the bearing to the
+  target or to the first door on the way. The way: a table of the 16 regions' 515 cells and their 894 doors (each
+  teleporter map object: its cell and place, the cell it leads to), built once on first need (52 ms on Linux: each map
+  file loaded and freed), searched breadth first from the player's cell over neighbouring cells (one apart) and doors.
+  The bearing: the target's cell and place against `GetActorPosOnWholeMap` (from the centre cell, `mapShort1/2`,
+  `mapCellSize`); on the ring as the letters are: north -z at (-ax, az), east +x at (-az, -ax), where the picture the code calls W is drawn (the decomp's names for the east and west pictures are swapped; the screen is right: the first Windows run put the mark mirrored, a chest at -x stands to the player's right; note in `Compass.cpp`). Locked doors and story
+  gates aren't known to the way (it may point at a door not open yet). The Shadow (M41, M42): the desert gate's spot
+  (Overworld (16, 24), map 4387 object 10, one of his eight). M02's hint "Follow the road east" was wrong (the ambush
+  is the cell west): "Follow the forest road". Checks: `CheckGuideWay` (the way reaches all 45 main targets from the
+  new game's cell; M04 walked to). Script `quest-guide.txt` steps 5-6 (the log: "points at a door on the way").
+- [ ] **V2b.** A dot on the indoor minimap (Gwernia Castle, Ehud, Erromon, the mage school, Roog's Cave, the
+  Barrows: `MiniMap.cpp`), where the compass isn't drawn.
 - [ ] **V3. + MAPS:** gold / blue markers on the calendar page's world map (`WidgetMenuWorldMap`).
 
 ## Stage M: mods

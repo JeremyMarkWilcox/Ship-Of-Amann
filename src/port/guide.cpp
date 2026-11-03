@@ -9,8 +9,16 @@
 #include "gameclasses/party.h"
 #include "ui/font.h"
 #include "world/ZoneEngine.h"
+#include "borg/borg9.h"
+#include "borg/borgHead.h"
+#include "borg/borg9/b9voxel.h"
+#include "world/borgMaps.h"
+#include "world/wander.h"
+#include "engine/mathN64.h"
+#include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 
 Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 blue, u8 alpha);
 
@@ -24,7 +32,7 @@ namespace {
 // {id, main, hint, needs (all), clear (none), until, region, cellX, cellY, x, z}
 const PortGuideStep kSteps[] = {
     {1, true, "Talk to the man on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
-    {2, true, "Follow the road east", {45}, {47}, 0, 0, 8, 8, 61.0f, 5.0f},   // M02 verified
+    {2, true, "Follow the forest road", {45}, {47}, 0, 0, 8, 8, 61.0f, 5.0f},   // M02 verified
     {3, true, "Leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified
     {4, true, "Go to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
     {5, true, "See the King in the throne room", {63}, {67}, 0, 4, 9, 1, 8.0f, 8.0f},   // M05 verified
@@ -64,8 +72,8 @@ const PortGuideStep kSteps[] = {
     {38, true, "Defeat Lugash under the Barrow", {548, 4279}, {533}, 0, 9, 7, 3, 21.0f, 13.0f},   // M38 verified
     {39, true, "Take the Horn of Kynon", {533}, {552}, 0, 9, 8, 3, 18.0f, 21.0f},   // M39 verified
     {40, true, "Return to Zaratas", {551}, {560}, 0, 13, 15, 3, 36.0f, 11.0f},   // M40 verified
-    {41, true, "Meet the Shadow", {560}, {563}, 0, 0, -1, -1, -1.0f, -1.0f},   // M41 verified
-    {42, true, "Join with the Shadow", {563}, {566}, 0, 0, -1, -1, -1.0f, -1.0f},   // M42 reasoned
+    {41, true, "Meet the Shadow", {560}, {563}, 0, 0, 16, 24, 4.3f, 64.7f},   // M41 verified (V2: the desert gate's spot, map 4387 object 10, one of eight; met elsewhere, the flag still ends it)
+    {42, true, "Join with the Shadow", {563}, {566}, 0, 0, 16, 24, 4.3f, 64.7f},   // M42 reasoned (V2: as M41)
     {43, true, "Find the dragon Rooughah", {566}, {587}, 0, 10, 1, 3, 7.0f, 19.0f},   // M43 verified
     {44, true, "Return to Gwernia Castle", {588}, {595}, 0, 0, 13, 6, 69.0f, 70.0f},   // M44 reasoned
     {45, true, "Find Sheridan in the castle", {595}, {597}, 0, 4, 1, 1, 62.0f, 47.0f},   // M45 verified
@@ -163,7 +171,13 @@ void Port_GuideLog() {
     Port_Log("guide: %s, %d current step(s)", Port_GuideOn() ? "on" : "off", n);
     for (int i = 0; i < n; i++) {
         const PortGuideStep& s = kSteps[cur[i]];
-        Port_Log("guide:   %c%02d %s: %s", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
+        float dx = 0, dz = 0;
+        bool door = false;
+        if (Port_GuideCompassOn() && Port_GuidePoint(cur[i], &dx, &dz, &door))
+            Port_Log("guide:   %c%02d %s: %s (points %s: %.1f east, %.1f south)", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100,
+                     s.main ? "main" : "optional", s.hint, door ? "at a door on the way" : "at the target", dx, dz);
+        else
+            Port_Log("guide:   %c%02d %s: %s", s.main ? 'M' : 'O', s.main ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
     }
 }
 
@@ -227,6 +241,177 @@ Gfx* Port_GuideDraw(Gfx* g) {
             Font::PrintMain(font_pointer, &g, words[i], x, y + 1, 0, 320, 0, 0, 320, 240, scale, scale);
             x += Font::GetWidthScaled(font_pointer, words[i], scale) + gap;
         }
+    }
+    return g;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// V2: + COMPASS. A mark on the compass ring at the bearing to each current main step, or to the first door on the
+// way when the step is in another region or a part of this one the player can't walk to. The way is found over the
+// game's own map: every cell of the 16 regions (the mapDataList tables), joined to the cells next to it (one apart)
+// and by every door (a teleporter map object: its region, cell and position, and the cell it leads to). The table is
+// built once, the first time it's needed (each region's map files loaded and freed in turn), then searched breadth
+// first from the player's cell whenever the cell or the steps change.
+namespace {
+struct Door {
+    u8 region, x, y;     // where it stands
+    float px, pz;        // its place in that cell
+    u8 toRegion, toX, toY;
+};
+const int kRegions = 16, kGrid = 32;
+std::vector<Door> sDoors;
+bool sCell[kRegions][kGrid][kGrid];
+bool sBuilt = false;
+
+int Node(int r, int x, int y) { return (r * kGrid + x) * kGrid + y; }
+
+void BuildDoors() {
+    if (sBuilt) return;
+    auto t0 = std::chrono::steady_clock::now();
+    const mapDataList* lists[kRegions] = {mapDataList_Overworld, mapDataList_GoblinCamp, mapDataList_PortSaiid,
+        mapDataList_Lighthouse, mapDataList_GwerniaCastle, mapDataList_GwerniaInteriors, mapDataList_MiscInteriors,
+        mapDataList_Erromon, mapDataList_Terminor, mapDataList_Barrow, mapDataList_RoogsCave, mapDataList_JundarInteriors,
+        mapDataList_EhudTower, mapDataList_Ugarit, mapDataList_Ugarit2, mapDataList_ChaosIsle};
+    // (the tables' lengths, as the data check walks them: a (0, 0) entry ends one sooner)
+    const u32 counts[kRegions] = {173, 20, 22, 5, 43, 12, 26, 29, 35, 17, 6, 27, 64, 37, 8, 7};
+    memset(sCell, 0, sizeof sCell);
+    int cells = 0;
+    for (int r = 0; r < kRegions; r++)
+        for (u32 i = 0; i < counts[r]; i++) {
+            const mapDataList* m = &lists[r][i];
+            if (m->mapShortA == 0 && m->MapShortB == 0) break;
+            if (m->mapShortA >= kGrid || m->MapShortB >= kGrid) continue;
+            if (get_borg_listing_type(m->borg9) != 9) continue;   // (no map file)
+            sCell[r][m->mapShortA][m->MapShortB] = true;
+            cells++;
+            Borg9Header* h = loadBorg9(m->borg9);
+            if (!h) continue;
+            for (u16 i = 0; i < h->dat.voxelObjCount; i++) {
+                const voxelObject& v = h->dat.voxelObjs[i];
+                if (v.header.type != VOXEL_Teleporter) continue;
+                const teleport_dat& t = v.teleport;
+                if (t.MapDatA >= kRegions || t.MapShort1 >= kGrid || t.MapShort2 >= kGrid) continue;
+                sDoors.push_back({(u8)r, (u8)m->mapShortA, (u8)m->MapShortB, v.header.pos.x, v.header.pos.z,
+                                  (u8)t.MapDatA, (u8)t.MapShort1, (u8)t.MapShort2});
+            }
+            remove_borg_9(h);
+        }
+    sBuilt = cells > 0;   // (none: the map files aren't listed yet, as early in the data check; tried again later)
+    long ms = (long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    Port_Log("guide: the way's table: %d cells, %zu doors (%ld ms)", cells, sDoors.size(), ms);
+}
+
+// Where to point for step `s` from the player's cell (region r, cell x, y): the target, or the first door on the
+// way. Out: that cell and the place in it. False: no way found (the mark isn't drawn).
+bool Waypoint(const PortGuideStep& s, int r, int x, int y, int* wx, int* wy, float* px, float* pz) {
+    if (s.region < 0 || s.cellX < 0) return false;
+    BuildDoors();
+    if (r == s.region && x == s.cellX && y == s.cellY) {
+        *wx = x; *wy = y; *px = s.x; *pz = s.z;
+        return true;
+    }
+    const int n = kRegions * kGrid * kGrid;
+    static std::vector<int> from, via;   // the node it was reached from; the door taken (-1: walked)
+    from.assign(n, -2);
+    via.assign(n, -1);
+    std::vector<int> queue;
+    int start = Node(r, x, y), goal = Node(s.region, s.cellX, s.cellY);
+    from[start] = -1;
+    queue.push_back(start);
+    for (size_t q = 0; q < queue.size() && from[goal] == -2; q++) {
+        int c = queue[q], cr = c / (kGrid * kGrid), cx = c / kGrid % kGrid, cy = c % kGrid;
+        const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& k : d) {
+            int nx = cx + k[0], ny = cy + k[1];
+            if (nx < 0 || ny < 0 || nx >= kGrid || ny >= kGrid || !sCell[cr][nx][ny]) continue;
+            int nn = Node(cr, nx, ny);
+            if (from[nn] != -2) continue;
+            from[nn] = c;
+            queue.push_back(nn);
+        }
+        for (size_t i = 0; i < sDoors.size(); i++) {
+            const Door& dr = sDoors[i];
+            if (dr.region != cr || dr.x != cx || dr.y != cy) continue;
+            int nn = Node(dr.toRegion, dr.toX, dr.toY);
+            if (from[nn] != -2) continue;
+            from[nn] = c;
+            via[nn] = (int)i;
+            queue.push_back(nn);
+        }
+    }
+    if (from[goal] == -2) return false;
+    int firstDoor = -1;
+    for (int c = goal; from[c] != -1; c = from[c])
+        if (via[c] >= 0) firstDoor = via[c];
+    if (firstDoor < 0) {   // walked all the way: the target itself
+        *wx = s.cellX; *wy = s.cellY; *px = s.x; *pz = s.z;
+        return true;
+    }
+    const Door& dr = sDoors[firstDoor];
+    *wx = dr.x; *wy = dr.y; *px = dr.px; *pz = dr.pz;
+    return true;
+}
+
+// The bearing from the player to place (cell wx, wy; px, pz in it), in world units along x (east) and z (south).
+bool Bearing(int wx, int wy, float px, float pz, float* dx, float* dz) {
+    if (!gPlayer) return false;
+    playerData* p = gPlayer;
+    vec3f whole;
+    GetActorPosOnWholeMap(&p, &whole);   // (from the centre cell: the per-cell re-basing is in it)
+    const GlobalsSub& v = gGlobals.gameVars;
+    *dx = (wx - v.mapShort1) * v.mapCellSize.x + px - whole.x;
+    *dz = (wy - v.mapShort2) * v.mapCellSize.y + pz - whole.z;
+    return true;
+}
+} // namespace
+
+bool Port_GuideWayFrom(int step, int r, int x, int y, int* wx, int* wy, bool* door) {
+    if (step < 0 || step >= kStepCount) return false;
+    const PortGuideStep& s = kSteps[step];
+    float px, pz;
+    if (!Waypoint(s, r, x, y, wx, wy, &px, &pz)) return false;
+    if (door) *door = !(*wx == s.cellX && *wy == s.cellY && px == s.x && pz == s.z);
+    return true;
+}
+int Port_GuideDoorCount() { BuildDoors(); return (int)sDoors.size(); }
+
+bool Port_GuideCompassOn() { return InGame() && Port_EnhanceLevel(PORT_ENH_QUEST_GUIDE) >= 2; }
+
+bool Port_GuidePoint(int step, float* dx, float* dz, bool* door) {
+    if (!InGame() || !gPlayer || step < 0 || step >= kStepCount) return false;
+    const PortGuideStep& s = kSteps[step];
+    const GlobalsSub& v = gGlobals.gameVars;
+    int wx, wy;
+    float px, pz;
+    if (!Waypoint(s, v.mapDatA, v.mapShort1, v.mapShort2, &wx, &wy, &px, &pz)) return false;
+    if (door) *door = !(wx == s.cellX && wy == s.cellY && px == s.x && pz == s.z);
+    return Bearing(wx, wy, px, pz, dx, dz);
+}
+
+Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir) {
+    if (!Port_GuideCompassOn() || !dir) return g;
+    if (gGlobals.playerCharStruct.gameStateB != GameStateB_3) return g;
+    // the compass's own placing of its letters (Compass::Draw), 25 out from the centre (271, 199): north (-z) at
+    // (-ax, az); east (+x) at (-az, -ax), where the picture the code calls W is drawn: the decomp's names for the two
+    // pictures are swapped (gCompass->E holds the "W" letter; the screen is right: seen 2026-11-03, a chest at -x
+    // stands to the player's right, and the W letter is on the right). So a world direction u lands at
+    // (uz ax - ux az, -(ux ax + uz az)): a rotation, the way faced at the top.
+    const float cx = 271.0f, cy = 199.0f, radius = 30.0f;
+    float ax = dir->x, az = dir->y;
+    int drawn = 0;
+    for (int i = 0; i < kStepCount && drawn < 3; i++) {
+        if (!kSteps[i].main || !Current(kSteps[i])) continue;
+        float dx, dz;
+        if (!Port_GuidePoint(i, &dx, &dz, nullptr)) continue;
+        float len = _sqrtf(dx * dx + dz * dz);
+        if (len < 2.0f) continue;   // (there: nothing to point at)
+        float ux = dx / len, uz = dz / len;
+        float sx = cx + (uz * ax - ux * az) * radius, sy = cy - (ux * ax + uz * az) * radius;
+        int x = (int)sx, y = (int)sy;
+        u8 a = (u8)(gGlobals.brightness * 255.0f);
+        g = DrawRectangle(g, x - 4, y - 4, x + 4, y + 4, 0, 0, 0, (u8)(a * 200 / 255));
+        g = DrawRectangle(g, x - 3, y - 3, x + 3, y + 3, 230, 200, 120, a);   // gold: the main path
+        drawn++;
     }
     return g;
 }

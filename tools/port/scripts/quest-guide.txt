@@ -1,12 +1,14 @@
 # V1 (Q34): the QUEST GUIDE setting, NEXT STEP. A neutral guide from the story's flags, off by default.
 # 1. A new game with the guide on: the first step (M01, talk to the man on the forest road) shows as a "NEXT:" line at the bottom of the
 #    screen when the game starts walking (a new step), and again on D-pad Up: screenshot quest-guide-01.
-# 2. Flag 45 (the man talked to) set by hand: the step changes to M02, "Follow the road east", and the line shows on its
+# 2. Flag 45 (the man talked to) set by hand: the step changes to M02, "Follow the forest road", and the line shows on its
 #    own: screenshot quest-guide-02.
-# 3. The journal (pause menu, the calendar page, "journal"): "Next: Follow the road east" in gold after the entries,
+# 3. The journal (pause menu, the calendar page, "journal"): "Next: Follow the forest road" in gold after the entries,
 #    the optional "Also: Look around the forest road" in blue: screenshot quest-guide-03.
 # 4. The controls pop-up's map page lists "Next step, quest guide": screenshot quest-guide-04.
-# 5. The guide off: no step (expect guide 0). About a minute.
+# 5. V2, + COMPASS: a gold mark on the compass ring toward the step (quest-guide-05), and with the throne room
+#    as the step, toward the castle's door on the way (quest-guide-06).
+# 6. The guide off: no step (expect guide 0). About a minute and a half.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\quest-guide.txt
 
 skip-splash
@@ -21,7 +23,7 @@ wait 30
 screenshot quest-guide-01
 flag 45 on                           # the man on the road talked to
 wait 30
-expect guide 2                       # M02: Follow the road east
+expect guide 2                       # M02: Follow the forest road
 screenshot quest-guide-02            # (the line shows by itself: a new step)
 wait 300
 press Start
@@ -42,6 +44,18 @@ expect controls 1                    # the map's page
 screenshot quest-guide-04            # "Next step, quest guide: D-pad up"
 controls
 wait 30
+enhance quest-guide 2                # V2: + COMPASS
+wait 30
+guide                                # (the log: where the mark points, east and south)
+screenshot quest-guide-05            # the compass: a gold mark toward M02's spot (the ambush, the cell west), north-west
+flag 47 on                           # the opening done, the hut left, the castle reached: M05 (the throne room)
+flag 51 on
+flag 63 on
+wait 30
+expect guide 5
+guide                                # (the log: "at a door on the way": the castle's door, east)
+wait 300
+screenshot quest-guide-06            # the mark toward the castle's door
 enhance quest-guide off
 wait 10
 expect guide 0                       # off: nothing

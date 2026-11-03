@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-02: 106 rows (B50-B62 and E09-E11 added after sweep 3).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 107 rows (Q34 the quest guide, 2026-11-03).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -114,7 +114,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E10 | Saving wounded with +Endurance gear loads at full health with hidden extra HP | exploit | fixes | Medium | Saves | — | Fixed (port, U13) | fixed 6eacf39 (`CharStats::Save` at 0 or more; B-05) |  |
 | E11 | Re-hiring a benched member adds their spare starting weapons again | exploit | fixes | Low | Keelin, Abrecan, Arturo, Becan | — | Left as shipped (Jeremy) | left (B-01: "most won't bother with that exploit") |  |
 
-## Quality of life (28)
+## Quality of life (29)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -151,6 +151,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q31 | No way to quit the game from its menus | QoL | port | Low | Title screen; pause menu (map and battle) | `QOL_QUIT_GAME` | Done (port, S9) | done: Quit Game last on the title's start menu and the pause menu's list, asking first (Quit / Stay); closes as the window does (S9b: the box's fill darkened, the title's shadow box one entry taller) | quit-game.txt |
 | Q32 | No Continue on the title: the newest save has to be found by hand | QoL | port | Low | Title screen | `QOL_CONTINUE` | Done (port, S10) | done: every save stamped with when it was made; Continue first on the start menu when a save exists, loading the newest of the player's saves and the autosaves | continue.txt |
 | Q33 | No way to see the controls in the game (the port's layout differs from the N64's; the keys can be rebound) | QoL | port | Low | Every screen | `QOL_CONTROLS_HELP` | Done (port, S11) | done: View / Tab shows the current screen's controls with the player's bindings (pad or keyboard names); the same button or B closes | controls.txt |
+| Q34 | Quest guide: what to do next, for players who get lost | QoL | enhanced | Medium | The whole story | `QOL_QUEST_GUIDE` | In progress | V1 3bceb40: NEXT STEP (journal lines, a line on the map); V2: + COMPASS (a gold mark on the compass ring, through the doors on the way); V3 + MAPS to come | quest-guide.txt |
 
 ## Details
 
