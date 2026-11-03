@@ -135,6 +135,12 @@ void Port_ToolsSetGod(bool on);
 bool Port_ToolsGod();
 bool Port_ToolsGodProtects(const void* charSheet);   // (Entity.cpp): on, and the sheet is a party member's
 
+// The cell tour's switch (script only: `battles on|off`, on by default): off, the map's monster parties neither
+// notice nor chase the player (Wander.cpp) and touching one starts no battle (monsterpary_func,
+// ObjectJumpTables.cpp); a party with a dialogue still talks, and a dialogue's own battle (command 45) still runs.
+void Port_ToolsSetNoBattles(bool off);
+bool Port_ToolsNoBattles();
+
 // T10 Time of day and weather (F2; `time <hour>[:<minute>]`, `weather clear|fog|rain|snow [<scale>]`): the world's
 // clock set through its calendar (World::SetTimeFromCalendar: the part of the day, the sky, the time flags, and the
 // game's own weather roll when the part changes), and the weather set as the game sets it (World::SetWithWeatherTemp,

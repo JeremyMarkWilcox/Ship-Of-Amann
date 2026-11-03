@@ -689,6 +689,19 @@ void Port_ToolsSetGod(bool on) {
 bool Port_ToolsGod() {
     return sGod;
 }
+
+// The cell tour's switch: no random battles (script only)
+namespace {
+bool sNoBattles = false;
+}
+void Port_ToolsSetNoBattles(bool off) {
+    if (off == sNoBattles) return;
+    sNoBattles = off;
+    Port_Log("tools: random battles %s", off ? "off" : "on");
+}
+bool Port_ToolsNoBattles() {
+    return sNoBattles;
+}
 bool Port_ToolsGodProtects(const void* charSheet) {
     if (!sGod || !charSheet || !Port_GameBooted() || !PARTY) return false;
     for (int m = 0; m < MAXPARTY; m++)   // (not Party::HasEntity: it answers true for anyone)

@@ -37,7 +37,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide };
 
@@ -409,6 +409,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = ok && !(in >> a);
     } else if (op == "god" || op == "noclip") {   // god on|off, noclip on|off (stages T9, T11)
         c->op = op == "god" ? Op::God : Op::Noclip;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on";
+    } else if (op == "battles") {   // battles on|off (the cell tour): off, no random battles
+        c->op = Op::Battles;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
     } else if (op == "time") {   // time <hour>[:<minute>] (stage T10)
@@ -978,6 +982,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 Port_Log("script line %d FAILED: cheat %s", c.line, c.name.c_str());
                 gRun.failures++;
             }
+            done = true;
+            break;
+        case Op::Battles:   // (the cell tour)
+            Port_ToolsSetNoBattles(c.value == 0);
             done = true;
             break;
         case Op::God:   // (stage T9)

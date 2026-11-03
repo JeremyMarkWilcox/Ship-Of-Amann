@@ -18,6 +18,7 @@
 
 #include "globals.h"
 #include "world/vobjects.h"
+#include "port/tools.h" // PORT (the cell tour): Port_ToolsNoBattles
 #include "world/voxelChart.h"
 #include "game/eventFlag.h"
 #include "game/game.h"
@@ -283,6 +284,8 @@ void monsterpary_func(voxelObject *v, u16 A, u16 B) {
             setEventFlag(v->header.flagB, true);
             UnkVoxelFlagCheck;
         }
+    } else if (Port_ToolsNoBattles()) {
+        // PORT (the cell tour): a script's `battles off`: touching a party starts no battle (port/tools.h)
     } else {
         // was the player behind the monster? (an ambush)
         vec3f dir;

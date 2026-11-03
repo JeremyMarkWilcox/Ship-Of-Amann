@@ -22,6 +22,7 @@
 #include "engine/heapN64.h"
 #include "engine/crash.h"
 #include "game/game.h" // PORT: declares isPaused, FadeToTrekState (used here)
+#include "port/tools.h" // PORT (the cell tour): Port_ToolsNoBattles
 
 #define FILENAME "./src/wander.cpp"
 
@@ -339,6 +340,8 @@ void WanderTick(WanderManager *wander, s16 delta) {
                 Actor::SetFacing(actor, actor->collision.pos.x - playerPos.x, actor->collision.pos.z - playerPos.z);
             }
         }
+        // PORT (the cell tour): a script's `battles off`: no monster party notices or chases the player (port/tools.h)
+        if (Port_ToolsNoBattles() && vox->monster.borg_13 == 0) found = w->chasing = false;
         if (found || w->chasing) {
             w->chasing = true;
             switch (w->moveType) {

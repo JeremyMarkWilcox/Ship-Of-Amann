@@ -1837,6 +1837,8 @@ void CheckRejection() {
     });
 }
 
+void ListCellSpots(const char* path);   // (the cell tour; below)
+
 void CheckPipeline() {
     Section("D6 asset pipeline");
     int converted = 0;
@@ -1900,7 +1902,193 @@ void CheckPipeline() {
     ListFlagRefs();
     ListPlacements();
     if (getenv("AMANN_FLOATERS")) ListFloaters();
+    if (const char* spots = getenv("AMANN_CELL_SPOTS")) ListCellSpots(spots);   // the cell tour
     CheckRejection();
+}
+
+// The cell tour (sweep idea 1, claude/CELL_TOUR_PLAN.md): a standing spot in every cell of the 16 playable regions,
+// written as a table to the file AMANN_CELL_SPOTS names (the full run only, like the other research lists). First
+// choice: where a door or teleporter of any map drops the player in that cell (its arrival reference point, in the
+// cell's own frame, as TeleportPlayer places him); otherwise the middle of the solid, upward-facing floor triangle
+// nearest the cell's centre with room above it (no solid triangle within 2.5 over it) and not a trigger's. A cell
+// with neither is listed as "none". Columns: region, cellX, cellY, x, z, y, source, note.
+namespace {
+struct TourRegion { const char* name; const mapDataList* list; u32 count; };
+const TourRegion kTourRegions[] = {
+    {"Overworld", mapDataList_Overworld, 173}, {"GoblinCamp", mapDataList_GoblinCamp, 20}, {"PortSaiid", mapDataList_PortSaiid, 22},
+    {"Lighthouse", mapDataList_Lighthouse, 5}, {"GwerniaCastle", mapDataList_GwerniaCastle, 43}, {"GwerniaInteriors", mapDataList_GwerniaInteriors, 12},
+    {"MiscInteriors", mapDataList_MiscInteriors, 26}, {"Erromon", mapDataList_Erromon, 29}, {"Terminor", mapDataList_Terminor, 35},
+    {"Barrow", mapDataList_Barrow, 17}, {"RoogsCave", mapDataList_RoogsCave, 6}, {"JundarInteriors", mapDataList_JundarInteriors, 27},
+    {"EhudTower", mapDataList_EhudTower, 64}, {"Ugarit", mapDataList_Ugarit, 37}, {"Ugarit2", mapDataList_Ugarit2, 8},
+    {"ChaosIsle", mapDataList_ChaosIsle, 7}};
+struct TourArrival { u32 region, x, y; u16 ref; u32 fromFile; u16 fromObj; char name[17]; };
+
+// The height of triangle <p> at (x, z), or false when (x, z) isn't over it.
+bool TriangleHeightAt(const borg9_phys& p, float x, float z, float* y) {
+    const vec3f &a = *p.verts[0], &b = *p.verts[1], &c = *p.verts[2];
+    float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+    if (fabsf(d) < 1e-6f) return false;
+    float l1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+    float l2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+    float l3 = 1.0f - l1 - l2;
+    if (l1 < -1e-4f || l2 < -1e-4f || l3 < -1e-4f) return false;
+    *y = l1 * a.y + l2 * b.y + l3 * c.y;
+    return true;
+}
+// Solid, and not a trigger of a teleporter or a dialogue spot (camera triggers are floors like any other; the raw
+// data names the trigger's object in the ground type's low 7 bits, attachPhysicsProperties moves them up).
+bool SolidTriangle(const Borg9Data& d, const borg9_phys& p) {
+    if (p.flags & B9Phys_0001) return false;
+    if ((p.GroundType & B9Ground_mf000) != B9Ground_VoxTrigger) return true;
+    u32 obj = p.GroundType & 0x7F;
+    if (obj >= d.voxelObjCount) return false;
+    u16 type = d.voxelObjs[obj].header.type;
+    return type != VOXEL_Teleporter && type != VOXEL_Dialouge;
+}
+// Solid floor under (x, z) within [y - below, y + above]: the highest such height.
+bool FloorNear(const Borg9Data& d, float x, float z, float y, float below, float above, float* floorY) {
+    bool found = false;
+    for (u32 i = 0; i < d.borghpys_count; i++) {
+        const borg9_phys& p = d.phys_pointer[i];
+        if (!SolidTriangle(d, p) || p.normal.y < 0.5f) continue;
+        float h;
+        if (!TriangleHeightAt(p, x, z, &h) || h < y - below || h > y + above) continue;
+        if (!found || h > *floorY) *floorY = h;
+        found = true;
+    }
+    return found;
+}
+// Room to stand at (x, y, z): no solid triangle over it within <room>.
+bool Headroom(const Borg9Data& d, float x, float z, float y, float room) {
+    for (u32 i = 0; i < d.borghpys_count; i++) {
+        const borg9_phys& p = d.phys_pointer[i];
+        if (p.flags & B9Phys_0001) continue;
+        float h;
+        if (TriangleHeightAt(p, x, z, &h) && h > y + 0.1f && h < y + room) return false;
+    }
+    return true;
+}
+} // namespace
+
+void ListCellSpots(const char* path) {
+    FILE* out = fopen(path, "w");
+    if (!out) {
+        Line("    cell spots: can't write %s", path);
+        return;
+    }
+    const u32 regionCount = sizeof(kTourRegions) / sizeof(kTourRegions[0]);
+    // pass 1: every teleporter of every cell, by where it arrives
+    std::vector<TourArrival> arrivals;
+    for (u32 r = 0; r < regionCount; r++)
+        for (u32 i = 0; i < kTourRegions[r].count; i++) {
+            const mapDataList& m = kTourRegions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (!m.borg5 || !m.borg9 || get_borg_listing_type(m.borg9) != 9) continue;
+            clearBorgFlag();
+            Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+            if (!h) continue;
+            for (u32 v = 0; v < h->dat.voxelObjCount; v++) {
+                const voxelObject& V = h->dat.voxelObjs[v];
+                if (V.header.type != VOXEL_Teleporter || V.teleport.refPoint_Pos == 0x7FF8) continue;
+                TourArrival a = {V.teleport.MapDatA, V.teleport.MapShort1, V.teleport.MapShort2, V.teleport.refPoint_Pos,
+                                 m.borg9, (u16)v, {0}};
+                memcpy(a.name, V.teleport.name, 16);
+                arrivals.push_back(a);
+            }
+            n64BorgCollisionZone_free(h);
+        }
+    // pass 2: each cell's spot
+    u32 cells = 0, byDoor = 0, byFloor = 0, none = 0;
+    fprintf(out, "region\tcellX\tcellY\tx\tz\ty\tsource\tnote\n");
+    for (u32 r = 0; r < regionCount; r++)
+        for (u32 i = 0; i < kTourRegions[r].count; i++) {
+            const mapDataList& m = kTourRegions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (!m.borg5 || !m.borg9 || get_borg_listing_type(m.borg9) != 9) continue;
+            cells++;
+            clearBorgFlag();
+            Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+            if (!h) {
+                fprintf(out, "%u\t%u\t%u\t-\t-\t-\tnone\tmap file %u not loaded\n", r, m.mapShortA, m.MapShortB, m.borg9);
+                none++;
+                continue;
+            }
+            const Borg9Data& d = h->dat;
+            bool done = false;
+            // a door's arrival point (with floor under it, so a dead reference doesn't count)
+            for (const TourArrival& a : arrivals) {
+                if (done) break;
+                if (a.region != r || a.x != m.mapShortA || a.y != m.MapShortB) continue;
+                for (u32 v = 0; v < d.voxelObjCount && !done; v++) {
+                    const voxelObject& V = d.voxelObjs[v];
+                    if (V.header.type != VOXEL_ReferencePoint || V.refpoint.refpointID != a.ref) continue;
+                    vec3f p = V.header.pos;
+                    float fy;
+                    if (!FloorNear(d, p.x, p.z, p.y, 3.0f, 1.5f, &fy)) continue;
+                    fprintf(out, "%u\t%u\t%u\t%.2f\t%.2f\t%.2f\tdoor\tfrom file %u obj %u \"%s\", floor %.2f\n", r,
+                            m.mapShortA, m.MapShortB, p.x, p.z, p.y, a.fromFile, a.fromObj, a.name, fy);
+                    byDoor++;
+                    done = true;
+                }
+            }
+            if (!done) {
+                // the floor nearest the cell's centre (the cell's size from its region: Terminor 200, else 100)
+                float half = (r == 8 ? 200.0f : 100.0f) * 0.5f;
+                std::vector<std::pair<float, u32>> order;
+                for (u32 t = 0; t < d.borghpys_count; t++) {
+                    const borg9_phys& p = d.phys_pointer[t];
+                    if (!SolidTriangle(d, p) || p.normal.y < 0.7f) continue;
+                    float cx = (p.verts[0]->x + p.verts[1]->x + p.verts[2]->x) / 3.0f;
+                    float cz = (p.verts[0]->z + p.verts[1]->z + p.verts[2]->z) / 3.0f;
+                    order.push_back({(cx - half) * (cx - half) + (cz - half) * (cz - half), t});
+                }
+                std::sort(order.begin(), order.end());
+                for (int pass = 0; pass < 2 && !done; pass++)   // (room 2.5, then 1.5 for low rooms)
+                for (const auto& o : order) {
+                    const borg9_phys& p = d.phys_pointer[o.second];
+                    float cx = (p.verts[0]->x + p.verts[1]->x + p.verts[2]->x) / 3.0f;
+                    float cz = (p.verts[0]->z + p.verts[1]->z + p.verts[2]->z) / 3.0f;
+                    float cy;
+                    if (!TriangleHeightAt(p, cx, cz, &cy)) continue;
+                    float top;
+                    if (FloorNear(d, cx, cz, cy, 0.05f, 0.05f, &top) && top > cy + 0.01f) continue;   // (a floor at the same spot above)
+                    if (!Headroom(d, cx, cz, cy, pass ? 1.5f : 2.5f)) continue;
+                    fprintf(out, "%u\t%u\t%u\t%.2f\t%.2f\t%.2f\tfloor\ttriangle %u, %.1f from the centre, %u floor triangles%s\n",
+                            r, m.mapShortA, m.MapShortB, cx, cz, cy, o.second, sqrtf(o.first), (u32)order.size(),
+                            pass ? ", low room (1.5 to 2.5 above)" : "");
+                    byFloor++;
+                    done = true;
+                    break;
+                }
+            }
+            if (!done) {
+                char what[96] = "";
+                if (d.borghpys_count == 1) {
+                    const borg9_phys& p = d.phys_pointer[0];
+                    snprintf(what, sizeof what, " (normal y %.2f, flags 0x%x, ground 0x%x, heights %.1f %.1f %.1f)", p.normal.y,
+                             p.flags, p.GroundType, p.verts[0]->y, p.verts[1]->y, p.verts[2]->y);
+                }
+                if (d.borghpys_count > 1) {
+                    u32 up = 0, upSolid = 0, upTrig = 0, upNoCol = 0;
+                    for (u32 t = 0; t < d.borghpys_count; t++) {
+                        const borg9_phys& p = d.phys_pointer[t];
+                        if (p.normal.y < 0.7f) continue;
+                        up++;
+                        if (p.flags & B9Phys_0001) upNoCol++;
+                        else if ((p.GroundType & B9Ground_mf000) == B9Ground_VoxTrigger) upTrig++;
+                        else upSolid++;
+                    }
+                    snprintf(what, sizeof what, " (%u facing up: %u solid, %u triggers, %u not solid)", up, upSolid, upTrig, upNoCol);
+                }
+                fprintf(out, "%u\t%u\t%u\t-\t-\t-\tnone\t%u triangles, no floor with room%s\n", r, m.mapShortA, m.MapShortB,
+                        d.borghpys_count, what);
+                none++;
+            }
+            n64BorgCollisionZone_free(h);
+        }
+    fclose(out);
+    Line("    cell spots: %u cells, %u at a door's arrival, %u on the floor nearest the centre, %u with none (%zu "
+         "teleporters read); table in %s", cells, byDoor, byFloor, none, arrivals.size(), path);
 }
 
 // ---- D18: everything ----
