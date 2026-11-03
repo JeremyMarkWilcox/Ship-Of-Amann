@@ -36,6 +36,8 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea |
 | R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea |
 | R25 | Nine journal entries no event writes (the Mirari caves, the first Dryad, the dark lighthouse, the knight on the road, the sea voyage, Fyrsil's hope, Lugash and the Horn under the Barrow, find Fyrsil) | sweep 3 C-04 | Idea |
+| R26 | EXP outliers: the first map's Wolf (level 2) gives 450, Town Guard and Female Jundar (level 1) 250, the Giant Bat (level 2) 50 | sweep 2 S2-07 | Idea |
+| R27 | A guide line on the ground: a path round cliffs and water to the quest guide's next door or goal | Q34 (stage V) | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -219,8 +221,7 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
 - **Noted for R19 (cut items):** two debug weapons, the Hockey Stick and Lightreaver (hit 100, damage 10, 32,000;
   Lightreaver makes its wielder immune to physical damage), lie in chests no flag shows (Gwernia Castle (5, 3), Misc
   Interiors (5, 3)); the ST Gem's text says it stores Stamina but its record does nothing.
-- **To discuss (Jeremy with Ken):** the EXP outliers: the first map's Wolf (level 2) gives 450, a level 1 Town Guard
-  250, the Giant Bat (level 2) 50; most give 50-150 a level.
+- **The EXP outliers: now R26 (below).**
 
 ## Port features carried over
 
@@ -239,3 +240,15 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   step in for the fallen each round, and only while more than half the enemies stand can a waiting one with low morale
   run off instead (A-03). Re-hiring a benched member (Keelin, Abrecan, Arturo, Becan) adds their spare starting weapons
   to the pack again (B-01): left ("most won't bother with that exploit").
+
+## R26-R27. Moved here (2026-11-03)
+
+- **R26, the EXP outliers (sweep 2 S2-07; Jeremy: "Put EXP outliers into reimagined for now").** Per enemy level, most
+  give 50-150 EXP; the first map's Wolf (level 2) gives 450, the Town Guard and Female Jundar (level 1) 250, the Giant
+  Bat (level 2) 50, the Wyvern (level 11) 350. Left as shipped in the original. Open: meant or data slips (Jeremy with
+  Ken); even them out, or keep a few as hard fights that pay well.
+- **R27, a guide line on the ground (from Q34, the QUEST GUIDE; Jeremy: "same with the line on the ground").** The port's
+  guide points through the map's doors (the compass mark, the world map marks, the corner map's dot): a direction, not
+  a walkable path. A trail drawn on the ground from the player to the next door or goal, walking round cliffs and water,
+  would search a path over the cell's collision triangles (Borg9). Open: its look (dotted trail, footprints, a glow),
+  its cost a frame, and whether it fits the original's look.

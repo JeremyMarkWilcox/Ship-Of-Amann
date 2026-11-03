@@ -2145,7 +2145,7 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
 guide: no story text of its own (an Oriana voice and "from the grave" stay ideas for Reimagined), off by default, per
 game. Research: `claude/GUIDE_PLAN.md` (64 steps from the story's flags; the display options). The settings build on
-each other: ORIGINAL, NEXT STEP, + COMPASS, + MAPS; the line on the ground waits (a path round cliffs and water).
+each other: ORIGINAL, NEXT STEP, + COMPASS, + MAPS; the line on the ground waits (a path round cliffs and water): Reimagined R27 (2026-11-03).
 Jeremy (2026-11-02): the line shows both when the step changes and on a button; for the Shadow one place is chosen
 (done by its flag wherever he's met); general hints where the opening has no flags; Pandara optional (the desert gate's
 riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, flag 234).
