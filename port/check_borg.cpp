@@ -1838,6 +1838,7 @@ void CheckRejection() {
 }
 
 void ListCellSpots(const char* path);   // (the cell tour; below)
+void ListDoors(const char* path);       // (the door tour; below)
 
 void CheckPipeline() {
     Section("D6 asset pipeline");
@@ -1903,6 +1904,7 @@ void CheckPipeline() {
     ListPlacements();
     if (getenv("AMANN_FLOATERS")) ListFloaters();
     if (const char* spots = getenv("AMANN_CELL_SPOTS")) ListCellSpots(spots);   // the cell tour
+    if (const char* doors = getenv("AMANN_DOORS")) ListDoors(doors);   // the door tour
     CheckRejection();
 }
 
@@ -2117,6 +2119,91 @@ void ListCellSpots(const char* path) {
     fclose(out);
     Line("    cell spots: %u cells, %u at a door's arrival, %u on the floor nearest the centre, %u with none (%zu "
          "teleporters read); table in %s", cells, byDoor, byFloor, none, arrivals.size(), path);
+}
+
+// The door tour (claude/DOOR_TOUR_PLAN.md): every teleporter of the 16 playable regions with what opening it needs and
+// where it leads, written as a table to the file AMANN_DOORS names (the full run only). Columns: region, cellX, cellY,
+// object, name, tangible, secret flag and skill value (a secret door only with both), lock level, lock flag, trap value, trap disarm flag, show flags (A, C, bits),
+// destination region, cellX, cellY, arrival point id, arrival x, z, y, arrival note, camera point id, camera note.
+// The notes are findings before anything runs: a destination cell that doesn't exist, an arrival or camera point
+// missing, an arrival point over its cell's edge or with no floor under it.
+void ListDoors(const char* path) {
+    FILE* out = fopen(path, "w");
+    if (!out) {
+        Line("    doors: can't write %s", path);
+        return;
+    }
+    static const float kCellSize[16] = {100, 100, 100, 100, 100, 100, 500, 30, 200, 25, 100, 100, 1000, 100, 100, 100};
+    const u32 regionCount = sizeof(kTourRegions) / sizeof(kTourRegions[0]);
+    fprintf(out, "region\tcellX\tcellY\tobject\tname\ttangible\tsecretFlag\tsecretVal\tlockLv\tlockFlag\ttrap\ttrapDisarmFlag\tflagA\tflagC\tbits\t"
+                 "toRegion\ttoX\ttoY\tarrivalId\tx\tz\ty\tarrival\tcameraId\tcamera\n");
+    u32 doors = 0, noCell = 0, noPoint = 0, overEdge = 0, noFloor = 0, noCam = 0, locked = 0, secret = 0, trapped = 0;
+    for (u32 r = 0; r < regionCount; r++)
+        for (u32 i = 0; i < kTourRegions[r].count; i++) {
+            const mapDataList& m = kTourRegions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (!m.borg5 || !m.borg9 || get_borg_listing_type(m.borg9) != 9) continue;
+            // this cell's doors first (the next getBorgItem may reuse the memory: copy them out)
+            std::vector<std::pair<u16, voxelObject>> mine;
+            clearBorgFlag();
+            Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+            if (!h) continue;
+            for (u32 v = 0; v < h->dat.voxelObjCount; v++)
+                if (h->dat.voxelObjs[v].header.type == VOXEL_Teleporter) mine.push_back({(u16)v, h->dat.voxelObjs[v]});
+            n64BorgCollisionZone_free(h);
+            for (const auto& [index, V] : mine) {
+                const teleport_dat& t = V.teleport;
+                doors++;
+                char name[17] = {0};
+                memcpy(name, t.name, 16);
+                for (char* c = name; *c; c++) if (*c == '\t' || *c == '\n') *c = ' ';
+                if (t.lock_lv) locked++;
+                if (t.secrect_door_flag && t.secretDoorVal) secret++;
+                if (t.trap_value != 0xFF && t.trap_value) trapped++;
+                // the destination
+                const mapDataList* dest = nullptr;
+                if (t.MapDatA < regionCount)
+                    for (u32 k = 0; k < kTourRegions[t.MapDatA].count; k++) {
+                        const mapDataList& d = kTourRegions[t.MapDatA].list[k];
+                        if (d.mapShortA == 0 && d.MapShortB == 0) break;
+                        if (d.mapShortA == t.MapShort1 && d.MapShortB == t.MapShort2 && d.borg5 && d.borg9) dest = &d;
+                    }
+                std::string arrival = "ok", camera = t.refPoint_Cam ? "ok" : "none";
+                vec3f at = {0, 0, 0};
+                if (!dest) { arrival = "NO CELL"; noCell++; }
+                else if (t.refPoint_Pos == 0x7FF8) arrival = "the door's own position";
+                else {
+                    clearBorgFlag();
+                    Borg9Header* dh = (Borg9Header*)getBorgItem(dest->borg9);
+                    if (dh) {
+                        const Borg9Data& d = dh->dat;
+                        bool found = false, cam = false;
+                        for (u32 v = 0; v < d.voxelObjCount; v++) {
+                            const voxelObject& P = d.voxelObjs[v];
+                            if (P.header.type != VOXEL_ReferencePoint) continue;
+                            if (P.refpoint.refpointID == t.refPoint_Pos) { at = P.header.pos; found = true; }
+                            if (t.refPoint_Cam && P.refpoint.refpointID == t.refPoint_Cam) cam = true;
+                        }
+                        const float S = kCellSize[t.MapDatA];
+                        float fy;
+                        if (!found) { arrival = "NO POINT"; noPoint++; }
+                        else if (at.x < 0.0f || at.z < 0.0f || at.x > S || at.z > S) { arrival = "over the cell's edge"; overEdge++; }
+                        else if (!FloorNear(d, at.x, at.z, at.y, 3.0f, 1.5f, &fy)) { arrival = "NO FLOOR under it"; noFloor++; }
+                        if (t.refPoint_Cam && !cam) { camera = "NO POINT"; noCam++; }
+                        n64BorgCollisionZone_free(dh);
+                    }
+                }
+                fprintf(out, "%u\t%u\t%u\t%u\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t0x%04x\t%u\t%u\t%u\t%u\t%.2f\t%.2f\t%.2f\t%s\t%u\t%s\n",
+                        r, m.mapShortA, m.MapShortB, index, name, (V.header.Bitfeild & VOXEL_Tangible) ? 1 : 0, t.secrect_door_flag, t.secretDoorVal,
+                        t.lock_lv, t.lock_flag, t.trap_value, t.trapDisarmFlag, V.header.flagA, V.header.flagC, V.header.Bitfeild,
+                        t.MapDatA, t.MapShort1, t.MapShort2, t.refPoint_Pos, at.x, at.z, at.y, arrival.c_str(), t.refPoint_Cam,
+                        camera.c_str());
+            }
+        }
+    fclose(out);
+    Line("    doors: %u teleporters (%u locked, %u secret, %u trapped); destination cell missing %u, arrival point missing "
+         "%u, over its cell's edge %u, no floor under it %u; camera point missing %u; table in %s", doors, locked, secret,
+         trapped, noCell, noPoint, overEdge, noFloor, noCam, path);
 }
 
 // ---- D18: everything ----

@@ -202,6 +202,7 @@ void Port_ToolsSaveTick() {
     // as the pause menu's Load Game: the record read in, then the trek reloads the map at the saved place
     QuestData::LoadFromMemPak(&save, 0);
     Sky::ResetColors();
+    clear_camera_voxel_pointer();   // (the door tour: see Port_ToolsWarpTick)
     gGlobals.playerCharStruct.gameStateB = GameStateB_4;
     Port_Log("tools: loaded '%s' (%s, play time %d)", name.c_str(), save.headerDat.name, save.headerDat.time);
 }
@@ -290,6 +291,11 @@ void Port_ToolsWarpTick() {
         gGlobals.playerCharStruct.mapLoadBool = 1;
         set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
         engineZone_flag = 0;   // (as QuestData::LoadFile: leaving the trek must not save the zone over this entry)
+        // (the door tour: a camera trigger floor the player stands on keeps a 60-frame voxel camera pointing at its
+        // map object and at the player's sphere; a door clears it (TeleportPlayer), and the pause menu's load gives it
+        // time to run out, but this restarts the trek at once: its first frame followed the old region's freed map
+        // into a crash (processVoxelCamera, after the Lighthouse's front door to Overworld (1, 15))
+        clear_camera_voxel_pointer();
         gGlobals.playerCharStruct.gameStateB = GameStateB_4;
     } else
         set_teleport_obj_loadgame((s16)sWarpMap, (s16)sWarpCellX, (s16)sWarpCellY, &pos);
