@@ -390,6 +390,10 @@ int Port_ToolsRegion() {   // N2: `expect region <n>`
 int Port_ToolsCell() {   // N2: `expect cell <x * 100 + y>`
     return Port_GameBooted() && gGlobals.appstate == 1 ? (int)gGlobals.gameVars.mapShort1 * 100 + gGlobals.gameVars.mapShort2 : -1;
 }
+int Port_ToolsSenseAuraOpen() {   // U12: `wait-until aura 1` (the box closes at any press)
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) return -1;
+    return gCombatP->SenseAuraWidget ? 1 : 0;
+}
 bool Port_ToolsSetGold(u32 gold) {   // K11j: `gold <n>`
     if (!Port_GameBooted() || !PARTY) return false;
     PARTY->Gold = gold;

@@ -86,9 +86,12 @@ press A
 wait 10
 release CDown
 wait 30
-press-until combat 24 A every 60 timeout 600   # (aiming, if the spell asks for a target), the cast
-wait 40
+press-until aura 1 A every 60 timeout 900     # (aiming, if the spell asks for a target), the cast, until the box opens
+wait 40                                        # (U12: any press closes the box and ends the turn: none before the shot)
 screenshot item-details-08-sense-aura          # the Sense Aura box (its words are checked by the data check too)
+expect aura 1
+press A                                        # close it
+wait-until aura 0 timeout 120
 roll off
 win-battle                           # T3
 wait-until game 6 timeout 600

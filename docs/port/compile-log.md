@@ -3935,3 +3935,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 379 checks; the 51 non-recorded scripts and `item-details` pass (the log: "Alaron casts Sense Aura at Troll");
   `fight`'s sound unchanged (`59ef4ee3...`).
 
+## 2026-11-02: U12, the Sense Aura screenshot
+- `src/port/script.cpp`: the condition `aura` (`What::Aura`); `src/port/tools.cpp`, `include/port/tools.h`:
+  `Port_ToolsSenseAuraOpen`. `tools/port/scripts/item-details.txt`: `press-until aura 1 A`, the shot, `expect aura 1`,
+  `press A`, `wait-until aura 0` (before, the next A closed the box before the shot).
+- Linux: 379 checks; `item-details` passes (the log: `aura 1 at retrace 3290`, `aura 0 at retrace 3340`).

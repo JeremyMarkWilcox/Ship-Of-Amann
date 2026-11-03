@@ -2108,6 +2108,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `Port_PatchWeapon` (`src/port/data_patch.cpp`, called at the end of `WeaponDB::Load`, after the range is scaled).
   Check 379 now also holds the range. `item-details.txt`: a wait after `game 2` (Sense Aura cast on the Troll: the
   log shows it), a seventh panel (the Chaos Shield).
+- [x] **U12. The Sense Aura screenshot.** Windows' shot showed "Troll begins action": `press-until combat 24 A` kept
+  pressing A after the box opened, and any press closes it and ends the turn (`CloseSenseAura`). A script condition
+  **`aura`** (`Port_ToolsSenseAuraOpen`: 1 while `gCombatP->SenseAuraWidget` is open, 0 not, -1 no battle) for
+  `wait-until` / `press-until` / `expect`; `item-details.txt` presses until `aura 1`, takes the shot, `expect aura 1`,
+  then closes it (`aura 0`).
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 

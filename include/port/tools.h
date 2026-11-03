@@ -70,6 +70,7 @@ const char* Port_ToolsCombatText();   // N5: `expect text <words>`: the battle t
 void Port_ToolsForceRoll(int value);   // 0: off
 int Port_ToolsForcedRoll();
 int Port_ToolsRegion();   // N2: `expect region <n>` (mapDatA; -1 no game)
+int Port_ToolsSenseAuraOpen();   // U12: `aura` for wait-until / press-until / expect (1 open, 0 not, -1 no battle)
 int Port_ToolsCell();     // N2: `expect cell <x * 100 + y>` (-1 no game)
 bool Port_ToolsSetGold(u32 gold);                // K11f: its members (`expect party <n>`; 0: no game)
 const char* Port_ToolsPartyName(int member);
