@@ -1623,6 +1623,54 @@ void CheckMapPatches() {
     });
 }
 
+// U15 (sweep 4, C4-01 and C4-02): every monster party's list fits its size, as loaded (map_patch's fixes in). A party
+// whose minimums add up to less than its minimum size can roll below it (then the battle is one lone Skeleton); one
+// whose minimums add up to more than its maximum size never fields its last entries. Left as shipped: the three that
+// list one enemy twice or pass a battle's 12 places.
+void CheckPartySizes() {
+    Guarded("monster party sizes", [] {
+        struct { const mapDataList* list; u32 count; } regions[] = {
+            {mapDataList_Overworld, 173}, {mapDataList_GoblinCamp, 20}, {mapDataList_PortSaiid, 22}, {mapDataList_Lighthouse, 5},
+            {mapDataList_GwerniaCastle, 43}, {mapDataList_GwerniaInteriors, 12}, {mapDataList_MiscInteriors, 26},
+            {mapDataList_Erromon, 29}, {mapDataList_Terminor, 35}, {mapDataList_Barrow, 17}, {mapDataList_RoogsCave, 6},
+            {mapDataList_JundarInteriors, 27}, {mapDataList_EhudTower, 64}, {mapDataList_Ugarit, 37}, {mapDataList_Ugarit2, 8},
+            {mapDataList_ChaosIsle, 7}};
+        u32 used = get_memUsed();
+        int parties = 0, below = 0, cut = 0;
+        std::string belowList, cutList;
+        for (auto& r : regions)
+            for (u32 i = 0; i < r.count; i++) {
+                const mapDataList& m = r.list[i];
+                if (m.mapShortA == 0 && m.MapShortB == 0) break;
+                if (get_borg_listing_type(m.borg9) != 9) continue;
+                Borg9Header* h = loadBorg9(m.borg9);
+                if (!h) continue;
+                for (u16 k = 0; k < h->dat.voxelObjCount; k++) {
+                    const voxelObject& v = h->dat.voxelObjs[k];
+                    if (v.header.type != VOXEL_MonsterParty || v.monster.borg_13) continue;
+                    parties++;
+                    int mins = 0;
+                    for (const monsterpartyEntry& e : v.monster.enemyEntries)
+                        if (e.enemyID) mins += e.min;
+                    std::string where = " " + std::to_string(m.borg9) + ":" + std::to_string(k);
+                    if (mins < v.monster.minsize) {
+                        below++;
+                        if (belowList.size() < 60) belowList += where;
+                    }
+                    if (mins > v.monster.maxsize) {
+                        cut++;
+                        if (cutList.size() < 60) cutList += where;
+                    }
+                }
+                remove_borg_9(h);
+            }
+        Check(parties > 600 && below == 0 && cut == 3 && get_memUsed() == used,
+              "monster parties: %d (map objects without a dialogue, every cell's file); none can roll below its size (%d%s); "
+              "%d list more than their size, the three left as shipped (two list one enemy twice, one has 13 for 12 places):%s",
+              parties, below, belowList.c_str(), cut, cutList.c_str());
+    });
+}
+
 // K11m: where the dumped dialogues (AMANN_DUMP_DIALOGUE) are placed on the maps: dialogue objects and talking NPCs.
 void ListPlacements() {
     for (const Placement& p : gPlacements)
@@ -1803,6 +1851,7 @@ void CheckPipeline() {
     ListChestFlags();
     ListFreeFlags();
     CheckMapPatches();
+    CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();
     ListFlagRefs();

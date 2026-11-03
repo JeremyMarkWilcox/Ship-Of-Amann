@@ -1087,17 +1087,23 @@ char* Party::HerbHeal(u8 userSlot, u8 targetSlot) {
         Gsprintf(Cstring(HealMenuMaxHP), target->name);
         return gGlobals.text;
     }
-    if (!Inventory->TakeItem(itemID_array[ItemInd_Herb], 1)) {
+    // PORT (U15, sweep 4 C4-04): the ROM took the herb first, so a heal that failed for want of Stamina (or with the
+    // Shadow in the battle) still used it up. Look for one, check, then take it.
+    if (Inventory->GetItemIndex(itemID_array[ItemInd_Herb]) == -1) {
         Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
-    if (!gCombatP) herb_func();
     if (CharStats::getModded(user->Stats, STAT_STAM) < value) {
         Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
     if (gGlobals.gameStateA == GameStateA_Combat && gGlobals.ShadowIndex != 0xFF)
         return Cstring(HealMenuShadow);
+    if (!Inventory->TakeItem(itemID_array[ItemInd_Herb], 1)) {
+        Gsprintf(Cstring(HealMenuFail), user->name);
+        return gGlobals.text;
+    }
+    if (!gCombatP) herb_func();
     Entity::DecreaseHP(user, value);
     value = CharStats::getModded(user->Stats, STAT_INT) * 4 + skill * 11;
     u16 roll = RollD(1, 100);
@@ -1131,15 +1137,20 @@ char* Party::HealingFunc2(u8 userSlot, u8 targetSlot, u8 stat) {
     s32 stamina = 15 - skill;
     if (stamina < 0) stamina = 0;
     s16 value = stamina;   // the Stamina cost, then the chance, then the gain
+    // PORT (U15, C4-04): as HerbHeal: the Stamina is checked before the herb is taken
+    if (Inventory->GetItemIndex(itemID_array[ItemInd_Herb]) == -1) {
+        Gsprintf(Cstring(HealMenuFail), user->name);
+        return gGlobals.text;
+    }
+    if (CharStats::getModded(user->Stats, STAT_STAM) < value) {
+        Gsprintf(Cstring(HealMenuFail), user->name);
+        return gGlobals.text;
+    }
     if (!Inventory->TakeItem(itemID_array[ItemInd_Herb], 1)) {
         Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
     herb_func();
-    if (CharStats::getModded(user->Stats, STAT_STAM) < value) {
-        Gsprintf(Cstring(HealMenuFail), user->name);
-        return gGlobals.text;
-    }
     Entity::DecreaseHP(user, value);
     value = CharStats::getModded(user->Stats, STAT_INT) * 2 + skill * 5;
     u16 roll = RollD(1, 100);

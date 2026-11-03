@@ -3992,3 +3992,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 389 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game`
   `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`);
   sweep 4's `guide-m24`, `guide-m30`, `guide-m43` (failed before) pass.
+
+## 2026-11-03: U15, sweep 4's ROM bugs (the desert party, parties cut short, herbs)
+- `src/port/map_patch.cpp` (monster party sizes: maps 4345, 4034, 3911), `src/gameclasses/Party.cpp` (`HerbHeal`,
+  `HealingFunc2`: the herb after the checks), `port/check_borg.cpp` (`CheckPartySizes`), `CHANGES.md` (62 bugs); docs.
+- Linux: 390 checks; the 55 non-recorded scripts pass; the recorded sounds unchanged; the desert party (sweep 4's
+  `desert` script, four first waits): the whole party each time (the ROM: a lone Skeleton in 3 of 4).

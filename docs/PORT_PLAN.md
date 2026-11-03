@@ -2160,6 +2160,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Left (notes): A4-03 (latent, unreachable), A4-04 (an autosave's `.bak`), A4-05 (the NEXT line in an autosave's picture).
   The ROM findings (C4-01, C4-02, C4-04, C4-05, B4-06, B4-07) wait for Jeremy.
 
+- [x] **U15. Sweep 4's ROM bugs** (Jeremy 2026-11-03: "fix" for 1, 2 and 4):
+  - **C4-01** the desert party at Overworld (15,25) (map 4345 object 27: 4 Skeleton Archers, 1-2 Wights, size 6-6)
+    rolled 5 half the time and became one lone Skeleton (`Emergency_skeleton_func`); winning set its flag 3725 for good.
+    `map_patch` size 5-6 (new fields `kMinSize` / `kMaxSize` for monster parties).
+  - **C4-02** parties whose minimums pass their size: Overworld (8,12) map 4034 object 4 (the Bandit Boss never came):
+    9-9; (5,8) map 3911 objects 3 and 5 (one Human Bandit never came): 3-3. Left as shipped: (6,14) object 3 and (10,16)
+    object 5 (one enemy listed twice), (15,23) object 3 (13 for a battle's 12 places). `CheckPartySizes`: 658 parties,
+    none below its size, the three left.
+  - **C4-04** `Party::HerbHeal` and `HealingFunc2` took the herb before the Stamina (and the Shadow) check: now after.
+  Asked back (Jeremy's questions, 2026-11-03): C4-05 (a gift into a full pack: "drop on the floor?"), B4-06 (Oriana's
+  Letter: "is it needed for anything?"), B4-07 (the 1-gold payments).
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

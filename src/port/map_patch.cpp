@@ -29,6 +29,18 @@
 //   map 4723 object 37  MiscInteriors (9,9)      a pile of 555 gold                             flags B, C 4984
 //   map 4741 object 25  Erromon (3,1)            a pile of 444 gold (the tracker's back room)   flags B, C 4982
 // The two piles' bits also lose VOXEL_Used (4780 -> 4580, as every other pile): with it, taking one sets the flag off.
+//
+// U15 (sweep 4, C4-01 and C4-02; Jeremy 2026-11-03: "fix"), monster parties whose size doesn't fit their list.
+// make_enemy_encounter adds each entry's minimum, then a random extra up to its maximum, stopping at the party's
+// maximum size; below its minimum size the battle is one lone Skeleton (Emergency_skeleton_func):
+//   map 4345 object 27  Overworld (15,25)  4 Skeleton Archers and 1-2 Wights (levels 12-22), size 6-6: half the time
+//                       5, so a lone Skeleton, and winning sets its flag (3725): the party gone for good. Size 5-6.
+//   map 4034 object 4   Overworld (8,12)   2 Dire Wolves, 3 Human Bandits, 3 Bandit Woodsmen and their Bandit Boss
+//                       (level 15), size 8-8: the Boss never came. Size 9-9.
+//   map 3911 objects 3, 5  Overworld (5,8)  a Bandit Woodsman and 2 Human Bandits, size 2-2: one Bandit never came.
+//                       Size 3-3.
+// Left as shipped: (6,14) object 3 and (10,16) object 5 list the same enemy twice (2 Wolves twice, 1 Darkenbat twice:
+// a cap, it seems), and (15,23) object 3's 13 (a Chaos Slayer, 12 Chaos Warriors) pass a battle's 12 places.
 
 #include "port/map_patch.h"
 
@@ -37,7 +49,7 @@
 
 namespace {
 
-enum Field : u8 { kOpenFlag, kExplodeFlag, kPosY, kFlagB, kFlagC, kBits };
+enum Field : u8 { kOpenFlag, kExplodeFlag, kPosY, kFlagB, kFlagC, kBits, kMinSize, kMaxSize };
 
 struct ObjectPatch {
     u32 file;
@@ -65,6 +77,13 @@ const ObjectPatch kPatches[] = {
     {4741, 25, kFlagB, 0, 4982},
     {4741, 25, kFlagC, 0, 4982},
     {4741, 25, kBits, 0x4780, 0x4580},
+    {4345, 27, kMinSize, 6, 5},             // U15 (C4-01)
+    {4034, 4, kMinSize, 8, 9},              // U15 (C4-02)
+    {4034, 4, kMaxSize, 8, 9},
+    {3911, 3, kMinSize, 2, 3},
+    {3911, 3, kMaxSize, 2, 3},
+    {3911, 5, kMinSize, 2, 3},
+    {3911, 5, kMaxSize, 2, 3},
 };
 
 } // namespace
@@ -80,6 +99,14 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
             float d = v.header.pos.y - p.romY;
             if (d > 0.001f || d < -0.001f) continue;   // not the ROM's height (or fixed already)
             v.header.pos.y = p.nowY;
+            changed++;
+            continue;
+        }
+        if (p.field == kMinSize || p.field == kMaxSize) {
+            if (v.header.type != VOXEL_MonsterParty) continue;
+            u16& n = p.field == kMinSize ? v.monster.minsize : v.monster.maxsize;
+            if (n != p.rom) continue;   // not the ROM's size (or fixed already)
+            n = p.now;
             changed++;
             continue;
         }
