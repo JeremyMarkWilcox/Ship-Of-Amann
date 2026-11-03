@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-02: 90 rows (B45-B49 added after sweep 2).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-02: 106 rows (B50-B62 and E09-E11 added after sweep 3).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (49)
+## Bugs (62)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -84,8 +84,21 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B47 | The armour panel's "Total Protection" and "Total Defense" count only the armour and shield | bug (label) | fixes | Low | Item details, armour and shields | — | Fixed (port, U10) | fixed 397a1fe (renamed "Armor Protection" / "Shield Defense", Jeremy's choice; sweep 2 S2-03) | `item-details.txt` |
 | B48 | The Chaos Shield is priced 1,000, below weaker shields (the Spirit Shield 1,750) | bug (balance) | fixes | Low | Shops, Chaos enemies' loot | — | Fixed (port, U10) | fixed 397a1fe (`Port_PatchArmor`: 2,500, Jeremy's choice; sweep 2 S2-07) | `item-details.txt` |
 | B49 | The Throwing Iron's range is 100, ten times the other short throwing weapons | bug (data) | fixes | Low | Combat, thrown weapons | — | Fixed (port, U11) | fixed 0d60e5c (`Port_PatchWeapon`: 10, Jeremy's choice; sweep 2 S2-07) |  |
+| B50 | Locked chests open with any Thief skill (the port read every lock as level 0) | bug | fixes | High | Every locked chest (118) | — | Fixed (port, U13) | fixed 6eacf39 (`LockLV` a `u16`; sweep 3 C-01; a port bug) | `chest-lock.txt` |
+| B51 | Gear spells and potions come back wrong after a load (Boots of Speed as Debilitation: +10 STR) | bug | fixes | High | Saves with gear spells or potions | — | Fixed (port, U13) | fixed 6eacf39 (`LoadSpellEffect` / `LoadPotionEffect` read in order; sweep 3 B-02; a port bug) |  |
+| B52 | After a gap in the gear list a second piece of the same kind can be worn; its resistance ignored | bug | fixes | Medium | Party menu, gear | — | Fixed (port, U13) | fixed 6eacf39 (loops to `maxItems`; sweep 3 A-01) | `gear-slots.txt` |
+| B53 | Gear spells that last for ever get an 87-hour timer after a load | bug | fixes | Low | Saves with gear spells | — | Fixed (port, U13) | fixed 6eacf39 (`SaveTimer` 0xFFF; `Port_LoadSheetEffects`; B-03) |  |
+| B54 | Two Goblin Camp chests share one trap flag | bug | fixes | Low | Goblin Camp (5, 7), (5, 3) | — | Fixed (port, U13) | fixed 6eacf39 (`map_patch.cpp`: flag 4981; C-02) |  |
+| B55 | Fire and Inferno Flasks ignore resistances | bug | fixes | Low | Combat, flasks | — | Fixed (port, U13) | fixed 6eacf39 (`CalcAttackResist` in `FlaskAttack`; A-05) |  |
+| B56 | With two holding spells on one target, the first to end frees it | bug | fixes | Low | Combat | — | Fixed (port, U13) | fixed 6eacf39 (`ReverseSpellEffect`; A-06) |  |
+| B57 | Items priced above 65,535 gold cost almost nothing (Boots of Speed at Tamberlain) | bug | fixes | Medium | Four shops | — | Fixed (port, U13) | fixed 6eacf39 (held at 65,535 in `InitShop`, `GetGoldPrice`; C-03) |  |
+| B58 | The Acid Flask's description promises continuous damage; it lowers Protection | bug (text) | fixes | Low | Alchemy | — | Fixed (port, U13) | fixed 6eacf39 (potion text 3; A-04) |  |
+| B59 | A hit on an immune target reads as a dodge | bug (text) | fixes | Low | Combat | — | Fixed (port, U13) | fixed 6eacf39 ("is unharmed."; A-07) |  |
+| B60 | Experience above 16,777,215 wraps around when saved and lowers the level | bug | fixes | Low | Saves | — | Fixed (port, U13) | fixed 6eacf39 (held in `AddExp`; B-06) |  |
+| B61 | Trahern's Sword can be sold before it is returned (his quest can't finish) | bug | fixes | Low | Shops; dialogue 936 | — | Fixed (port, U13) | fixed 6eacf39 (`Barter.cpp`; C-05) |  |
+| B62 | A trap's message shows the rolled damage, not what was taken | bug (text) | fixes | Low | Traps | — | Fixed (port, U13) | fixed 6eacf39 (`TrapMenu.cpp`; C-05) |  |
 
-## Exploits (8)
+## Exploits (11)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -97,6 +110,9 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E06 | Reloading rerolls chest loot and resets enemy positions | exploit | enhanced | Low | Any random chest (e.g. Erromon ladder chest: Wizard Hat / Witch Ring / Sapphire); enemies near Erromon | — | Not a bug (random by design; Reimagined R05) | not a bug (L: loot is rolled when a chest opens, with the running random-number generator); left as shipped; R05 |  |
 | E07 | Strength potions and spells let you equip weapons you're too weak for | exploit | fixes | High | Any equip screen | `FIX_EQUIP_BASE_STAT` | Fixed (port, K6) | fixed K6 (`CharStats::getTrained` in `canEquipWeapon` / `GearMinStatCheck`: requirements against the trained stat; checks 340-341) |  |
 | E08 | Weakness that hits the 1-Endurance floor gives back more than it took (a lasting Endurance gain until a load) | exploit | fixes | Low | Battles with Weakness casters | `FIX_WEAKNESS_CLAMP` | Fixed (port, U5) | fixed db7b138 (the effect keeps what it took in `Temp_enchant`'s `unkc`/`unk10`: 6 -> 1 -> 6; sweep S-08) |  |
+| E09 | Taking Endurance gear on and off while wounded raises max HP each time | exploit | fixes | Medium | Party menu, Endurance gear | — | Fixed (port, U13) | fixed 6eacf39 (the maximum takes and gives back the whole amount; sweep 3 B-04) |  |
+| E10 | Saving wounded with +Endurance gear loads at full health with hidden extra HP | exploit | fixes | Medium | Saves | — | Fixed (port, U13) | fixed 6eacf39 (`CharStats::Save` at 0 or more; B-05) |  |
+| E11 | Re-hiring a benched member adds their spare starting weapons again | exploit | fixes | Low | Keelin, Abrecan, Arturo, Becan | — | Left as shipped (Jeremy) | left (B-01: "most won't bother with that exploit") |  |
 
 ## Quality of life (28)
 
@@ -461,6 +477,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   (2,500), the Throwing Iron's range (10) and Sense Aura's words for x0, x0.5, x1.25, x1.5 and x2.
 - Left as shipped: S2-04 (armour's unused Strength value: Reimagined R23), the clones (R24), S2-05 / S2-06 (the
   debug weapons in hidden chests and the ST Gem: notes for R19), the EXP outliers (to discuss).
+
+### B50-B62, E09-E11. Found by sweep 3 (2026-11-02)
+
+- The evidence is in `claude/SWEEP3_FINDINGS.md` in the claude.ai project: B50 = C-01, B51 = B-02 (the two the port
+  broke), B52 = A-01, B53 = B-03, B54 = C-02, B55 = A-05, B56 = A-06, B57 = C-03, B58 = A-04, B59 = A-07, B60 = B-06,
+  B61 and B62 = C-05's notes, E09 = B-04, E10 = B-05, E11 = B-01. Fixed in U13 `6eacf39` (checks 380-384, the map fixes;
+  scripts `chest-lock.txt`, `gear-slots.txt`, both seen on Windows 2026-11-02).
+- Jeremy's choices: prices held at 65,535 (B57); the Acid Flask's text corrected, not its effect (B58); E11 left.
+- Kept as shipped, no rows: enemies that flee still pay their EXP and loot (A-02, Jeremy: "you deserve the loot"); the
+  reinforcements' flee test (A-03). The nine unwritten journal entries (C-04): Reimagined R25.
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

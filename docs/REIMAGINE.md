@@ -35,7 +35,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R22 | Wind as its text says: it clears fog (as shipped it never does, and its end makes fog) | sweep S-10 | Idea |
 | R23 | Armor's Strength requirement: the records carry one (Leather 7, plate 10-12, Sheridan's 20), never enforced | sweep 2 S2-04 | Idea |
 | R24 | Equipment clones and price outliers (the Heater Shield is the Buckler exactly) | sweep 2 S2-07 | Idea |
-| R25 | Nine journal entries no event writes (the Mirari caves, the first Dryad, the dark lighthouse, the knight on the road, the sea voyage, Fyrsil's hope, Lugash and the Horn under the Barrow, find Fyrsil) | sweep 3 C-04 | Idea (not on the sheet yet) |
+| R25 | Nine journal entries no event writes (the Mirari caves, the first Dryad, the dark lighthouse, the knight on the road, the sea voyage, Fyrsil's hope, Lugash and the Horn under the Barrow, find Fyrsil) | sweep 3 C-04 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
