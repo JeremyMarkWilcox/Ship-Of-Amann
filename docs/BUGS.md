@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 115 rows (B63-B69 and E12 from sweep 4, 2026-11-03).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-03: 116 rows (B63-B70 and E12 from sweep 4, 2026-11-03).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (69)
+## Bugs (70)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -104,6 +104,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B67 | The desert party of Skeleton Archers and Wights is often a single Skeleton, and beating it removes it for good | bug (data) | fixes | Medium | Overworld (15,25) | — | Fixed (port, U15) | fixed 78f6107 (`map_patch.cpp` size 5-6; `CheckPartySizes`; sweep 4 C4-01) | |
 | B68 | Some monster parties never field their last enemy (a Bandit Boss, a Human Bandit) | bug (data) | fixes | Low | Overworld (8,12), (5,8) | — | Fixed (port, U15) | fixed 78f6107 (`map_patch.cpp` sizes; C4-02) | |
 | B69 | Heal With Herbs uses up the herb when the healer is too tired to try | bug | fixes | Low | The Healer menu | — | Fixed (port, U15) | fixed 78f6107 (`Party.cpp` `HerbHeal`, `HealingFunc2`; C4-04) | |
+| B70 | With no gold, the traders' spice and the sailor's legend (1 gold each) come free | bug | fixes | Low | The forest road; Port Saiid | — | Fixed (port, U16) | fixed 6354b7b (`dialogue_patch.cpp` gold checks, new lines; B4-07) | |
 
 ## Exploits (12)
 
