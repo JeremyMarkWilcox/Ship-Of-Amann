@@ -2015,6 +2015,11 @@ void ListCellSpots(const char* path) {
             }
             const Borg9Data& d = h->dat;
             bool done = false;
+            // the cell's size is the region's, as BorgMaps::LoadMap sets mapCellSize: MiscInteriors 500, Erromon 30,
+            // Terminor 200, Barrow 25, EhudTower 1000, the rest 100; a cell's collision (and a door's arrival point)
+            // can reach past it, into the next; a spot must be inside (the warp tool reads a negative x or z as "none")
+            static const float kCellSize[16] = {100, 100, 100, 100, 100, 100, 500, 30, 200, 25, 100, 100, 1000, 100, 100, 100};
+            const float sizeX = kCellSize[r], sizeZ = kCellSize[r];
             // a door's arrival point (with floor under it, so a dead reference doesn't count)
             for (const TourArrival& a : arrivals) {
                 if (done) break;
@@ -2023,6 +2028,7 @@ void ListCellSpots(const char* path) {
                     const voxelObject& V = d.voxelObjs[v];
                     if (V.header.type != VOXEL_ReferencePoint || V.refpoint.refpointID != a.ref) continue;
                     vec3f p = V.header.pos;
+                    if (p.x < 0.3f || p.z < 0.3f || p.x > sizeX - 0.3f || p.z > sizeZ - 0.3f) continue;   // (over the cell's edge)
                     float fy;
                     if (!FloorNear(d, p.x, p.z, p.y, 3.0f, 1.5f, &fy)) continue;
                     fprintf(out, "%u\t%u\t%u\t%.2f\t%.2f\t%.2f\tdoor\tfrom file %u obj %u \"%s\", floor %.2f\n", r,
@@ -2031,16 +2037,35 @@ void ListCellSpots(const char* path) {
                     done = true;
                 }
             }
+            // the cell's solid floor area and extent: almost none is a placeholder cell (no ground to stand on)
+            float area = 0.0f, minX = 1e9f, maxX = -1e9f, minZ = 1e9f, maxZ = -1e9f;
+            for (u32 t = 0; t < d.borghpys_count; t++) {
+                const borg9_phys& p = d.phys_pointer[t];
+                for (int k = 0; k < 3; k++) {
+                    minX = fminf(minX, p.verts[k]->x); maxX = fmaxf(maxX, p.verts[k]->x);
+                    minZ = fminf(minZ, p.verts[k]->z); maxZ = fmaxf(maxZ, p.verts[k]->z);
+                }
+                if (!SolidTriangle(d, p) || p.normal.y < 0.7f) continue;
+                const vec3f &a = *p.verts[0], &b = *p.verts[1], &c = *p.verts[2];
+                area += 0.5f * fabsf((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z));
+            }
+            if (!done && area < 25.0f) {
+                fprintf(out, "%u\t%u\t%u\t-\t-\t-\tnone\tplaceholder: %u triangles, floor area %.2f, x %.1f..%.1f, z %.1f..%.1f\n",
+                        r, m.mapShortA, m.MapShortB, d.borghpys_count, area, minX, maxX, minZ, maxZ);
+                none++;
+                done = true;
+            }
             if (!done) {
-                // the floor nearest the cell's centre (the cell's size from its region: Terminor 200, else 100)
-                float half = (r == 8 ? 200.0f : 100.0f) * 0.5f;
+                // the floor nearest the cell's centre, inside the cell
+                const float halfX = sizeX * 0.5f, halfZ = sizeZ * 0.5f;
                 std::vector<std::pair<float, u32>> order;
                 for (u32 t = 0; t < d.borghpys_count; t++) {
                     const borg9_phys& p = d.phys_pointer[t];
                     if (!SolidTriangle(d, p) || p.normal.y < 0.7f) continue;
                     float cx = (p.verts[0]->x + p.verts[1]->x + p.verts[2]->x) / 3.0f;
                     float cz = (p.verts[0]->z + p.verts[1]->z + p.verts[2]->z) / 3.0f;
-                    order.push_back({(cx - half) * (cx - half) + (cz - half) * (cz - half), t});
+                    if (cx < 0.3f || cz < 0.3f || cx > sizeX - 0.3f || cz > sizeZ - 0.3f) continue;   // (another cell's ground)
+                    order.push_back({(cx - halfX) * (cx - halfX) + (cz - halfZ) * (cz - halfZ), t});
                 }
                 std::sort(order.begin(), order.end());
                 for (int pass = 0; pass < 2 && !done; pass++)   // (room 2.5, then 1.5 for low rooms)
@@ -2062,7 +2087,7 @@ void ListCellSpots(const char* path) {
                 }
             }
             if (!done) {
-                char what[96] = "";
+                char what[256] = "";
                 if (d.borghpys_count == 1) {
                     const borg9_phys& p = d.phys_pointer[0];
                     snprintf(what, sizeof what, " (normal y %.2f, flags 0x%x, ground 0x%x, heights %.1f %.1f %.1f)", p.normal.y,
@@ -2078,7 +2103,10 @@ void ListCellSpots(const char* path) {
                         else if ((p.GroundType & B9Ground_mf000) == B9Ground_VoxTrigger) upTrig++;
                         else upSolid++;
                     }
-                    snprintf(what, sizeof what, " (%u facing up: %u solid, %u triggers, %u not solid)", up, upSolid, upTrig, upNoCol);
+                    snprintf(what, sizeof what, " (%u facing up: %u solid, %u triggers, %u not solid; origin %.1f %.1f %.1f, "
+                             "sections %.1f x %.1f, %d x %d; x %.1f..%.1f, z %.1f..%.1f)", up, upSolid, upTrig, upNoCol,
+                             d.floatsA.x, d.floatsA.y, d.floatsA.z, d.floatsB.x, d.floatsB.y, (s16)d.shortA, (s16)d.shortB,
+                             minX, maxX, minZ, maxZ);
                 }
                 fprintf(out, "%u\t%u\t%u\t-\t-\t-\tnone\t%u triangles, no floor with room%s\n", r, m.mapShortA, m.MapShortB,
                         d.borghpys_count, what);
