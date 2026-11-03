@@ -2140,6 +2140,30 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
 - **Parked until jitter is noticed (Jeremy, 2026-11-02):** P-02 (a frame-time and hitch log for Windows) and P-03 (the
   lens flare's depth read one frame later, so the CPU doesn't wait for the GPU). See `claude/PERF_FINDINGS.md`.
 
+## Stage V: the quest guide (Q34, 2026-11-02)
+
+**Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
+guide: no story text of its own (an Oriana voice and "from the grave" stay ideas for Reimagined), off by default, per
+game. Research: `claude/GUIDE_PLAN.md` (64 steps from the story's flags; the display options). The settings build on
+each other: ORIGINAL, NEXT STEP, + COMPASS, + MAPS; the line on the ground waits (a path round cliffs and water).
+Jeremy (2026-11-02): the line shows both when the step changes and on a button; for the Shadow one place is chosen
+(done by its flag wherever he's met); general hints where the opening has no flags; Pandara optional (the desert gate's
+riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, flag 234).
+
+- [x] **V1. The step table and NEXT STEP.** `include/port/guide.h`, `src/port/guide.cpp`: 64 steps (45 main, 19
+  optional), each current while its needs are set and none of its clear flags; scene-like optional steps hidden once the
+  story passes them (`until`); "Recruit Sholeh" waits for flag 458 (the draft had no need: shown from the start). **No spoilers** (Jeremy, 2026-11-03): a hint says only what the game has told the player when it appears; 18 were reworded (names not given yet: Edur, Kitarak, Pandara, Captain Amann, Loden, Pochanargat, the Oisin portal, the recruits as "Someone in Erromon may join you"; "See the strange spirit" at the start -> "Look around the forest road"). The HUD line draws word by word with a 4 px gap (the font's narrow space vanished at 0.65: "Talk toEdur"). Row
+  `PORT_ENH_QUEST_GUIDE` (`quest-guide`, ORIGINAL / NEXT STEP; a FORCE build). The journal (`Journal::InitMenu`): "Next:"
+  lines (gold) and "Also:" lines (blue) after the newest entry. On the map (`Port_GuideDraw` after the autosave note,
+  `Port_GuideTick` in `Controller.cpp`): "NEXT: ..." at the bottom centre for four seconds when the main steps change and
+  on D-pad Up (unused on the map), hidden off the walking state and by Start (the pause copies the frame). The controls
+  pop-up's MAP page: "Next step, quest guide" with the guide on. Script: condition `guide` (the first main step's
+  number), command `guide` (logs the steps); `quest-guide.txt`. Check 385 (`CheckGuide`: each main step current with its
+  flags set and the ones before done; hints fit).
+- [ ] **V2. + COMPASS:** a gold / blue mark on the compass ring at the bearing to the target (`Compass::Draw`,
+  `GetActorPosOnWholeMap`), through the doors to other regions; a dot on the indoor minimap.
+- [ ] **V3. + MAPS:** gold / blue markers on the calendar page's world map (`WidgetMenuWorldMap`).
+
 ## Stage M: mods
 
 **Goal (Jeremy, 2026-10-28):** the game's data changed by **mods**, made with the N64 Editor (Jeremy's world editor,

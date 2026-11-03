@@ -28,6 +28,7 @@
 #include "engine/romcopy.h"
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/guide.h"         // PORT (V1): the quest guide's "Next:" lines
 
 #define FILENAME "./menus/journal.cpp"
 
@@ -73,6 +74,21 @@ void Journal::InitMenu(s16 newest) {
         BaseWidget *empty = WClipTXT(Cstring(JournalEmpty));
         empty->SetColor(98, 70, 60, 0xFF);
         scrollList->AddEntry(empty);
+    }
+    // PORT (V1, Q34): the quest guide's current steps after the newest entry: main ones gold, optional ones blue
+    if (Port_GuideOn()) {
+        int cur[16];
+        int n = Port_GuideCurrent(cur, 16);
+        if (n) scrollList->AddEntry(WClipTXT("  "));
+        for (int i = 0; i < n; i++) {
+            const PortGuideStep* s = Port_GuideStep(cur[i]);
+            char text[64];
+            snprintf(text, sizeof text, "%s %s", s->main ? "Next:" : "Also:", s->hint);
+            BaseWidget* line = WClipTXT(text);
+            if (s->main) line->SetColor(150, 100, 10, 0xFF);
+            else line->SetColor(40, 70, 160, 0xFF);
+            scrollList->AddEntry(line);
+        }
     }
     scrollList->AddEntry(WClipTXT("  "));
     scrollList->Tick();

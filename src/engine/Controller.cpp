@@ -32,6 +32,7 @@
 #include "port/script.h"    // PORT: scripted input (A4 M8)
 #include "port/dialog_skip.h"   // PORT (L9): the conversation skip
 #include "port/autosave.h"      // PORT (O2): the autosave
+#include "port/guide.h"         // PORT (V1): the quest guide
 
 #define FILENAME "./src/controller.cpp"
 #define INPUT_LOG_SIZE 128     // inputs kept per port (a ring buffer)
@@ -163,6 +164,7 @@ void Controller::ReadInput() {
     Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question
     Port_ToolsSaveTick();                    // PORT (stage T5): quick save / load
     Port_AutosaveTick(pads[0].button);       // PORT (O2): the autosave (a battle, a door, ten minutes)
+    Port_GuideTick(pads[0].button);          // PORT (V1): the quest guide's line (a new step, D-pad Up)
     Port_ToolsWarpTick();                    // PORT (stage T4): the warp
     Port_ToolsEncounterTick();               // PORT (stage T7): an encounter
     // PORT (stage I): the camera stick and the extra buttons of port 1 (port/pad.h); the game sees only the N64's bits

@@ -60,6 +60,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "port/rom_records.h"
 #include "port/theatre.h"
 #include "save/savefiles.h"
+#include "port/guide.h"
 #include "world/world.h"
 #include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
@@ -837,6 +838,48 @@ void CheckSweep3Fixes() {
               hpLoaded, hpMax);
         Check(exp == 0xFFFFFF && level == 40, "sweep 3 B-06: experience held at %u (24 bits), level %u", exp, level);
         Check(acid && usedEnd == used0, "sweep 3 A-04: the Acid Flask's text says it lowers Protection (\"%s...\"); freed again (%d bytes left)", acidText, (int)(usedEnd - used0));
+    });
+}
+
+// V1 (Q34): the quest guide's table walks the story. For each main step, with its own flags set and every earlier
+// main step done (its first clear flag set), it is current; a flag that can't be set (a computed one) is noted.
+// Every hint fits (<= 38 characters, no % or ;); the main ids rise (1-46; 45 main steps, M16 optional).
+void CheckGuide() {
+    Guarded("quest guide", [] {
+        int steps = Port_GuideStepCount(), mains = 0, walked = 0, lastId = 0;
+        bool order = true, hints = true;
+        std::string bad, computed;
+        u32 used = get_memUsed();
+        for (int k = 0; k < steps; k++) {
+            const PortGuideStep* s = Port_GuideStep(k);
+            size_t len = strlen(s->hint);
+            if (len == 0 || len > 38 || strchr(s->hint, '%') || strchr(s->hint, ';')) hints = false;
+            if (!s->main) continue;
+            if (s->id <= lastId) order = false;   // (ascending; M16 Pandara is optional since V1, so 45 main steps)
+            lastId = s->id;
+            mains++;
+            load_gamestateFunnel();
+            for (int j = 0; j < k; j++) {
+                const PortGuideStep* e = Port_GuideStep(j);
+                if (e->main && e->clear[0]) setEventFlag(e->clear[0], true);
+            }
+            bool settable = true;
+            for (int n = 0; n < 3 && s->needs[n]; n++) {
+                setEventFlag(s->needs[n], true);
+                if (!getEventFlag(s->needs[n])) {
+                    settable = false;
+                    computed += " M" + std::to_string(s->id) + ":" + std::to_string(s->needs[n]);
+                }
+            }
+            if (Port_GuideStepCurrent(k)) walked++;
+            else if (settable && bad.size() < 60) bad += " M" + std::to_string(s->id);
+            else if (!settable) walked++;   // (a computed need: its inputs are the game's, not the table's)
+            clear_gamestatefunnel();
+        }
+        Check(order && hints && mains == 45 && walked == mains && bad.empty() && get_memUsed() == used,
+              "quest guide: %d steps (%d main, ids in order); each main step is current with its flags set and the ones "
+              "before done (%d of %d%s%s); computed needs not set by the check:%s; hints fit",
+              steps, mains, walked, mains, bad.empty() ? "" : ", not current:", bad.c_str(), computed.empty() ? " none" : computed.c_str());
     });
 }
 
@@ -1750,6 +1793,7 @@ void CheckTables() {
     CheckStringTables();
     CheckSweepDataFixes();
     if (gEntityDB && gItemDBp) CheckSweep3Fixes();   // U13
+    CheckGuide();                                     // V1 (Q34)
     CheckCinematicText();
     CheckEventFlags();
     CheckAudioKeys();

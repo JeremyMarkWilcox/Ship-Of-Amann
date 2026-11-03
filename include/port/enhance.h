@@ -27,6 +27,7 @@ enum PortEnhance : u8 {
     PORT_ENH_SPELL_DETAILS,   // Q16 (N5): the battle's spell messages with the rolls' numbers (port/spell_details.h, CombatEntity.cpp)
     PORT_ENH_BATTLE_INFO,     // Q06 (N6): stamina as a slice of the health bars, spell costs in the battle's spell menu and the spell panel (port/battle_info.h)
     PORT_ENH_MOVE_EDGE,       // Q17 (N8): the ring of movement markers all the way round, and a line at the true edge (port/move_edge.h, CombatMarkers)
+    PORT_ENH_QUEST_GUIDE,     // Q34 (V1): what to do next, from the story's flags (port/guide.h): the journal, a line on the map
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)

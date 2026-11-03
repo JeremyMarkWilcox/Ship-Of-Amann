@@ -1,0 +1,48 @@
+# V1 (Q34): the QUEST GUIDE setting, NEXT STEP. A neutral guide from the story's flags, off by default.
+# 1. A new game with the guide on: the first step (M01, talk to the man on the forest road) shows as a "NEXT:" line at the bottom of the
+#    screen when the game starts walking (a new step), and again on D-pad Up: screenshot quest-guide-01.
+# 2. Flag 45 (the man talked to) set by hand: the step changes to M02, "Follow the road east", and the line shows on its
+#    own: screenshot quest-guide-02.
+# 3. The journal (pause menu, the calendar page, "journal"): "Next: Follow the road east" in gold after the entries,
+#    the optional "Also: Look around the forest road" in blue: screenshot quest-guide-03.
+# 4. The controls pop-up's map page lists "Next step, quest guide": screenshot quest-guide-04.
+# 5. The guide off: no step (expect guide 0). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\quest-guide.txt
+
+skip-splash
+enhance quest-guide next-step        # (before start-game: the new game keeps it)
+start-game
+wait 60
+guide
+expect guide 1                       # M01: Talk to the man on the forest road
+wait 300                             # (the line fades after four seconds)
+press DUp                            # D-pad Up: the line again
+wait 30
+screenshot quest-guide-01
+flag 45 on                           # the man on the road talked to
+wait 30
+expect guide 2                       # M02: Follow the road east
+screenshot quest-guide-02            # (the line shows by itself: a new step)
+wait 300
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600   # the calendar page
+wait 60
+press DDown                          # "journal"
+wait 20
+press A
+wait 120
+screenshot quest-guide-03            # the journal: the guide's lines in gold and blue
+press-until game 1 B every 60 timeout 1200   # back to the map
+wait 60
+controls pad
+wait 30
+expect controls 1                    # the map's page
+screenshot quest-guide-04            # "Next step, quest guide: D-pad up"
+controls
+wait 30
+enhance quest-guide off
+wait 10
+expect guide 0                       # off: nothing
+quit

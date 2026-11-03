@@ -83,7 +83,7 @@ These don't happen on PC, because they came from the N64's 4 MB of memory or its
 
 ## Enhancements
 
-Sixteen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
+Seventeen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
 
 - **Before a new game:** after you name the hero, the FOR THIS GAME page sets what the new game starts with. Press A on BEGIN, or Start, to begin. Your choices are remembered for the next new game.
 - **During a game:** the pause menu's Options, group ENHANCEMENTS: THIS GAME. Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
@@ -106,8 +106,9 @@ Sixteen settings change how the game plays or what it shows; each starts at ORIG
 | SPELL DETAILS | ORIGINAL, WITH NUMBERS | Battle messages show the rolls: why a spell failed or was resisted, and how strong it landed |
 | BATTLE INFO | ORIGINAL, SHOWN | Stamina shown as a yellow slice of each health bar; spell costs listed in the battle menu, unaffordable ones dimmed |
 | MOVEMENT EDGE | ORIGINAL, DENSE, RING | More markers around a fighter's movement area, or a line at its true edge |
+| QUEST GUIDE | ORIGINAL, NEXT STEP | For when you're lost: what to do next, from the story so far. The journal lists the next step (gold) and side things you can do (blue); a line at the bottom of the screen shows it when it changes, and on D-pad Up |
 
-DRAW DISTANCE is the sixteenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
+DRAW DISTANCE is the seventeenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
 
 ## Saving
 

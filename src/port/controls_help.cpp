@@ -3,6 +3,7 @@
 #include "port/pad.h"
 #include "port/port_log.h"
 #include "port/boot.h"
+#include "port/guide.h"
 #include "globals.h"
 #include "game/game.h"
 #include "unkStructs.h"
@@ -29,6 +30,7 @@ struct Page {
 };
 const u16 kA = 0x8000, kB = 0x4000, kZ = 0x2000, kStart = 0x1000, kL = 0x0020, kR = 0x0010;
 const u16 kCUp = 0x0008, kCDown = 0x0004, kCLeft = 0x0002, kCRight = 0x0001;
+const u16 kDUp = 0x0800;   // (V1: the quest guide's line)
 const Line kMove = { "Move", 0, "D-pad or left stick", "Arrows or W A S D" };
 
 const Page kPages[PORT_CONTROLS_PAGES] = {
@@ -39,6 +41,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "Sneak, hold", kZ },
         { "Use, talk, open", kA },
         { "Portraits and map", kB },
+        { "Next step, quest guide", kDUp },   // (V1: shown only with the guide on)
         { "Turn the camera", 0, "Right stick", "Mouse" },
         { "Pause menu", kStart } } },
     { "BATTLE",
@@ -140,6 +143,7 @@ void Build(int page, int device) {
     int n = 0;
     for (const Line& l : p.lines) {
         if (!l.what) break;
+        if (l.bits == kDUp && !Port_GuideOn()) continue;   // (V1: the quest guide's line only with the guide on)
         std::string k = Keys(l, device);
         if (k.empty()) continue;   // (nothing bound on this device: the line isn't shown)
         what[n] = l.what;

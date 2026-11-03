@@ -44,6 +44,7 @@
 #include "port/port_log.h"
 u8 Port_MapTalkDelta(u8 delta);   // PORT (O4), below
 #include "port/autosave.h"      // PORT (O2): the "Autosaving" indicator
+#include "port/guide.h"         // PORT (V1): the quest guide's line
 #include "port/picture.h"       // PORT (O3b): the sundial and the compass at the window's edges when wide
 
 // Is a change of trek state waiting for the screen fade?
@@ -482,6 +483,7 @@ Gfx* tick_trek_features(Gfx* g, u8 delta) {
         g = tick_and_render_widgets(g);
         g = Port_DialogSkipDraw(g);   // PORT (L9): holding Start to skip a conversation on the map
         g = Port_AutosaveDraw(g);     // PORT (O2): "Autosaving", bottom-right, after an autosave
+        g = Port_GuideDraw(g);        // PORT (V1): the quest guide's "NEXT:" line (a new step, D-pad Up)
         if (!isPaused()) WanderTick(&gGlobals.wander, delta);
         run_dialougemode_funcs1();
         TickGameTime(delta);

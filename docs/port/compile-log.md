@@ -3955,3 +3955,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 384 checks; the 54 non-recorded scripts pass (with the two new ones); the recorded sounds unchanged (`new-game`
   `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`,
   `fight` `59ef4ee3...`).
+
+## 2026-11-02: V1, the quest guide's step table and NEXT STEP
+- New: `include/port/guide.h`, `src/port/guide.cpp`, `tools/port/scripts/quest-guide.txt`.
+- `include/port/enhance.h` (`PORT_ENH_QUEST_GUIDE` before `PORT_ENH_DRAW_DISTANCE`: FORCE), `src/port/enhance.cpp` (the
+  row), `src/engine/Controller.cpp` (`Port_GuideTick`), `src/game/GameTrek.cpp` (`Port_GuideDraw`), `src/ui/menus/Journal.cpp`
+  (the lines), `src/port/controls_help.cpp` (the map page's line), `src/port/script.cpp` (`guide`), `port/check_data.cpp`
+  (`CheckGuide`).
+- Linux: 385 checks; the 55 non-recorded scripts pass (with `quest-guide`); the recorded sounds unchanged.

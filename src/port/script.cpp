@@ -25,6 +25,7 @@
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
 #include "port/tools.h"     // PORT (stage T)
+#include "port/guide.h"     // PORT (V1): the quest guide
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/autosave.h"  // PORT (O2)
 #include "port/watchdog.h"  // PORT (P5)
@@ -36,9 +37,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide };
 
 struct Command {
     Op op;
@@ -117,6 +118,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "region") *w = What::Region;   // N2: the map region (mapDatA; -1: no game)
     else if (s == "quit") *w = What::Quit;
     else if (s == "continue") *w = What::Continue;
+    else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
     else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
@@ -146,11 +148,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Continue: return Port_ContinueScriptValue();
     case What::Controls: return Port_ControlsOpenPage();
     case What::Aura: return Port_ToolsSenseAuraOpen();
+    case What::Guide: return Port_GuideFirstMain();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide"};
     return kNames[(int)w];
 }
 
@@ -485,6 +488,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> c->targetX >> c->targetY >> c->targetZ) && !(in >> a);
     } else if (op == "expect-standing") {   // expect-standing (K11b): the player touches ground and isn't falling
         c->op = Op::ExpectStanding;
+        ok = !(in >> a);
+    } else if (op == "guide") {   // guide (V1): log the quest guide's current steps
+        c->op = Op::Guide;
         ok = !(in >> a);
     } else if (op == "where") {   // where [<note>] (K11a): log the player's place
         c->op = Op::Where;
@@ -1016,6 +1022,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
                 Port_ToolsWhere("expect-standing");
                 gRun.failures++;
             }
+            done = true;
+            break;
+        case Op::Guide:   // (V1)
+            Port_GuideLog();
             done = true;
             break;
         case Op::Where:   // (K11a)
