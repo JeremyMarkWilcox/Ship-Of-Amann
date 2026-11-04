@@ -2123,7 +2123,9 @@ void ListCellSpots(const char* path) {
 
 // The door tour (claude/DOOR_TOUR_PLAN.md): every teleporter of the 16 playable regions with what opening it needs and
 // where it leads, written as a table to the file AMANN_DOORS names (the full run only). Columns: region, cellX, cellY,
-// object, name, tangible, secret flag and skill value (a secret door only with both), lock level, lock flag, trap value, trap disarm flag, show flags (A, C, bits),
+// object, name, tangible, secret flag and skill value (a secret door only with both), lock level, lock flag, trap (its
+// level when armed: teleport_trap springs while trapBool16 is set and TrapFlag isn't, at any level but 0xFF; else -),
+// trap flag, trap disarm flag, show flags (A, C, bits),
 // destination region, cellX, cellY, arrival point id, arrival x, z, y, arrival note, camera point id, camera note.
 // The notes are findings before anything runs: a destination cell that doesn't exist, an arrival or camera point
 // missing, an arrival point over its cell's edge or with no floor under it.
@@ -2135,7 +2137,7 @@ void ListDoors(const char* path) {
     }
     static const float kCellSize[16] = {100, 100, 100, 100, 100, 100, 500, 30, 200, 25, 100, 100, 1000, 100, 100, 100};
     const u32 regionCount = sizeof(kTourRegions) / sizeof(kTourRegions[0]);
-    fprintf(out, "region\tcellX\tcellY\tobject\tname\ttangible\tsecretFlag\tsecretVal\tlockLv\tlockFlag\ttrap\ttrapDisarmFlag\tflagA\tflagC\tbits\t"
+    fprintf(out, "region\tcellX\tcellY\tobject\tname\ttangible\tsecretFlag\tsecretVal\tlockLv\tlockFlag\ttrap\ttrapFlag\ttrapDisarmFlag\tflagA\tflagC\tbits\t"
                  "toRegion\ttoX\ttoY\tarrivalId\tx\tz\ty\tarrival\tcameraId\tcamera\n");
     u32 doors = 0, noCell = 0, noPoint = 0, overEdge = 0, noFloor = 0, noCam = 0, locked = 0, secret = 0, trapped = 0;
     for (u32 r = 0; r < regionCount; r++)
@@ -2159,7 +2161,11 @@ void ListDoors(const char* path) {
                 for (char* c = name; *c; c++) if (*c == '\t' || *c == '\n') *c = ' ';
                 if (t.lock_lv) locked++;
                 if (t.secrect_door_flag && t.secretDoorVal) secret++;
-                if (t.trap_value != 0xFF && t.trap_value) trapped++;
+                const bool armed = t.trapBool16 && t.trap_value != 0xFF;
+                if (armed) trapped++;
+                char trap[8];
+                if (armed) snprintf(trap, sizeof trap, "%u", t.trap_value);
+                else snprintf(trap, sizeof trap, "-");
                 // the destination
                 const mapDataList* dest = nullptr;
                 if (t.MapDatA < regionCount)
@@ -2193,9 +2199,9 @@ void ListDoors(const char* path) {
                         n64BorgCollisionZone_free(dh);
                     }
                 }
-                fprintf(out, "%u\t%u\t%u\t%u\t%s\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t%u\t0x%04x\t%u\t%u\t%u\t%u\t%.2f\t%.2f\t%.2f\t%s\t%u\t%s\n",
+                fprintf(out, "%u\t%u\t%u\t%u\t%s\t%u\t%u\t%u\t%u\t%u\t%s\t%u\t%u\t%u\t%u\t0x%04x\t%u\t%u\t%u\t%u\t%.2f\t%.2f\t%.2f\t%s\t%u\t%s\n",
                         r, m.mapShortA, m.MapShortB, index, name, (V.header.Bitfeild & VOXEL_Tangible) ? 1 : 0, t.secrect_door_flag, t.secretDoorVal,
-                        t.lock_lv, t.lock_flag, t.trap_value, t.trapDisarmFlag, V.header.flagA, V.header.flagC, V.header.Bitfeild,
+                        t.lock_lv, t.lock_flag, trap, t.TrapFlag, t.trapDisarmFlag, V.header.flagA, V.header.flagC, V.header.Bitfeild,
                         t.MapDatA, t.MapShort1, t.MapShort2, t.refPoint_Pos, at.x, at.z, at.y, arrival.c_str(), t.refPoint_Cam,
                         camera.c_str());
             }
