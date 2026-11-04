@@ -4086,3 +4086,5 @@ no-op on PC (measured on the A5 screenshots; written up there).
   last walk (3 units across the castle room) stopped at (8.1, 6.7), caught on the room's furniture (on Linux it got
   through; a second Linux try at a nearby point caught too): the walk now goes on the open ground of `bug-b25.txt`
   (Overworld (19, 26)) after a warp, which doesn't close a popup.
+- Windows (2026-11-04, `c0d26ea`): `trek-popup` passed (the popup named, the stick note, B closing it, the walk on
+  open ground reached (18.6, 75.5)).
