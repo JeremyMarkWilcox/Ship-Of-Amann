@@ -2185,6 +2185,23 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `CheckDialogueGoldChecks`; a script on the forest road: with 0 gold the refusal and the farewell, gold 0, no spice;
   with 1 gold the spice, gold 0.
   C4-05 (a gift into a full pack): asked back (Jeremy: "would the easiest solution just be to not have a cap?").
+- [x] **The cell tour and the door tour (2026-11-03; plans and results in the project's `claude/CELL_TOUR_PLAN.md`,
+  `claude/DOOR_TOUR_PLAN.md`).** Tools: the script-only `battles on|off` (`6508eb5`), the research lists
+  `AMANN_CELL_SPOTS` and `AMANN_DOORS` (`port/check_borg.cpp`), and three warp/load tool fixes (`1bdac7f`: a warp with
+  a height keeps the camera behind the player; `e1d46c1`: the warp and `load` clear the voxel camera). The cell tour:
+  515 cells, no crash, no visual defect. The door tour (894 doors, Linux): 857 OK, 7 hidden at a new game; D-01 below;
+  D-02 (Jundar's patio door "patioL2" names an arrival point that doesn't exist: a crash, but no door leads into the
+  patio); D-03 (4 doors bounce straight back) and D-04 (15 doors unexplained) to research.
+- [x] **U17. D-01: the Chaos Isle tower's ladder stopped the game** (Jeremy 2026-11-03: "Sounds great"). The ladder
+  "fromL2" (ChaosIsle (1, 3) up to (1, 5)) names one reference point (32769) for its arrival and its camera, so the
+  camera starts straight above Alaron. Indoors (`Camera::Mode1`, camera mode 1) the camera is kept at least 2 from its
+  aim on the ground by pushing it out along the line from the aim, which has no length there: it only climbed toward
+  its height, through the aim, and the ROM's guard stopped the game ("SceneSetCameraLookAt: Focus, and Camera at same
+  Spot!", `handleZoneEngineFrame`). At 60 frames a second it climbs ~0.06 a frame and lands within the guard's 0.05;
+  the N64's bigger steps may have jumped past (unproven). Fix (`src/engine/camera/Camera.cpp`): when camera and aim
+  share x and z, both pushes go out behind the player (`-dir`); every other case as the ROM. Script `chaos-tower.txt`
+  (the tower's three doors as a player takes them; the unfixed build crashes on it). The door tour: only this door's
+  result changes; the cell tour and the recorded sounds unchanged.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

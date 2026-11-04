@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-63 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+64 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -71,6 +71,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | With no gold at all, the traders' spice on the forest road and the sailor's legend in Port Saiid (1 gold each) come free | With no gold they say no |
 | port | A trap's message shows the rolled damage even when the "never below 1 Endurance" rule took less | It shows what was taken |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
+| port | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | The camera goes behind him |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
 | port | Moving textures leak memory every time they load | Freed properly |

@@ -191,6 +191,12 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
     Vec2Set(&pos2D, cam->posTarget.x, cam->posTarget.z);
     Vec2Sub(&away, &pos2D, &aim2D);
     float distance = Vec2Normalize(&away);
+    // PORT (D-01, the door tour): straight above or below the aim the push below has no direction (a door whose
+    // camera point is its arrival point: the Chaos Isle tower's ladder "fromL2"); out behind the player then
+    if (distance < 0.01f) {
+        Vec2Set(&away, -dir->x, -dir->z);
+        if (Vec2Normalize(&away) < 0.01f) Vec2Set(&away, 0.0f, -1.0f);
+    }
     if (keepDistance) {
         if (distance < minDist)
             Vec3Set(&cam->posTarget, aim2D.x + minDist * away.x, cam->posTarget.y,
@@ -202,7 +208,13 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
     // not closer than minDist on the ground
     Vec3Sub(&flat, &cam->pos, &cam->aim);
     flat.y = 0.0f;
-    if (Vec3Normalize(&flat) < minDist) {
+    float flatLength = Vec3Normalize(&flat);
+    if (flatLength < 0.01f) {   // PORT (D-01): the same: out behind the player (the ROM's camera climbed through its
+        // aim at the same x and z, and the game stopped: "SceneSetCameraLookAt: Focus, and Camera at same Spot!")
+        Vec3Set(&flat, -dir->x, 0.0f, -dir->z);
+        if (Vec3Normalize(&flat) < 0.01f) Vec3Set(&flat, 0.0f, 0.0f, -1.0f);
+    }
+    if (flatLength < minDist) {
         cam->pos.x = cam->aim.x + flat.x * minDist;
         cam->pos.z = cam->aim.z + flat.z * minDist;
     }

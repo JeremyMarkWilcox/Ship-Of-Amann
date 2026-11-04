@@ -4022,3 +4022,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 391 checks; the tour (515 cells: 494 OK, 3 OK after a talk, 18 without a spot), the corner scripts and the
   22 scripts that warp pass; the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game` `6c1bc575...`, `pause`
   `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`).
+
+## 2026-11-03: the door tour and U17 (D-01, the Chaos Isle tower's ladder)
+- `e1d46c1`: the door list (`port/check_borg.cpp` `ListDoors`, the full check with `AMANN_DOORS=<file>`) and the warp
+  and `load` tools clear the voxel camera (`src/port/tools.cpp`: a camera trigger floor's 60-frame voxel camera kept
+  pointing into the old region's freed map when the tool restarted the trek at once; a real menu load gives it time
+  to run out). Throwaway scripts in `$HOME/k1/doortour/`; plan and results in the project's `claude/DOOR_TOUR_PLAN.md`.
+- U17 (`src/engine/camera/Camera.cpp` `Camera::Mode1`): with the camera straight above the aim (a door whose camera
+  point is its arrival point: ChaosIsle (1, 3) "fromL2") the indoor camera's ground push had no direction, it climbed
+  through the aim and the game stopped ("Focus, and Camera at same Spot!"); now out behind the player. Script
+  `tools/port/scripts/chaos-tower.txt` (new); `CHANGES.md` (64 bugs).
+- Linux: 391 checks; the 56 non-recorded scripts pass (with `chaos-tower`; the unfixed build crashes on it); the door
+  tour: only "fromL2" changes (CRASH to OK); the cell tour unchanged (515 cells: 494 OK, 3 OK after a talk, 18 without a
+  spot); the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game` `6c1bc575...`, `pause` `4b679e3e...`,
+  `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`).
