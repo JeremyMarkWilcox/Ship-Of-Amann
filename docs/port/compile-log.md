@@ -4082,3 +4082,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `966767d6...`). The story scripts (throwaway) close a popup before each `talk`, `use`, `walk-to` and `stick`: the long
   story-4 script passes its battles, scenes and talks, and the stage scripts make the four story saves again with no
   failure.
+- Windows (2026-11-04, `228acb2`): 392 checks; `trek-popup` named the popup, the stick note and B closing it, but its
+  last walk (3 units across the castle room) stopped at (8.1, 6.7), caught on the room's furniture (on Linux it got
+  through; a second Linux try at a nearby point caught too): the walk now goes on the open ground of `bug-b25.txt`
+  (Overworld (19, 26)) after a warp, which doesn't close a popup.

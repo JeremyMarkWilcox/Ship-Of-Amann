@@ -4,7 +4,7 @@
 # what holds the game, the `popup` state (0 nothing, 1 a text popup, 2 a popup widget, 3 a conversation's menu, 4 a
 # debug menu; 0 also off the map; -1 no game) works in expect / wait-until / press-until, `talk` and `use` refuse under a popup, and
 # `walk-to` fails at once naming it. Here the popup is the chest lock's "beyond your skill" (Gwernia Castle (11, 9),
-# the lock-8 chest, as chest-lock.txt). No screenshots. A few seconds.
+# the lock-8 chest, as chest-lock.txt); then a walk on open ground. No screenshots. A few seconds.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\trek-popup.txt
 
 skip-splash
@@ -23,5 +23,7 @@ wait 30
 press-until popup 0 B every 20 timeout 300
 expect popup 0                       # closed by B
 expect flag 3311 off                 # the chest still shut
-walk-to 6 7 within 1                 # walking again (3 away)
+warp 0 19 26 19 72                   # open ground (as bug-b25.txt); a warp doesn't close a popup
+wait 300
+walk-to 18.6 76.5 within 1 timeout 300   # walking again
 quit
