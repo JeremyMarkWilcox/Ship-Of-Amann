@@ -1865,6 +1865,7 @@ void CheckRejection() {
 
 void ListCellSpots(const char* path);   // (the cell tour; below)
 void ListDoors(const char* path);       // (the door tour; below)
+void ListStoryObjects(const char* path);   // (the story tour; below)
 
 void CheckPipeline() {
     Section("D6 asset pipeline");
@@ -1932,6 +1933,7 @@ void CheckPipeline() {
     if (getenv("AMANN_FLOATERS")) ListFloaters();
     if (const char* spots = getenv("AMANN_CELL_SPOTS")) ListCellSpots(spots);   // the cell tour
     if (const char* doors = getenv("AMANN_DOORS")) ListDoors(doors);   // the door tour
+    if (const char* story = getenv("AMANN_STORY_OBJECTS")) ListStoryObjects(story);   // the story tour
     CheckRejection();
 }
 
@@ -2237,6 +2239,75 @@ void ListDoors(const char* path) {
     Line("    doors: %u teleporters (%u locked, %u secret, %u trapped); destination cell missing %u, arrival point missing "
          "%u, over its cell's edge %u, no floor under it %u; camera point missing %u; table in %s", doors, locked, secret,
          trapped, noCell, noPoint, overEdge, noFloor, noCam, path);
+}
+
+// The story tour (sweep idea 3, claude/STORY_TOUR_PLAN.md): every map object of the 16 playable regions whose showing
+// or use depends on an event flag the story sets, written as a table to the file AMANN_STORY_OBJECTS names (the full
+// run only). An object is shown when its bit 7 (VOXEL_CheckFlagC) xor its flag C holds (VoxelObjectIsVisible; flag 0:
+// the bit alone, 1: flipped) and its kind's own test passes: doors, triggers and scenes read flag C again, monster
+// parties flag A with bit 8 (IsObjectShown; a battle also goes once its flag B, "won", is set); doors, triggers and
+// dialogue spots are used only while flag A with bit 8 holds (trigger_event_flag_check). Listed: every object with a
+// flag C, or a flag A its kind reads, of 2 or more. Columns: region, cellX, cellY, object, kind, flagA, flagB, flagC,
+// bits, shownNew (flag C's test at a new game), usableNew (flag A's), computedC/computedA (1: a computed flag), what
+// (a door's name, a dialogue's file, a party's entity, a container's gold).
+void ListStoryObjects(const char* path) {
+    FILE* out = fopen(path, "w");
+    if (!out) {
+        Line("    story objects: can't write %s", path);
+        return;
+    }
+    load_gamestateFunnel();   // a new game's flags
+    static const char* const kKinds[] = {"scene", "container", "light", "audio", "wandernode", "monster", "refpoint", "door",
+                                         "camera", "dialogue", "trigger", "savepoint", "code"};
+    auto test = [](u16 flag, u16 bits, u16 mask) -> int {
+        int state = (bits & mask) != 0;
+        if (flag == 0) return state;
+        if (flag == 1) return state ^ 1;
+        return getEventFlag(flag) ^ state;
+    };
+    auto computed = [](u16 flag) { return flag >= 2 && flag < gameStates->flagTotal && gameStates->states[flag].type != FLAG_BIT; };
+    const u32 regionCount = sizeof(kTourRegions) / sizeof(kTourRegions[0]);
+    fprintf(out, "region\tcellX\tcellY\tobject\tkind\tflagA\tflagB\tflagC\tbits\tshownNew\tusableNew\tcomputedC\tcomputedA\twhat\n");
+    u32 listed = 0, cells = 0, hiddenNew = 0, perKind[13] = {};
+    for (u32 r = 0; r < regionCount; r++)
+        for (u32 i = 0; i < kTourRegions[r].count; i++) {
+            const mapDataList& m = kTourRegions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (!m.borg5 || !m.borg9 || get_borg_listing_type(m.borg9) != 9) continue;
+            clearBorgFlag();
+            Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+            if (!h) continue;
+            bool any = false;
+            for (u32 v = 0; v < h->dat.voxelObjCount; v++) {
+                const voxelObject& V = h->dat.voxelObjs[v];
+                u16 type = V.header.type, a = V.header.flagA, c = V.header.flagC;
+                bool readsA = type == VOXEL_Teleporter || type == VOXEL_Trigger || type == VOXEL_Dialouge || type == VOXEL_MonsterParty;
+                if (type > 12 || (c < 2 && !(readsA && a >= 2))) continue;
+                char what[40] = "";
+                if (type == VOXEL_Teleporter) { memcpy(what, V.teleport.name, 16); what[16] = 0; }
+                else if (type == VOXEL_Dialouge) snprintf(what, sizeof what, "dialogue %u", V.dialoug.borg_13);
+                else if (type == VOXEL_MonsterParty)
+                    snprintf(what, sizeof what, "%s %04X", V.monster.borg_13 ? "talker" : "party", (u16)V.monster.entityID);
+                else if (type == VOXEL_Container) snprintf(what, sizeof what, "gold %u", V.container.Gold);
+                for (char* x = what; *x; x++) if (*x == '\t' || *x == '\n') *x = ' ';
+                int shown = test(c, V.header.Bitfeild, VOXEL_CheckFlagC);
+                if (type == VOXEL_MonsterParty) shown = shown && test(a, V.header.Bitfeild, VOXEL_Flag100);
+                int usable = readsA ? test(a, V.header.Bitfeild, VOXEL_Flag100) : 1;
+                fprintf(out, "%u\t%u\t%u\t%u\t%s\t%u\t%u\t%u\t0x%04x\t%d\t%d\t%d\t%d\t%s\n", r, m.mapShortA, m.MapShortB, v, kKinds[type], a,
+                        V.header.flagB, c, V.header.Bitfeild, shown, usable, computed(c), computed(a), what);
+                listed++;
+                perKind[type]++;
+                if (!shown || !usable) hiddenNew++;
+                any = true;
+            }
+            if (any) cells++;
+            n64BorgCollisionZone_free(h);
+        }
+    fclose(out);
+    char kinds[240] = "";
+    for (int k = 0; k < 13; k++)
+        if (perKind[k]) snprintf(kinds + strlen(kinds), sizeof kinds - strlen(kinds), " %s %u", kKinds[k], perKind[k]);
+    Line("    story objects: %u in %u cells (%u hidden or unusable at a new game);%s; table in %s", listed, cells, hiddenNew, kinds, path);
 }
 
 // ---- D18: everything ----

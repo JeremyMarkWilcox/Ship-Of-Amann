@@ -4053,3 +4053,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Windows (2026-11-04, `1a0795e`): 392 checks; `door-arrivals` passed, Alaron in view in all five screenshots. Ugarit's
   "hallwayB" still showed its cyan view: the floating room's design (the cell holds "zerog" and "zerogroom"), not the
   camera: its move put back (`map_patch.cpp`, `CheckArrivalPatches`, the script's notes, `CHANGES.md`: four doors).
+
+## 2026-11-04: the story tour, phase A (the list of story-dependent map objects)
+- `port/check_borg.cpp` `ListStoryObjects` (the full check with `AMANN_STORY_OBJECTS=<file>`; `--check-data` unchanged,
+  392): every map object of the 16 playable regions whose showing or use reads an event flag of 2 or more (flag C:
+  shown, `VoxelObjectIsVisible`; flag A: a door's, trigger's or dialogue spot's use, a monster party's showing), with
+  its state at a new game and whether the flag is a computed one. Plan and results in the project's
+  `claude/STORY_TOUR_PLAN.md`.
+- Linux: 2,684 objects in 374 cells; sorted (throwaway `$HOME/k1/story_an.py`): 1,085 depend on the story (in 258
+  cells, 784 hidden or unused at a new game), the rest on a won battle (400), a looted chest (721) or the time of day
+  and weather (478). The two doors in Overworld (4, 8) ("D08upToPath", "D08downFromPath") are never shown: no flag, the
+  shown bit off, no model (a cut climb).
