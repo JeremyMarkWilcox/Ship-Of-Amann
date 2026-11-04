@@ -108,6 +108,18 @@ int Port_ToolsEntityFind(const char* name);   // the EntInd index, -1 if unknown
 void Port_ToolsRequestEncounter(const int* entIndices, int count);
 void Port_ToolsEncounterTick();            // (Controller.cpp)
 
+// The battle tour (sweep 4; script only). `fight <object>`: the battle of the cell's battle party (a monster party
+// without a dialogue, shown, its wanderer on the map), started as its touch does when it chases the player (its won
+// flag, size roll, battlefield and loot). `camp-ambush <terrain 0-26> <tier 0-9>`: a camp ambush from that entry of the
+// ROM's table (load_camp_ambush's steps; tiers 5-9 the game never reads, R31). Both only while walking, not under a
+// popup; they log the enemies chosen. `turns <n>`: in a battle, Z for every player-controlled turn for n rounds, so
+// the enemies act (with `god on` the party stands); `wait-until turns 0` waits for it. In a battle `where` lists the
+// battlefield and each fighter's square on the grid ("OFF THE GRID", "SHARES CELLS WITH").
+bool Port_ToolsFight(int object);
+bool Port_ToolsCampAmbush(int terrain, int tier);
+bool Port_ToolsRequestTurns(int rounds);
+int Port_ToolsTurnsLeft();
+
 // T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
 // InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's
 // Load Game does (QuestData::LoadFromMemPak, then the trek's reload state). F9 saves "quick", F10 loads it; the F2

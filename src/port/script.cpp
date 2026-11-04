@@ -37,9 +37,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns };
 
 struct Command {
     Op op;
@@ -120,6 +120,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "continue") *w = What::Continue;
     else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
     else if (s == "popup") *w = What::Popup;   // the story tour: what holds the map paused (0 nothing, 1 a text popup; port/tools.h)
+    else if (s == "turns") *w = What::Turns;   // the battle tour: rounds `turns` has left (0 done or none)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
     else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
@@ -151,11 +152,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Aura: return Port_ToolsSenseAuraOpen();
     case What::Guide: return Port_GuideFirstMain();
     case What::Popup: return Port_ToolsTrekPopup();
+    case What::Turns: return Port_ToolsTurnsLeft();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns"};
     return kNames[(int)w];
 }
 
@@ -452,6 +454,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "use") {   // use <object> (K11k): the cell's map object, as A next to it
         c->op = Op::Use;
         ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
+    } else if (op == "fight") {   // fight <object> (the battle tour): the cell's battle party's battle, as its touch
+        c->op = Op::Fight;
+        ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
+    } else if (op == "camp-ambush") {   // camp-ambush <terrain 0-26> <tier 0-9> (the battle tour)
+        c->op = Op::CampAmbush;
+        ok = (bool)(in >> c->value >> c->count) && c->value >= 0 && c->value <= 26 && c->count >= 0 && c->count <= 9 && !(in >> a);
+    } else if (op == "turns") {   // turns <n> (the battle tour): Z for the party's turns for n rounds
+        c->op = Op::Turns;
+        ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 99 && !(in >> a);
     } else if (op == "talk") {   // talk <hex entity> (K11j): start that NPC's conversation, as A next to it
         c->op = Op::Talk;
         ok = (bool)(in >> c->name) && !(in >> a);
@@ -1013,6 +1024,27 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::Use:   // (K11k)
             if (!Port_ToolsUse(c.value)) {
                 Port_Log("script line %d FAILED: use %d", c.line, c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Fight:   // (the battle tour)
+            if (!Port_ToolsFight(c.value)) {
+                Port_Log("script line %d FAILED: fight %d", c.line, c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::CampAmbush:
+            if (!Port_ToolsCampAmbush(c.value, c.count)) {
+                Port_Log("script line %d FAILED: camp-ambush %d %d", c.line, c.value, c.count);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Turns:
+            if (!Port_ToolsRequestTurns(c.value)) {
+                Port_Log("script line %d FAILED: turns %d", c.line, c.value);
                 gRun.failures++;
             }
             done = true;

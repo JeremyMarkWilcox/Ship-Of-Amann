@@ -4,6 +4,9 @@
 #include "port/boot.h"
 #include "engine/heapN64.h"
 #include "port/map_guard.h"
+#include "port/rom_offsets.h"   // (the battle tour: the camp ambush table)
+#include "port/rom_records.h"
+#include "engine/romcopy.h"
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
@@ -44,6 +47,11 @@ int sSkipRead = 0;
 int sBattle = 0;        // 0 nothing, 1 win asked, 2 lose asked
 int sBattleEndTurn = 0; // reads left to press Z after the deaths
 int sFall = -1;         // Q21: the member asked to fall, -1 none
+// the battle tour's `turns <n>`: rounds left, the party turns ended in this round, the fighter Z was pressed for
+int sTurns = 0;
+int sTurnsEnded = 0;
+const void* sTurnsFor = nullptr;
+int sTurnsWait = 0;
 } // namespace
 
 void Port_ToolsSetTurbo(int retracesPerFrame) {
@@ -81,6 +89,65 @@ void Port_ToolsSkipPad(u16* buttons) {
     }
 }
 
+// The battle tour's `turns <n>`: the player-controlled fighters (not the enemies, not Sholeh's AI) still standing.
+static int TurnsPlayersAlive() {
+    int n = 0;
+    for (u32 i = 0; i < gCombatP->EntCount; i++) {
+        CombatEntity* ent = gCombatP->combatEnts[i];
+        if (ent && ent->charSheetP && !ent->Flag4() && !ent->aiP && !Entity::isDead(ent->charSheetP)) n++;
+    }
+    return n;
+}
+// Each player-controlled turn (combat state 1, choosing) gets Z, again every half second until the turn moves on;
+// a round is counted when as many turns have ended as there are such fighters standing.
+static void TurnsTick(u16* buttons) {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
+        Port_Log("tools: turns: the battle ended with %d round(s) left", sTurns);
+        sTurns = 0;
+        return;
+    }
+    CombatEntity* cur = gCombatP->current_Ent;
+    bool choosing = gGlobals.combatBytes[0] == 1 && cur && cur->charSheetP && !cur->Flag4() && !cur->aiP;
+    if (sTurnsFor) {   // Z was pressed for a turn: has it ended?
+        if (choosing && cur == sTurnsFor) {
+            if (++sTurnsWait % 30 == 0) *buttons |= 0x2000;
+            return;
+        }
+        sTurnsFor = nullptr;
+        sTurnsEnded++;
+        return;
+    }
+    if (!choosing) return;
+    // a round ends when the party's turn comes back after every player-controlled fighter's turn was ended (the
+    // enemies have acted in between)
+    int alive = TurnsPlayersAlive();
+    if (sTurnsEnded >= (alive > 0 ? alive : 1)) {
+        sTurnsEnded = 0;
+        sTurns--;
+        Port_Log("tools: turns: a round ended, %d left (party %u of %u standing, enemies %u of %u)", sTurns,
+                 gCombatP->partyAlive, gCombatP->partyCount, gCombatP->EnemiesAlive, gCombatP->enemyCount);
+        if (sTurns <= 0) return;
+    }
+    *buttons |= 0x2000;
+    sTurnsFor = cur;
+    sTurnsWait = 0;
+    Port_Log("tools: turns: Z for %s's turn", cur->charSheetP->name);
+}
+bool Port_ToolsRequestTurns(int rounds) {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
+        Port_Log("tools: turns %d: not in a battle", rounds);
+        return false;
+    }
+    sTurns = rounds < 0 ? 0 : rounds;
+    sTurnsEnded = 0;
+    sTurnsFor = nullptr;
+    Port_Log("tools: turns: %d round(s) of Z for the party", sTurns);
+    return true;
+}
+int Port_ToolsTurnsLeft() {
+    return sTurns;
+}
+
 void Port_ToolsRequestBattle(bool win) {
     sBattle = win ? 1 : 2;
 }
@@ -111,6 +178,10 @@ void Port_ToolsBattleTick(u16* buttons) {
     if (sBattleEndTurn > 0) {   // Z every half second until the battle ends (the turn must end for the game to count)
         if (gGlobals.gameStateA != GameStateA_Combat) sBattleEndTurn = 0;
         else if (--sBattleEndTurn % 30 == 0) *buttons |= 0x2000;
+        return;
+    }
+    if (!sBattle && sTurns > 0) {   // (the battle tour) `turns <n>`: Z for each player-controlled turn
+        TurnsTick(buttons);
         return;
     }
     if (!sBattle) return;
@@ -674,6 +745,126 @@ void Port_ToolsEncounterTick() {
     }
 }
 
+// The battle tour: `fight <object>` and `camp-ambush <terrain> <tier>`
+void Emergency_skeleton_func(monsterparty_dat* party);   // src/game/Globals.cpp
+extern float camp_float_array[30];                        // src/gameclasses/Party.cpp: each terrain's camp risk
+static const char* EntityNameOf(ItemID id) {
+    for (int k = 0; k < kEntityNameCount; k++)
+        if (IDEnt(entityList[kEntityNames[k].index]) == id) return kEntityNames[k].name;
+    return "?";
+}
+static void LogEncounterEnemies(const char* what) {
+    std::string list;
+    int n = 0;
+    for (int i = 0; i < 12; i++) {
+        ItemID id = gGlobals.encounterDat.enemy_entities[i];
+        if (!id) continue;
+        char one[64];
+        snprintf(one, sizeof one, " %s (%04X)", EntityNameOf(id), id);
+        list += one;
+        n++;
+    }
+    Port_Log("tools: %s: %d enemies:%s", what, n, list.empty() ? " none" : list.c_str());
+}
+static bool BattleToolWalking(const char* what) {
+    if (!Port_GameBooted() || gGlobals.appstate != 1 || gGlobals.gameStateA != GameStateA_1 || !gPlayer || !PARTY ||
+        !gGlobals.gameVars.borg9DatPointer || isDialougeMode()) {
+        Port_Log("tools: %s: only while walking on a map", what);
+        return false;
+    }
+    if (int popup = Port_ToolsTrekPopup(); popup > 0) {   // (U20's rule)
+        Port_Log("tools: %s: the game is paused by %s", what, Port_ToolsTrekPopupName(popup));
+        return false;
+    }
+    return true;
+}
+// `fight <object>`: the battle of the cell's battle party <object>, started as its touch does when it chases the player
+// (Wander.cpp: battle_setup_func with its won flag, the wanderer stopped, the fade to the trek's combat state), so its
+// own size roll, battlefield and loot. Only a shown battle party whose wanderer stands on the map.
+bool Port_ToolsFight(int object) {
+    char what[32];
+    snprintf(what, sizeof what, "fight %d", object);
+    if (!BattleToolWalking(what)) return false;
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (object < 0 || object >= map->voxelObjCount) {
+        Port_Log("tools: %s: the cell has %u objects", what, map->voxelObjCount);
+        return false;
+    }
+    voxelObject* v = &map->voxelObjs[object];
+    if (v->header.type != VOXEL_MonsterParty || v->monster.borg_13) {
+        Port_Log("tools: %s: not a battle party (kind %u, dialogue %u)", what, v->header.type,
+                 v->header.type == VOXEL_MonsterParty ? v->monster.borg_13 : 0);
+        return false;
+    }
+    if (!some_monster_check(v, map)) {
+        Port_Log("tools: %s: not shown (won flag %u %s, flag A %u)", what, v->header.flagB,
+                 getEventFlag(v->header.flagB) ? "set" : "clear", v->header.flagA);
+        return false;
+    }
+    WanderManager* wm = &gGlobals.wander;
+    Wanderer* w = nullptr;
+    if (wm->wanderSubstructs && v->monster.wandererIndex < wm->wanderersmax) {
+        Wanderer* c = &wm->wanderSubstructs[v->monster.wandererIndex];
+        if (c->isActive && c->VoxelIndex == object && c->playerDat) w = c;
+    }
+    if (!w) {
+        Port_Log("tools: %s: its wanderer isn't on the map", what);
+        return false;
+    }
+    gGlobals.encounterDat.collisionByte = 2;
+    gGlobals.encounterDat.aniByte = 0;
+    battle_setup_func(v, v->header.flagB, w->VoxelIndex);
+    w->moveType = 0;
+    FadeToTrekState(GameStateB_2);
+    Port_Log("tools: %s: the party at (%.1f, %.1f), avatar %04X, size %u-%u, won flag %u, battlefield %u",
+             what, w->playerDat->collision.pos.x, w->playerDat->collision.pos.z, v->monster.entityID, v->monster.minsize,
+             v->monster.maxsize, v->header.flagB, gGlobals.encounterDat.battlefield);
+    LogEncounterEnemies(what);
+    return true;
+}
+// `camp-ambush <terrain 0-26> <tier 0-9>`: a camp ambush from the ROM table's entry (load_camp_ambush's own steps with
+// the terrain's row and the tier given instead of the map's terrain and the party's level; the battlefield is the
+// spot's), then the combat state as making camp does. Tiers 5-9 are never read by the game (R31).
+bool Port_ToolsCampAmbush(int terrain, int tier) {
+    char what[40];
+    snprintf(what, sizeof what, "camp-ambush %d %d", terrain, tier);
+    if (terrain < 0 || terrain > 26 || tier < 0 || tier > 9) {
+        Port_Log("tools: %s: terrain 0-26, tier 0-9", what);
+        return false;
+    }
+    if (!BattleToolWalking(what)) return false;
+    EncounterDat* encounter = &gGlobals.encounterDat;
+    get_battle_terrain(encounter);
+    encounter->collisionByte = 2;
+    encounter->globalLoot = 0;
+    encounter->aniByte = 0;
+    encounter->EncounterID = 0;
+    encounter->canFlee = false;
+    gGlobals.combatBytes[2] = true;
+    monsterpartyEntry fromRom[2];
+    uintptr_t romAddr = (uintptr_t)ROM_PTR(u8, campAmbushTable_OFFSET) + terrain * 80 + tier * sizeof(fromRom);   // (a ROM offset)
+    RomCopy::Copy(fromRom, (void*)romAddr, sizeof(fromRom), 1, __FILE__, __LINE__);
+    for (int i = 0; i < 2; i++) fromRom[i].enemyID = Port_Swap16(fromRom[i].enemyID);
+    monsterparty_dat party;
+    memset(&party, 0, sizeof party);
+    party.minsize = fromRom[0].min + fromRom[1].min;
+    party.maxsize = fromRom[0].max + fromRom[1].max;
+    for (int i = 0; i < 2; i++) {
+        party.enemyEntries[i].enemyID = fromRom[i].enemyID;
+        party.enemyEntries[i].min = fromRom[i].min;
+        party.enemyEntries[i].max = fromRom[i].max;
+    }
+    Port_Log("tools: %s%s: risk %.2f, entries %s (%04X) %u-%u and %s (%04X) %u-%u, battlefield %u", what,
+             tier >= 5 ? " (a tier the game never reads)" : "", camp_float_array[terrain],
+             fromRom[0].enemyID ? EntityNameOf(fromRom[0].enemyID) : "none", fromRom[0].enemyID, fromRom[0].min, fromRom[0].max,
+             fromRom[1].enemyID ? EntityNameOf(fromRom[1].enemyID) : "none", fromRom[1].enemyID, fromRom[1].min, fromRom[1].max,
+             encounter->battlefield);
+    Emergency_skeleton_func(&party);
+    LogEncounterEnemies(what);
+    gGlobals.playerCharStruct.gameStateB = GameStateB_2;
+    return true;
+}
+
 // T8 the game's cheats
 namespace {
 struct CheatEntry {
@@ -837,8 +1028,41 @@ int Port_ToolsDialogueLine() {   // K11f: `wait-until line <n>`, `press-until li
     return line == 0xFF ? -1 : line;
 }
 static void LogNpcs();
+// (the battle tour) In a battle, `where` lists the battlefield and each fighter's square on the grid: off the grid or
+// sharing cells with another fighter is a bad spawn.
+static void LogFighters() {
+    CombatSubstructA* g = &gCombatP->substruct;
+    CombatEntity* cur = gCombatP->current_Ent;
+    Port_Log("tools: where: battle on battlefield %u, grid %u x %u, combat state %u, %u fighters (party %u of %u, "
+             "enemies %u of %u), turn of %s", gGlobals.encounterDat.battlefield, g->sizeX, g->sizeY, gGlobals.combatBytes[0],
+             gCombatP->EntCount, gCombatP->partyAlive, gCombatP->partyCount, gCombatP->EnemiesAlive, gCombatP->enemyCount,
+             cur && cur->charSheetP ? cur->charSheetP->name : "nobody");
+    int bad = 0;
+    for (u32 i = 0; i < gCombatP->EntCount && i < 18; i++) {
+        CombatEntity* e = gCombatP->combatEnts[i];
+        if (!e || !e->charSheetP) continue;
+        int x = e->GetCoordXU8(), y = e->GetCoordYU8(), size = e->size;
+        bool off = SquareOutsideField(g, (s8)x, (s8)y, (u8)size);
+        std::string shares;
+        for (u32 k = 0; k < gCombatP->EntCount && k < 18; k++) {
+            CombatEntity* o = gCombatP->combatEnts[k];
+            if (k == i || !o || !o->charSheetP || Entity::isDead(o->charSheetP) || Entity::isDead(e->charSheetP)) continue;
+            int ox = o->GetCoordXU8(), oy = o->GetCoordYU8(), os = o->size;
+            if (x < ox + os && ox < x + size && y < oy + os && oy < y + size) shares += std::string(shares.empty() ? "" : ", ") + o->charSheetP->name;
+        }
+        if (off || !shares.empty()) bad++;
+        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, ground %d, %s%s%s", i, e->charSheetP->name,
+                 e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "", x, y, size,
+                 off ? -1 : (g->cells[x][y] & 0x7F), off ? "OFF THE GRID" : "on the grid", shares.empty() ? "" : ", SHARES CELLS WITH ",
+                 shares.c_str());
+    }
+    Port_Log("tools: where: spawns %s (%d bad)", bad ? "BAD" : "ok", bad);
+}
 void Port_ToolsWhere(const char* why) {
+    bool battle = Port_GameBooted() && gGlobals.gameStateA == GameStateA_Combat && gCombatP;
+    if (battle) LogFighters();
     if (!gPlayer) {
+        if (battle) return;   // (no walking player in a battle: the fighters above say it all)
         Port_Log("tools: where (%s): no player", why ? why : "");
         return;
     }
