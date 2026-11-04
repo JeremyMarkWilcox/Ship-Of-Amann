@@ -42,6 +42,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R29 | Equipment that shows what you gain and lose (green better, red worse), the same numbers in shops, who can equip what | N3, N5, U10, R23 | Moved to the port: Q35 |
 | R30 | Fast travel by cart to towns and areas already visited (a setting: no carts, carts for a fee, free carts) | R11, R15, R14 | Moved to the port: Q36 |
 | R31 | Camping for battles: ambushes that keep scaling, and a Hunt camp that always fights | R26 | Idea |
+| R32 | Rebalance combat as one set: hit chances, Wall of Bones, level and stat caps, enemy strength | R06, R07, R13, R26, R31 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -286,3 +287,13 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   risk an ambush, the Ranger lowers the risk) and **HUNT** (a battle for sure, whatever the Ranger; rest after
   winning). More choices were judged more confusing than useful. Open: whether tiers 5-9 are higher levels or a second
   half of the story; what HUNT gives (normal loot and EXP, a full heal after); no HUNT where the risk is 0.
+
+## R32. Rebalancing combat as one set (2026-11-04)
+
+Jeremy: the game is too hard against its enemies and Wall of Bones is overpowered both ways (it petrifies: close to an
+instant win for whichever side lands it), so taking Bones away alone may leave the player unable to win. Hit chances
+(R07; Brenna missing 90% with max DEX), Bones, the level and stat caps (level cap 40: `MAX_LEVEL` in
+`src/gameclasses/Entity.cpp`) and enemy strength are tied together and change as one set (he thought of a single
+NORMAL / REBALANCED switch), so they belong here, not in the port ("the port stays just a port"). Measure first: the
+party's levels at each story save, real hit chances by level and skill, how often Bones lands either way. Related: R06,
+R07, R13, R26, R31.
