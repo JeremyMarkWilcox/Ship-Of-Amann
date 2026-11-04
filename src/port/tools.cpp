@@ -407,6 +407,31 @@ int Port_ToolsSenseAuraOpen() {   // U12: `wait-until aura 1` (the box closes at
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) return -1;
     return gCombatP->SenseAuraWidget ? 1 : 0;
 }
+// (the story tour) What holds the map paused (the parts of the game's isPaused(), src/game/GameTrek.cpp). A script that
+// starts talks with `talk` and moves with `warp` never presses A or B on the map, so a popup the game opens after a
+// talk ("A new journal entry has been added.") stayed open: the stick did nothing and walk-in objects waited.
+int Port_ToolsTrekPopup() {
+    if (!Port_GameBooted()) return -1;
+    if (!gPlayer || gGlobals.gameStateA != GameStateA_1) return 0;   // (a battle, a scene: nothing holds the map)
+    const player_char_struct* pc = &gGlobals.playerCharStruct;
+    if (pc->text_window) return 1;
+    if (gPopupWidget || freeWidgetFunc) return 2;
+    if (gGlobals.scene.diaClass && gGlobals.scene.diaClass->menu) return 3;
+    if (pc->smallerDebugWindow || pc->debugMenuTP || pc->debugMenuActor || pc->debugMenuUnused0 || pc->debugMenuEnemy ||
+        pc->debugMenuArena || pc->debugMenuUnused1)
+        return 4;
+    return 0;
+}
+const char* Port_ToolsTrekPopupName(int popup) {
+    switch (popup) {
+        case 0: return "nothing";
+        case 1: return "a text popup (A or B closes it)";
+        case 2: return "a popup widget";
+        case 3: return "a conversation's menu";
+        case 4: return "a debug menu";
+    }
+    return "no game";
+}
 bool Port_ToolsSetGold(u32 gold) {   // K11j: `gold <n>`
     if (!Port_GameBooted() || !PARTY) return false;
     PARTY->Gold = gold;
@@ -817,6 +842,8 @@ void Port_ToolsWhere(const char* why) {
              gPlayer->collision.pos.x, gPlayer->collision.pos.y, gPlayer->collision.pos.z, gPlayer->collision.vel.x,
              gPlayer->collision.vel.y, gPlayer->collision.vel.z, gGlobals.gameStateA, get_memUsed(), has(cx - 1, cy) ? "yes" : "NO",
              has(cx + 1, cy) ? "yes" : "NO", has(cx, cy - 1) ? "yes" : "NO", has(cx, cy + 1) ? "yes" : "NO");
+    if (int popup = Port_ToolsTrekPopup(); popup > 0)   // (the story tour: why the stick does nothing)
+        Port_Log("tools: where: the game is paused by %s", Port_ToolsTrekPopupName(popup));
     vec3f whole;
     playerData* p = gPlayer;
     GetActorPosOnWholeMap(&p, &whole);
@@ -871,6 +898,10 @@ bool Port_ToolsTalk(int entity) {
         Port_Log("tools: talk %04X: only while walking", entity);
         return false;
     }
+    if (int popup = Port_ToolsTrekPopup(); popup > 0) {   // (a player can't talk with a popup open)
+        Port_Log("tools: talk %04X: the game is paused by %s", entity, Port_ToolsTrekPopupName(popup));
+        return false;
+    }
     WanderManager* wm = &gGlobals.wander;
     for (u16 i = 0; i < map->voxelObjCount; i++) {
         voxelObject* v = &map->voxelObjs[i];
@@ -895,6 +926,10 @@ bool Port_ToolsUse(int object) {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     if (!Port_GameBooted() || !gPlayer || !map || !map->voxelObjs || gGlobals.gameStateA != GameStateA_1 || isDialougeMode()) {
         Port_Log("tools: use %d: only while walking", object);
+        return false;
+    }
+    if (int popup = Port_ToolsTrekPopup(); popup > 0) {
+        Port_Log("tools: use %d: the game is paused by %s", object, Port_ToolsTrekPopupName(popup));
         return false;
     }
     if (object < 0 || object >= map->voxelObjCount) {

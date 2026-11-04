@@ -166,6 +166,13 @@ bool Port_ToolsStanding();
 int Port_ToolsNpc(int entity);
 // K11f: the line of the conversation shown now (its number in the dialogue file; -1: none). `line` in scripts' waits.
 int Port_ToolsDialogueLine();
+// U19 (the story tour): what holds the map's game paused, as the game's isPaused() sees it: 0 nothing (also off the
+// map: a battle, a scene), 1 a text popup (TrekTextPopup: "A new journal entry has been added.", a lock's or a secret
+// door's message; A or B closes it), 2 another popup widget, 3 a conversation's menu, 4 a debug menu; -1 no game.
+// While it isn't 0 the pad doesn't reach the player and walk-in objects wait. `popup` in scripts' waits; `where` names
+// it; `talk` and `use` refuse under it; `walk-to` fails at once.
+int Port_ToolsTrekPopup();
+const char* Port_ToolsTrekPopupName(int popup);
 // K11j `talk <hex entity>`: start the conversation with that talking NPC in the cell, as A next to it does (from anywhere).
 bool Port_ToolsTalk(int entity);
 // K11k `use <object>`: use map object <object> of the player's cell as A beside it does (open a chest), from anywhere.

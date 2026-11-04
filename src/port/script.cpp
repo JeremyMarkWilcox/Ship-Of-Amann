@@ -39,7 +39,7 @@ enum class Op {
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
     Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup };
 
 struct Command {
     Op op;
@@ -119,6 +119,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "quit") *w = What::Quit;
     else if (s == "continue") *w = What::Continue;
     else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
+    else if (s == "popup") *w = What::Popup;   // the story tour: what holds the map paused (0 nothing, 1 a text popup; port/tools.h)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
     else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
@@ -149,11 +150,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Controls: return Port_ControlsOpenPage();
     case What::Aura: return Port_ToolsSenseAuraOpen();
     case What::Guide: return Port_GuideFirstMain();
+    case What::Popup: return Port_ToolsTrekPopup();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup"};
     return kNames[(int)w];
 }
 
@@ -719,6 +721,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         }
         case Op::Stick:
+            if (gRun.left == c.count) {
+                if (int popup = Port_ToolsTrekPopup(); popup > 0)   // (the story tour: the stick would do nothing)
+                    Port_Log("script line %d: the game is paused by %s: the stick reaches nothing", c.line,
+                             Port_ToolsTrekPopupName(popup));
+            }
             if (gRun.left > 0) {
                 gRun.stickX = c.x;
                 gRun.stickY = c.y;
@@ -909,6 +916,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             // steer the stick towards the point (up is the way the camera looks), until there or no longer walking
             if (!st.walking) {
                 Port_Log("script line %d: stopped walking at retrace %u (game state %d)", c.line, retrace, st.gameState);
+                done = true;
+                break;
+            }
+            if (int popup = Port_ToolsTrekPopup(); popup > 0) {   // (the story tour: the stick would reach nothing)
+                Fail(c, "the game is paused by %s", Port_ToolsTrekPopupName(popup), 0, 0);
                 done = true;
                 break;
             }

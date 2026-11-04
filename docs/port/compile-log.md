@@ -4064,3 +4064,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   cells, 784 hidden or unused at a new game), the rest on a won battle (400), a looted chest (721) or the time of day
   and weather (478). The two doors in Overworld (4, 8) ("D08upToPath", "D08downFromPath") are never shown: no flag, the
   shown bit off, no model (a cut climb).
+
+## 2026-11-04: U19, the script tools and the map's popups (the story tour's long-script "freeze")
+- The story-4 save made as one long script "froze" twice (Alaron ignored the stick and `walk-to` from M21 on; later the
+  island's walk-in scenes didn't start). Found with a throwaway `where` that printed the trek's pause state: the game's
+  "A new journal entry has been added." popup was open (`text_window`), so `isPaused()` kept the pad from the player
+  and the walk-in objects waited. A journal entry is a computed flag, worked out when flags are next read (often on
+  arriving in a cell), so the popup opens well after the talk; `talk` and `warp` never pressed A or B. One A closed it
+  and the beach monsters attacked at once. Not a game or port bug: a player presses A.
+- U19 (`src/port/tools.cpp`, `src/port/script.cpp`, `include/port/tools.h`): the script state `popup`
+  (`Port_ToolsTrekPopup`: 0 nothing (also off the map), 1 a text popup, 2 another popup widget, 3 a conversation's
+  menu, 4 a debug menu, -1 no game) for `expect` / `wait-until` / `press-until`; `where` names what holds the game;
+  `talk` and `use` refuse under a popup; `walk-to` fails at once naming it; `stick` logs that it reaches nothing.
+  Script `tools/port/scripts/trek-popup.txt` (new: the lock-8 chest's message as the popup; B closes it; Alaron walks).
+- Linux: 392 checks; all 64 scripts pass (with `trek-popup`); the recorded sounds unchanged (`fight` `59ef4ee3...`,
+  `new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus`
+  `966767d6...`). The story scripts (throwaway) close a popup before each `talk`, `use`, `walk-to` and `stick`: the long
+  story-4 script passes its battles, scenes and talks, and the stage scripts make the four story saves again with no
+  failure.

@@ -2215,6 +2215,22 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   only when the ROM's value matches), `CheckArrivalPatches` (392 checks), script `door-arrivals.txt` (the five doors,
   a screenshot each; Windows 2026-11-04: Alaron in view at all five). Research: why not a general rule: the game's own line-of-sight test calls a third of all
   arrivals blocked, most of which look fine.
+- [x] **U19. The script tools and the map's popups** (the story tour; Jeremy 2026-11-04: "Go ahead with the fix").
+  The story-4 save made as one long script "froze" twice: from M21 on Alaron ignored the stick and `walk-to`, and later
+  the island's walk-in scenes didn't start. Not a game or port bug: the game's "A new journal entry has been added."
+  popup (`NewJournalEntryPopup`, `src/game/GameTrek.cpp`) was open. A journal entry is a computed flag, worked out when
+  flags are next read (often on arriving in a cell), so the popup can open well after the talk that earned it. While a
+  popup is open `isPaused()` holds the map: the pad doesn't reach the player, walk-in objects wait. A player presses A;
+  the script never pressed A or B on the map (`talk` and `warp` go around it), and nothing said why. Now
+  (`src/port/tools.cpp`, `src/port/script.cpp`, `include/port/tools.h`): the state **`popup`**
+  (`Port_ToolsTrekPopup`: what holds the map, the parts of `isPaused()`: 0 nothing, also off the map (a battle, a
+  scene); 1 a text popup (`playerCharStruct.text_window`: the journal entry, a lock's or a secret door's message);
+  2 another popup widget; 3 a conversation's menu; 4 a debug menu; -1 no game) for `expect` / `wait-until` /
+  `press-until` (`press-until popup 0 B every 20 timeout 300` closes one); `where` names it; `talk` and `use` refuse
+  under it (a player can't talk with a popup open); `walk-to` fails at once naming it; `stick` logs that it reaches
+  nothing. Script `trek-popup.txt` (new: the lock-8 chest's "beyond your skill" message as the popup). The story
+  scripts close a popup before each `talk`, `use`, `walk-to` and `stick` and after each talk; the long story-4 script
+  then passes its battles, scenes and talks.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

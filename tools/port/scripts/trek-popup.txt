@@ -1,0 +1,27 @@
+# The story tour: a text popup on the map holds the game paused (the game's isPaused(): the pad doesn't reach the player,
+# walk-in objects wait) until A or B closes it. The "freeze" of the long story-4 script was the journal popup ("A new
+# journal entry has been added.") left open: `talk` and `warp` never press A or B. The tools now say so: `where` names
+# what holds the game, the `popup` state (0 nothing, 1 a text popup, 2 a popup widget, 3 a conversation's menu, 4 a
+# debug menu; 0 also off the map; -1 no game) works in expect / wait-until / press-until, `talk` and `use` refuse under a popup, and
+# `walk-to` fails at once naming it. Here the popup is the chest lock's "beyond your skill" (Gwernia Castle (11, 9),
+# the lock-8 chest, as chest-lock.txt). No screenshots. A few seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\trek-popup.txt
+
+skip-splash
+start-game
+warp 4 11 9 9 7
+wait 120
+expect popup 0                       # nothing open
+skill 0 Thief 1
+wait 30
+use 8                                # Thief 1 against lock 8: the message opens
+wait 30
+expect popup 1                       # a text popup
+where popup                          # "the game is paused by a text popup (A or B closes it)"
+stick 0 60 for 30                    # (logs that the stick reaches nothing)
+wait 30
+press-until popup 0 B every 20 timeout 300
+expect popup 0                       # closed by B
+expect flag 3311 off                 # the chest still shut
+walk-to 6 7 within 1                 # walking again (3 away)
+quit
