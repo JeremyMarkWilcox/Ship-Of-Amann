@@ -2202,17 +2202,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   share x and z, both pushes go out behind the player (`-dir`); every other case as the ROM. Script `chaos-tower.txt`
   (the tower's three doors as a player takes them; the unfixed build crashes on it). The door tour: only this door's
   result changes; the cell tour and the recorded sounds unchanged.
-- [ ] **U18. Five door arrivals hid Alaron from the camera** (the door tour's Windows screenshots; Jeremy 2026-11-04:
+- [x] **U18. Four door arrivals hid Alaron from the camera** (the door tour's Windows screenshots; Jeremy 2026-11-04:
   "do all 5", then "ok" to the data fix). A door's arrival point gives where Alaron stands and, by its direction, which
   way he faces; outdoors (camera mode 0) the camera always settles behind him from that, so a door's camera point only
   sets the first frame; indoors a room may have its own camera. The two farmhouse exits (Overworld (9, 12)
   "i12farmexit", "i12farmexit2") and Ugarit (13, 1) "weap_train_exit" were turned away from their door, unlike every
   other building exit, so the camera sat in the house or a pillar: turned round to face it. Jundar (1, 1) "ApprenQtrL1"
   (its camera point 32768 is missing from the map): the room's own camera (at Tal_mage_1) saw the arrival through a
-  pillar: moved 1 along the wall. Ugarit (7, 1) "hallwayB": the indoor fallback camera stood 1 from the wall behind,
-  past the room's drawn wall (a cyan view): moved 2 into the room. `src/port/map_patch.cpp` (`kPointPatches`, each
+  pillar: moved 1 along the wall. Ugarit (7, 1) "hallwayB" (moved 2 into the room in `1a0795e`): its cyan view is the
+  floating room's design (the cell holds "zerog" and "zerogroom"), Alaron was in view: put back as the ROM has it.
+  `src/port/map_patch.cpp` (`kPointPatches`, each
   only when the ROM's value matches), `CheckArrivalPatches` (392 checks), script `door-arrivals.txt` (the five doors,
-  a screenshot each). Research: why not a general rule: the game's own line-of-sight test calls a third of all
+  a screenshot each; Windows 2026-11-04: Alaron in view at all five). Research: why not a general rule: the game's own line-of-sight test calls a third of all
   arrivals blocked, most of which look fine.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)

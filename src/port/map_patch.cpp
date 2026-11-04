@@ -45,7 +45,7 @@
 // U18 (the door tour; Jeremy 2026-11-04: "do all 5"), door arrivals that hide Alaron from the camera. A door's
 // arrival point (a reference point of the map it leads to) gives where the player stands and, through its direction,
 // which way he faces (TeleportPlayer: facing = -direction); the camera then follows from behind, outdoors always
-// (camera mode 0), indoors from where the door's camera point or the fallback puts it. Five arrivals put it inside
+// (camera mode 0), indoors from where the door's camera point or the fallback puts it. Four arrivals put it inside
 // something:
 //   map 4074 object 122  Overworld (9,12) "i12farmexit"     out of the farmhouse, turned away from its door: the
 //   map 4074 object 124  Overworld (9,12) "i12farmexit2"    camera sits in the house. Every other building exit
@@ -53,8 +53,8 @@
 //                        three are turned round to match (the Ugarit one: the camera stood in a pillar).
 //   map 6288 object 69   JundarInteriors (1,1) "ApprenQtrL1"  the room's own camera (at Tal_mage_1) sees the spot
 //                        through a pillar; moved 1 along the wall (z 9.20 -> 10.20), clear of it.
-//   map 6165 object 3    Ugarit (7,1) "hallwayB"           the indoor fallback camera stood 1 from the wall behind,
-//                        out past the room's drawn wall (a cyan view); moved 2 into the room (z 10.24 -> 12.24).
+// Not changed: Ugarit (7,1) "hallwayB", the door into the floating room (its cyan void and floating blocks are the
+// room's design; Alaron is in view).
 
 #include "port/map_patch.h"
 
@@ -115,7 +115,6 @@ const PointPatch kPointPatches[] = {
     {4074, 124, 32770, false, 0.0f, -1.0f, 0.0f, 1.0f},                  // i12farmexit2
     {6120, 26, 32770, false, 0.37378f, -0.927518f, -0.37378f, 0.927518f},   // weap_train_exit
     {6288, 69, 32778, true, 25.113335f, 9.196542f, 25.113335f, 10.196542f}, // ApprenQtrL1: out from behind the pillar
-    {6165, 3, 32768, true, 18.773449f, 10.242132f, 18.773449f, 12.242132f}, // hallwayB: into the room
 };
 
 bool Near(float a, float b) { return a - b < 0.001f && b - a < 0.001f; }

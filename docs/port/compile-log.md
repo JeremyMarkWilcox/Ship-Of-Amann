@@ -4050,3 +4050,6 @@ no-op on PC (measured on the A5 screenshots; written up there).
   Alaron at all five (the game's own check said hidden at four before); the recorded sounds unchanged (`fight`
   `59ef4ee3...`, `new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes`
   `3ba54829...`, `menus` `966767d6...`).
+- Windows (2026-11-04, `1a0795e`): 392 checks; `door-arrivals` passed, Alaron in view in all five screenshots. Ugarit's
+  "hallwayB" still showed its cyan view: the floating room's design (the cell holds "zerog" and "zerogroom"), not the
+  camera: its move put back (`map_patch.cpp`, `CheckArrivalPatches`, the script's notes, `CHANGES.md`: four doors).

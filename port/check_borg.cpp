@@ -1665,15 +1665,15 @@ void CheckMapPatches() {
     });
 }
 
-// U18 (the door tour): the five door arrivals that hid Alaron from the camera, as loaded: three turned to face their
-// door, two moved (map_patch.cpp). Each by its own reference point id.
+// U18 (the door tour): the four door arrivals that hid Alaron from the camera, as loaded: three turned to face their
+// door, one moved (map_patch.cpp); Ugarit's "hallwayB" as the ROM has it. Each by its own reference point id.
 void CheckArrivalPatches() {
     Guarded("door arrivals", [] {
         u32 used0 = get_memUsed();
         struct { u32 file; u16 object, id; bool place; float x, z; const char* name; } want[] = {
             {4074, 122, 32768, false, 1.0f, 0.0f, "i12farmexit"}, {4074, 124, 32770, false, 0.0f, 1.0f, "i12farmexit2"},
             {6120, 26, 32770, false, -0.37378f, 0.927518f, "weap_train_exit"},
-            {6288, 69, 32778, true, 25.113335f, 10.196542f, "ApprenQtrL1"}, {6165, 3, 32768, true, 18.773449f, 12.242132f, "hallwayB"}};
+            {6288, 69, 32778, true, 25.113335f, 10.196542f, "ApprenQtrL1"}, {6165, 3, 32768, true, 18.773449f, 10.242132f, "hallwayB"}};
         bool ok = true;
         char bad[120] = "";
         for (auto& w : want) {
@@ -1687,7 +1687,7 @@ void CheckArrivalPatches() {
             remove_borg_9(h);
         }
         Check(ok && get_memUsed() == used0, "door arrivals (U18): the two farm exits and Ugarit's weap_train_exit face their door; "
-              "Jundar's ApprenQtrL1 and Ugarit's hallwayB are moved clear of the pillar and the wall; freed again%s", bad);
+              "Jundar's ApprenQtrL1 is moved clear of the pillar; Ugarit's hallwayB is the ROM's; freed again%s", bad);
     });
 }
 

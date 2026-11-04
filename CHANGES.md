@@ -72,7 +72,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | A trap's message shows the rolled damage even when the "never below 1 Endurance" rule took less | It shows what was taken |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | The camera goes behind him |
-| port | Five doors leave the camera inside a wall, a pillar or a house when you come through, so Alaron can't be seen: the two doors out of the farmhouse near Talewok, the weapon trainer's door in Ugarit, the Apprentice's Quarters door in Jundar's school and Ugarit's hallway B | Alaron arrives where the camera can see him |
+| port | Four doors leave the camera inside a wall, a pillar or a house when you come through, so Alaron can't be seen: the two doors out of the farmhouse near Talewok, the weapon trainer's door in Ugarit and the Apprentice's Quarters door in Jundar's school | Alaron arrives where the camera can see him |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
 | port | Moving textures leak memory every time they load | Freed properly |

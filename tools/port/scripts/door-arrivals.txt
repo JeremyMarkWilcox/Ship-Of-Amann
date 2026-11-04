@@ -1,5 +1,6 @@
-# U18 (the door tour): the five door arrivals that hid Alaron from the camera. Each door is used from its own cell
-# and the arrival shown once the camera has settled. Alaron should be in view in every screenshot.
+# U18 (the door tour): the four door arrivals that hid Alaron from the camera, and Ugarit's hallwayB (unchanged: the
+# floating room). Each door is used from its own cell and the arrival shown once the camera has settled. Alaron
+# should be in view in every screenshot.
 
 skip-splash
 start-game
@@ -64,7 +65,7 @@ screenshot door-arrivals-04-weap
 expect-standing
 where door 13 3 7 0
 
-# Ugarit hallwayB: into (7, 1), 2 into the room
+# Ugarit hallwayB: into the floating room (7, 1), as the ROM has it (its cyan void is the room's design)
 warp 13 7 5 1.42 3.04 0.10
 wait 120
 wait-until game 1 timeout 1500
