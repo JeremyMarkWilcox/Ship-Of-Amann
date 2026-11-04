@@ -41,6 +41,20 @@
 //                       Size 3-3.
 // Left as shipped: (6,14) object 3 and (10,16) object 5 list the same enemy twice (2 Wolves twice, 1 Darkenbat twice:
 // a cap, it seems), and (15,23) object 3's 13 (a Chaos Slayer, 12 Chaos Warriors) pass a battle's 12 places.
+//
+// U18 (the door tour; Jeremy 2026-11-04: "do all 5"), door arrivals that hide Alaron from the camera. A door's
+// arrival point (a reference point of the map it leads to) gives where the player stands and, through its direction,
+// which way he faces (TeleportPlayer: facing = -direction); the camera then follows from behind, outdoors always
+// (camera mode 0), indoors from where the door's camera point or the fallback puts it. Five arrivals put it inside
+// something:
+//   map 4074 object 122  Overworld (9,12) "i12farmexit"     out of the farmhouse, turned away from its door: the
+//   map 4074 object 124  Overworld (9,12) "i12farmexit2"    camera sits in the house. Every other building exit
+//   map 6120 object 26   Ugarit (13,1) "weap_train_exit"    faces its door with the camera out in the open; these
+//                        three are turned round to match (the Ugarit one: the camera stood in a pillar).
+//   map 6288 object 69   JundarInteriors (1,1) "ApprenQtrL1"  the room's own camera (at Tal_mage_1) sees the spot
+//                        through a pillar; moved 1 along the wall (z 9.20 -> 10.20), clear of it.
+//   map 6165 object 3    Ugarit (7,1) "hallwayB"           the indoor fallback camera stood 1 from the wall behind,
+//                        out past the room's drawn wall (a cyan view); moved 2 into the room (z 10.24 -> 12.24).
 
 #include "port/map_patch.h"
 
@@ -86,11 +100,42 @@ const ObjectPatch kPatches[] = {
     {3911, 5, kMaxSize, 2, 3},
 };
 
+// U18: a reference point's direction (place false) or place on the ground (place true), x and z: the ROM's (to 0.001)
+// and the new
+struct PointPatch {
+    u32 file;
+    u16 object;
+    u16 id;
+    bool place;
+    float romX, romZ, nowX, nowZ;
+};
+
+const PointPatch kPointPatches[] = {
+    {4074, 122, 32768, false, -1.0f, 0.0f, 1.0f, 0.0f},                  // i12farmexit: turned to the farmhouse
+    {4074, 124, 32770, false, 0.0f, -1.0f, 0.0f, 1.0f},                  // i12farmexit2
+    {6120, 26, 32770, false, 0.37378f, -0.927518f, -0.37378f, 0.927518f},   // weap_train_exit
+    {6288, 69, 32778, true, 25.113335f, 9.196542f, 25.113335f, 10.196542f}, // ApprenQtrL1: out from behind the pillar
+    {6165, 3, 32768, true, 18.773449f, 10.242132f, 18.773449f, 12.242132f}, // hallwayB: into the room
+};
+
+bool Near(float a, float b) { return a - b < 0.001f && b - a < 0.001f; }
+
 } // namespace
 
 int Port_PatchMap(u32 index, Borg9Data* map) {
     if (!map || !map->voxelObjs) return 0;
     int changed = 0;
+    for (const PointPatch& p : kPointPatches) {   // U18
+        if (p.file != index || p.object >= map->voxelObjCount) continue;
+        voxelObject& v = map->voxelObjs[p.object];
+        if (v.header.type != VOXEL_ReferencePoint || v.refpoint.refpointID != p.id) continue;
+        float& x = p.place ? v.header.pos.x : v.refpoint.position.x;
+        float& z = p.place ? v.header.pos.z : v.refpoint.position.z;
+        if (!Near(x, p.romX) || !Near(z, p.romZ)) continue;   // not the ROM's (or fixed already)
+        x = p.nowX;
+        z = p.nowZ;
+        changed++;
+    }
     for (const ObjectPatch& p : kPatches) {
         if (p.file != index || p.object >= map->voxelObjCount) continue;
         voxelObject& v = map->voxelObjs[p.object];

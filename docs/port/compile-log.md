@@ -4036,3 +4036,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   tour: only "fromL2" changes (CRASH to OK); the cell tour unchanged (515 cells: 494 OK, 3 OK after a talk, 18 without a
   spot); the recorded sounds unchanged (`fight` `59ef4ee3...`, `new-game` `6c1bc575...`, `pause` `4b679e3e...`,
   `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `menus` `966767d6...`).
+
+## 2026-11-04: the door tour's Windows screenshots and U18 (five door arrivals that hid Alaron)
+- The door tour on Windows: 893 doors in three batches (`build/dev44/doortour/`, git-ignored), the same results as
+  Linux door for door, no visual defect; five arrivals with the camera behind something (the project's
+  `claude/DOOR_TOUR_PLAN.md`).
+- U18 (`src/port/map_patch.cpp` `kPointPatches`): the two farmhouse exits and Ugarit's "weap_train_exit" turned to face
+  their door (the outdoor camera settles behind the player from his facing), Jundar's "ApprenQtrL1" moved 1 clear of
+  the pillar its room camera saw it through, Ugarit's "hallwayB" moved 2 into the room (the fallback camera stood past
+  the drawn wall). `port/check_borg.cpp` `CheckArrivalPatches` (392 checks); script `tools/port/scripts/door-arrivals.txt`
+  (new); `CHANGES.md` (65 bugs).
+- Linux: 392 checks; the 57 non-recorded scripts pass (with `door-arrivals`), and a throwaway logging copy (`$HOME/k1/cam/`) shows the camera seeing
+  Alaron at all five (the game's own check said hidden at four before); the recorded sounds unchanged (`fight`
+  `59ef4ee3...`, `new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes`
+  `3ba54829...`, `menus` `966767d6...`).

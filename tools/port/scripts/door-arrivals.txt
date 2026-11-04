@@ -1,0 +1,81 @@
+# U18 (the door tour): the five door arrivals that hid Alaron from the camera. Each door is used from its own cell
+# and the arrival shown once the camera has settled. Alaron should be in view in every screenshot.
+
+skip-splash
+start-game
+watchdog 10
+god on
+battles off
+skip on
+
+# i12farmexit: out of the farmhouse, facing its door
+warp 6 3 7 3.92 8.32 0.10
+wait 120
+wait-until game 1 timeout 1500
+wait 30
+flag 1 on
+use 1
+wait 30
+press-until widgets 0 B every 30 timeout 300
+wait 240
+screenshot door-arrivals-01-farm1
+expect-standing
+where door 6 3 7 1
+
+# i12farmexit2: the same farmhouse's other door
+warp 6 3 7 3.92 8.32 0.10
+wait 120
+wait-until game 1 timeout 1500
+wait 30
+flag 1 on
+use 2
+wait 30
+press-until widgets 0 B every 30 timeout 300
+wait 240
+screenshot door-arrivals-02-farm2
+expect-standing
+where door 6 3 7 2
+
+# Jundar ApprenQtrL1: into (1, 1), clear of the pillar
+warp 11 9 9 7.16 12.10 0.00
+wait 120
+wait-until game 1 timeout 1500
+wait 30
+flag 1 on
+use 1
+wait 30
+press-until widgets 0 B every 30 timeout 300
+wait 240
+screenshot door-arrivals-03-appren
+expect-standing
+where door 11 9 9 1
+
+# Ugarit weap_train_exit: out of the weapon trainer's, facing its door
+warp 13 3 7 11.18 14.84 0.22
+wait 120
+wait-until game 1 timeout 1500
+wait 30
+flag 1 on
+use 0
+wait 30
+press-until widgets 0 B every 30 timeout 300
+wait 240
+screenshot door-arrivals-04-weap
+expect-standing
+where door 13 3 7 0
+
+# Ugarit hallwayB: into (7, 1), 2 into the room
+warp 13 7 5 1.42 3.04 0.10
+wait 120
+wait-until game 1 timeout 1500
+wait 30
+flag 1 on
+use 0
+wait 30
+press-until widgets 0 B every 30 timeout 300
+wait 240
+screenshot door-arrivals-05-hallway
+expect-standing
+where door 13 7 5 0
+
+expect freezes 0

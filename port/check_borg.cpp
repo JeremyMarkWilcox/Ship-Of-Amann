@@ -1665,6 +1665,32 @@ void CheckMapPatches() {
     });
 }
 
+// U18 (the door tour): the five door arrivals that hid Alaron from the camera, as loaded: three turned to face their
+// door, two moved (map_patch.cpp). Each by its own reference point id.
+void CheckArrivalPatches() {
+    Guarded("door arrivals", [] {
+        u32 used0 = get_memUsed();
+        struct { u32 file; u16 object, id; bool place; float x, z; const char* name; } want[] = {
+            {4074, 122, 32768, false, 1.0f, 0.0f, "i12farmexit"}, {4074, 124, 32770, false, 0.0f, 1.0f, "i12farmexit2"},
+            {6120, 26, 32770, false, -0.37378f, 0.927518f, "weap_train_exit"},
+            {6288, 69, 32778, true, 25.113335f, 10.196542f, "ApprenQtrL1"}, {6165, 3, 32768, true, 18.773449f, 12.242132f, "hallwayB"}};
+        bool ok = true;
+        char bad[120] = "";
+        for (auto& w : want) {
+            Borg9Header* h = loadBorg9(w.file);
+            const voxelObject& v = h->dat.voxelObjs[w.object];
+            float x = w.place ? v.header.pos.x : v.refpoint.position.x, z = w.place ? v.header.pos.z : v.refpoint.position.z;
+            bool good = v.header.type == VOXEL_ReferencePoint && v.refpoint.refpointID == w.id && fabsf(x - w.x) < 0.001f &&
+                        fabsf(z - w.z) < 0.001f;
+            if (!good && ok) snprintf(bad, sizeof bad, " (%s: %.3f, %.3f)", w.name, x, z);
+            ok = ok && good;
+            remove_borg_9(h);
+        }
+        Check(ok && get_memUsed() == used0, "door arrivals (U18): the two farm exits and Ugarit's weap_train_exit face their door; "
+              "Jundar's ApprenQtrL1 and Ugarit's hallwayB are moved clear of the pillar and the wall; freed again%s", bad);
+    });
+}
+
 // U15 (sweep 4, C4-01 and C4-02): every monster party's list fits its size, as loaded (map_patch's fixes in). A party
 // whose minimums add up to less than its minimum size can roll below it (then the battle is one lone Skeleton); one
 // whose minimums add up to more than its maximum size never fields its last entries. Left as shipped: the three that
@@ -1896,6 +1922,7 @@ void CheckPipeline() {
     ListChestFlags();
     ListFreeFlags();
     CheckMapPatches();
+    CheckArrivalPatches();                             // U18 (the door tour)
     CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();
