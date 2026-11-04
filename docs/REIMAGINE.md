@@ -39,9 +39,9 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R26 | EXP outliers: the first map's Wolf (level 2) gives 450, Town Guard and Female Jundar (level 1) 250, the Giant Bat (level 2) 50 | sweep 2 S2-07 | Idea |
 | R27 | A guide line on the ground: a path round cliffs and water to the quest guide's next door or goal | Q34 (stage V) | Idea |
 | R28 | A bigger pack (128 different items now), and no gift lost when it's full | sweep 4 C4-05 | Idea |
-| R29 | Equipment that shows what you gain and lose (green better, red worse), the same numbers in shops, who can equip what | N3, N5, U10, R23 | Idea |
-| R30 | Fast travel by cart to towns and areas already visited (a setting: no carts, carts for a fee, free carts) | R11, R15, R14 | Idea |
-| R31 | Choose when to fight again: a beaten group leaves a marker (a flag with a lit circle); A inside it brings the group back | R26 | Idea |
+| R29 | Equipment that shows what you gain and lose (green better, red worse), the same numbers in shops, who can equip what | N3, N5, U10, R23 | Moved to the port: Q35 |
+| R30 | Fast travel by cart to towns and areas already visited (a setting: no carts, carts for a fee, free carts) | R11, R15, R14 | Moved to the port: Q36 |
+| R31 | Camping for battles: ambushes that keep scaling, and a Hunt camp that always fights | R26 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -270,25 +270,19 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
 
 ## R29-R31. Jeremy's ideas (2026-11-04)
 
-- **R29, equipment that shows what you gain and lose.** When choosing gear, each stat shows the change against what
-  that member wears now, green for a gain and red for a loss; the shops show the same numbers without the colours; and
-  it's clear who can equip an item (and why not: a Strength or skill requirement). Not researched yet: the equip rules
-  are `CharSheet` / `canEquipWeapon` (`src/gameclasses/Entity.cpp`, `Party.cpp`), the shops `src/ui/menus/shops/`
-  (`Barter.cpp`, `InvShop.cpp`, `SMIItem.cpp`). Open: in a shop, compare against whose gear; signs or arrows beside the
-  colours for colour-blind players; it could be a port setting instead (like the DETAILS rows N3 and N5, ORIGINAL the
-  default): Jeremy's call.
-- **R30, fast travel by cart.** Ride a cart to any town or area already visited, with a setting of three choices: no
-  carts, carts for a fee (the portals, R11, stay the free and out-of-the-way route), free carts. Jeremy found the
-  portals confusing and never used them, so R11 should make them clearer too. What exists: no fast travel; the world
-  map already records visited places (`WorldMap.cpp`: a "map piece" flag set when one of its Overworld cells is
-  reached), and the port's warp tool and quest guide know every cell and door. Open: where the carters stand, the
-  fares, whether time passes and random battles can happen on the way, story locks (a ride must not skip a place the
-  story closes, e.g. the islands), which areas count as visited.
-- **R31, choosing when to fight again.** Of the 658 monster groups placed on the maps, 606 stay gone once beaten (their
-  won flag B, set by `GameCombat` from the battle's encounter ID) and 52 have no won flag, so they come back every time
-  their area loads; nothing shows which is which. The camp ambushes (`Party::CampAmbush`) are random battles at camp
-  that the party's best Ranger can avoid. The idea: a beaten group leaves a visible marker (a flag on the ground with a
-  lit circle round it); A inside the circle clears its won flag and the group returns, so farming EXP is the player's
-  choice and it's clear what comes back. Open: story fights and bosses excluded; the marker's model; limits (a wait, a
-  cost, night only); whether the 52 respawning groups keep respawning or become marker-only; the camp ambushes as they
-  are.
+- **R29 and R30 moved to the port** (Jeremy, 2026-11-04: R29 "should be remastered... it doesnt introduce anything
+  new so it fits"; R30 "a QoL I think even the Remastered could use"): tracker rows **Q35** (`QOL_GEAR_COMPARE`: gains
+  and losses in green and red, the same numbers in shops without colour, who can equip what) and **Q36**
+  (`QOL_CART_TRAVEL`: ORIGINAL / CARTS FOR A FEE / FREE CARTS; a cart driver in each town to the towns already reached;
+  closed while the story wants a path walked). Their notes are in `docs/BUGS.md`.
+- **R31, camping for battles** (Jeremy, 2026-11-04, replacing his first idea of a marker left by each beaten group: "I
+  def over engineered that"). How camping works now: `Party::CampCheck` rolls 1d100 against (15 - the best Ranger, up to
+  10) / 15 x the terrain's risk (`camp_float_array`, 0-50; 0 = no ambush, e.g. towns and dungeons), and only once the
+  party has more than Brenna; so a Ranger of 10 cuts the chance to a third. `load_camp_ambush` (`src/game/Globals.cpp`)
+  takes the enemies from the ROM table CampEncounters (ROM 0x1FEE0C0): 27 terrains x 10 tiers of two entries (enemy,
+  min, max), but reads only tiers 0-4, by the average level (above 5, 10, 15, 20). Past level 20 the ambushes stop
+  getting harder, and tiers 5-9, with tougher late-game enemies, are never used. Nothing checks the story. The design:
+  ambushes keep scaling past level 20 with tiers 5-9 and the story's progress; two camp choices, **REST** (as now: heal,
+  risk an ambush, the Ranger lowers the risk) and **HUNT** (a battle for sure, whatever the Ranger; rest after
+  winning). More choices were judged more confusing than useful. Open: whether tiers 5-9 are higher levels or a second
+  half of the story; what HUNT gives (normal loot and EXP, a full heal after); no HUNT where the risk is 0.

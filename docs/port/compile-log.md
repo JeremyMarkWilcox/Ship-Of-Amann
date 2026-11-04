@@ -4114,3 +4114,4 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 392 checks; `no-return` passed (log: Stay (scene 1057), placed off and back, asking, Go on); all 64 repo
   scripts passed; the six recorded sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip`
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+- Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
