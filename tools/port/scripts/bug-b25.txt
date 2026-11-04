@@ -28,8 +28,10 @@ press-until widgets 0 A every 60 timeout 1800
 wait 60
 expect party 2                       # she joined
 expect flag 523 on
+press-until popup 0 B every 20 timeout 300   # (U20) a warp refuses under a popup
 warp 0 12 16 60 53                   # away (the bog's edge)
 wait 300
+press-until popup 0 B every 20 timeout 300   # (U20) a warp refuses under a popup
 warp 0 19 26 18.6 76.4               # and back beside her spot
 wait 300
 where back

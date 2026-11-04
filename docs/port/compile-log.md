@@ -4088,3 +4088,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (Overworld (19, 26)) after a warp, which doesn't close a popup.
 - Windows (2026-11-04, `c0d26ea`): `trek-popup` passed (the popup named, the stick note, B closing it, the walk on
   open ground reached (18.6, 75.5)).
+
+## 2026-11-04: U20, `warp` and `place` refuse under a popup (the story tour's phase C)
+- The phase-C scripts (`build/dev44/storytour/`, git-ignored; `$HOME/k1/storytour/winshots.py`) on Linux: story-4-3
+  crashed (signal 11, `WidgetHandler::Tick` on a freed widget). A throwaway `WidgetHandler.cpp` logging every add, free
+  and tick (`$HOME/k1/fz/w/`, linked as `$HOME/lt/checkw`) showed the cause: a journal popup carried by a `warp` into a
+  cell whose arrival started a scene under it; the scene's reused choice menu kept stale links (ROM-matched handler)
+  and a later free wrote through a freed widget. Repro: two cells (the Terminor inn, then EhudTower (7, 13)) from
+  story-4; with the popup closed before the warp: no crash.
+- U20 (`src/port/script.cpp`, `src/port/tools.cpp`, `include/port/tools.h`): `warp` and `place` fail at once under a
+  popup, naming it; the tools refuse too. Scripts: `bug-b21`, `bug-b25` (close the popup before their warps),
+  `no-return` (waits for the voyage question with `press-until popup 2`). The phase-C scripts close a popup before each
+  warp and each shot.
+- Linux: 392 checks; the repro now fails the warp instead of crashing; the recorded sounds unchanged (`fight`
+  `59ef4ee3...`, `new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`,
+  `menus` `966767d6...`). `bug-b21` and `bug-b25` pass; `no-return` stops after Stay: see U21.
+
+## 2026-11-04: U21, the one-way warning's Stay survives a pause
+- U20's `no-return` rewrite showed it: after Stay a text box opens; closing it with B brought back "asking (scene 1057)"
+  without Alaron moving (the hold was "the spot checked again within 5 frames", and a pause stops the spot's checks).
+- U21 (`src/port/no_return.cpp`, `include/port/no_return.h`, `src/world/VoxelFuncs.cpp`): `Port_NoReturnFrame` clears the
+  Stay when a map frame sees the player outside the spot's circle (`header.size`) or the spot isn't in the current map;
+  called at the start of `ProcessVoxelObjects` (a PORT line in the ROM-matched file; `build.sh` with the two files, then
+  `--link`).
+- Linux: 392 checks; `no-return` passed (log: Stay (scene 1057), placed off and back, asking, Go on); all 64 repo
+  scripts passed; the six recorded sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip`
+  `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).

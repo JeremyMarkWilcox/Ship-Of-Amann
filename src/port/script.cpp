@@ -1005,7 +1005,9 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Place:   // (K11a)
-            Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
+            if (int popup = Port_ToolsTrekPopup(); popup > 0)   // U20: not under a popup (a scene started under it)
+                Fail(c, "the game is paused by %s", Port_ToolsTrekPopupName(popup), 0, 0);
+            else Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
             done = true;
             break;
         case Op::Use:   // (K11k)
@@ -1127,7 +1129,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         }
         case Op::Warp:   // (stage T4)
-            Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ, c.targetY);
+            // U20: not under a popup: the popup goes along and a scene the arrival starts runs under it, which the
+            // widget list (ROM code) doesn't survive (story tour, story-4: a crash in WidgetHandler::Tick)
+            if (int popup = Port_ToolsTrekPopup(); popup > 0)
+                Fail(c, "the game is paused by %s", Port_ToolsTrekPopupName(popup), 0, 0);
+            else Port_ToolsRequestWarp(c.value, c.count, c.timeout, c.targetX, c.targetZ, c.targetY);
             done = true;
             break;
         case Op::SaveAs:   // (stage T5): done at the next controller read

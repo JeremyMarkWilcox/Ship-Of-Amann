@@ -49,18 +49,8 @@ flag 296 on                              # the Captain has agreed to sail (dialo
 flag 302 on                              # scene (1057, the Namer's Isle) waits on the dock's spot
 flag 3242 on
 place 77.1 -30.7 84.1                    # onto the dock's spot: the dock's scenes that come first (1144 on arriving,
-wait 90                                  # the Captain's talk 1056) run through; the voyage scene itself asks
-press-until game 1 A every 60 timeout 9000
-wait 60
-place 60 -30.7 84
-wait 30
-place 77.1 -30.7 84.1
-wait 90
-press-until game 1 A every 60 timeout 9000
-wait 60
-place 60 -30.7 84
-wait 30
-place 77.1 -30.7 84.1                    # onto the spot again: the voyage scene's question
+wait 90                                  # the Captain's talk 1056) run through; then the voyage scene asks
+press-until popup 2 A every 60 timeout 9000    # (U20) until its question (a choice box) holds the map
 wait 60
 screenshot no-return-02-ship
 press DDown                              # Stay
@@ -69,10 +59,11 @@ press A
 wait 60
 expect game 1
 expect cell 315                          # still on the dock, no scene
+press-until popup 0 B every 20 timeout 300     # (U20) the box after Stay closed: a player can't step off under it
 place 60 -30.7 84                        # step off and back on: it asks again
 wait 30
 place 77.1 -30.7 84.1
-wait 60
+wait-until popup 2 timeout 600
 press-until game 12 A every 30 timeout 300     # Go on: the scene on the ship's deck starts
 wait 60
 quit

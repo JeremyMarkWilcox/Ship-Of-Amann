@@ -14,8 +14,10 @@ wait 300
 where inn
 expect npc 0214 on                   # the innkeeper (vanilla: no Tamberlain at all)
 flag 481 on                          # into the desert
+press-until popup 0 B every 20 timeout 300   # (U20) a warp refuses under a popup
 warp 0 9 8 16 62                     # away (the first map's start)
 wait 300
+press-until popup 0 B every 20 timeout 300   # (U20) a warp refuses under a popup
 warp 8 3 5 12 5                      # and back to the inn
 wait 300
 where desert

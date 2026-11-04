@@ -15,6 +15,7 @@
 
 #include "globals.h"
 #include "world/vobjects.h"
+#include "port/no_return.h"   // PORT (U21): the one-way warning
 
 // Follow v's links (up to 52 steps) to the first linked object of `type`.
 // Crashes when there is none.
@@ -41,6 +42,7 @@ void ProcessVoxelObjects(playerData* player) {
     s16 z;
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     player->voxelReach = 100.0f;
+    Port_NoReturnFrame(player);   // PORT (U21): a one-way spot answered Stay holds until the player steps off it
     getZonePositionShorts(map, &player->collision.pos, &x, &z);
     CollideSection* section = getCollideSection(map, x, z);
     for (u16 i = 0; i < section->voxelSceneCount; i++) {

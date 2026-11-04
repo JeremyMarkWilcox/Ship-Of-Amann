@@ -39,6 +39,9 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R26 | EXP outliers: the first map's Wolf (level 2) gives 450, Town Guard and Female Jundar (level 1) 250, the Giant Bat (level 2) 50 | sweep 2 S2-07 | Idea |
 | R27 | A guide line on the ground: a path round cliffs and water to the quest guide's next door or goal | Q34 (stage V) | Idea |
 | R28 | A bigger pack (128 different items now), and no gift lost when it's full | sweep 4 C4-05 | Idea |
+| R29 | Equipment that shows what you gain and lose (green better, red worse), the same numbers in shops, who can equip what | N3, N5, U10, R23 | Idea |
+| R30 | Fast travel by cart to towns and areas already visited (a setting: no carts, carts for a fee, free carts) | R11, R15, R14 | Idea |
+| R31 | Choose when to fight again: a beaten group leaves a marker (a flag with a lit circle); A inside it brings the group back | R26 | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -264,3 +267,28 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   until there's room, or open the treasure screen with it so the player can drop something. Open: how big (or
   unlimited); the pack menu with many more rows; folding in the 80 fixed stack slots and 13 special ones (unused, as
   on the N64).
+
+## R29-R31. Jeremy's ideas (2026-11-04)
+
+- **R29, equipment that shows what you gain and lose.** When choosing gear, each stat shows the change against what
+  that member wears now, green for a gain and red for a loss; the shops show the same numbers without the colours; and
+  it's clear who can equip an item (and why not: a Strength or skill requirement). Not researched yet: the equip rules
+  are `CharSheet` / `canEquipWeapon` (`src/gameclasses/Entity.cpp`, `Party.cpp`), the shops `src/ui/menus/shops/`
+  (`Barter.cpp`, `InvShop.cpp`, `SMIItem.cpp`). Open: in a shop, compare against whose gear; signs or arrows beside the
+  colours for colour-blind players; it could be a port setting instead (like the DETAILS rows N3 and N5, ORIGINAL the
+  default): Jeremy's call.
+- **R30, fast travel by cart.** Ride a cart to any town or area already visited, with a setting of three choices: no
+  carts, carts for a fee (the portals, R11, stay the free and out-of-the-way route), free carts. Jeremy found the
+  portals confusing and never used them, so R11 should make them clearer too. What exists: no fast travel; the world
+  map already records visited places (`WorldMap.cpp`: a "map piece" flag set when one of its Overworld cells is
+  reached), and the port's warp tool and quest guide know every cell and door. Open: where the carters stand, the
+  fares, whether time passes and random battles can happen on the way, story locks (a ride must not skip a place the
+  story closes, e.g. the islands), which areas count as visited.
+- **R31, choosing when to fight again.** Of the 658 monster groups placed on the maps, 606 stay gone once beaten (their
+  won flag B, set by `GameCombat` from the battle's encounter ID) and 52 have no won flag, so they come back every time
+  their area loads; nothing shows which is which. The camp ambushes (`Party::CampAmbush`) are random battles at camp
+  that the party's best Ranger can avoid. The idea: a beaten group leaves a visible marker (a flag on the ground with a
+  lit circle round it); A inside the circle clears its won flag and the group returns, so farming EXP is the player's
+  choice and it's clear what comes back. Open: story fights and bosses excluded; the marker's model; limits (a wait, a
+  cost, night only); whether the 52 respawning groups keep respawning or become marker-only; the camp ambushes as they
+  are.

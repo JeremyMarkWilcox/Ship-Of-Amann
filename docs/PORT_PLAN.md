@@ -2231,6 +2231,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   nothing. Script `trek-popup.txt` (new: the lock-8 chest's "beyond your skill" message as the popup). The story
   scripts close a popup before each `talk`, `use`, `walk-to` and `stick` and after each talk; the long story-4 script
   then passes its battles, scenes and talks.
+- [x] **U20. `warp` and `place` refuse under a popup** (the story tour's phase C; Jeremy 2026-11-04: "go ahead with
+  the U20"). A Linux run of the Windows screenshot scripts crashed (story-4: signal 11 in `WidgetHandler::Tick`): the
+  tour's warps made Niesen join at the Terminor inn, the inn's talk left the journal popup open, and the next `warp`
+  (which didn't check) carried it into EhudTower (7, 13), whose arrival started Niesen's death scene under the popup.
+  The scene's choice menu, one `WidgetMenu` reused for each choice, was added and freed many times beside the popup;
+  `WidgetHandler::FreeWidget` unlinks a widget without clearing its own links and `AddWidget` on an empty list doesn't
+  reset them (ROM-matched code, left as it is), so the stale links let a later free write through a freed widget and the
+  handler ticked it. A player can't get there (a door refuses under a popup, and a popup stops moving and talking): only
+  a script's `warp` or `place` could. Now both fail at once naming the popup (`src/port/script.cpp`), and the tools
+  refuse too (`src/port/tools.cpp`, for a popup that opens after the request). Three repo scripts moved under a popup:
+  `bug-b21` and `bug-b25` (a journal popup during their warps: closed first now) and `no-return` (it placed Alaron on and
+  off the dock's spot while the voyage question was up: it now waits for the question with `press-until popup 2`).
+- [x] **U21. The one-way warning asked again after Stay** (found by U20's `no-return` run; Jeremy 2026-11-04: "tjat
+  sounds smart"). N2's Stay held while the spot's own check came back within 5 frames, but a pause stops those checks:
+  the text box that follows Stay, or the pause menu, and on closing it the question came back though Alaron hadn't
+  moved. Now the Stay holds until a map frame sees him outside the spot's circle (or in another cell):
+  `Port_NoReturnFrame` (`src/port/no_return.cpp`), called at the start of `ProcessVoxelObjects`
+  (`src/world/VoxelFuncs.cpp`, a PORT line; that runs on every map frame, paused or not). Script `no-return.txt`: Stay,
+  the box closed with B, no new question; off the spot and back, asked again; Go on sails.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

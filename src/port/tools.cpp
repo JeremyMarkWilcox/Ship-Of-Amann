@@ -252,6 +252,10 @@ void Port_ToolsWarpTick() {
         Port_Log("tools: warp: not during a conversation");
         return;
     }
+    if (int popup = Port_ToolsTrekPopup(); popup > 0) {   // U20 (also when it opened after the request)
+        Port_Log("tools: warp: the game is paused by %s", Port_ToolsTrekPopupName(popup));
+        return;
+    }
     if (gGlobals.gameVars.teleVox) {
         Port_Log("tools: warp: a teleport is already on its way");
         return;
@@ -814,6 +818,10 @@ bool Port_ToolsNoclip() {
 void Port_ToolsPlace(float x, float y, float z) {
     if (!gPlayer || gGlobals.appstate != 1 || gGlobals.gameStateA != GameStateA_1) {
         Port_Log("tools: place: only while walking on a map");
+        return;
+    }
+    if (int popup = Port_ToolsTrekPopup(); popup > 0) {   // U20
+        Port_Log("tools: place: the game is paused by %s", Port_ToolsTrekPopupName(popup));
         return;
     }
     gPlayer->collision.pos.x = x;

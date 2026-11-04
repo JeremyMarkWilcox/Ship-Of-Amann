@@ -170,7 +170,7 @@ int Port_ToolsDialogueLine();
 // map: a battle, a scene), 1 a text popup (TrekTextPopup: "A new journal entry has been added.", a lock's or a secret
 // door's message; A or B closes it), 2 another popup widget, 3 a conversation's menu, 4 a debug menu; -1 no game.
 // While it isn't 0 the pad doesn't reach the player and walk-in objects wait. `popup` in scripts' waits; `where` names
-// it; `talk` and `use` refuse under it; `walk-to` fails at once.
+// it; `talk` and `use` refuse under it; `walk-to` fails at once; U20: `warp` and `place` refuse under it.
 int Port_ToolsTrekPopup();
 const char* Port_ToolsTrekPopupName(int popup);
 // K11j `talk <hex entity>`: start the conversation with that talking NPC in the cell, as A next to it does (from anywhere).

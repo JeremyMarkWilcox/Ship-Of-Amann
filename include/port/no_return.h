@@ -16,7 +16,10 @@
 #pragma once
 #include "typedefs.h"
 struct voxelObject;
+struct playerData;
 
 // teleporter_func and dialouge_vobject_func ask before going on: true = not now (the question is being asked, or was
 // answered Stay a moment ago); false = go on (ORIGINAL, no entry for this object, the way back open, or Go on).
 bool Port_NoReturnHold(voxelObject* v);
+// U21: each map frame (ProcessVoxelObjects): a spot answered Stay holds until the player is seen off it.
+void Port_NoReturnFrame(playerData* player);

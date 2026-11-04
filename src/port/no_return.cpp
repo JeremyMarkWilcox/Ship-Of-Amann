@@ -8,6 +8,9 @@
 #include "ui/widgets/WidgetChoiceDia.h"
 #include "ui/widgets/WidgetText.h"
 #include "ui/widgets/handler.h"
+#include "gameclasses/PlayerData.h"   // (U21)
+#include "engine/mathN64.h"
+#include "borg/borg9.h"
 #include <cstring>
 #include <cstdio>
 
@@ -36,7 +39,6 @@ voxelObject* sAsking = NULL;    // the teleporter the box is about
 voxelObject* sApproved = NULL;  // answered Go on: let through
 u32 sApprovedAt = 0;
 voxelObject* sDeclined = NULL;  // answered Stay: held while the player stays on it
-u32 sDeclinedSeen = 0;          // the last frame it held
 
 const OneWay* Find(voxelObject* v) {
     for (const OneWay& w : kOneWays) {
@@ -75,7 +77,6 @@ BaseWidget* GoOn(BaseWidget*, BaseWidget*) {
 BaseWidget* Stay(BaseWidget*, BaseWidget*) {
     if (!sAsking) return NULL;
     sDeclined = sAsking;
-    sDeclinedSeen = gGlobals.ticker;
     char name[32];
     Port_Log("one-way warning: Stay (%s)", NameOf(sAsking, name));
     sAsking = NULL;
@@ -83,6 +84,19 @@ BaseWidget* Stay(BaseWidget*, BaseWidget*) {
 }
 
 }   // namespace
+
+// U21: the Stay holds until a frame of the map sees the player outside the spot (ProcessVoxelObjects runs on every map
+// frame, paused or not). Before, the hold was "checked again within 5 frames", but a pause (the box after Stay, the
+// pause menu) stops the objects' checks, so closing it asked again though the player hadn't moved.
+void Port_NoReturnFrame(playerData* player) {
+    if (!sDeclined || !player) return;
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!map || !map->voxelObjs || sDeclined < map->voxelObjs || sDeclined >= map->voxelObjs + map->voxelObjCount) {
+        sDeclined = NULL;   // another cell or map
+        return;
+    }
+    if (Vec3Dist(&player->collision.pos, &sDeclined->header.pos) > sDeclined->header.size) sDeclined = NULL;   // off it
+}
 
 bool Port_NoReturnHold(voxelObject* v) {
     if (!Port_Enhanced(PORT_ENH_NO_RETURN)) return false;
@@ -92,10 +106,7 @@ bool Port_NoReturnHold(voxelObject* v) {
     if (sApproved == v && gGlobals.ticker - sApprovedAt < 300) return false;
     sApproved = NULL;
     if (sAsking) return true;   // the box is up
-    if (sDeclined == v && gGlobals.ticker - sDeclinedSeen <= 5) {   // still standing on it since Stay
-        sDeclinedSeen = gGlobals.ticker;
-        return true;
-    }
+    if (sDeclined == v) return true;   // still standing on it since Stay (U21: until a map frame sees him off it)
     sDeclined = NULL;
     sAsking = v;
     char name[32];
