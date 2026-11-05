@@ -95,7 +95,7 @@ void Port_ToolsSkipPad(u16* buttons) {
 // fighter who loses turns (webbed, asleep) doesn't hold the count.
 static void TurnsTick(u16* buttons) {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
-        Port_Log("tools: turns: the battle ended with %d round(s) left", sTurns);
+        Port_Log("tools: turns: the battle ended with %d round(s) left", sTurns < 0 ? 0 : sTurns);
         sTurns = 0;
         return;
     }
@@ -1059,9 +1059,10 @@ static void LogFighters() {
         }
         if (off || !shares.empty()) bad++;
         playerData* actor = e->index < 14 ? gGlobals.combatActors[e->index] : nullptr;
-        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, height %.1f, animation %d (last %d), ground %d, %s%s%s", i,
+        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, height %.1f, animation %d (last %d, started %d%s), ground %d, %s%s%s", i,
                  e->charSheetP->name, e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "", x, y, size,
                  actor ? actor->collision.pos.y : -999.0f, actor ? actor->ani_type : -1, actor ? actor->lastAniType : -1,
+                 actor ? actor->startAniType : -1, actor && actor->petrified ? ", held" : "",
                  off ? -1 : (g->cells[x][y] & 0x7F), off ? "OFF THE GRID" : "on the grid", shares.empty() ? "" : ", SHARES CELLS WITH ",
                  shares.c_str());
     }

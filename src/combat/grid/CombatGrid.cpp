@@ -18,6 +18,8 @@
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
+#include "world/ZoneEngine.h"   // PORT (BT-01): MAPCENTER
+#include "port/battle_grid.h"   // PORT (BT-01)
 
 // Combat entity number i.
 static inline CombatEntity* CombatEnt(u32 i) {
@@ -30,6 +32,12 @@ static inline CombatEntity* CombatEnt(u32 i) {
 void init_combat_substruct(CombatSubstructA* grid, u8 battlefield) {
     grid->sizeX = get_borg9_floatB_X_ShortA(battlefield);
     grid->sizeY = get_borg9_floatB_Y_ShortB(battlefield);
+    {   // PORT (the battle tour, BT-01): the grid reaches the ground's far edge (the ROM ignored the map's origin, so
+        // spawn points past the grid's end held their fighters in place; port/battle_grid.h)
+        const Borg9Data* map = &MAPCENTER.mapPointer->dat;
+        grid->sizeX = Port_BattleGridCells(map->floatsA.x, map->floatsB.x, map->shortA);
+        grid->sizeY = Port_BattleGridCells(map->floatsA.z, map->floatsB.y, map->shortB);
+    }
     grid->centerY = grid->sizeY >> 1;
     grid->centerX = grid->sizeX >> 1;
     grid->area = grid->sizeX * grid->sizeY;

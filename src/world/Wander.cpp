@@ -78,6 +78,12 @@ void FreeWanderHead(WanderManager *wander) {
     wander->initalized = false;
     FreeAllWanderers(wander);
     HFREE(wander->wanderSubstructs, 212);
+    // PORT (the battle tour, BT-02): the list is gone; the ROM kept the pointer and the count, and a battle's end
+    // (clear_combat_func -> FreeZoneEngine -> FreeWandererFromZone) walked the freed list: when the heap had put the
+    // battle's actors over it, a stale "active" wanderer of the battlefield's zone freed garbage ("FreePlayer: Invalid
+    // Free"). With no list the walk does nothing.
+    wander->wanderSubstructs = NULL;
+    wander->wanderersmax = 0;
 }
 
 // Make a wanderer for every active monster party on a map chunk.

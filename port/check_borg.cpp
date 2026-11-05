@@ -35,6 +35,7 @@
 #include "game/eventFlag.h"
 #include "port/dialogue_patch.h"
 #include "port/map_patch.h"
+#include "port/battle_grid.h"   // the battle tour (BT-01)
 #include "port/guide.h"
 #include "borg/borg6.h"
 #include "borg/borg7.h"
@@ -1252,6 +1253,54 @@ void CheckBattlefields() {
           complete, fields, missingPoints);
 }
 
+// The battle tour (BT-01): the battle grid (init_combat_substruct) is sections x section size cells from (0, 0) and
+// ignores the map's origin (floatsA), so a spawn point (Combat_GetSpawnPoint: the point's position as whole cells)
+// can stand on the battlefield's ground but past the grid's end: a fighter there can't walk (HeightDifference says
+// outside). The port's grid reaches the ground's far edge (port/battle_grid.h): every battle point of every battlefield
+// must be inside it; the points with less than kRoom cells to the edge are listed (a bigger fighter is placed on the
+// nearest free square).
+void CheckBattleGrids() {
+    const int kRoom = 4;   // (the biggest fighters seen are 4 cells)
+    u32 outside = 0;
+    u32 points = 0, tight = 0;
+    for (u32 b = 0; b < 29; b++) {
+        const mapDataList& m = mapDataList_Battlefeild[b];
+        if (m.mapShortA == 0 && m.MapShortB == 0) break;
+        if (get_borg_listing_type(m.borg9) != 9) continue;
+        clearBorgFlag();
+        Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+        if (!h) continue;
+        const Borg9Data& d = h->dat;
+        int sizeX = Port_BattleGridCells(d.floatsA.x, d.floatsB.x, d.shortA);   // as init_combat_substruct (BT-01)
+        int sizeY = Port_BattleGridCells(d.floatsA.z, d.floatsB.y, d.shortB);
+        float maxX = 0, maxZ = 0;   // the battle points' far edge
+        for (u32 i = 0; i < d.voxelObjCount; i++)
+            if (d.voxelObjs[i].header.type == VOXEL_ReferencePoint) {
+                maxX = std::max(maxX, d.voxelObjs[i].header.pos.x);
+                maxZ = std::max(maxZ, d.voxelObjs[i].header.pos.z);
+            }
+        Line("    battlefield %2u (file %u): grid %d x %d; the map's ground from (%.1f, %.1f) to (%.1f, %.1f); points out to (%.1f, %.1f)", b,
+             m.borg9, sizeX, sizeY, d.floatsA.x, d.floatsA.z, d.floatsA.x + d.floatsB.x * d.shortA, d.floatsA.z + d.floatsB.y * d.shortB, maxX, maxZ);
+        for (u32 i = 0; i < d.voxelObjCount; i++) {
+            const voxelObject& V = d.voxelObjs[i];
+            if (V.header.type != VOXEL_ReferencePoint) continue;
+            const char* n = V.refpoint.name;
+            if (strncmp(n, "good", 4) != 0 && strncmp(n, "bad", 3) != 0) continue;
+            points++;
+            int x = (u8)V.header.pos.x, z = (u8)V.header.pos.z;
+            int room = std::min(sizeX - x, sizeY - z);
+            if (room >= kRoom) continue;
+            tight++;
+            if (room < 1) outside++;
+            Line("      battlefield %u (file %u) object %u %s at (%.2f, %.2f): grid %d x %d, room %d%s", b, m.borg9, i, n,
+                 V.header.pos.x, V.header.pos.z, sizeX, sizeY, room, room < 1 ? " (outside)" : "");
+        }
+        n64BorgCollisionZone_free(h);
+    }
+    Check(points > 0 && outside == 0, "battle grids: %u of %u battle points inside the battle grid (%u with less than %d cells to its edge; "
+          "BT-01: the ROM's grid ignored the map's origin)", points - outside, points, tight, kRoom);
+}
+
 // K2 (B03): get_battle_terrain picks the battlefield from the cell's terrain with a switch over 0-27; a terrain
 // outside leaves the last battle's battlefield (or 0) in place. Every cell of every region must have one of the 28.
 void CheckTerrains() {
@@ -1916,6 +1965,7 @@ void CheckPipeline() {
           "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
     CheckBattlefields();   // K2 (B03)
+    CheckBattleGrids();    // the battle tour (BT-01)
     CheckTerrains();
     ListMonsterParties();
     CheckDialogueBattles();
