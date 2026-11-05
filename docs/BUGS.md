@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-04: 120 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73 and B74 from the battle tour, 2026-11-04).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-04: 122 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B76 from the battle tour, 2026-11-04).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -109,6 +109,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B72 | Four doors leave the camera inside a wall, a pillar or a house on arrival, so Alaron can't be seen | bug | fixes | Low | The farmhouse exits near Talewok (Overworld (9,12)), Ugarit (13,1) "weap_train_exit", Jundar's school (1,1) "ApprenQtrL1" | — | Fixed (port, U18) | fixed 1a0795e + f830896 (`map_patch.cpp` `kPointPatches`: three exits face their door, ApprenQtrL1 moved clear of the pillar; Ugarit's hallwayB left as shipped: the floating room) | door-arrivals |
 | B73 | Some enemies spawn where the battle grid doesn't reach and can't move all battle | bug | fixes | Medium | 11 of the 28 battlefields (battlefield 20, terrain 18: no fighter on the grid; 4/5, 12/13, 14/15, 16, 18, 24-27: a few spawn points) | — | Fixed (port, U22) | fixed 70258a7 (`include/port/battle_grid.h`: the grid reaches the ground's far edge, the ROM ignored the map's origin; `CheckBattleGrids`, check 393) | battle-tour-tools |
 | B74 | A rare crash when a battle ends ("FreePlayer: Invalid Free") | bug | fixes | High | Any battle against a map party (seen at Overworld (14,27), (5,23)) | — | Fixed (port, U22) | fixed 70258a7 (`Wander.cpp` `FreeWanderHead`: the freed wanderer list's pointer and count cleared; the battle's end walked it) | — |
+| B75 | A battle freezes after a Gorgon's Frozen Doom or a Web of Starlight lands on Alaron | bug | fixes | High | Any battle with a hold spell (Frozen Doom, Web of Starlight, Wall of Bones) | — | Fixed (port, U23) | fixed 59f6bdc (`Actor.cpp` `IsFrozen`: not until the animation it is in has finished; the N64's 2-3 ticks a frame hid it) | hold-spell |
+| B76 | A battle that ends while someone is still held by a spell can crash as it closes | bug | fixes | High | Any battle ending with a hold spell on someone | — | Fixed (port, U23) | fixed 59f6bdc (`SpellVisuals.cpp` `combatspellvisuals_free`: the actors' list freed after the holds end; the ROM wrote into it after freeing) | hold-spell |
 
 ## Exploits (12)
 

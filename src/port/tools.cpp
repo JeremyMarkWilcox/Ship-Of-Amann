@@ -150,6 +150,13 @@ int Port_ToolsTurnsLeft() {
     return sTurns < 0 ? 1 : sTurns;
 }
 
+// The game's finishing blow (Entity::DoubleTap) takes away each stat's capped value (getModded: END 40, STAM 120, LV 40
+// at most), so a fighter whose stored stats are above the caps (a Giant Golem: 10 left) stands up again; the blow is
+// repeated until the fighter is down (the battle tour, BT-04: a tool's kill, not the game's).
+static void ToolsFinish(CharSheet* sheet) {
+    for (int i = 0; i < 8 && !Entity::isDead(sheet); i++) Entity::DoubleTap(sheet);
+}
+
 void Port_ToolsRequestBattle(bool win) {
     sBattle = win ? 1 : 2;
 }
@@ -170,7 +177,7 @@ void Port_ToolsBattleTick(u16* buttons) {
             return;
         }
         bool theirTurn = gCombatP->current_Ent == ent;
-        Entity::DoubleTap(sheet);
+        ToolsFinish(sheet);
         ent->Death();
         Combat_ActorDeath(gGlobals.combatActors[ent->index], ent->index, ent);
         sBattleEndTurn = 31;   // (one Z: the turn being taken ends, so the game goes on to the next and sees the fall)
@@ -199,7 +206,7 @@ void Port_ToolsBattleTick(u16* buttons) {
         if (!ent || !ent->charSheetP || ent->Flag6() || Entity::isDead(ent->charSheetP)) continue;
         bool enemy = ent->Flag4() != 0;
         if (enemy != win) continue;   // win: the enemies die; lose: the party does
-        Entity::DoubleTap(ent->charSheetP);   // (the game's finishing blow: level, endurance and stamina to 0)
+        ToolsFinish(ent->charSheetP);   // (the game's finishing blow: level, endurance and stamina to 0)
         ent->Death();
         died++;
     }
@@ -1059,8 +1066,9 @@ static void LogFighters() {
         }
         if (off || !shares.empty()) bad++;
         playerData* actor = e->index < 14 ? gGlobals.combatActors[e->index] : nullptr;
-        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, height %.1f, animation %d (last %d, started %d%s), ground %d, %s%s%s", i,
-                 e->charSheetP->name, e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "", x, y, size,
+        Port_Log("tools: where: fighter %u %s (%s%s, HP %d of %d): cell (%d, %d) size %d, height %.1f, animation %d (last %d, started %d%s), ground %d, %s%s%s", i,
+                 e->charSheetP->name, e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "",
+                 (int)Entity::getHPCurrent(e->charSheetP), (int)Entity::getHPMax(e->charSheetP), x, y, size,
                  actor ? actor->collision.pos.y : -999.0f, actor ? actor->ani_type : -1, actor ? actor->lastAniType : -1,
                  actor ? actor->startAniType : -1, actor && actor->petrified ? ", held" : "",
                  off ? -1 : (g->cells[x][y] & 0x7F), off ? "OFF THE GRID" : "on the grid", shares.empty() ? "" : ", SHARES CELLS WITH ",
