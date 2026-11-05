@@ -1,0 +1,45 @@
+# U25 (the spell tour, SP-02): Wraith Touch's hit visual anchors a particle emitter on locator 4 of its target's model,
+# which no fighter model has: SceneGetLocatorPos stopped the game ("Locator is undefined": the N64's crash screen).
+# Now an undefined locator stops that emitter and the game goes on. Alaron casts Wraith Touch on a Troll and a
+# Skeleton (level 10, every die 1), the enemies act, the battle is won.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-wraith-touch.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 26 10                        # Wraith Touch
+roll 1
+encounter Troll Skeleton
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 26 1                            # on the Troll (crashed here before the fix)
+expect text Wraith Touch cast on Troll timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+cast 26 2                            # on the Skeleton
+expect text Wraith Touch cast on Skeleton timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+where after two casts
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+god off
+quit

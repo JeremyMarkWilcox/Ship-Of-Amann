@@ -134,10 +134,10 @@ Gfx *Sundial::Draw(Gfx *g) {
 }
 
 // Hide (1) or show (0) the moon.
-void Sundial::ToggleSun(u8 hide) { gSundail->sun = hide ^ 1; }
+void Sundial::ToggleSun(u8 hide) { if (gSundail) gSundail->sun = hide ^ 1; }   // PORT (U25, SP-03): no sundial in a battle (freed with the map HUD): Detect Sun Phase wrote through NULL
 
 // Hide (1) or show (0) the sun.
-void Sundial::ToggleMoon(u8 hide) { gSundail->moon = hide ^ 1; }
+void Sundial::ToggleMoon(u8 hide) { if (gSundail) gSundail->moon = hide ^ 1; }   // PORT (U25, SP-03): the same for Detect Moon Phase
 
 // Free the images and the sundial.
 void Sundial::Free() {

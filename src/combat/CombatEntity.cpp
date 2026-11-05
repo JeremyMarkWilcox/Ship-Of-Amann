@@ -15,6 +15,7 @@
 // All 171 functions match.
 
 #include "globals.h"
+#include "port/tools.h"   // PORT (U25): god mode
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
 #include "combat/substructA.h"
@@ -2280,6 +2281,7 @@ s16 CombatEntity::GoblinAmbushAttack(CombatEntity* target, s16 damage) {
 // `damage` would kill `target`: it dies, unless it can cheat death.
 void CombatEntity::TryCheatDeath(CombatEntity* target, s16 damage) {
     if (damage < Entity::getHPCurrent(target->charSheetP)) return;
+    if (Port_ToolsGodProtects(target->charSheetP)) return;   // PORT (U25, the spell tour SP-05): god mode: no death either (the damage is skipped in DecreaseHP)
     if (Entity::hasCheatDeath(target->charSheetP)) {
         CSprintf(CheatDeath, target->charSheetP->name);
         print_combat_textbox(gCombatP, gGlobals.text, 0);

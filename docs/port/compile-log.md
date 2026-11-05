@@ -4115,3 +4115,16 @@ no-op on PC (measured on the A5 screenshots; written up there).
   scripts passed; the six recorded sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip`
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
+
+## 2026-11-05: U25, the spell tour's fixes (Escape, Wraith Touch, the Detect phases, god)
+- Found by the spell tour (`claude/SPELL_TOUR_PLAN.md`: every spell cast at levels 1 and 10 by script, every item used,
+  the R32 numbers, 103 Windows screenshots). Three stops in the game as shipped and one tool gap.
+- `src/combat/GameCombat.cpp`: `CombatStateFunc_2` ends a fled caster's turn (`EndTurnAfterWait`) and sends a fled
+  target on to state 4; `FinishAttack` takes a fled target as finished (no actor to wait for). Escape at level 10 takes
+  several party members at once (the first freed before the others are reached): both paths are needed.
+- `src/borg/Scene.cpp`: `SceneGetLocatorPos` / `SceneGetLocatorMtx` return false for an undefined locator (the ROM
+  crashed; the particle callback and `Actor.cpp` already handle false). `src/ui/Sundial.cpp`: the toggles guard NULL.
+  `src/combat/CombatEntity.cpp`: `TryCheatDeath` returns for a god-protected member (`port/tools.h` included).
+- `port/check_data.cpp`: the spell list prints each spell's special (1 true name, 2 heavy, 3 solar target, 4 lunar).
+- Linux: 393 checks; `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`, `spell-tour-tools`, the five
+  `spell-tour-<school>`, `battle-tour-tools`, `item-details`, `hold-spell` passed; the six recorded sounds unchanged.

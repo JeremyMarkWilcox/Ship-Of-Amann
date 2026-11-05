@@ -1,7 +1,7 @@
 # The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 1 (elemental): one battle per
 # spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
 # the cast animation (combat state 2) and at the hit (state 4). Spells: Immolation, Air Shield, Control Elem, Debilitation, Dragon Flames, Earth Smite, Fireball, Lightning, Strength, Wind.
-# Left out: Escape (hangs the battle (SP-01)); Remove Poison (needs a poisoned ally with a true name).
+# Left out: Escape (a lone escaper ends the battle: see spell-escape); Remove Poison (needs a poisoned ally with a true name).
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-elemental.txt
 
 skip-splash

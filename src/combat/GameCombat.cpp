@@ -199,9 +199,25 @@ u8 CombatStateFunc_2(Gfx** gg, u16 delta) {
     u8 targetIndex = gCombatP->some_index;
     CombatEntity* user = gCombatP->current_Ent;
     CombatEntity* target = gCombatP->combatEnts[targetIndex];
+    // PORT (U25, the spell tour SP-01): Escape frees its target's actor as it applies (Escaped), and this state then
+    // waited for that actor for ever: the battle hung on every Escape (on the caster at level 1; at a higher level it
+    // takes several party members, the first of them freed here before the others are reached). A fled caster's turn
+    // ends the way the AI's fleeing ends it (the fixed wait, then the next turn); a fled target counts as hit (state 4,
+    // where FinishAttack takes it as finished too); a lone escaper loses under the game's rule, as a held one does.
+    if (user->Flag6()) {
+        EndTurnAfterWait();
+        *g = Combat_Render(*g, d);
+        return GameStateA_Combat;
+    }
     if (WaitForActorAnimation(gg, delta)) {
         playerData* actor = combat->combatActors[targetIndex];
-        if (actor == NULL) return GameStateA_Combat;
+        if (actor == NULL) {
+            if (target->Flag6()) {   // PORT (U25): the target fled: on to the finish
+                combat->combatBytes[0] = CombatState_4;
+                copy_to_textbox_1(gCombatP);
+            }
+            return GameStateA_Combat;
+        }
         if (user->throwingFlag && gCombatP->substruct2[0].chosenCount) {
             u8 type = user->AtkType;
             if (type == ATKT_2 || type == ATKT_4 || type == ATKT_Potion) {
@@ -305,11 +321,13 @@ void FinishAttack() {
     playerData* actor = combat->combatActors[targetIndex];
     playerData** actors = combat->combatActors;
     CombatEntity* target = gCombatP->combatEnts[targetIndex];
-    if (remaining && actor && actor->lastAniType == 0 && gCombatP->AniTimer >= 60) {
+    // PORT (U25, SP-01): a target that fled (Escape: no actor any more) is finished with at once
+    bool fled = actor == NULL && target && target->Flag6();
+    if (remaining && (fled || (actor && actor->lastAniType == 0 && gCombatP->AniTimer >= 60))) {
         remaining--;
         gCombatP->AniTimer = 0;
-        Actor::UnsetFlag(actor, ACTOR_800);
-        if (Entity::isDead(target->charSheetP)) Combat_ActorDeath(actor, targetIndex, target);
+        if (actor) Actor::UnsetFlag(actor, ACTOR_800);
+        if (actor && Entity::isDead(target->charSheetP)) Combat_ActorDeath(actor, targetIndex, target);
         actor = actors[user->index];
         if (actor) {
             Actor::UnsetFlag(actor, ACTOR_800);

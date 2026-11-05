@@ -2250,6 +2250,27 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `Port_NoReturnFrame` (`src/port/no_return.cpp`), called at the start of `ProcessVoxelObjects`
   (`src/world/VoxelFuncs.cpp`, a PORT line; that runs on every map frame, paused or not). Script `no-return.txt`: Stay,
   the box closed with B, no new question; off the spot and back, asked again; Go on sails.
+- [x] **U22-U24. The battle tour's fixes** (2026-11-04; `claude/BATTLE_TOUR_PLAN.md`): U22 `70258a7` the battle grid
+  covers the battlefield (BT-01) and the freed wanderer list is no longer walked at a battle's end (BT-02); U23 `59f6bdc`
+  a held fighter finishes its animation first (BT-03) and the hold visuals end before the list is freed (BT-03b); U24
+  `b1e47b5` a big fighter starts on the nearest free square (BT-05). Tracker B73-B77.
+- [x] **U25. The spell tour's fixes** (2026-11-05; `claude/SPELL_TOUR_PLAN.md`, findings SP-01 to SP-05; Jeremy: 1
+  "yes", 2 "sounds great", 3 yes after "isn't there always a sundial?" (not in a battle), 4 "leave as is for the
+  Remastered", 5 "if we want the script to avoid all deaths then def fix it"). **SP-01** Escape hung the battle:
+  `Escaped()` frees the target's actor as the spell applies, and `CombatStateFunc_2` / `FinishAttack`
+  (`src/combat/GameCombat.cpp`) then waited for that actor for ever; now a fled caster's turn ends as the AI's fleeing
+  does (`EndTurnAfterWait`) and a fled target counts as hit; with nobody left who can act the party is beaten (the
+  game's rule, scene 1298). **SP-02** Wraith Touch's hit visual (Borg7 0x1EFC) anchors an emitter on locator 4 of
+  the target's model, which no fighter model has: `Scene::SceneGetLocatorPos` / `SceneGetLocatorMtx`
+  (`src/borg/Scene.cpp`) now return false for an undefined locator (the particle callback stops that emitter) instead
+  of stopping the game (the N64's crash screen); logged "scene: locator 4 undefined (the model defines 4): the emitter
+  stops". **SP-03** Detect Moon Phase / Detect Sun Phase wrote into the sundial, freed with the map HUD in a battle:
+  `Sundial::ToggleMoon/ToggleSun` (`src/ui/Sundial.cpp`) do nothing without one. **SP-05** (tools) `god` skips the
+  death too (`CombatEntity::TryCheatDeath`), not only the damage. **SP-04 left as shipped** (only wands and scrolls
+  lose a spell charge; helmets, gloves, cloaks, belts and amulets cast for ever): noted under R32 in
+  `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
+  scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
+  B78-B80.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

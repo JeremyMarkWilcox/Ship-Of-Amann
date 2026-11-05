@@ -297,3 +297,12 @@ instant win for whichever side lands it), so taking Bones away alone may leave t
 NORMAL / REBALANCED switch), so they belong here, not in the port ("the port stays just a port"). Measure first: the
 party's levels at each story save, real hit chances by level and skill, how often Bones lands either way. Related: R06,
 R07, R13, R26, R31.
+
+**Numbers (2026-11-05, the spell tour's step C; `claude/SPELL_TOUR_R32.md`):** 21 spells x 2 setups (level 5 / Wizard
+5 / INT 18, and 10 / 10 / 30) x 3 targets (Goblin, Troll, Wraith) x 50 real-dice casts. Wall of Bones lands every
+time on a Goblin and holds it at once (a lone held enemy ends the battle); on a Troll 11 of 50 at the mid setup, 47 of
+50 at max; on a Wraith 17 and 36. A Troll (will 151) resists 39 of 50 mid casts of anything. Jeremy (2026-11-05): a
+rebalance may also be offered in the Remastered. **Also for the rebalance (SP-04, left as shipped in the Remastered):**
+only wands and scrolls lose a spell charge (`Entity::DecSpellCharge`); the Helm of Tempests (3 charges of Lightning 25
+in the data), the Gloves of Healing, the Nightdrake Mantle, the Stormdrake Claws, the three belts, the Heart of
+Elisheva and the Marquis' Amulet cast for ever.

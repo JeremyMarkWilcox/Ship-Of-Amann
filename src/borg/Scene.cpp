@@ -16,6 +16,7 @@
 // =============================================================================
 // BUILD: n64Borg/scene 9e550
 
+#include "port/port_log.h"   // PORT (U25)
 #include "globals.h"
 #include "include_rom.h"
 
@@ -620,13 +621,13 @@ bool Scene::SceneGetLocatorMtx(SceneData* scene, MtxF_t* mf, s32 i) {
             (*mf)[3][2] *= (float)(1.0 / 16);
             return true;
         }
-        CRASH("scene.cpp, SceneGetLocatorMtx()", "Locator is undefined");
+        return false;   // PORT (U25): as SceneGetLocatorPos
     }
     else CRASH("scene.cpp, SceneGetLocatorMtx()", "Locator is greater than MAX_LOCATORS");
     return false;
 }
 
-// The world position of locator `i` (crashes if the model doesn't have it).
+// The world position of locator `i` (false if the model doesn't have it: PORT U25; the ROM crashed).
 bool Scene::SceneGetLocatorPos(SceneData* scene, vec3f* pos, s32 i) {
     if (!scene) CRASH("scene.cpp, SceneGetLocatorPos()", "!pScene");
     if (i <= MAX_LOCATORS) {
@@ -641,7 +642,15 @@ bool Scene::SceneGetLocatorPos(SceneData* scene, vec3f* pos, s32 i) {
             return true;
         }
         // (forcing Roog into a fight crashes here)
-        CRASH("scene.cpp, SceneGetLocatorPos()", "Locator is undefined");
+        // PORT (U25, the spell tour SP-02): an effect anchored on a locator the model doesn't have (Wraith Touch's hit
+        // visual asks locator 4 of its target, and no fighter model has one) stopped the game here (the N64's crash
+        // screen); now the caller is told the locator is gone (the particle callback stops that emitter) and the game
+        // goes on.
+        static int sLogged;
+        int defined = 0;
+        for (int k = 0; k <= MAX_LOCATORS; k++) defined += scene->locators[k] != -1;
+        if (sLogged++ < 20) Port_Log("scene: locator %d undefined (the model defines %d): the emitter stops", i, defined);
+        return false;
     }
     else CRASH("scene.cpp, SceneGetLocatorPos()", "Locator is greater than MAX_LOCATORS");
     return false;

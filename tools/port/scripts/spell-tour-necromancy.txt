@@ -1,7 +1,7 @@
 # The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 3 (necromancy): one battle per
 # spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
-# the cast animation (combat state 2) and at the hit (state 4). Spells: Cheat Death, Acid Bolt, Aura of Death, Control Zombies, Crushing Death, Darkness, Haste, Exhaustion, Stamina, Tap Stamina, Wall Of Bones, Spirit Shield.
-# Left out: Wraith Touch (crashes (SP-02)).
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Cheat Death, Acid Bolt, Aura of Death, Wraith Touch, Control Zombies, Crushing Death, Darkness, Haste, Exhaustion, Stamina, Tap Stamina, Wall Of Bones, Spirit Shield.
+# Left out: none.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-necromancy.txt
 
 skip-splash
@@ -20,6 +20,7 @@ give 0113 20
 spell 0 23 10
 spell 0 24 10
 spell 0 25 10
+spell 0 26 10
 spell 0 27 10
 spell 0 28 10
 spell 0 29 10
@@ -91,6 +92,29 @@ screenshot spell-25-auraofdeath-a
 wait-until combat 4 timeout 900      # the hit
 wait 15
 screenshot spell-25-auraofdeath-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 26                             # Wraith Touch
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-26-wraithtouch-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-26-wraithtouch-b
 wait-until action 0 timeout 2400
 win-battle
 wait-until game 6 timeout 3000

@@ -1,0 +1,42 @@
+# U25 (the spell tour, SP-03): Detect Moon Phase and Detect Sun Phase cast in a battle wrote into the sundial, which is
+# freed with the map HUD when a battle starts: a crash. Now they do nothing without a sundial. Alaron casts both in a
+# battle (every die 1), wins it, and is back on the map (the sundial made again).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-detect-phase.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 49 10                        # Detect Moon Phase
+spell 0 50 10                        # Detect Sun Phase
+roll 1
+encounter Goblin Goblin
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+cast 49                              # (crashed here before the fix)
+expect text Detect Moon Phase cast on Alaron timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+cast 50
+expect text Detect Sun Phase cast on Alaron timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+screenshot spell-detect-phase        # the map with its sundial
+god off
+quit

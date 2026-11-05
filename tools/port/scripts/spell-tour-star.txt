@@ -1,7 +1,7 @@
 # The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 5 (star): one battle per
 # spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
-# the cast animation (combat state 2) and at the hit (state 4). Spells: Photosynthesis, Solar Wrath, Starlight Shield, Dexterity, Clumsiness, Frozen Doom, Light, Stellar Gravity, Web Of Starlight, Whitefire.
-# Left out: Detect Moon Phase (crashes (SP-03)); Detect Sun Phase (crashes (SP-03)); Stealth (Spell Unavailable in battle).
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Photosynthesis, Solar Wrath, Starlight Shield, Detect Moon Phase, Detect Sun Phase, Dexterity, Clumsiness, Frozen Doom, Light, Stellar Gravity, Web Of Starlight, Whitefire.
+# Left out: Stealth (Spell Unavailable in battle).
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-star.txt
 
 skip-splash
@@ -20,6 +20,8 @@ give 0113 20
 spell 0 46 10
 spell 0 47 10
 spell 0 48 10
+spell 0 49 10
+spell 0 50 10
 spell 0 51 10
 spell 0 52 10
 spell 0 53 10
@@ -89,6 +91,52 @@ screenshot spell-48-starlightshield-a
 wait-until combat 4 timeout 900      # the hit
 wait 15
 screenshot spell-48-starlightshield-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 49                             # Detect Moon Phase
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-49-detectmoonphase-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-49-detectmoonphase-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 50                             # Detect Sun Phase
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-50-detectsunphase-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-50-detectsunphase-b
 wait-until action 0 timeout 2400
 win-battle
 wait-until game 6 timeout 3000

@@ -1,0 +1,60 @@
+# U25 (the spell tour, SP-01): Escape hung the battle: the caster's actor is freed as the spell applies, and combat
+# state 2 waited for that actor's animation for ever. Now a fled caster's turn ends as the AI's fleeing does.
+# Alaron and Godric against a Goblin: Alaron casts Escape (level 1: one target), the battle goes on with Godric (the
+# Goblin's turn comes), won; then Alaron alone casts Escape: with nobody left who can act the party loses under the
+# game's rule (scene 1298).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-escape.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 1 1                          # Escape at level 1 (one target; at a higher level it takes several members)
+recruit Godric
+roll 1
+encounter Goblin
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+cast 1 self                          # Alaron escapes (the only target Escape takes)
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-01-escape-a
+wait 30
+screenshot spell-01-escape-b
+wait-until action 0 timeout 1200     # (hung here before the fix)
+where after escape
+turns 2                              # Godric's turns: Z; the Goblin acts
+wait-until turns 0 timeout 9000
+expect game 2
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+dismiss Godric
+expect party 1
+encounter Goblin
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+cast 1 self                          # alone: the party is left incapacitated
+wait-until action 0 timeout 1200
+wait-until game 12 timeout 3000      # the lost scene (dialogue 1298)
+skip on
+wait-until game 1 timeout 6000
+skip off
+wait 120
+expect game 1
+god off
+quit
