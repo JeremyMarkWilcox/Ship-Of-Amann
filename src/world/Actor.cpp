@@ -366,6 +366,12 @@ DCMSub2 *AllocPlayerAudio(playerData *p, audioKeyEntryB *entry, u16 type, u16 in
 // True if the actor is petrified and stands still (its animation is frozen).
 u8 IsFrozen(playerData *p) {
     if (!p->petrified) return false;
+    // PORT (the battle tour, BT-03): not until the animation it is in has finished. A hold spell (Frozen Doom, Web of
+    // Starlight, Wall of Bones) holds its target as the hit lands; the N64 ran 2-3 ticks a frame, so the target's
+    // reaction started before the next frame's reset to standing and played out. At one tick a frame the reset came
+    // first, the target counted as held mid-reaction, its last animation never came back to 0, and FinishAttack waited
+    // for it for ever: the battle hung.
+    if (p->lastAniType != 0) return false;
     if (p->ani_type != 0) return false;
     return p->startAniType == 0;
 }

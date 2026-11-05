@@ -679,8 +679,10 @@ void combatspellvisuals_free(void){
     if (b7) Scene::SetFogFlag(b7->sceneDat);
     entry->playerDat->petrified = false;
   }
-  HFREE(SpellVisuals.actors,1871);
-  HFREE(SpellVisuals.freeActors,1872);
+  // PORT (the battle tour, BT-03): the actors' list is freed after the casts below, which end their holds through it
+  // (spellvisuals_petrify_2 reads and writes SpellVisuals.actors). The ROM freed it first: a battle that ended with a
+  // hold spell still on someone wrote into freed memory, on PC into the heap's own block links (a crash at the next
+  // free).
   for (i = 0; i < SpellVisCountA; i++) {
     SpellVisualTypeA *cast = &SpellVisuals.casts[i];
     if (cast->flags & SPELLVISUAL_ALLOCED) {
@@ -697,6 +699,8 @@ void combatspellvisuals_free(void){
       }
     }
   }
+  HFREE(SpellVisuals.actors,1871);
+  HFREE(SpellVisuals.freeActors,1872);
   HFREE(SpellVisuals.casts,1904);
   HFREE(SpellVisuals.freeCasts,1905);
   CLEAR(&SpellVisuals);

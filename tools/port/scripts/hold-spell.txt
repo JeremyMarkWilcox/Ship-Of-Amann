@@ -1,0 +1,34 @@
+# BT-03 (the battle tour): a battle hung after a hold spell (Frozen Doom, Web of Starlight, Wall of Bones) landed on
+# Alaron: at the port's one tick a frame he counted as held before his hit reaction started, so the reaction never
+# ended and the attack's finish waited for it for ever (combat state 4). The Gorgon party of Overworld (17, 21),
+# object 5, casts Frozen Doom twice: the first passes, the second holds the lone Alaron, and with nobody left who can
+# act the battle is lost and its scene plays, instead of hanging. About 3 minutes of game time.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\hold-spell.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+god on                               # T9: the party can't die
+battles off                          # no other party chases the player meanwhile
+press-until popup 0 B every 20 timeout 300
+warp 0 17 21 53.90 43.89 24.83
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+fight 5                              # the Gorgon's battle, as touching it
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1500
+where spawns
+turns 2                              # Z for Alaron's turns: the Gorgon casts
+wait-until turns 0 timeout 12000     # (hung here before the fix)
+skip on                              # through the lost battle's scene
+wait-until game 1 timeout 6000
+skip off
+wait 120
+expect game 1
+where after
+god off
+quit
