@@ -1,0 +1,242 @@
+# The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 2 (naming): one battle per
+# spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Teleportation, Brilliance, Stupidity, Banishing, Charming, Control Marquis, Endurance, Sense Aura, Weakness.
+# Left out: Detecting Traps (Spell Unavailable in battle); Opening (Spell Unavailable in battle).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-naming.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40                        # the walk's circle: 13
+stat 0 STAM 120
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 12 10
+spell 0 13 10
+spell 0 14 10
+spell 0 15 10
+spell 0 16 10
+spell 0 17 10
+spell 0 19 10
+spell 0 21 10
+spell 0 22 10
+roll 1
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 12 40 35                            # Teleportation
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-12-teleportation-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-12-teleportation-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 13 self                            # Brilliance
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-13-brilliance-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-13-brilliance-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 14                             # Stupidity
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-14-stupidity-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-14-stupidity-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter AirElemental
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 15                             # Banishing
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-15-banishing-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-15-banishing-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Goblin
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 16                             # Charming
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-16-charming-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-16-charming-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Marquis
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 17                             # Control Marquis
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-17-controlmarquis-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-17-controlmarquis-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 19 self                            # Endurance
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-19-endurance-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-19-endurance-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 21                             # Sense Aura
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-21-senseaura-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-21-senseaura-b
+wait-until aura 1 timeout 900
+wait 30
+screenshot spell-21-senseaura-c
+press A
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 22                             # Weakness
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-22-weakness-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-22-weakness-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit

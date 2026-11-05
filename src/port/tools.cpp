@@ -163,13 +163,15 @@ static ItemInstance* WornItem(int member, u16 id, int* gearIndex);
 // action ends when the turn moves on (`wait-until action 0`).
 namespace {
 struct ToolAction {
-    int kind = 0;          // 0 none, 1 cast, 2 use
+    int kind = 0;          // 0 none, 1 cast, 2 use, 3 walk
     int what = -1;         // cast: the SpellInd; use: the item id, -2 Lay On Hands, -3 Heal With Herbs
     int target = -1;       // a fighter's number (combatEnts), -1 the game's own choice, -2 the caster
     bool atPoint = false;  // an area spell: the marker put at (px, pz)
     float px = 0, pz = 0;
     int stage = 0;         // 0 waiting for the turn, 1 aimed (the target choice at the next read), 2 acting
     int waited = 0;
+    float lastDist = 1e9f; // walk: the distance left when it last shrank
+    int stuck = 0;         // walk: reads without progress
     const CombatEntity* who = nullptr;
     int result = 0;        // 0 none yet, 1 done, -1 failed
     std::string words;     // for the log
@@ -200,6 +202,18 @@ static void ActionFail(const char* why) {
 static const char* FighterName(int i) {
     CombatEntity* e = i >= 0 && i < (int)gCombatP->EntCount ? gCombatP->combatEnts[i] : nullptr;
     return e && e->charSheetP ? e->charSheetP->name : "?";
+}
+// Could this member do the action at all (the spell in its book, the charged item worn)? Potions and flasks: anyone.
+static bool ActionMemberFits(CharSheet* chara) {
+    if (sAction.kind == 1) {
+        u8 at;
+        return chara->spellbook && chara->spellbook->HaveSpell((ItemID)((DB_SPELL << 8) | SpellList[sAction.what]), &at);
+    }
+    if (sAction.kind == 2 && sAction.what >= 0 && ITEMIDTYPE(sAction.what) != DB_POTION) {
+        int gearIndex = 0, member = PartySlotOf(chara);
+        return member >= 0 && WornItem(member, (u16)sAction.what, &gearIndex) != nullptr;
+    }
+    return true;
 }
 // The request's first step on the fighter's turn: the menu's choice. Returns false when it was refused.
 static bool ActionStart(CombatEntity* cur) {
@@ -340,7 +354,7 @@ static void ActionAim(CombatEntity* cur) {
     sAction.waited = 0;
     Port_Log("tools: %s %s: confirmed (combat state %u)", sAction.words.c_str(), buf, gGlobals.combatBytes[0]);
 }
-static void ActionTick() {
+static void ActionTick(u16* buttons) {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
         if (sAction.stage == 2) { Port_Log("tools: %s: done (the battle ended)", sAction.words.c_str()); sAction.kind = 0; sAction.result = 1; }
         else ActionFail("the battle ended first");
@@ -366,8 +380,61 @@ static void ActionTick() {
         if (++sAction.waited > 1800) ActionFail("no party member's turn came (30 s)");
         return;
     }
+    if (sAction.kind != 3 && !ActionMemberFits(ready->charSheetP)) {   // another member's spell or item: this turn is passed (Z)
+        bool other = false;
+        for (int i = 0; i < MAXPARTY && !other; i++)
+            if (PARTY->Members[i] && PARTY->Members[i] != ready->charSheetP && ActionMemberFits(PARTY->Members[i])) other = true;
+        if (other) {
+            if (sAction.who != ready) { Port_Log("tools: %s: not %s's (Z passes the turn)", sAction.words.c_str(), ready->charSheetP->name); sAction.who = ready; sAction.stuck = 0; }
+            if (++sAction.stuck % 30 == 1) *buttons |= 0x2000;
+            return;
+        }
+    }
     sAction.who = ready;
+    if (sAction.kind == 3) return;   // walk: the stick, below (Port_ToolsBattleStick)
     if (ActionStart(ready)) { sAction.stage = 1; sAction.waited = 0; }
+}
+// `walk <fighter>|<x> <z>`: the stick pushed toward the spot on the fighter's turn (as the player walks, inside the
+// turn's circle of moveRange) until it is reached (next to the fighter: the radii, 0.5 of a spot) or the fighter
+// stops getting closer (the circle's edge, a wall): then done (`action` 0) and the fighter still choosing.
+void Port_ToolsBattleStick(s8* stickX, s8* stickY) {
+    if (sAction.kind != 3 || !Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) return;
+    CombatEntity* cur = gCombatP->current_Ent;
+    if (gGlobals.combatBytes[0] != 1 || cur != sAction.who) return;
+    playerData* actor = gGlobals.combatActors[cur->index];
+    if (!actor) { ActionFail("the walker has no body"); return; }
+    float wantX = sAction.px, wantZ = sAction.pz, near = 0.5f;
+    if (!sAction.atPoint) {
+        CombatEntity* t = sAction.target >= 0 && sAction.target < (int)gCombatP->EntCount ? gCombatP->combatEnts[sAction.target] : nullptr;
+        playerData* ta = t ? gGlobals.combatActors[t->index] : nullptr;
+        if (!ta) { ActionFail("no such fighter to walk to"); return; }
+        wantX = ta->collision.pos.x;
+        wantZ = ta->collision.pos.z;
+        near = ta->scaleRad + actor->scaleRad + 0.05f;   // (collision keeps the bodies the radii apart)
+    }
+    float dx = wantX - actor->collision.pos.x, dz = wantZ - actor->collision.pos.z;
+    float dist = _sqrtf(dx * dx + dz * dz);
+    bool done = dist <= near;
+    if (!done) {
+        if (dist < sAction.lastDist - 0.01f) { sAction.lastDist = dist; sAction.stuck = 0; }
+        else if (++sAction.stuck > 40) done = true;   // (the circle's edge, a wall)
+    }
+    if (done || ++sAction.waited > 1800) {
+        cur->UpdateFromActor();
+        Port_Log("tools: %s: %s at (%.1f, %.1f), %.1f from the spot (cell (%d, %d))", sAction.words.c_str(), dist <= near ? "arrived" : "stopped",
+                 actor->collision.pos.x, actor->collision.pos.z, dist, cur->GetCoordXU8(), cur->GetCoordYU8());
+        sAction.kind = 0;
+        sAction.result = 1;
+        return;
+    }
+    // the stick's push for a world direction: the inverse of adjust_camera_joystick (Controls.cpp)
+    vec2f dir = {PHANDLE.camera->rotationXZ.x, PHANDLE.camera->rotationXZ.y};
+    Vec2Normalize(&dir);
+    float ox = dx / dist, oz = dz / dist;
+    float jx = dir.y * ox - dir.x * oz, jy = dir.x * ox + dir.y * oz;
+    float sx = -jx * 80.0f, sy = jy * 80.0f;
+    *stickX = (s8)(sx > 80 ? 80 : sx < -80 ? -80 : sx);
+    *stickY = (s8)(sy > 80 ? 80 : sy < -80 ? -80 : sy);
 }
 static bool ActionRequest(int kind, int what, int target, bool atPoint, float px, float pz, const char* words) {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
@@ -394,14 +461,21 @@ bool Port_ToolsRequestCast(int spell, int target, bool atPoint, float px, float 
     if (atPoint) snprintf(words + strlen(words), sizeof words - strlen(words), " at (%.1f, %.1f)", px, pz);
     return ActionRequest(1, spell, target, atPoint, px, pz, words);
 }
-bool Port_ToolsRequestUse(int item, int target) {
+bool Port_ToolsRequestUse(int item, int target, bool atPoint, float px, float pz) {
     char words[80];
     if (item == -2) snprintf(words, sizeof words, "use hands");
     else if (item == -3) snprintf(words, sizeof words, "use herbs");
     else snprintf(words, sizeof words, "use %04X", item);
     if (target == -2) strncat(words, " self", sizeof words - strlen(words) - 1);
     else if (target >= 0) snprintf(words + strlen(words), sizeof words - strlen(words), " %d", target);
-    return ActionRequest(2, item, target, false, 0, 0, words);
+    if (atPoint) snprintf(words + strlen(words), sizeof words - strlen(words), " at (%.1f, %.1f)", px, pz);
+    return ActionRequest(2, item, target, atPoint, px, pz, words);
+}
+bool Port_ToolsRequestWalk(int target, bool atPoint, float px, float pz) {
+    char words[80];
+    if (atPoint) snprintf(words, sizeof words, "walk to (%.1f, %.1f)", px, pz);
+    else snprintf(words, sizeof words, "walk to fighter %d", target);
+    return ActionRequest(3, 0, target, atPoint, px, pz, words);
 }
 int Port_ToolsActionState() {
     if (sAction.kind) return sAction.stage == 2 ? 1 : 2;
@@ -458,7 +532,7 @@ void Port_ToolsBattleTick(u16* buttons) {
         return;
     }
     if (sAction.kind) {   // (the spell tour) `cast` / `use`: the action on the next player-controlled turn
-        ActionTick();
+        ActionTick(buttons);
         if (sAction.kind && sAction.stage < 2) return;   // (waiting or aiming: no Z from `turns` meanwhile)
     }
     if (!sBattle && sTurns != 0) {   // (the battle tour) `turns <n>`: Z for each player-controlled turn
@@ -912,9 +986,13 @@ bool Port_ToolsEquip(int member, u16 item) {
     u8 error = PARTY->GetEquipError((u8)member, (char)slot, &replaced);   // (the party menu's own path)
     int gearIndex;
     ItemInstance* worn = WornItem(member, item, &gearIndex);
-    Port_Log("tools: equip %04X on %s: %s %d (charges %d; replaced %04X; the pack holds %d more)", item,
+    static const char* const kAspects[] = {"no aspect", "lunar", "solar", "aspect ?"};
+    ItemInstance* inPack = PARTY->Inventory->GetItemEntry(slot) ? &PARTY->Inventory->GetItemEntry(slot)->base : nullptr;
+    Port_Log("tools: equip %04X on %s: %s %d (charges %d; replaced %04X; the pack holds %d more; the item %s, %s %s)", item,
              Port_ToolsPartyName(member), error ? "refused, error" : "worn", error,
-             worn && worn->spellCharge ? worn->spellCharge->Charges : -1, replaced, Port_ToolsItemCount(item));
+             worn && worn->spellCharge ? worn->spellCharge->Charges : -1, replaced, Port_ToolsItemCount(item),
+             kAspects[inPack && inPack->aspect < 3 ? inPack->aspect : 3], Port_ToolsPartyName(member),
+             kAspects[PARTY->Members[member]->EXP && PARTY->Members[member]->EXP->GetAspect() < 3 ? PARTY->Members[member]->EXP->GetAspect() : 3]);
     return error == 0 && worn;
 }
 bool Port_ToolsUnequip(int member, u16 item) {

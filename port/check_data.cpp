@@ -414,8 +414,9 @@ u32 CheckDatabases() {
                 if (!GoodName(db->spells[i].name, sizeof db->spells[i].name) || IdType(db->spells[i].Id) != DB_SPELL) ok = false;
             Check(ok, "spells: %u in %u schools, every name readable, every ID a spell", db->Total, 6);
             for (u32 i = 0; i < db->Total && i < 400; i++)
-                Line("    spell %3u  %04X  %-22s school %u damage %u stamina %u target %u range %u aspect %02X", i, db->spells[i].Id, db->spells[i].name,
-                     db->spells[i].school, db->spells[i].damage, db->spells[i].stamina, db->spells[i].target, db->spells[i].range, db->spells[i].aspectFlag);   // (N5: target, range per cast level, the aspect bits)
+                Line("    spell %3u  %04X  %-22s school %u damage %u stamina %u target %u range %u aspect %02X special %u", i, db->spells[i].Id, db->spells[i].name,
+                     db->spells[i].school, db->spells[i].damage, db->spells[i].stamina, db->spells[i].target, db->spells[i].range, db->spells[i].aspectFlag,
+                     db->spells[i].Aspect);   // (N5: target, range per cast level, the aspect bits; the spell tour: special 1 the target needs a true name, 2 heavy, 3 solar, 4 lunar)
         }
         // weapons
         {

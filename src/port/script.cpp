@@ -37,7 +37,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action };
 
@@ -467,12 +467,36 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             c->count = (int)strtol(word.c_str(), nullptr, 16);
             if (word.find_first_not_of("0123456789") == std::string::npos) c->value = atoi(word.c_str());
         } else ok = false;
+        c->targetX = c->targetZ = 0;
+        c->name = "";    // "spot": a spot (x z) for an area spell's marker
         if (ok && (in >> a)) {
             if (a == "self") c->timeout = -2;
-            else if (!a.empty() && a.find_first_not_of("0123456789") == std::string::npos) c->timeout = atoi(a.c_str());
-            else ok = false;
+            else if (!a.empty() && a.find_first_not_of("0123456789") == std::string::npos) {
+                c->timeout = atoi(a.c_str());
+                std::string b;
+                if (in >> b) {   // two numbers: a spot
+                    c->name = "spot";
+                    c->targetX = (float)atof(a.c_str());
+                    c->targetZ = (float)atof(b.c_str());
+                    c->timeout = -1;
+                    ok = !b.empty() && b.find_first_not_of("0123456789.-") == std::string::npos;
+                }
+            } else ok = false;
             ok = ok && !(in >> a);
         }
+    } else if (op == "walk") {   // walk <fighter>|<x> <z> (the spell tour): in a battle, the fighter walks there on its turn
+        c->op = Op::Walk;
+        std::string b;
+        ok = (bool)(in >> a) && !a.empty() && a.find_first_not_of("0123456789.-") == std::string::npos;
+        c->timeout = 0;
+        c->count = ok ? atoi(a.c_str()) : -1;
+        if (ok && (in >> b)) {
+            ok = !b.empty() && b.find_first_not_of("0123456789.-") == std::string::npos;
+            c->timeout = 1;
+            c->targetX = (float)atof(a.c_str());
+            c->targetZ = (float)atof(b.c_str());
+        }
+        ok = ok && !(in >> a);
     } else if (op == "cast") {   // cast <spell 0-58> [<fighter>|self|<x> <z>] (the spell tour): the spell book's spell on the next party turn
         c->op = Op::Cast;
         c->count = -1;   // the target fighter, -2 self, -1 the game's choice
@@ -1072,12 +1096,19 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Use:   // (K11k; in a battle the spell tour's item use)
             if (st.appState == 1 && st.gameState == 2) {
-                if (!Port_ToolsRequestUse(c.count, c.timeout)) {
+                if (!Port_ToolsRequestUse(c.count, c.timeout, c.name == "spot", c.targetX, c.targetZ)) {
                     Port_Log("script line %d FAILED: use (in a battle) %d", c.line, c.count);
                     gRun.failures++;
                 }
-            } else if (c.value < 0 || c.timeout != -1 || !Port_ToolsUse(c.value)) {
-                Port_Log("script line %d FAILED: use %d%s", c.line, c.value, c.value < 0 || c.timeout != -1 ? " (an item use: only in a battle)" : "");
+            } else if (c.value < 0 || c.timeout != -1 || c.name == "spot" || !Port_ToolsUse(c.value)) {
+                Port_Log("script line %d FAILED: use %d%s", c.line, c.value, c.value < 0 || c.timeout != -1 || c.name == "spot" ? " (an item use: only in a battle)" : "");
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Walk:   // (the spell tour)
+            if (!Port_ToolsRequestWalk(c.count, c.timeout == 1, c.targetX, c.targetZ)) {
+                Port_Log("script line %d FAILED: walk", c.line);
                 gRun.failures++;
             }
             done = true;

@@ -1,0 +1,262 @@
+# The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 5 (star): one battle per
+# spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Photosynthesis, Solar Wrath, Starlight Shield, Dexterity, Clumsiness, Frozen Doom, Light, Stellar Gravity, Web Of Starlight, Whitefire.
+# Left out: Detect Moon Phase (crashes (SP-03)); Detect Sun Phase (crashes (SP-03)); Stealth (Spell Unavailable in battle).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-star.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40                        # the walk's circle: 13
+stat 0 STAM 120
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 46 10
+spell 0 47 10
+spell 0 48 10
+spell 0 51 10
+spell 0 52 10
+spell 0 53 10
+spell 0 54 10
+spell 0 56 10
+spell 0 57 10
+spell 0 58 10
+roll 1
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 46 self                            # Photosynthesis
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-46-photosynthesis-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-46-photosynthesis-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 47                             # Solar Wrath
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-47-solarwrath-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-47-solarwrath-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 48 self                            # Starlight Shield
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-48-starlightshield-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-48-starlightshield-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 51 self                            # Dexterity
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-51-dexterity-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-51-dexterity-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 52                             # Clumsiness
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-52-clumsiness-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-52-clumsiness-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 53                             # Frozen Doom
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-53-frozendoom-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-53-frozendoom-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 54                             # Light
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-54-light-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-54-light-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 56                             # Stellar Gravity
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-56-stellargravity-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-56-stellargravity-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 57                             # Web Of Starlight
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-57-webofstarlight-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-57-webofstarlight-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 58                             # Whitefire
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-58-whitefire-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-58-whitefire-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit

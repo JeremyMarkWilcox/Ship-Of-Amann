@@ -1,0 +1,262 @@
+# The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 1 (elemental): one battle per
+# spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Immolation, Air Shield, Control Elem, Debilitation, Dragon Flames, Earth Smite, Fireball, Lightning, Strength, Wind.
+# Left out: Escape (hangs the battle (SP-01)); Remove Poison (needs a poisoned ally with a true name).
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-elemental.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40                        # the walk's circle: 13
+stat 0 STAM 120
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 0 10
+spell 0 3 10
+spell 0 4 10
+spell 0 5 10
+spell 0 6 10
+spell 0 7 10
+spell 0 8 10
+spell 0 9 10
+spell 0 10 10
+spell 0 11 10
+roll 1
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 0                             # Immolation
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-00-immolation-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-00-immolation-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 3 self                            # Air Shield
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-03-airshield-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-03-airshield-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter AirElemental
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 4                             # Control Elem
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-04-controlelem-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-04-controlelem-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 5                             # Debilitation
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-05-debilitation-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-05-debilitation-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 6                             # Dragon Flames
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-06-dragonflames-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-06-dragonflames-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 7                             # Earth Smite
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-07-earthsmite-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-07-earthsmite-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 8 1                            # Fireball
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-08-fireball-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-08-fireball-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 9                             # Lightning
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-09-lightning-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-09-lightning-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 10 self                            # Strength
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-10-strength-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-10-strength-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 11                             # Wind
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-11-wind-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-11-wind-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit

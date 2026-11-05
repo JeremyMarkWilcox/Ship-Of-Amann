@@ -161,6 +161,7 @@ void Controller::ReadInput() {
     Port_ControlsPad(&pads[0].button, &pads[0].stick_x, &pads[0].stick_y, &pads[0].right_stick_x, &pads[0].right_stick_y);
     Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
+    Port_ToolsBattleStick(&pads[0].stick_x, &pads[0].stick_y);   // PORT (the spell tour): `walk` in a battle
     Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question
     Port_ToolsSaveTick();                    // PORT (stage T5): quick save / load
     Port_AutosaveTick(pads[0].button);       // PORT (O2): the autosave (a battle, a door, ten minutes)

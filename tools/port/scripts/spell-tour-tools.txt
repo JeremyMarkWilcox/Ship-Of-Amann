@@ -1,7 +1,8 @@
 # The spell tour's tools (sweep 7): `cast <spell> [<fighter>|self|<x> <z>]` casts a spell of the member's book on the
 # next party turn as the skills menu does, `use <hex item>|hands|herbs [<fighter>|self]` drinks a potion, throws a
-# flask or uses a worn item's spell charge as the items menu does; `wait-until action 0` waits for the action's turn
-# to end. Alaron (Wizard 10, every die 1: the casts land) against two Trolls: Lightning on a Troll, Haste on himself,
+# flask or uses a worn item's spell charge as the items menu does, `walk <fighter>|<x> <z>` walks the fighter there on
+# its turn; `wait-until action 0` waits for the action's turn to end. Alaron (Wizard 10, every die 1: the casts land)
+# against two Trolls: a walk toward one (it stops at his turn's circle), Lightning on the far Troll, Haste on himself,
 # a Healing Potion drunk, a Fire Flask thrown, the Lightning wand's charge, then Fireball (an area spell) at a Troll.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-tools.txt
 
@@ -31,6 +32,9 @@ wait 240
 wait-until combat 1 timeout 3000     # Alaron's turn
 where before
 
+walk 2                               # Alaron walks up to fighter 2 (the stick, inside his turn's circle)
+wait-until action 0 timeout 1200
+where walked
 cast 9 1                             # Lightning on fighter 1 (the far Troll)
 expect text Lightning cast on Troll timeout 600
 wait-until action 0 timeout 1200

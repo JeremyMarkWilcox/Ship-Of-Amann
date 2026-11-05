@@ -131,10 +131,16 @@ int Port_ToolsTurnsLeft();
 // a potion of the pack (hex id 10xx) drunk, a flask (1000-1003) thrown, a worn item's spell charge (a wand, an
 // amulet...) used, or `hands` / `herbs` (the Healer's entries), the same way. Refused as the menus refuse (the spell
 // not in the book or without its ingredient, the potion of no use now, no charges). `wait-until action 0` waits for
-// the action to end (its turn moved on); -1: the last one failed.
+// the action to end (its turn moved on); -1: the last one failed. A spell or worn item of another member: the turn is
+// passed with Z until that member's comes.
 bool Port_ToolsRequestCast(int spell, int target, bool atPoint, float px, float pz);
-bool Port_ToolsRequestUse(int item, int target);   // item: a hex id, -2 Lay On Hands, -3 Heal With Herbs
+bool Port_ToolsRequestUse(int item, int target, bool atPoint, float px, float pz);   // item: a hex id, -2 Lay On Hands, -3 Heal With Herbs
 int Port_ToolsActionState();   // 2 waiting or aiming, 1 acting, 0 done or none, -1 the last one failed
+// `walk <fighter>|<x> <z>`: on the fighter's turn the stick is pushed toward the spot (as the player walks: inside the
+// turn's circle of moveRange) until it is reached or the fighter stops getting closer; then it is still choosing
+// (`action` 0), so a `cast` can follow (a short-range spell on a fighter 5 away).
+bool Port_ToolsRequestWalk(int target, bool atPoint, float px, float pz);
+void Port_ToolsBattleStick(s8* stickX, s8* stickY);   // (Controller.cpp, after Port_ToolsBattleTick)
 
 // T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
 // InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's

@@ -1,0 +1,262 @@
+# The spell tour (sweep 7), step D: a Windows screenshot of each spell's visual, school 4 (mirror): one battle per
+# spell, Alaron (Wizard 10, every die 1: the cast lands) walks up to the enemy and casts at level 10; two shots: during
+# the cast animation (combat state 2) and at the hit (state 4). Spells: Poison, Mirror, vs. Elemental, vs. Naming, vs. Necromancy, vs. Star, Dispel Elemental, Dispel Naming, Dispel Necro, Dispel Star.
+# Left out: none.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-mirror.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers
+god on                               # T9: the party can't die
+battles off
+turbo 4
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40                        # the walk's circle: 13
+stat 0 STAM 120
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 36 10
+spell 0 37 10
+spell 0 38 10
+spell 0 39 10
+spell 0 40 10
+spell 0 41 10
+spell 0 42 10
+spell 0 43 10
+spell 0 44 10
+spell 0 45 10
+roll 1
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 36                             # Poison
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-36-poison-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-36-poison-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 37 self                            # Mirror
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-37-mirror-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-37-mirror-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 38 self                            # vs. Elemental
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-38-vselemental-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-38-vselemental-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 39 self                            # vs. Naming
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-39-vsnaming-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-39-vsnaming-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 40 self                            # vs. Necromancy
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-40-vsnecromancy-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-40-vsnecromancy-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 41 self                            # vs. Star
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-41-vsstar-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-41-vsstar-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 42 1                            # Dispel Elemental
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-42-dispelelemental-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-42-dispelelemental-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 43 1                            # Dispel Naming
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-43-dispelnaming-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-43-dispelnaming-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 44 1                            # Dispel Necro
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-44-dispelnecro-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-44-dispelnecro-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+
+hp 0 255                             # stamina back
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 45 1                            # Dispel Star
+wait-until combat 2 timeout 900      # the cast animation
+wait 40
+screenshot spell-45-dispelstar-a
+wait-until combat 4 timeout 900      # the hit
+wait 15
+screenshot spell-45-dispelstar-b
+wait-until action 0 timeout 2400
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit
