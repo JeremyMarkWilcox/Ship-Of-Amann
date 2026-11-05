@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-65 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+67 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -73,6 +73,8 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | The camera goes behind him |
 | port | Four doors leave the camera inside a wall, a pillar or a house when you come through, so Alaron can't be seen: the two doors out of the farmhouse near Talewok, the weapon trainer's door in Ugarit and the Apprentice's Quarters door in Jundar's school | Alaron arrives where the camera can see him |
+| port | Some enemies start a battle past the edge of the battle grid and stand still the whole battle (eleven battlefields; on one, terrain 18, nobody can move) | The grid covers the whole battlefield: everyone can move |
+| port | A rare crash as a battle ends ("FreePlayer: Invalid Free") | Fixed |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
 | port | Moving textures leak memory every time they load | Freed properly |

@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-04: 118 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, 2026-11-04).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-04: 120 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73 and B74 from the battle tour, 2026-11-04).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -107,6 +107,8 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B70 | With no gold, the traders' spice and the sailor's legend (1 gold each) come free | bug | fixes | Low | The forest road; Port Saiid | — | Fixed (port, U16) | fixed 6354b7b (`dialogue_patch.cpp` gold checks, new lines; B4-07) | |
 | B71 | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | bug | fixes | High | Chaos Isle tower, level 2 (1,3), the ladder "fromL2" | — | Fixed (port, U17) | fixed c43cd8a (`Camera::Mode1`: out behind the player when straight above the aim; D-01, the door tour) | chaos-tower |
 | B72 | Four doors leave the camera inside a wall, a pillar or a house on arrival, so Alaron can't be seen | bug | fixes | Low | The farmhouse exits near Talewok (Overworld (9,12)), Ugarit (13,1) "weap_train_exit", Jundar's school (1,1) "ApprenQtrL1" | — | Fixed (port, U18) | fixed 1a0795e + f830896 (`map_patch.cpp` `kPointPatches`: three exits face their door, ApprenQtrL1 moved clear of the pillar; Ugarit's hallwayB left as shipped: the floating room) | door-arrivals |
+| B73 | Some enemies spawn where the battle grid doesn't reach and can't move all battle | bug | fixes | Medium | 11 of the 28 battlefields (battlefield 20, terrain 18: no fighter on the grid; 4/5, 12/13, 14/15, 16, 18, 24-27: a few spawn points) | — | Fixed (port, U22) | fixed 70258a7 (`include/port/battle_grid.h`: the grid reaches the ground's far edge, the ROM ignored the map's origin; `CheckBattleGrids`, check 393) | battle-tour-tools |
+| B74 | A rare crash when a battle ends ("FreePlayer: Invalid Free") | bug | fixes | High | Any battle against a map party (seen at Overworld (14,27), (5,23)) | — | Fixed (port, U22) | fixed 70258a7 (`Wander.cpp` `FreeWanderHead`: the freed wanderer list's pointer and count cleared; the battle's end walked it) | — |
 
 ## Exploits (12)
 
