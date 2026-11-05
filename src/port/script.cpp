@@ -37,7 +37,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns };
 
@@ -463,6 +463,15 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "turns") {   // turns <n> (the battle tour): Z for the party's turns for n rounds
         c->op = Op::Turns;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 99 && !(in >> a);
+    } else if (op == "dialogue") {   // dialogue <n> [<line>] (the battle tour): conversation n here, from line <line>
+        c->op = Op::Dialogue;
+        c->count = -1;
+        ok = (bool)(in >> c->value) && c->value > 0;
+        int line;
+        if (ok && (in >> line)) {
+            c->count = line;
+            ok = line >= 0 && line < 256 && !(in >> a);
+        }
     } else if (op == "talk") {   // talk <hex entity> (K11j): start that NPC's conversation, as A next to it
         c->op = Op::Talk;
         ok = (bool)(in >> c->name) && !(in >> a);
@@ -1045,6 +1054,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::Turns:
             if (!Port_ToolsRequestTurns(c.value)) {
                 Port_Log("script line %d FAILED: turns %d", c.line, c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Dialogue:   // (the battle tour)
+            if (!Port_ToolsDialogue(c.value, c.count)) {
+                Port_Log("script line %d FAILED: dialogue %d", c.line, c.value);
                 gRun.failures++;
             }
             done = true;

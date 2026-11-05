@@ -51,6 +51,8 @@ int sFall = -1;         // Q21: the member asked to fall, -1 none
 int sTurns = 0;
 const void* sTurnsFor = nullptr;
 int sTurnsWait = 0;
+int sDialogueLine = -1;   // the battle tour's `dialogue <n> <line>`: the line to move to once the conversation runs
+int sDialogueWait = 0;
 u32 sTurnsOdd = 0;   // the battle's turn.oddRound when last seen: it flips at each round's end
 int sTurnsExtra = 0; // rounds past the last one without a party turn to stop on
 } // namespace
@@ -164,6 +166,16 @@ void Port_ToolsRequestFall(int member) {
     sFall = member;
 }
 void Port_ToolsBattleTick(u16* buttons) {
+    if (sDialogueLine >= 0) {   // (the battle tour) `dialogue <n> <line>`: the move once the conversation runs
+        if (dialougemode_pointer && dialougemode_pointer->borg13_dat && gGlobals.gameStateA == GameStateA_Dialog && ++sDialogueWait > 10) {
+            NextDialogStep(&dialougemode_pointer->inst, dialougemode_pointer->borg13_dat, (u8)sDialogueLine);
+            Port_Log("tools: dialogue: moved to line %d", sDialogueLine);
+            sDialogueLine = -1;
+        } else if (!dialougemode_pointer) {
+            Port_Log("tools: dialogue: ended before the move to line %d", sDialogueLine);
+            sDialogueLine = -1;
+        }
+    }
     if (sFall >= 0) {   // (Q21)
         int m = sFall;
         sFall = -1;
@@ -874,6 +886,44 @@ bool Port_ToolsCampAmbush(int terrain, int tier) {
     return true;
 }
 
+// The battle tour's `dialogue <n> [<line>]`: conversation <n> started where the player stands (as the camp's scenes
+// start theirs: dialoug_func with the current map), then, with a line, moved straight to that line with the game's own
+// step (NextDialogStep, as CreateNewDialouge_ does): the conversations that start a battle set their monsters and
+// battlefield on lines just before it, so a script jumps to the first of those and presses through.
+bool Port_ToolsDialogue(int borg13, int line) {
+    char what[40];
+    snprintf(what, sizeof what, "dialogue %d", borg13);
+    if (!BattleToolWalking(what)) return false;
+    // a dialogue object of the cell for it: its reference point and map, as the game starts it (a scene's cameras and
+    // actors are placed from that point; from point 0 a scene away from its map read a missing camera object)
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    const voxelObject* spot = nullptr;
+    for (u16 i = 0; map->voxelObjs && i < map->voxelObjCount && !spot; i++)
+        if (map->voxelObjs[i].header.type == VOXEL_Dialouge && map->voxelObjs[i].dialoug.borg_13 == borg13) spot = &map->voxelObjs[i];
+    if (spot) {
+        const dialoug_dat& d = spot->dialoug;
+        Port_Log("tools: %s: from its dialogue object (reference point %u)", what, d.RefPointID);
+        dialoug_func((u32)borg13, d.RefPointID, d.MapDatA, d.MapShortA, d.MapShortB, 0x7FFF);
+    } else
+        dialoug_func((u32)borg13, 0, gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2, 0x7FFF);
+    if (!dialougemode_pointer || !dialougemode_pointer->borg13_dat) {
+        Port_Log("tools: %s: the game didn't start it", what);
+        return false;
+    }
+    if (line >= 0) {
+        if (line >= dialougemode_pointer->borg13_dat->CmdCount) {
+            Port_Log("tools: %s: it has %u lines, not %d", what, dialougemode_pointer->borg13_dat->CmdCount, line);
+            return false;
+        }
+        // (the scene starts over from its first line when the game enters the conversation state: the move waits
+        // for that; Port_ToolsBattleTick)
+        sDialogueLine = line;
+        sDialogueWait = 0;
+    }
+    Port_Log("tools: %s started%s%d", what, line >= 0 ? " at line " : "", line >= 0 ? line : 0);
+    return true;
+}
+
 // T8 the game's cheats
 namespace {
 struct CheatEntry {
@@ -1037,6 +1087,20 @@ int Port_ToolsDialogueLine() {   // K11f: `wait-until line <n>`, `press-until li
     return line == 0xFF ? -1 : line;
 }
 static void LogNpcs();
+static void LogDialogue() {   // K11f: the conversation's line and the answers offered (the battle tour: also with no player)
+    if (dialougemode_pointer && isDialougeMode()) {
+        const dialougeInstance& in = dialougemode_pointer->inst;
+        std::string ans;
+        for (int i = 1; i < 9; i++)
+            if (in.diags[i].next != 0xFF && in.diags[i].txt) {
+                char one[16];
+                snprintf(one, sizeof one, " %u", in.diags[i].next);
+                ans += one;
+            }
+        Port_Log("tools: where: dialogue %u, line %u, answers:%s", dialougemode_pointer->borg13_dat ? dialougemode_pointer->borg13_dat->ID : 0,
+                 in.diags[0].next, ans.empty() ? " none" : ans.c_str());
+    }
+}
 // (the battle tour) In a battle, `where` lists the battlefield and each fighter's square on the grid: off the grid or
 // sharing cells with another fighter is a bad spawn.
 static void LogFighters() {
@@ -1081,6 +1145,7 @@ void Port_ToolsWhere(const char* why) {
     if (battle) LogFighters();
     if (!gPlayer) {
         if (battle) return;   // (no walking player in a battle: the fighters above say it all)
+        LogDialogue();
         Port_Log("tools: where (%s): no player", why ? why : "");
         return;
     }
@@ -1099,18 +1164,8 @@ void Port_ToolsWhere(const char* why) {
     GetActorPosOnWholeMap(&p, &whole);
     Port_Log("tools: where: on the whole map (walk-to) at (%.1f, %.1f)", whole.x, whole.z);   // K11f
     LogNpcs();
-    if (dialougemode_pointer && isDialougeMode()) {   // K11f: the conversation's line and the answers offered
-        const dialougeInstance& in = dialougemode_pointer->inst;
-        std::string ans;
-        for (int i = 1; i < 9; i++)
-            if (in.diags[i].next != 0xFF && in.diags[i].txt) {
-                char one[16];
-                snprintf(one, sizeof one, " %u", in.diags[i].next);
-                ans += one;
-            }
-        Port_Log("tools: where: dialogue %u, line %u, answers:%s", dialougemode_pointer->borg13_dat ? dialougemode_pointer->borg13_dat->ID : 0,
-                 in.diags[0].next, ans.empty() ? " none" : ans.c_str());
-    }
+    LogDialogue();
+
 }
 // K11f (B25): the talking NPCs (monster-party objects with a dialogue) of the player's cell, through the game's own
 // show check (some_monster_check). -1: none with that character here.

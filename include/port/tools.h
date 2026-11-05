@@ -116,6 +116,11 @@ void Port_ToolsEncounterTick();            // (Controller.cpp)
 // the enemies act (with `god on` the party stands); `wait-until turns 0` waits for it. In a battle `where` lists the
 // battlefield and each fighter's square on the grid ("OFF THE GRID", "SHARES CELLS WITH").
 bool Port_ToolsFight(int object);
+// `dialogue <n> [<line>]`: conversation n started where the player stands (dialoug_func with the cell's dialogue object
+// for it when there is one: its reference point and map, as the game starts it; else the current map), moved
+// to <line> by the game's own step when given (the battle tour's step C: a conversation's battle lines). Only while
+// walking, not under a popup.
+bool Port_ToolsDialogue(int borg13, int line);
 bool Port_ToolsCampAmbush(int terrain, int tier);
 bool Port_ToolsRequestTurns(int rounds);
 int Port_ToolsTurnsLeft();
