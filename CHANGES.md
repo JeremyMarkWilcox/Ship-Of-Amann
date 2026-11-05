@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-69 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+70 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -77,6 +77,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | A rare crash as a battle ends ("FreePlayer: Invalid Free") | Fixed |
 | port | A battle freezes for good after a hold spell (a Gorgon's Frozen Doom, Web of Starlight) lands on Alaron | The battle goes on; a lone Alaron held loses the battle, as the game intends |
 | port | A battle that ends while someone is still held by a spell can crash as it closes | Fixed |
+| port | Big monsters (Dracoverns, Manticores, Sand Worms) start a battle standing inside each other | Each starts on the nearest free spot |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
 | port | Moving textures leak memory every time they load | Freed properly |
