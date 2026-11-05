@@ -25,6 +25,8 @@
 #include "data/weapondb.h"
 #include "data/armordb.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/battle_grid.h"    // PORT (BT-05): Port_BattleFreeStart
+#include <cstdio>                // PORT (BT-05): the log's name
 
 #define FILENAME "../combatengine/combat.cpp"
 
@@ -222,6 +224,7 @@ u16 Combat_CreatePartyMembers(u8 ambush) {
             GET_CELL_SIZE(chara->ID, size);
             u8 x, z, rand, spell;
             Combat_GetSpawnPoint(gCombatP, &x, &z, &rand, size, ambush, true, false, count);
+            Port_BattleFreeStart(&gCombatP->substruct, &x, &z, size, chara->name);   // PORT (BT-05): not inside another fighter
             gCombatP->combatEnts[count] = (CombatEntity*)HALLOC(sizeof(CombatEntity), 570);
             gCombatP->combatEnts[count]->Init(chara, 0, x, z, rand, size, 0, count);
             count++;
@@ -243,6 +246,7 @@ u16 Combat_CreateAlly(ItemID id, u16 count, u8 ambush) {
         GET_CELL_SIZE(id, size);
         u8 x, z, rand, spell;
         Combat_GetSpawnPoint(gCombatP, &x, &z, &rand, size, ambush, true, false, 3);
+        Port_BattleFreeStart(&gCombatP->substruct, &x, &z, size, "the ally");   // PORT (BT-05): not inside another fighter
         CombatEntity* ent = (CombatEntity*)HALLOC(sizeof(CombatEntity), 607);
         gCombatP->combatEnts[count] = ent;
         ent->charSheetP = (CharSheet*)HALLOC(sizeof(CharSheet), 611);
@@ -291,6 +295,9 @@ void Combat_CreateEnemies(u16 count, u8 ambush) {
             GET_CELL_SIZE(id, size);
             u8 x, z, rand;
             Combat_GetSpawnPoint(gCombatP, &x, &z, &rand, size, ambush, false, false, i);
+            char portName[16];   // PORT (BT-05): not inside another fighter
+            snprintf(portName, sizeof portName, "enemy %04X", id);
+            Port_BattleFreeStart(&gCombatP->substruct, &x, &z, size, portName);
             CombatEntity* ent = (CombatEntity*)HALLOC(sizeof(CombatEntity), 709);
             gCombatP->combatEnts[count] = ent;
             ent->charSheetP = (CharSheet*)HALLOC(sizeof(CharSheet), 713);

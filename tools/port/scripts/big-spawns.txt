@@ -1,0 +1,43 @@
+# BT-05 (the battle tour): big enemies (Dracovern 4 cells, Manticore 3, Sand Worm 3) were placed on the battlefield's
+# spawn points (2-4 cells apart) with no look at the others, so they started inside each other. Since the fix a fighter
+# whose spawn square is taken starts on the nearest free square (the log: "battle: enemy 027A (4 cells) starts at ...").
+# Two camp ambushes with big enemies: terrain 7 tier 3 (Bandits and Dracoverns) and terrain 20 tier 4 (Chaos
+# Spellweavers and Manticores), a screenshot of each as the battle opens (before the enemies' first moves), then won.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\big-spawns.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+god on                               # T9: the party can't die
+battles off                          # no other party chases the player meanwhile
+press-until popup 0 B every 20 timeout 300
+camp-ambush 7 3                      # Bandits and Dracoverns
+wait-until game 2 timeout 600
+wait 150                             # (the fade-in; an ambush's enemies move first)
+screenshot big-spawns-dracoverns
+wait-until combat 1 timeout 3000
+where dracoverns
+win-battle
+wait-until game 6 timeout 3000
+wait 240
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+camp-ambush 20 4                     # Chaos Spellweavers and Manticores
+wait-until game 2 timeout 600
+wait 150
+screenshot big-spawns-manticores
+wait-until combat 1 timeout 3000
+where manticores
+win-battle
+wait-until game 6 timeout 3000
+wait 240
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+expect-standing
+god off
+quit
