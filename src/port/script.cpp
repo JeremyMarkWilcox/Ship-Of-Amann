@@ -37,9 +37,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action };
 
 struct Command {
     Op op;
@@ -121,6 +121,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
     else if (s == "popup") *w = What::Popup;   // the story tour: what holds the map paused (0 nothing, 1 a text popup; port/tools.h)
     else if (s == "turns") *w = What::Turns;   // the battle tour: rounds `turns` has left (0 done or none)
+    else if (s == "action") *w = What::Action;   // the spell tour: `cast` / `use` (2 waiting or aiming, 1 acting, 0 done, -1 failed)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
     else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
     else if (s == "cell") *w = What::Cell;       // N2: the player's cell as x * 100 + y (-1: no game)     // K11j: the party's gold (-1: no game)     // K11f: the conversation's line (-1: none)   // K11f: the party's size (0: no game)
@@ -153,11 +154,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Guide: return Port_GuideFirstMain();
     case What::Popup: return Port_ToolsTrekPopup();
     case What::Turns: return Port_ToolsTurnsLeft();
+    case What::Action: return Port_ToolsActionState();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action"};
     return kNames[(int)w];
 }
 
@@ -451,9 +453,47 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> which >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->name = which;
         c->value = a == "on";
-    } else if (op == "use") {   // use <object> (K11k): the cell's map object, as A next to it
+    } else if (op == "use") {   // use <object> (K11k): the cell's map object, as A next to it; in a battle (the spell
+        // tour) use <hex item>|hands|herbs [<fighter>|self]: a potion drunk, a flask thrown, a worn item's charge used
         c->op = Op::Use;
-        ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
+        std::string word;
+        ok = (bool)(in >> word);
+        c->value = -1;   // the map object (decimal)
+        c->count = -1;   // the item (hex), -2 hands, -3 herbs
+        c->timeout = -1; // the target: a fighter, -2 self, -1 the game's choice
+        if (ok && word == "hands") c->count = -2;
+        else if (ok && word == "herbs") c->count = -3;
+        else if (ok && !word.empty() && word.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos) {
+            c->count = (int)strtol(word.c_str(), nullptr, 16);
+            if (word.find_first_not_of("0123456789") == std::string::npos) c->value = atoi(word.c_str());
+        } else ok = false;
+        if (ok && (in >> a)) {
+            if (a == "self") c->timeout = -2;
+            else if (!a.empty() && a.find_first_not_of("0123456789") == std::string::npos) c->timeout = atoi(a.c_str());
+            else ok = false;
+            ok = ok && !(in >> a);
+        }
+    } else if (op == "cast") {   // cast <spell 0-58> [<fighter>|self|<x> <z>] (the spell tour): the spell book's spell on the next party turn
+        c->op = Op::Cast;
+        c->count = -1;   // the target fighter, -2 self, -1 the game's choice
+        c->targetX = c->targetZ = 0;
+        c->timeout = 0;  // 1: aimed at a spot (an area spell)
+        ok = (bool)(in >> c->value) && c->value >= 0 && c->value < 59;
+        if (ok && (in >> a)) {
+            if (a == "self") c->count = -2;
+            else if (!a.empty() && a.find_first_not_of("0123456789") == std::string::npos) {
+                c->count = atoi(a.c_str());
+                std::string b;
+                if (in >> b) {   // two numbers: a spot
+                    c->timeout = 1;
+                    c->targetX = (float)atof(a.c_str());
+                    c->targetZ = (float)atof(b.c_str());
+                    c->count = -1;
+                    ok = !b.empty() && b.find_first_not_of("0123456789.-") == std::string::npos;
+                }
+            } else ok = false;
+            ok = ok && !(in >> a);
+        }
     } else if (op == "fight") {   // fight <object> (the battle tour): the cell's battle party's battle, as its touch
         c->op = Op::Fight;
         ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
@@ -1030,9 +1070,21 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             else Port_ToolsPlace(c.targetX, c.targetY, c.targetZ);
             done = true;
             break;
-        case Op::Use:   // (K11k)
-            if (!Port_ToolsUse(c.value)) {
-                Port_Log("script line %d FAILED: use %d", c.line, c.value);
+        case Op::Use:   // (K11k; in a battle the spell tour's item use)
+            if (st.appState == 1 && st.gameState == 2) {
+                if (!Port_ToolsRequestUse(c.count, c.timeout)) {
+                    Port_Log("script line %d FAILED: use (in a battle) %d", c.line, c.count);
+                    gRun.failures++;
+                }
+            } else if (c.value < 0 || c.timeout != -1 || !Port_ToolsUse(c.value)) {
+                Port_Log("script line %d FAILED: use %d%s", c.line, c.value, c.value < 0 || c.timeout != -1 ? " (an item use: only in a battle)" : "");
+                gRun.failures++;
+            }
+            done = true;
+            break;
+        case Op::Cast:   // (the spell tour)
+            if (!Port_ToolsRequestCast(c.value, c.count, c.timeout == 1, c.targetX, c.targetZ)) {
+                Port_Log("script line %d FAILED: cast %d", c.line, c.value);
                 gRun.failures++;
             }
             done = true;

@@ -1,0 +1,75 @@
+# The spell tour's tools (sweep 7): `cast <spell> [<fighter>|self|<x> <z>]` casts a spell of the member's book on the
+# next party turn as the skills menu does, `use <hex item>|hands|herbs [<fighter>|self]` drinks a potion, throws a
+# flask or uses a worn item's spell charge as the items menu does; `wait-until action 0` waits for the action's turn
+# to end. Alaron (Wizard 10, every die 1: the casts land) against two Trolls: Lightning on a Troll, Haste on himself,
+# a Healing Potion drunk, a Fire Flask thrown, the Lightning wand's charge, then Fireball (an area spell) at a Troll.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-tour-tools.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance spell-details with-numbers   # N5: the rolls in the battle text
+god on                               # T9: the party can't die
+battles off                          # no party chases the player meanwhile
+spell 0 9 10                         # Alaron learns Lightning at level 10 (range 20: the far Troll is 15 away)
+spell 0 30 3                         # Haste at level 3
+spell 0 8 5                          # Fireball at level 5 (an area spell)
+skill 0 Wizard 10
+stat 0 INT 30
+give 0111 9                          # the ingredients (spice, herb, gemstone)
+give 0112 9
+give 0113 9
+give 1004 2                          # Healing Potions
+give 1000 2                          # Fire Flasks
+give 0D16 1                          # the Lightning wand, worn, with charges
+equip 0 0D16
+charges 0 0D16 3
+expect charges 0 0D16 3
+roll 1                               # every die shows 1: the casts succeed, the resists fail
+encounter Troll Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000     # Alaron's turn
+where before
+
+cast 9 1                             # Lightning on fighter 1 (the far Troll)
+expect text Lightning cast on Troll timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000     # the Trolls act, Alaron's turn again
+
+cast 30 self                         # Haste on himself
+expect text Haste cast on Alaron timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+
+hp 0 20                              # (with god on the blow leaves him at 44 of 46: hurt enough for the potion)
+use 1004 self                        # a Healing Potion drunk
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+
+use 1000 2                           # a Fire Flask thrown at fighter 2
+wait-until action 0 timeout 1200
+expect item 1000 1
+wait-until combat 1 timeout 3000
+
+use 0D16 1                           # the wand's Lightning on fighter 1
+wait-until action 0 timeout 1200
+expect charges 0 0D16 2
+wait-until combat 1 timeout 3000
+
+cast 8 2                             # Fireball (an area spell): the marker on fighter 2
+expect text Fireball cast on Troll timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+where after
+roll off
+
+win-battle                           # T3
+wait-until game 6 timeout 3000       # the results
+wait 240
+skip on                              # T2: through the results and the loot
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+god off
+quit

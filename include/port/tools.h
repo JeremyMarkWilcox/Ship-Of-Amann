@@ -124,6 +124,17 @@ bool Port_ToolsDialogue(int borg13, int line);
 bool Port_ToolsCampAmbush(int terrain, int tier);
 bool Port_ToolsRequestTurns(int rounds);
 int Port_ToolsTurnsLeft();
+// The spell and item tour (sweep 7; script only). `cast <spell 0-58> [<target>]`: on the next player-controlled turn
+// the fighter casts that spell of its book as the skills menu starts it (StartCasting: its own rolls, effect, visuals
+// and text), aimed at <target>: a fighter's number (as `where` lists them), `self`, or for an area spell `<x> <z>`
+// (the marker's spot, within the spell's range), else the game's own choice (as A at once). `use <item> [<target>]`:
+// a potion of the pack (hex id 10xx) drunk, a flask (1000-1003) thrown, a worn item's spell charge (a wand, an
+// amulet...) used, or `hands` / `herbs` (the Healer's entries), the same way. Refused as the menus refuse (the spell
+// not in the book or without its ingredient, the potion of no use now, no charges). `wait-until action 0` waits for
+// the action to end (its turn moved on); -1: the last one failed.
+bool Port_ToolsRequestCast(int spell, int target, bool atPoint, float px, float pz);
+bool Port_ToolsRequestUse(int item, int target);   // item: a hex id, -2 Lay On Hands, -3 Heal With Herbs
+int Port_ToolsActionState();   // 2 waiting or aiming, 1 acting, 0 done or none, -1 the last one failed
 
 // T5 Quick save / load and the save library: the game's save record (what the pak menu writes, QuestData::
 // InitSaveFile) kept as a file `saves/library/<name>.sav` next to the exe, and loaded back the way the pause menu's

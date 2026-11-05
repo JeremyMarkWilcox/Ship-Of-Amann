@@ -10,6 +10,9 @@
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
+#include "combat/substructA.h"   // (the spell tour: the grid's edges)
+#include "ui/widgets/CombatScrollMenu.h"   // (the spell tour: the skills menu's healing entries)
+#include "gameclasses/potion.h"   // (the spell tour: the potions' names)
 #include "ui/widgets/WidgetCombatTextbox.h"   // N5
 #include "lib/CRC.h"
 #include "save/QuestData.h"
@@ -151,6 +154,259 @@ bool Port_ToolsRequestTurns(int rounds) {
 int Port_ToolsTurnsLeft() {
     return sTurns < 0 ? 1 : sTurns;
 }
+static ItemInstance* WornItem(int member, u16 id, int* gearIndex);
+
+// The spell and item tour (sweep 7): `cast <spell> [<target>]` and `use <item> [<target>]` on a party member's turn, the
+// way the C-down / C-up menus start the action (the spell book's or the item's spell chosen, StartCasting; a potion
+// taken in hand, the attack's target choice), then the target choice confirmed one read later as A would, so the game's
+// own cast runs (its rolls, effect, visuals and text). The request waits for the next player-controlled turn; the
+// action ends when the turn moves on (`wait-until action 0`).
+namespace {
+struct ToolAction {
+    int kind = 0;          // 0 none, 1 cast, 2 use
+    int what = -1;         // cast: the SpellInd; use: the item id, -2 Lay On Hands, -3 Heal With Herbs
+    int target = -1;       // a fighter's number (combatEnts), -1 the game's own choice, -2 the caster
+    bool atPoint = false;  // an area spell: the marker put at (px, pz)
+    float px = 0, pz = 0;
+    int stage = 0;         // 0 waiting for the turn, 1 aimed (the target choice at the next read), 2 acting
+    int waited = 0;
+    const CombatEntity* who = nullptr;
+    int result = 0;        // 0 none yet, 1 done, -1 failed
+    std::string words;     // for the log
+};
+ToolAction sAction;
+}
+
+static CombatEntity* PlayerFighterChoosing() {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) return nullptr;
+    CombatEntity* cur = gCombatP->current_Ent;
+    if (gGlobals.combatBytes[0] != 1 || !cur || !cur->charSheetP || cur->Flag4() || cur->aiP || Entity::isDead(cur->charSheetP)) return nullptr;
+    return cur;
+}
+static int PartySlotOf(CharSheet* sheet) {
+    if (!PARTY) return -1;
+    for (int i = 0; i < MAXPARTY; i++)
+        if (PARTY->Members[i] == sheet) return i;
+    return -1;
+}
+static void ActionFail(const char* why) {
+    Port_Log("tools: %s FAILED: %s", sAction.words.c_str(), why);
+    if (Port_GameBooted() && gGlobals.gameStateA == GameStateA_Combat && gCombatP && gGlobals.combatBytes[0] != 1 &&
+        gCombatP->current_Ent == sAction.who)
+        CancelAction();   // back to choosing, as B would
+    sAction.kind = 0;
+    sAction.result = -1;
+}
+static const char* FighterName(int i) {
+    CombatEntity* e = i >= 0 && i < (int)gCombatP->EntCount ? gCombatP->combatEnts[i] : nullptr;
+    return e && e->charSheetP ? e->charSheetP->name : "?";
+}
+// The request's first step on the fighter's turn: the menu's choice. Returns false when it was refused.
+static bool ActionStart(CombatEntity* cur) {
+    CharSheet* chara = cur->charSheetP;
+    char buf[160];
+    if (sAction.kind == 1) {   // cast: the spell book's spell, as the skills menu's A
+        if (!chara->spellbook) { ActionFail("no spell book"); return false; }
+        ItemID id = (ItemID)((DB_SPELL << 8) | SpellList[sAction.what]);
+        u8 at = 0;
+        if (!chara->spellbook->HaveSpell(id, &at) || !chara->spellbook->spells[at]) { ActionFail("the spell isn't in the spell book (`spell` teaches it)"); return false; }
+        u8 usable[64];
+        can_use_spell(usable);
+        if (!usable[at]) { ActionFail("the spell can't be cast now (its ingredient isn't in the pack, or Photosynthesis at night)"); return false; }
+        CancelAction();
+        chara->spellSwitch = 1;
+        chara->currSpell = at;
+        StartCasting();
+        SpellInstance* sp = chara->spellbook->spells[at];
+        snprintf(buf, sizeof buf, "%s casts %s (spell %d, level %u, cast level %u, range %u)", chara->name, sp->base.name, sAction.what, sp->level,
+                 (unsigned)Entity::CheckSpellWizard(chara, sp), (unsigned)(sp->range * Entity::CheckSpellWizard(chara, sp)));
+        sAction.words = buf;
+    } else if (sAction.what == -2 || sAction.what == -3) {   // use hands|herbs: the skills menu's healing entries
+        s32 troub = 0, hands = 0, herbs = 0;
+        can_perform_or_heal(&troub, &hands, &herbs);
+        if (sAction.what == -2 && !hands) { ActionFail("Lay On Hands isn't available (the Healer skill, someone hurt)"); return false; }
+        if (sAction.what == -3 && !herbs) { ActionFail("Heal With Herbs isn't available (the Healer skill, herbs in the pack, someone hurt)"); return false; }
+        CancelAction();
+        if (sAction.what == -2) combat_layOnHands(nullptr, nullptr);
+        else combat_healWithHerbs(nullptr, nullptr);
+        snprintf(buf, sizeof buf, "%s uses %s", chara->name, sAction.what == -2 ? "Lay On Hands" : "Heal With Herbs");
+        sAction.words = buf;
+    } else if (ITEMIDTYPE(sAction.what) == DB_POTION && GETINDEX(sAction.what) >= POTION_HEALING) {   // a potion drunk, as the items menu's A
+        s32 list[17];
+        hasUsablePotions(list);
+        u32 index = GETINDEX(sAction.what);
+        if (index >= MAXPOTIONS || list[index] < 0) { ActionFail("the potion isn't in the pack, or can't be used now (full HP, nothing to cure)"); return false; }
+        CancelAction();
+        cur->TakePotion((ItemID)sAction.what, (u8)list[index]);
+        gGlobals.combatBytes[0] = CombatState_9;
+        Targets_MenuWeaponMarker(gCombatP->substruct2, cur);
+        snprintf(buf, sizeof buf, "%s drinks %s (item %04X, pack slot %d)", chara->name, potion_names[index], sAction.what, list[index]);
+        sAction.words = buf;
+    } else if (ITEMIDTYPE(sAction.what) == DB_POTION) {   // a flask: taken in hand (the pause menu's way) and thrown now (the A press)
+        PartyInventory* inv = PARTY->Inventory;
+        if (!inv->HasItem((ItemID)sAction.what)) { ActionFail("the flask isn't in the pack"); return false; }
+        if (chara->ID == (ItemID)(entityList[EntInd_Niesen] + (DB_ENTITY << 8))) { ActionFail("Niesen can't use items"); return false; }
+        CancelAction();
+        cur->TakePotion((ItemID)sAction.what, inv->GetItemIndex((ItemID)sAction.what));
+        cur->ThrowingEquipped();
+        Targets_Start(gCombatP->substruct2, cur);
+        if (gCombatP->substruct2[0].targetCount == 0) { ActionFail("nobody in the flask's reach"); return false; }
+        gGlobals.combatBytes[0] = CombatState_18;
+        Targets_MenuWeaponMarker(gCombatP->substruct2, cur);
+        snprintf(buf, sizeof buf, "%s throws %s (item %04X)", chara->name, potion_names[GETINDEX(sAction.what)], sAction.what);
+        sAction.words = buf;
+    } else {   // a worn item's spell charge, as the items menu's A
+        int member = PartySlotOf(chara), gearIndex = 0;
+        ItemInstance* worn = member >= 0 ? WornItem(member, (u16)sAction.what, &gearIndex) : nullptr;
+        if (!worn) { ActionFail("the item isn't worn by this member (`equip` it)"); return false; }
+        s32 w = 0, a = 0, s = 0;
+        u8 gear[12];
+        gear_has_spell(&w, &a, &s, gear);
+        bool has = gearIndex == -1 ? w : gearIndex == -2 ? a : gearIndex == -3 ? s : gear[gearIndex];
+        if (!has) { ActionFail("the item has no spell charges left (`charges` gives some)"); return false; }
+        CancelAction();
+        chara->spellSwitch = gearIndex == -1 ? 4 : gearIndex == -2 ? 2 : gearIndex == -3 ? 3 : 5;
+        chara->currSpell = gearIndex < 0 ? 0 : (u8)gearIndex;
+        StartCasting();
+        SpellInstance* sp = Entity::GetSpell(chara);
+        snprintf(buf, sizeof buf, "%s uses item %04X: %s (level %u, %u charge(s) left, range %u)", chara->name, sAction.what, sp ? sp->base.name : "?",
+                 sp ? sp->level : 0, (unsigned)Entity::GetSpellCharges(chara), sp ? (unsigned)(sp->range * Entity::CheckSpellWizard(chara, sp)) : 0);
+        sAction.words = buf;
+    }
+    playerData* actor = gGlobals.combatActors[cur->index];
+    if (actor) actor->ani_type = 0;   // (the menus do)
+    u8 state = gGlobals.combatBytes[0];
+    if (state != 9 && state != 10 && state != 11 && state != 18) { ActionFail("the game didn't open the target choice"); return false; }
+    Port_Log("tools: %s: aiming (combat state %u, %u possible target(s))", sAction.words.c_str(), state,
+             (state == 10 || state == 11) ? gCombatP->substruct2[1].targetCount : gCombatP->substruct2[0].targetCount);
+    return true;
+}
+// The second step, one read later: the target chosen and confirmed as A would.
+static void ActionAim(CombatEntity* cur) {
+    u8 state = gGlobals.combatBytes[0];
+    char buf[120];
+    if (state == 11) {   // an area spell: the marker, within the spell's range (as the stick moves it)
+        SpellInstance* sp = Entity::GetSpell(cur->charSheetP);
+        float range = sp ? (float)(u8)(sp->range * Entity::CheckSpellWizard(cur->charSheetP, sp)) : 0.0f;
+        playerData* actor = gGlobals.combatActors[cur->index];
+        float wantX = gCombatP->SpellMarkerPos.x, wantZ = gCombatP->SpellMarkerPos.y;
+        if (sAction.atPoint) { wantX = sAction.px; wantZ = sAction.pz; }
+        else if (sAction.target >= 0) {
+            CombatEntity* t = sAction.target < (int)gCombatP->EntCount ? gCombatP->combatEnts[sAction.target] : nullptr;
+            playerData* ta = t ? gGlobals.combatActors[t->index] : nullptr;
+            if (!ta) { ActionFail("no such fighter for the marker"); return; }
+            wantX = ta->collision.pos.x;
+            wantZ = ta->collision.pos.z;
+        }
+        if (actor) {
+            float dx = wantX - actor->collision.pos.x, dz = wantZ - actor->collision.pos.z;
+            float len = _sqrtf(dx * dx + dz * dz);
+            if (len > range && len > 0.0f) {
+                Port_Log("tools: %s: the marker's spot (%.1f, %.1f) is %.1f away, past the range %.0f: moved to the edge", sAction.words.c_str(), wantX, wantZ, len, range);
+                wantX = actor->collision.pos.x + dx / len * range;
+                wantZ = actor->collision.pos.z + dz / len * range;
+            }
+        }
+        float maxX = (float)get_byte_A_min1(&gCombatP->substruct), maxZ = (float)get_combatSubstruct_byte_B_min1(&gCombatP->substruct);   // (as MoveSpellMarker)
+        wantX = wantX < 0 ? 0 : wantX > maxX ? maxX : wantX;
+        wantZ = wantZ < 0 ? 0 : wantZ > maxZ ? maxZ : wantZ;
+        gCombatP->SpellMarkerPos.x = wantX;
+        gCombatP->SpellMarkerPos.y = wantZ;
+        Targets_Start(gCombatP->substruct2 + 1, cur);
+        ConfirmAreaSpell();
+        if (gGlobals.combatBytes[0] == 1) { ActionFail("the area spell couldn't be confirmed there (nobody in the area, or Teleportation's spot taken)"); return; }
+        snprintf(buf, sizeof buf, "at (%.1f, %.1f), %u fighter(s) in the area", wantX, wantZ, gCombatP->substruct2[1].chosenCount);
+    } else {   // a fighter: the cursor moved to it as the D-pad does, then A
+        CombatSubstructB* sub = gCombatP->substruct2 + (state == 10 ? 1 : 0);
+        int want = sAction.target == -2 ? (int)cur->index : sAction.target;
+        if (sAction.atPoint) { ActionFail("this action takes a fighter, not a spot"); return; }
+        if (want >= 0) {
+            if (want >= (int)gCombatP->EntCount || !Targets_SetCursor(sub, want)) {
+                snprintf(buf, sizeof buf, "fighter %d %s can't be its target (%u possible)", want, FighterName(want), sub->targetCount);
+                ActionFail(buf);
+                return;
+            }
+            if (state == 9 || state == 18) Targets_MarkActor(sub, sub->cursor);
+        }
+        std::string chosen;
+        for (u32 i = 0; i < gCombatP->EntCount; i++)
+            if (sub->chosen[i]) chosen += (chosen.empty() ? "" : ", ") + std::to_string(i) + " " + FighterName((int)i);
+        if (state == 10) ConfirmSpellTarget();
+        else ConfirmAttackTarget();
+        if (gGlobals.combatBytes[0] == 1 || gGlobals.combatBytes[0] == state) { ActionFail("no target chosen"); return; }
+        snprintf(buf, sizeof buf, "on fighter%s %s", sub->chosenCount > 1 ? "s" : "", chosen.c_str());
+    }
+    sAction.stage = 2;
+    sAction.waited = 0;
+    Port_Log("tools: %s %s: confirmed (combat state %u)", sAction.words.c_str(), buf, gGlobals.combatBytes[0]);
+}
+static void ActionTick() {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
+        if (sAction.stage == 2) { Port_Log("tools: %s: done (the battle ended)", sAction.words.c_str()); sAction.kind = 0; sAction.result = 1; }
+        else ActionFail("the battle ended first");
+        return;
+    }
+    CombatEntity* cur = gCombatP->current_Ent;
+    u8 state = gGlobals.combatBytes[0];
+    if (sAction.stage == 2) {   // acting: until the turn moves on
+        if (cur != sAction.who || state == 8 || state == 1) {
+            Port_Log("tools: %s: done (turn of %s, combat state %u)", sAction.words.c_str(), cur && cur->charSheetP ? cur->charSheetP->name : "nobody", state);
+            sAction.kind = 0;
+            sAction.result = 1;
+        } else if (++sAction.waited > 3600) ActionFail("the action never ended (60 s)");
+        return;
+    }
+    if (sAction.stage == 1) {
+        if (cur != sAction.who) { ActionFail("the turn moved on before the target choice"); return; }
+        ActionAim(cur);
+        return;
+    }
+    CombatEntity* ready = PlayerFighterChoosing();
+    if (!ready) {   // (an enemy's or Sholeh's turn, an animation: the game moves on by itself)
+        if (++sAction.waited > 1800) ActionFail("no party member's turn came (30 s)");
+        return;
+    }
+    sAction.who = ready;
+    if (ActionStart(ready)) { sAction.stage = 1; sAction.waited = 0; }
+}
+static bool ActionRequest(int kind, int what, int target, bool atPoint, float px, float pz, const char* words) {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
+        Port_Log("tools: %s: not in a battle", words);
+        return false;
+    }
+    if (sAction.kind) Port_Log("tools: %s: replaces the pending %s", words, sAction.words.c_str());
+    sAction = ToolAction();
+    sAction.kind = kind;
+    sAction.what = what;
+    sAction.target = target;
+    sAction.atPoint = atPoint;
+    sAction.px = px;
+    sAction.pz = pz;
+    sAction.words = words;
+    Port_Log("tools: %s: waiting for a party member's turn", words);
+    return true;
+}
+bool Port_ToolsRequestCast(int spell, int target, bool atPoint, float px, float pz) {
+    if (spell < 0 || spell >= SpellInd_TOTAL) return false;
+    char words[80];
+    snprintf(words, sizeof words, "cast %d%s", spell, target == -2 ? " self" : "");
+    if (target >= 0) snprintf(words + strlen(words), sizeof words - strlen(words), " %d", target);
+    if (atPoint) snprintf(words + strlen(words), sizeof words - strlen(words), " at (%.1f, %.1f)", px, pz);
+    return ActionRequest(1, spell, target, atPoint, px, pz, words);
+}
+bool Port_ToolsRequestUse(int item, int target) {
+    char words[80];
+    if (item == -2) snprintf(words, sizeof words, "use hands");
+    else if (item == -3) snprintf(words, sizeof words, "use herbs");
+    else snprintf(words, sizeof words, "use %04X", item);
+    if (target == -2) strncat(words, " self", sizeof words - strlen(words) - 1);
+    else if (target >= 0) snprintf(words + strlen(words), sizeof words - strlen(words), " %d", target);
+    return ActionRequest(2, item, target, false, 0, 0, words);
+}
+int Port_ToolsActionState() {
+    if (sAction.kind) return sAction.stage == 2 ? 1 : 2;
+    return sAction.result < 0 ? -1 : 0;
+}
 
 // The game's finishing blow (Entity::DoubleTap) takes away each stat's capped value (getModded: END 40, STAM 120, LV 40
 // at most), so a fighter whose stored stats are above the caps (a Giant Golem: 10 left) stands up again; the blow is
@@ -200,6 +456,10 @@ void Port_ToolsBattleTick(u16* buttons) {
         if (gGlobals.gameStateA != GameStateA_Combat) sBattleEndTurn = 0;
         else if (--sBattleEndTurn % 30 == 0) *buttons |= 0x2000;
         return;
+    }
+    if (sAction.kind) {   // (the spell tour) `cast` / `use`: the action on the next player-controlled turn
+        ActionTick();
+        if (sAction.kind && sAction.stage < 2) return;   // (waiting or aiming: no Z from `turns` meanwhile)
     }
     if (!sBattle && sTurns != 0) {   // (the battle tour) `turns <n>`: Z for each player-controlled turn
         TurnsTick(buttons);
