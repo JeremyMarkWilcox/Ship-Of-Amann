@@ -1130,9 +1130,10 @@ static void LogFighters() {
         }
         if (off || !shares.empty()) bad++;
         playerData* actor = e->index < 14 ? gGlobals.combatActors[e->index] : nullptr;
-        Port_Log("tools: where: fighter %u %s (%s%s, HP %d of %d): cell (%d, %d) size %d, height %.1f, animation %d (last %d, started %d%s), ground %d, %s%s%s", i,
+        Port_Log("tools: where: fighter %u %s (%s%s, HP %d of %d): cell (%d, %d) size %d, body at (%.1f, %.1f) radius %.2f, height %.1f, animation %d (last %d, started %d%s), ground %d, %s%s%s", i,
                  e->charSheetP->name, e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "",
                  (int)Entity::getHPCurrent(e->charSheetP), (int)Entity::getHPMax(e->charSheetP), x, y, size,
+                 actor ? actor->collision.pos.x : -1.0f, actor ? actor->collision.pos.z : -1.0f, actor ? actor->scaleRad : 0.0f,
                  actor ? actor->collision.pos.y : -999.0f, actor ? actor->ani_type : -1, actor ? actor->lastAniType : -1,
                  actor ? actor->startAniType : -1, actor && actor->petrified ? ", held" : "",
                  off ? -1 : (g->cells[x][y] & 0x7F), off ? "OFF THE GRID" : "on the grid", shares.empty() ? "" : ", SHARES CELLS WITH ",
@@ -1273,7 +1274,8 @@ static void LogNpcs() {
         bool shown = some_monster_check(v, map);
         WanderManager* pm = &gGlobals.wander;
         bool standing = pm->wanderSubstructs && v->monster.wandererIndex < pm->wanderersmax &&
-                        pm->wanderSubstructs[v->monster.wandererIndex].isActive && pm->wanderSubstructs[v->monster.wandererIndex].VoxelIndex == i;
+                        pm->wanderSubstructs[v->monster.wandererIndex].isActive && pm->wanderSubstructs[v->monster.wandererIndex].VoxelIndex == i &&
+                        (u32)pm->wanderSubstructs[v->monster.wandererIndex].MapTally == MAPCENTER.MapTally;   // (the slot can be another cell's)
         char one[64];
         snprintf(one, sizeof one, " %u %s%s", i, shown ? "shown" : "hidden", standing ? "+standing" : "");
         parties += one;
