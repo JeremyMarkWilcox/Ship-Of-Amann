@@ -49,9 +49,10 @@ int sBattleEndTurn = 0; // reads left to press Z after the deaths
 int sFall = -1;         // Q21: the member asked to fall, -1 none
 // the battle tour's `turns <n>`: rounds left, the party turns ended in this round, the fighter Z was pressed for
 int sTurns = 0;
-int sTurnsEnded = 0;
 const void* sTurnsFor = nullptr;
 int sTurnsWait = 0;
+u32 sTurnsOdd = 0;   // the battle's turn.oddRound when last seen: it flips at each round's end
+int sTurnsExtra = 0; // rounds past the last one without a party turn to stop on
 } // namespace
 
 void Port_ToolsSetTurbo(int retracesPerFrame) {
@@ -89,44 +90,45 @@ void Port_ToolsSkipPad(u16* buttons) {
     }
 }
 
-// The battle tour's `turns <n>`: the player-controlled fighters (not the enemies, not Sholeh's AI) still standing.
-static int TurnsPlayersAlive() {
-    int n = 0;
-    for (u32 i = 0; i < gCombatP->EntCount; i++) {
-        CombatEntity* ent = gCombatP->combatEnts[i];
-        if (ent && ent->charSheetP && !ent->Flag4() && !ent->aiP && !Entity::isDead(ent->charSheetP)) n++;
-    }
-    return n;
-}
-// Each player-controlled turn (combat state 1, choosing) gets Z, again every half second until the turn moves on;
-// a round is counted when as many turns have ended as there are such fighters standing.
+// Each player-controlled turn (combat state 1, choosing; not the enemies, not Sholeh's AI) gets Z, again every half
+// second until the turn moves on; a round is counted when the battle's own round flag (turn.oddRound) flips, so a
+// fighter who loses turns (webbed, asleep) doesn't hold the count.
 static void TurnsTick(u16* buttons) {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gCombatP) {
         Port_Log("tools: turns: the battle ended with %d round(s) left", sTurns);
         sTurns = 0;
         return;
     }
-    CombatEntity* cur = gCombatP->current_Ent;
-    bool choosing = gGlobals.combatBytes[0] == 1 && cur && cur->charSheetP && !cur->Flag4() && !cur->aiP;
-    if (sTurnsFor) {   // Z was pressed for a turn: has it ended?
-        if (choosing && cur == sTurnsFor) {
-            if (++sTurnsWait % 30 == 0) *buttons |= 0x2000;
-            return;
-        }
+    if (gCombatP->turn.oddRound != sTurnsOdd) {   // a round of the battle ended: everyone who could act has acted
+        sTurnsOdd = gCombatP->turn.oddRound;
+        if (sTurns > 0) sTurns--;
+        else sTurnsExtra++;
         sTurnsFor = nullptr;
-        sTurnsEnded++;
-        return;
-    }
-    if (!choosing) return;
-    // a round ends when the party's turn comes back after every player-controlled fighter's turn was ended (the
-    // enemies have acted in between)
-    int alive = TurnsPlayersAlive();
-    if (sTurnsEnded >= (alive > 0 ? alive : 1)) {
-        sTurnsEnded = 0;
-        sTurns--;
         Port_Log("tools: turns: a round ended, %d left (party %u of %u standing, enemies %u of %u)", sTurns,
                  gCombatP->partyAlive, gCombatP->partyCount, gCombatP->EnemiesAlive, gCombatP->enemyCount);
-        if (sTurns <= 0) return;
+        if (sTurns == 0) {   // done, once nobody is in the middle of an action (below)
+            sTurns = -1;
+            sTurnsExtra = 0;
+        }
+    }
+    if (sTurns < 0) {   // (a win in the middle of an attack or a walk left the battle waiting on a dead fighter)
+        u8 state = gGlobals.combatBytes[0];
+        // a party member choosing; an enemy deciding only when the party has had no turn for three more rounds
+        if (state == 1 || (state == 8 && sTurnsExtra >= 3)) {
+            sTurns = 0;
+            Port_Log("tools: turns: done (combat state %u)", state);
+        }
+        return;
+    }
+    CombatEntity* cur = gCombatP->current_Ent;
+    bool choosing = gGlobals.combatBytes[0] == 1 && cur && cur->charSheetP && !cur->Flag4() && !cur->aiP;
+    if (!choosing) {
+        sTurnsFor = nullptr;
+        return;
+    }
+    if (sTurnsFor == cur) {   // Z again every half second until the turn moves on
+        if (++sTurnsWait % 30 == 0) *buttons |= 0x2000;
+        return;
     }
     *buttons |= 0x2000;
     sTurnsFor = cur;
@@ -139,13 +141,13 @@ bool Port_ToolsRequestTurns(int rounds) {
         return false;
     }
     sTurns = rounds < 0 ? 0 : rounds;
-    sTurnsEnded = 0;
     sTurnsFor = nullptr;
+    sTurnsOdd = gCombatP->turn.oddRound;
     Port_Log("tools: turns: %d round(s) of Z for the party", sTurns);
     return true;
 }
 int Port_ToolsTurnsLeft() {
-    return sTurns;
+    return sTurns < 0 ? 1 : sTurns;
 }
 
 void Port_ToolsRequestBattle(bool win) {
@@ -180,7 +182,7 @@ void Port_ToolsBattleTick(u16* buttons) {
         else if (--sBattleEndTurn % 30 == 0) *buttons |= 0x2000;
         return;
     }
-    if (!sBattle && sTurns > 0) {   // (the battle tour) `turns <n>`: Z for each player-controlled turn
+    if (!sBattle && sTurns != 0) {   // (the battle tour) `turns <n>`: Z for each player-controlled turn
         TurnsTick(buttons);
         return;
     }
@@ -1037,6 +1039,11 @@ static void LogFighters() {
              "enemies %u of %u), turn of %s", gGlobals.encounterDat.battlefield, g->sizeX, g->sizeY, gGlobals.combatBytes[0],
              gCombatP->EntCount, gCombatP->partyAlive, gCombatP->partyCount, gCombatP->EnemiesAlive, gCombatP->enemyCount,
              cur && cur->charSheetP ? cur->charSheetP->name : "nobody");
+    if (MAPCENTER.mapPointer) {
+        const Borg9Data& m = MAPCENTER.mapPointer->dat;
+        Port_Log("tools: where: the battlefield's map: origin (%.1f, %.1f, %.1f), %u x %u sections of %.2f x %.2f", m.floatsA.x,
+                 m.floatsA.y, m.floatsA.z, m.shortA, m.shortB, m.floatsB.x, m.floatsB.y);
+    }
     int bad = 0;
     for (u32 i = 0; i < gCombatP->EntCount && i < 18; i++) {
         CombatEntity* e = gCombatP->combatEnts[i];
@@ -1051,8 +1058,10 @@ static void LogFighters() {
             if (x < ox + os && ox < x + size && y < oy + os && oy < y + size) shares += std::string(shares.empty() ? "" : ", ") + o->charSheetP->name;
         }
         if (off || !shares.empty()) bad++;
-        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, ground %d, %s%s%s", i, e->charSheetP->name,
-                 e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "", x, y, size,
+        playerData* actor = e->index < 14 ? gGlobals.combatActors[e->index] : nullptr;
+        Port_Log("tools: where: fighter %u %s (%s%s): cell (%d, %d) size %d, height %.1f, animation %d (last %d), ground %d, %s%s%s", i,
+                 e->charSheetP->name, e->Flag4() ? "enemy" : "party", Entity::isDead(e->charSheetP) ? ", down" : "", x, y, size,
+                 actor ? actor->collision.pos.y : -999.0f, actor ? actor->ani_type : -1, actor ? actor->lastAniType : -1,
                  off ? -1 : (g->cells[x][y] & 0x7F), off ? "OFF THE GRID" : "on the grid", shares.empty() ? "" : ", SHARES CELLS WITH ",
                  shares.c_str());
     }
@@ -1193,6 +1202,19 @@ static void LogNpcs() {
         list += one;
     }
     if (!list.empty()) Port_Log("tools: where: talking NPCs here:%s", list.c_str());
+    std::string parties;   // (the battle tour) the cell's battle parties: shown by the game's check, standing on the map
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject* v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_MonsterParty || v->monster.borg_13) continue;
+        bool shown = some_monster_check(v, map);
+        WanderManager* pm = &gGlobals.wander;
+        bool standing = pm->wanderSubstructs && v->monster.wandererIndex < pm->wanderersmax &&
+                        pm->wanderSubstructs[v->monster.wandererIndex].isActive && pm->wanderSubstructs[v->monster.wandererIndex].VoxelIndex == i;
+        char one[64];
+        snprintf(one, sizeof one, " %u %s%s", i, shown ? "shown" : "hidden", standing ? "+standing" : "");
+        parties += one;
+    }
+    if (!parties.empty()) Port_Log("tools: where: battle parties here:%s", parties.c_str());
     std::string walkers;   // the NPCs standing on the map now (the wanderers), by map object
     WanderManager* wm = &gGlobals.wander;
     for (s16 i = 0; wm->wanderSubstructs && i < wm->wanderersmax; i++) {
@@ -1203,6 +1225,13 @@ static void LogNpcs() {
         walkers += one;
     }
     Port_Log("tools: where: NPCs on the map:%s", walkers.empty() ? " none" : walkers.c_str());
+    {   // (the battle tour) the actor pool: the count it keeps against the actors really in use
+        PlayerHandler* h = &PHANDLE;
+        int live = 0;
+        for (s16 i = 0; h->combatActors && i < h->max_player; i++) if (h->combatActors[i].state) live++;
+        Port_Log("tools: where: actors: %d counted in use, %d live, of %d%s", h->playerCount, live, h->max_player,
+                 h->playerCount != live ? " (THE COUNT IS OFF)" : "");
+    }
 }
 bool Port_ToolsStanding() {
     // (not falling; the contact flag flickers on slopes while walking)
