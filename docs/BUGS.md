@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-04: 123 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-05: 126 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour, 2026-11-05).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -31,7 +31,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (70)
+## Bugs (73)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Script |
 |---|---|---|---|---|---|---|---|---|---|
@@ -112,6 +112,9 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B75 | A battle freezes after a Gorgon's Frozen Doom or a Web of Starlight lands on Alaron | bug | fixes | High | Any battle with a hold spell (Frozen Doom, Web of Starlight, Wall of Bones) | — | Fixed (port, U23) | fixed 59f6bdc (`Actor.cpp` `IsFrozen`: not until the animation it is in has finished; the N64's 2-3 ticks a frame hid it) | hold-spell |
 | B76 | A battle that ends while someone is still held by a spell can crash as it closes | bug | fixes | High | Any battle ending with a hold spell on someone | — | Fixed (port, U23) | fixed 59f6bdc (`SpellVisuals.cpp` `combatspellvisuals_free`: the actors' list freed after the holds end; the ROM wrote into it after freeing) | hold-spell |
 | B77 | Big monsters (Dracoverns, Manticores, Sand Worms) start a battle standing inside each other | bug | fixes | Low | Battles with 2-4 cell enemies (parties and camp ambushes) | — | Fixed (port, U24) | fixed b1e47b5 (`src/port/battle_grid.cpp` `Port_BattleFreeStart`: the nearest free square, clear of the fighters already placed) | big-spawns |
+| B78 | Casting Escape freezes the battle for good | bug | fixes | High | Any battle: a party member casts Escape | — | Fixed (port, U25) | fixed 83abd71 (`GameCombat.cpp` `CombatStateFunc_2` / `FinishAttack`: a fled caster's turn ends as the AI's fleeing does, a fled target counts as hit; the ROM waited for the freed actor) | spell-escape |
+| B79 | Wraith Touch stops the game when its spell hits | bug | fixes | High | Any battle: Wraith Touch on an enemy | — | Fixed (port, U25) | fixed 83abd71 (`src/borg/Scene.cpp` `SceneGetLocatorPos` / `SceneGetLocatorMtx`: an undefined locator returns false, the emitter stops; the hit visual asks locator 4 of the target's model, which no fighter has) | spell-wraith-touch |
+| B80 | Detect Moon Phase or Detect Sun Phase cast in a battle stops the game | bug | fixes | Medium | Any battle: either Detect spell cast | — | Fixed (port, U25) | fixed 83abd71 (`src/ui/Sundial.cpp` `ToggleMoon` / `ToggleSun`: nothing without a sundial, which a battle frees with the map HUD) | spell-detect-phase |
 
 ## Exploits (12)
 
@@ -506,6 +509,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - Jeremy's choices: prices held at 65,535 (B57); the Acid Flask's text corrected, not its effect (B58); E11 left.
 - Kept as shipped, no rows: enemies that flee still pay their EXP and loot (A-02, Jeremy: "you deserve the loot"); the
   reinforcements' flee test (A-03). The nine unwritten journal entries (C-04): Reimagined R25.
+
+### B78-B80. Found by the spell tour (2026-11-05)
+
+- The evidence is in `claude/SPELL_TOUR_PLAN.md` in the claude.ai project (findings SP-01 to SP-05): every spell cast
+  by script at levels 1 and 10, every item used, 50 real-dice casts of each damaging and holding spell for R32
+  (`claude/SPELL_TOUR_R32.md`), 103 Windows screenshots of the visuals. B78 = SP-01, B79 = SP-02, B80 = SP-03, fixed in
+  U25 `83abd71` (scripts `spell-escape.txt`, `spell-wraith-touch.txt`, `spell-detect-phase.txt`, all seen on Windows
+  2026-11-05).
+- Kept as shipped for the Remastered, no row: only wands and scrolls lose a spell charge; helmets, gloves, cloaks,
+  belts and amulets cast for ever (SP-04; noted under R32 in `docs/REIMAGINE.md`). SP-05 was the `god` tool (fixed).
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 
