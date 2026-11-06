@@ -2281,7 +2281,8 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   stale one and loaded it back. Scripts `save-tour-tools`, `save-tour-keep-1` / `-2`. Linux: the six story saves and
   nine odd moments by four routes each (library, pak menus, autosave, a fresh process): 30 scripts, 3 findings of the
   ROM's own save (SV-01 the wind, SV-02 potions drunk on the map, SV-03 the spell list's order) for Jeremy. Data check
-  394. The Windows pass (`build/dev44/savetour/run-all.bat`) pending.
+  394. Windows (2026-11-06, committed `6a6a012`): 394 checks; `build/dev44/savetour/run-all.bat`'s three scripts passed
+  (the pak pages, the autosave, a fresh process's Continue: the same allowed differences as Linux), 11 shots reviewed.
 - [x] **U27. The shop and trainer tour** (2026-11-06; `claude/SHOP_TOUR_PLAN.md`; Jeremy: "6 is good. I want to be
   thorough. Both windows and lin", tools "go"). 464 scripted visits (every shop and trainer line of the 70 placements)
   plus the edge cases at Becan's: stock, prices, sales, refusals and lessons all as the code and data say; **no port

@@ -4144,6 +4144,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   copy fresh (`TakeSnapshot`; `save-test` holds it for both saves: the picture is compared).
 - Scripts: `save-tour-tools.txt` (the round trip with potions and a dirtied state, the mid-talk refusals),
   `save-tour-keep-1.txt` then `save-tour-keep-2.txt` (a fresh process loads the first's save from Continue).
+- Windows (Jeremy, 2026-11-06, `6a6a012`): 394 checks; `build/dev44/savetour/run-all.bat` (`savetour-1..3`, generated,
+  not in the repo): story-3 and story-6 through the Save and Load pages, the party / spells / wands / full pack and the
+  autosave, then a fresh process's Continue and Load page: all passed with Linux's allowed differences (the wind byte,
+  the spell list's order). 11 shots `build/dev44/screens/savetour-*.png` reviewed: the pages, their pictures, play
+  times and portraits as saved; the title offers Continue. One shot artefact (`savetour-06`): the autosave's picture holds
+  a small copy of the Load page shown just before: under `turbo 8` most frames aren't drawn and the read-back copy is
+  stale (the shop tour's artefact); at normal speed every frame is drawn.
 - Linux: 394 checks; 81 repo scripts pass, the 32 `dialogue-shots-*` fail as at HEAD, line for line (Windows shot
   scripts); the six recorded sounds unchanged (`sha1sum`: `new-game` `6c1bc575...`, `pause` `4b679e3e...`,
   `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
