@@ -1,0 +1,699 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region MiscInteriors
+# (23 dialogues; shots dlg2-<dialogue>.png in the game's screenshots folder; ~230 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 914: dialogue object 3 of MiscInteriors (5,3)
+press-until popup 0 B every 20 timeout 300
+warp 6 5 3 5.3 5.6 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 914 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-914
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 915: dialogue object 5 of MiscInteriors (5,3)
+press-until popup 0 B every 20 timeout 300
+warp 6 5 3 4.6 3.3 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 915 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-915
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 916: talking NPC 6 of MiscInteriors (5,3)
+press-until popup 0 B every 20 timeout 300
+flag 5220 on
+warp 6 5 3 2.4 3.4 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5220 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 916 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-916
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 927: dialogue object 4 of MiscInteriors (9,7)
+press-until popup 0 B every 20 timeout 300
+warp 6 9 7 11.0 16.8 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 927 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-927
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 947: talking NPC 1 of MiscInteriors (5,7)
+press-until popup 0 B every 20 timeout 300
+flag 5457 on
+warp 6 5 7 5.3 2.1 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5457 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 947 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-947
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 949: dialogue object 4 of MiscInteriors (5,3)
+press-until popup 0 B every 20 timeout 300
+warp 6 5 3 4.1 5.7 0.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 949 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-949
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 969: talking NPC 7 of MiscInteriors (9,7)
+press-until popup 0 B every 20 timeout 300
+warp 6 9 7 6.5 28.1 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 969 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-969
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 997: talking NPC 3 of MiscInteriors (3,7)
+press-until popup 0 B every 20 timeout 300
+warp 6 3 7 4.5 11.5 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 997 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-997
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1083: talking NPC 4 of MiscInteriors (3,7)
+press-until popup 0 B every 20 timeout 300
+warp 6 3 7 9.5 4.5 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1083 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1083
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1151: dialogue object 5 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 4.2 47.1 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1151 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1151
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1152: dialogue object 6 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 12.8 47.2 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1152 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1152
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1153: dialogue object 11 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 10.6 42.9 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1153 at 11
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1153
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1154: dialogue object 7 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 2.8 33.0 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1154 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1154
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1155: dialogue object 8 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 13.1 33.7 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1155 at 8
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1155
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1156: dialogue object 9 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 1.7 15.8 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1156 at 9
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1156
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1157: dialogue object 10 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 15.9 15.6 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1157 at 10
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1157
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1158: dialogue object 12 of MiscInteriors (11,5)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 5 8.8 3.6 0.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1158 at 12
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1158
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1263: dialogue object 26 of MiscInteriors (11,3)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 3 24.4 96.1 9.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1263 at 26
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1263
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1272: dialogue object 25 of MiscInteriors (11,3)
+press-until popup 0 B every 20 timeout 300
+warp 6 11 3 27.9 9.4 -6.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1272 at 25
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1272
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1298: skipped, it is Alaron's death scene 1: run out of its context it hangs on its first wait and took the Windows build down (2026-11-05)
+# dialogue 1299: skipped, it is Alaron's death scene 2: the same
+# dialogue 1300: skipped, it is Alaron's death scene 3: the same
+# dialogue 1325: talking NPC 7 of MiscInteriors (5,3)
+press-until popup 0 B every 20 timeout 300
+flag 5448 on
+warp 6 5 3 2.3 3.6 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5448 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1325 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1325
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

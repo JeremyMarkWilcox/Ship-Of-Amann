@@ -1,0 +1,276 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region Barrow
+# (8 dialogues; shots dlg3-<dialogue>.png in the game's screenshots folder; ~80 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 1225: dialogue object 8 of Barrow (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 9 1 1 8.8 12.0 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1225 at 8
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1225
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1226: dialogue object 9 of Barrow (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 9 1 1 20.7 11.8 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1226 at 9
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1226
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1228: dialogue object 6 of Barrow (1,2)
+press-until popup 0 B every 20 timeout 300
+warp 9 1 2 9.9 2.4 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1228 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1228
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1229: dialogue object 5 of Barrow (1,2)
+press-until popup 0 B every 20 timeout 300
+warp 9 1 2 22.0 10.0 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1229 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1229
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1230: dialogue object 7 of Barrow (2,2)
+press-until popup 0 B every 20 timeout 300
+warp 9 2 2 8.2 11.0 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1230 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1230
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1231: dialogue object 6 of Barrow (2,2)
+press-until popup 0 B every 20 timeout 300
+warp 9 2 2 11.4 18.2 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1231 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1231
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1233: dialogue object 9 of Barrow (7,3)
+press-until popup 0 B every 20 timeout 300
+warp 9 7 3 23.8 10.7 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1233 at 9
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1233
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 600
+hp 0 255
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1239: dialogue object 6 of Barrow (8,3)
+press-until popup 0 B every 20 timeout 300
+warp 9 8 3 18.4 21.0 -0.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1239 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg3-1239
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

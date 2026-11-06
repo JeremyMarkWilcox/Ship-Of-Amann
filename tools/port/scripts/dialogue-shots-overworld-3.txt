@@ -1,0 +1,1686 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region Overworld (part 3)
+# (49 dialogues; shots dlg2-<dialogue>.png in the game's screenshots folder; ~490 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 1096: dialogue object 1 of Overworld (10,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 16 62.1 51.3 -21.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1096 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1096
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1097: dialogue object 1 of Overworld (9,15)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 15 47.3 21.0 -22.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1097 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1097
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1098: dialogue object 1 of Overworld (10,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 17 25.6 51.1 -22.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1098 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1098
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1099: dialogue object 0 of Overworld (10,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 17 22.6 78.4 -16.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1099 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1099
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1100: dialogue object 4 of Overworld (10,15)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 15 41.8 77.5 -26.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1100 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1100
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1101: dialogue object 1 of Overworld (10,18)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 18 33.9 60.7 -15.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1101 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1101
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1102: dialogue object 2 of Overworld (9,19)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 19 70.2 10.8 -12.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1102 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1102
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1103: dialogue object 0 of Overworld (10,19)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 19 56.6 24.1 -15.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1103 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1103
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1104: talking NPC 3 of Overworld (10,19)
+press-until popup 0 B every 20 timeout 300
+flag 5241 on
+warp 0 10 19 42.7 13.4 -15.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5241 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1104 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1104
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1120: dialogue object 4 of Overworld (13,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 13 16 51.7 50.5 -19.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1120 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1120
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1121: dialogue object 3 of Overworld (9,19)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 19 90.5 21.1 -12.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1121 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1121
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1125: talking NPC 1 of Overworld (11,17)
+press-until popup 0 B every 20 timeout 300
+flag 5227 on
+warp 0 11 17 83.9 40.1 -24.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5227 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1125 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1125
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1131: dialogue object 7 of Overworld (13,21)
+press-until popup 0 B every 20 timeout 300
+warp 0 13 21 62.0 14.9 17.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1131 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1131
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1134: dialogue object 2 of Overworld (10,18)
+press-until popup 0 B every 20 timeout 300
+warp 0 10 18 27.7 46.5 -15.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1134 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1134
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1139: dialogue object 0 of Overworld (14,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 14 16 50.5 48.6 -21.3
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1139 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1139
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1140: dialogue object 1 of Overworld (15,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 17 45.4 25.4 -23.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1140 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1140
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1141: dialogue object 2 of Overworld (15,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 16 80.8 86.1 -27.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1141 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1141
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1142: dialogue object 1 of Overworld (15,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 16 57.4 59.1 -27.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1142 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1142
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1143: dialogue object 1 of Overworld (16,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 16 57.5 47.0 -27.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1143 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1143
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1144: dialogue object 26 of Overworld (3,15)
+press-until popup 0 B every 20 timeout 300
+warp 0 3 15 79.6 84.6 -30.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1144 at 26
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1144
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1145: dialogue object 0 of Overworld (16,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 16 36.4 31.5 -27.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1145 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1145
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1146: dialogue object 8 of Overworld (16,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 17 77.9 45.8 -32.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1146 at 8
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1146
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1147: dialogue object 10 of Overworld (16,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 17 77.1 50.4 -32.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1147 at 10
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1147
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1148: dialogue object 2 of Overworld (16,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 16 55.7 48.9 -27.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1148 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1148
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1149: talking NPC 4 of Overworld (17,16)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 16 23.6 85.8 -28.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1149 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1149
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1150: talking NPC 1 of Overworld (17,16)
+press-until popup 0 B every 20 timeout 300
+flag 1285 off
+warp 0 17 16 35.4 11.7 -26.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 1285 off
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1150 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1150
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1159: dialogue object 7 of Overworld (16,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 17 78.3 49.4 -32.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1159 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1159
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1169: dialogue object 14 of Overworld (9,8)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 8 62.3 90.6 -20.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1169 at 14
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1169
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1170: dialogue object 12 of Overworld (9,8)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 8 63.5 93.3 -21.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1170 at 12
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1170
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1171: dialogue object 15 of Overworld (9,8)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 8 59.1 96.1 -20.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1171 at 15
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1171
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1172: dialogue object 13 of Overworld (9,8)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 8 1.5 37.7 -19.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1172 at 13
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1172
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1173: dialogue object 0 of Overworld (17,19)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 19 72.6 73.0 -23.8
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1173 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1173
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1174: dialogue object 5 of Overworld (9,8)
+press-until popup 0 B every 20 timeout 300
+warp 0 9 8 18.9 39.6 -20.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1174 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1174
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1175: dialogue object 11 of Overworld (16,17)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 17 76.0 60.8 -31.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1175 at 11
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1175
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1176: dialogue object 1 of Overworld (17,19)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 19 84.1 90.3 -26.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1176 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1176
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1177: dialogue object 1 of Overworld (17,20)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 20 75.1 21.6 -25.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1177 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1177
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1178: dialogue object 0 of Overworld (17,20)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 20 79.9 82.9 -26.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1178 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1178
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1179: dialogue object 1 of Overworld (17,21)
+press-until popup 0 B every 20 timeout 300
+warp 0 17 21 83.5 31.3 -26.8
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1179 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1179
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1180: dialogue object 0 of Overworld (14,21)
+press-until popup 0 B every 20 timeout 300
+warp 0 14 21 16.7 68.2 9.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1180 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1180
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1181: dialogue object 0 of Overworld (13,22)
+press-until popup 0 B every 20 timeout 300
+warp 0 13 22 57.0 26.6 5.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1181 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1181
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1182: dialogue object 0 of Overworld (14,22)
+press-until popup 0 B every 20 timeout 300
+warp 0 14 22 44.4 67.1 5.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1182 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1182
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1183: dialogue object 0 of Overworld (15,22)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 22 60.1 44.7 9.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1183 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1183
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1184: dialogue object 0 of Overworld (14,23)
+press-until popup 0 B every 20 timeout 300
+warp 0 14 23 45.5 33.3 4.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1184 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1184
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1185: dialogue object 0 of Overworld (15,23)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 23 28.6 85.0 12.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1185 at 0
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1185
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1186: talking NPC 6 of Overworld (9,19)
+press-until popup 0 B every 20 timeout 300
+flag 320 off
+warp 0 9 19 52.3 15.1 -12.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 320 off
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1186 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1186
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1187: dialogue object 6 of Overworld (16,24)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 24 4.3 77.5 7.7
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1187 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1187
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1188: dialogue object 1 of Overworld (15,24)
+press-until popup 0 B every 20 timeout 300
+warp 0 15 24 96.0 50.4 7.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1188 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1188
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1189: talking NPC 5 of Overworld (16,25)
+press-until popup 0 B every 20 timeout 300
+flag 5253 on
+warp 0 16 25 30.9 76.2 10.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5253 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1189 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1189
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1190: dialogue object 1 of Overworld (16,25)
+press-until popup 0 B every 20 timeout 300
+warp 0 16 25 24.7 82.5 10.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1190 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1190
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

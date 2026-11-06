@@ -210,6 +210,16 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   Go where Oriana dwells. Go before you are too late and darkest magic seals her fate."); the talking book 1209's other
   messages behind flag 542 (lines 3-15, "...you must only find me and cast the spell of joining"); three shop talks
   placed nowhere (945, 1084, 1085); 52 stray lines in 34 dialogues (mostly alternate greetings).
+  **The dialogue tour (2026-11-05, `claude/DIALOGUE_TOUR_PLAN.md`):** every line of the 883 dialogue files, with the
+  unused ones marked, is in the spreadsheet "Aidyn dialogue" (`out/Aidyn dialogue.xlsx`): 1,143 lines nothing reaches
+  (78 whole dialogues nothing starts, and lines with no path), 165 more behind Diplomat checks below 2 that never pass
+  (the game's Diplomat check gives 2 at least: dialogues 872, 920 and others have a "poor diplomat" branch no player
+  ever saw), and the rest marked used or unverified with the check that gates them. The Windows screenshots of every
+  placed dialogue's first box (2026-11-06) add two polish lists: a second "this dialog isn't BORGED yet" placeholder,
+  on a talking NPC in Ehud Tower cell (15,3) (dialogue 1327, flags 458/1425; 994 is the object one), and 19
+  conversation cameras whose object sits inside geometry (877, 886, 887, 900, 959, 963, 970, 979, 985, 1058, 1069,
+  1135, 1147, 1263, 1272, 1276, 1278, 1319, 1328: the first frame is a wall face or grey void) — watch list W09, to
+  compare against the N64 before any is moved.
 - **R22, Wind (S-10).** Its text: "attacks one target, and dispels any fog that may be present on the battlefield".
   Nothing clears the fog: cast on an enemy it only damages; cast on an ally it stores an effect nothing reads, and when
   that ends the battle's weather is set to fog (every ranged attack then takes the fog penalty). Left as shipped in the

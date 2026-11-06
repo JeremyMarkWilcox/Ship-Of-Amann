@@ -1,0 +1,117 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region GwerniaInteriors
+# (3 dialogues; shots dlg2-<dialogue>.png in the game's screenshots folder; ~30 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 881: dialogue object 7 of GwerniaInteriors (1,5)
+press-until popup 0 B every 20 timeout 300
+warp 5 1 5 3.2 5.1 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 881 at 7
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-881
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 912: talking NPC 6 of GwerniaInteriors (1,7)
+press-until popup 0 B every 20 timeout 300
+flag 5387 on
+warp 5 1 7 15.1 4.2 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 5387 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 912 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-912
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 943: talking NPC 3 of GwerniaInteriors (3,5)
+press-until popup 0 B every 20 timeout 300
+warp 5 3 5 8.9 9.3 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 943 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-943
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

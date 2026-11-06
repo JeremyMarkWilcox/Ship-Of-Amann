@@ -62,6 +62,7 @@ void dialoug_func(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 Ma
     if (dialougemode_pointer) return;
     Port_Log("dialogue %u starts (on map %d cell (%d, %d), reference point %u, object %u)", BorgID, MapDatA, MapShortA, MapShortB, RefPointID, voxIndex);   // PORT (N2): which scene ran
     LoadDialougBorg(BorgID);
+    if (borg_13_pointer && borg_13_pointer->dat) Port_Log("dialogue %u is data ID %u (the \"dialogue <ID> line\" lines below)", BorgID, borg_13_pointer->dat->ID);   // PORT (the dialogue tour)
     for (int i = 0; fights[i] != 0xFFFF; i += 2) {
         if (BorgID == fights[i]) {
             gGlobals.encounterDat.EncounterID = fights[i + 1];

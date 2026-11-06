@@ -50,7 +50,7 @@ int Port_ToolsFlagNumber(int i);
 const char* Port_ToolsFlagName(int i);
 int Port_ToolsFlagFind(const char* name);  // -1 if unknown (a number parses as itself)
 bool Port_ToolsFlagGet(int flag);
-void Port_ToolsFlagSet(int flag, bool on);
+void Port_ToolsFlagSet(int flag, bool on);   // a computed flag (5001 up) is set through the flags its rule reads (the dialogue tour)
 // K11c (B24) `dismiss <name>`: the member leaves as a dialogue sends one away (Party::removeAliveMemberByID).
 bool Port_ToolsDismiss(const char* name);
 int Port_ToolsRecruitCount();              // the recruitable characters
@@ -121,6 +121,16 @@ bool Port_ToolsFight(int object);
 // to <line> by the game's own step when given (the battle tour's step C: a conversation's battle lines). Only while
 // walking, not under a popup.
 bool Port_ToolsDialogue(int borg13, int line);
+bool Port_ToolsDialogueAt(int borg13, int object);   // the dialogue tour: `dialogue <n> at <object>` (a dialogue object or a talking NPC of the cell)
+// The dialogue tour (sweep 5; script only). Condition `answers`: the options the conversation's current answer node
+// shows (0 at a line, -1 no conversation). `answer <k>`: picks option k (0 the first) as the player does (D-pad down or up
+// until the box's list highlights it, then A; a node whose options are the speaker's own lines shows its text first and the
+// list after A, which is pressed too) once the node shows; `wait-until answer 0` waits for the press (-1: refused: fewer
+// options, no node in 30 s, no list in 40 presses). The log names the line picked.
+int Port_ToolsDialogueAnswers();
+int Port_ToolsDialogueBox();   // condition `box`: the text box is up (the step D shots wait for it)
+bool Port_ToolsRequestAnswer(int k);
+int Port_ToolsAnswerState();   // 1 pending, 0 picked (or none asked), -1 the last one failed
 bool Port_ToolsCampAmbush(int terrain, int tier);
 bool Port_ToolsRequestTurns(int rounds);
 int Port_ToolsTurnsLeft();

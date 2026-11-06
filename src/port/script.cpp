@@ -37,9 +37,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box };
 
 struct Command {
     Op op;
@@ -121,6 +121,9 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
     else if (s == "popup") *w = What::Popup;   // the story tour: what holds the map paused (0 nothing, 1 a text popup; port/tools.h)
     else if (s == "turns") *w = What::Turns;   // the battle tour: rounds `turns` has left (0 done or none)
+    else if (s == "answers") *w = What::Answers;   // the dialogue tour: the answer node's options (0 at a line, -1 none)
+    else if (s == "box") *w = What::Box;   // the dialogue tour: 1 while the conversation's text box is up (0 before it, -1 none)
+    else if (s == "answer") *w = What::AnswerState;   // the dialogue tour: `answer <k>` pending (1), picked (0), failed (-1)
     else if (s == "action") *w = What::Action;   // the spell tour: `cast` / `use` (2 waiting or aiming, 1 acting, 0 done, -1 failed)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
     else if (s == "controls") *w = What::Controls;   // S11: the controls pop-up's page (-1 closed; port/controls_help.h)   // S10: the save Continue would load (port/continue.h)       // S9: Quit chosen this many times (port/quit.h)
@@ -155,11 +158,14 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Popup: return Port_ToolsTrekPopup();
     case What::Turns: return Port_ToolsTurnsLeft();
     case What::Action: return Port_ToolsActionState();
+    case What::Answers: return Port_ToolsDialogueAnswers();
+    case What::Box: return Port_ToolsDialogueBox();
+    case What::AnswerState: return Port_ToolsAnswerState();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box"};
     return kNames[(int)w];
 }
 
@@ -484,6 +490,12 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             } else ok = false;
             ok = ok && !(in >> a);
         }
+    } else if (op == "answer") {   // answer <k>|last (the dialogue tour): option k (0 the first) of the next answer node
+        c->op = Op::Answer;
+        std::string more;
+        ok = (bool)(in >> a) && !(in >> more);
+        if (ok && a == "last") c->value = -2;   // the last option shown (a book's "Close this book")
+        else if (ok) { c->value = atoi(a.c_str()); ok = a.find_first_not_of("0123456789") == std::string::npos && c->value <= 7; }
     } else if (op == "walk") {   // walk <fighter>|<x> <z> (the spell tour): in a battle, the fighter walks there on its turn
         c->op = Op::Walk;
         std::string b;
@@ -530,11 +542,16 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "dialogue") {   // dialogue <n> [<line>] (the battle tour): conversation n here, from line <line>
         c->op = Op::Dialogue;
         c->count = -1;
+        c->timeout = -1;   // `at <object>` (the dialogue tour): the cell's dialogue object or talking NPC to start it from
         ok = (bool)(in >> c->value) && c->value > 0;
-        int line;
-        if (ok && (in >> line)) {
-            c->count = line;
-            ok = line >= 0 && line < 256 && !(in >> a);
+        std::string word;
+        if (ok && (in >> word)) {
+            if (word == "at") ok = (bool)(in >> c->timeout) && c->timeout >= 0 && !(in >> a);
+            else {
+                int line = atoi(word.c_str());
+                c->count = line;
+                ok = !word.empty() && word.find_first_not_of("0123456789") == std::string::npos && line >= 0 && line < 256 && !(in >> a);
+            }
         }
     } else if (op == "talk") {   // talk <hex entity> (K11j): start that NPC's conversation, as A next to it
         c->op = Op::Talk;
@@ -1106,6 +1123,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             }
             done = true;
             break;
+        case Op::Answer:   // (the dialogue tour)
+            if (!Port_ToolsRequestAnswer(c.value)) {
+                Port_Log("script line %d FAILED: answer %d", c.line, c.value);
+                gRun.failures++;
+            }
+            done = true;
+            break;
         case Op::Walk:   // (the spell tour)
             if (!Port_ToolsRequestWalk(c.count, c.timeout == 1, c.targetX, c.targetZ)) {
                 Port_Log("script line %d FAILED: walk", c.line);
@@ -1142,7 +1166,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Dialogue:   // (the battle tour)
-            if (!Port_ToolsDialogue(c.value, c.count)) {
+            if (c.timeout >= 0 ? !Port_ToolsDialogueAt(c.value, c.timeout) : !Port_ToolsDialogue(c.value, c.count)) {
                 Port_Log("script line %d FAILED: dialogue %d", c.line, c.value);
                 gRun.failures++;
             }

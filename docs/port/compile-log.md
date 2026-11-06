@@ -4116,6 +4116,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-05: U26, the dialogue tour (tools, the line log, four fixes)
+- The tour (`claude/DIALOGUE_TOUR_PLAN.md`): generators over the dialogue dump wrote 3,324 scripts for the 422 placed
+  dialogues (every answer at least once; then party, skills, gold, items and flags chosen from the checks met); on
+  Linux a run is 1-5 s. 90% of the placed dialogues' lines ran. Four crashes, all fixed with Jeremy's OK.
+- Tools (`src/port/tools.cpp`, `script.cpp`, `include/port/tools.h`): condition `answers`, `expect line <n>`,
+  `answer <k>` (drives the box's list by its highlight: the first version pressed down blind and 30% of picks were
+  wrong), `dialogue <n> at <object>`, `flag <n> on` for a computed flag (`FlagSolve`: the flags its rule reads, set so
+  the rule gives the value). `src/dialogue/DialogNode.cpp` logs every line a conversation reaches and every line it
+  shows (`dialogue <data ID> line <n>`); `DialogueMode.cpp` logs the data ID at a start; the dump (`port/check_borg.cpp`,
+  `AMANN_DUMP_DIALOGUE`) prints each dialogue's data ID and scene kind.
+- Fixes: `src/world/ObjectJumpTables.cpp` `monsterpary_func` (DL-01), `src/port/map_patch.cpp` map 4731 object 2
+  (DL-02, check "placeholder scene": 394), `src/dialogue/DialogueActors.cpp` `DialogCallbackC` (DL-03),
+  `src/engine/camera/CameraVoxel.cpp` `AllocScriptCamera` (DL-04); see PORT_PLAN U26.
+- Scripts: `dialogue-tour-tools.txt`; `dialogue-shots-<region>.txt` (19: a Windows screenshot of each placed dialogue's
+  first box) and `dialogue-shots-again-<region>.txt` (16: the retakes). For the shots: condition `box` (1 while a text
+  box is up, 0 before one, -1 none) and `answer last` (the last option: closes a book whose option count depends on the
+  Loremaster level). The spreadsheet of every line: `out/Aidyn dialogue.xlsx` (not in the repo: `out/` is ignored).
+- Windows (2026-11-06, Jeremy): 419 dialogues shot over nine passes (`build/dev44/screens/dlg*-<n>.png`, contact sheets
+  `claude-view/dlgf/`); no port fault in the frames; 19 shipped cameras inside geometry and the second "isn't BORGED
+  yet" placeholder (1327) go to REIMAGINE R21 and the watch list (W09); two access violations inside libultraship's
+  `Context::Tick` (a freed tickable, 0xDDDD...; `crashes/2026-11-05-192351`, `2026-11-06-111407`), reruns passed: W08.
+- Linux: 394 checks; the six recorded sounds unchanged.
+
 ## 2026-11-05: U25, the spell tour's fixes (Escape, Wraith Touch, the Detect phases, god)
 - Found by the spell tour (`claude/SPELL_TOUR_PLAN.md`: every spell cast at levels 1 and 10 by script, every item used,
   the R32 numbers, 103 Windows screenshots). Three stops in the game as shipped and one tool gap.

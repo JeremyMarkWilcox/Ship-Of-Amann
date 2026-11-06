@@ -1,0 +1,811 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region Erromon
+# (24 dialogues; shots dlg2-<dialogue>.png in the game's screenshots folder; ~240 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 955: dialogue object 2 of Erromon (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 1 8.2 11.6 0.6
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 955 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-955
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 963: dialogue object 1 of Erromon (5,3)
+press-until popup 0 B every 20 timeout 300
+warp 7 5 3 7.9 7.7 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 963 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-963
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 964: talking NPC 3 of Erromon (5,3)
+press-until popup 0 B every 20 timeout 300
+flag 5551 on
+warp 7 5 3 11.8 18.0 0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+flag 131 on
+flag 5551 on
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 964 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-964
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 966: dialogue object 4 of Erromon (11,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 11 9 10.2 4.2 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 966 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-966
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 967: dialogue object 5 of Erromon (11,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 11 9 17.4 4.4 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 967 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-967
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 968: dialogue object 2 of Erromon (1,5)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 5 10.1 4.1 7.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 968 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-968
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 970: dialogue object 2 of Erromon (11,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 11 9 13.6 -5.2 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 970 at 2
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-970
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 971: dialogue object 3 of Erromon (1,5)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 5 17.6 4.1 7.3
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 971 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-971
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 980: talking NPC 9 of Erromon (3,1)
+press-until popup 0 B every 20 timeout 300
+warp 7 3 1 1.2 9.3 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 980 at 9
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-980
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 981: talking NPC 1 of Erromon (2,14)
+press-until popup 0 B every 20 timeout 300
+warp 7 2 14 8.8 27.3 -4.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 981 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-981
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 984: dialogue object 3 of Erromon (11,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 11 9 13.1 -2.6 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 984 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-984
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 985: talking NPC 8 of Erromon (3,1)
+press-until popup 0 B every 20 timeout 300
+warp 7 3 1 8.8 8.5 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 985 at 8
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-985
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 986: talking NPC 3 of Erromon (3,5)
+press-until popup 0 B every 20 timeout 300
+warp 7 3 5 5.2 8.6 -1.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 986 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-986
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 987: dialogue object 3 of Erromon (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 1 9.5 11.1 -0.0
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 987 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-987
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 988: dialogue object 3 of Erromon (1,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 9 11.7 7.0 0.3
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 988 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-988
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 989: dialogue object 5 of Erromon (1,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 9 11.8 14.5 0.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 989 at 5
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-989
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 990: dialogue object 4 of Erromon (1,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 9 12.8 11.7 0.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 990 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-990
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 991: dialogue object 6 of Erromon (1,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 9 6.1 16.2 0.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 991 at 6
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-991
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 992: dialogue object 1 of Erromon (1,9)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 9 8.8 17.0 0.5
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 992 at 1
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-992
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 993: dialogue object 3 of Erromon (1,11)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 11 10.5 10.5 0.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 993 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-993
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 994: skipped, it crashes: a placeholder scene with no cameras (DL-02)
+# dialogue 995: dialogue object 4 of Erromon (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 1 9.2 10.5 -0.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 995 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-995
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1261: dialogue object 3 of Erromon (1,15)
+press-until popup 0 B every 20 timeout 300
+warp 7 1 15 15.5 31.0 -1.9
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1261 at 3
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1261
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1274: dialogue object 4 of Erromon (3,12)
+press-until popup 0 B every 20 timeout 300
+warp 7 3 12 2.4 8.8 1.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1274 at 4
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg2-1274
+turbo 4
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

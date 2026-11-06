@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-05: 126 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour, 2026-11-05).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-05: 130 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -115,6 +115,10 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B78 | Casting Escape freezes the battle for good | bug | fixes | High | Any battle: a party member casts Escape | — | Fixed (port, U25) | fixed 83abd71 (`GameCombat.cpp` `CombatStateFunc_2` / `FinishAttack`: a fled caster's turn ends as the AI's fleeing does, a fled target counts as hit; the ROM waited for the freed actor) | spell-escape |
 | B79 | Wraith Touch stops the game when its spell hits | bug | fixes | High | Any battle: Wraith Touch on an enemy | — | Fixed (port, U25) | fixed 83abd71 (`src/borg/Scene.cpp` `SceneGetLocatorPos` / `SceneGetLocatorMtx`: an undefined locator returns false, the emitter stops; the hit visual asks locator 4 of the target's model, which no fighter has) | spell-wraith-touch |
 | B80 | Detect Moon Phase or Detect Sun Phase cast in a battle stops the game | bug | fixes | Medium | Any battle: either Detect spell cast | — | Fixed (port, U25) | fixed 83abd71 (`src/ui/Sundial.cpp` `ToggleMoon` / `ToggleSun`: nothing without a sundial, which a battle frees with the map HUD) | spell-detect-phase |
+| B81 | Talking to an NPC whose conversation ends on its first step crashes the game | bug | fixes | Medium | Erromon's shopkeeper (0242) before flag 131; NPC 0214 (dialogue 901) before flag 457 | — | Fixed (port, U26) | fixed (`src/world/ObjectJumpTables.cpp` `monsterpary_func`: the mode is gone once the talk ended inside `dialoug_func`; the ROM wrote to address 0) | dialogue-tour-tools |
+| B82 | An unwritten scene in Erromon stops the game when stepped on ("numFoci < 2") | bug | fixes | Low | Erromon cell (1,9), the spot at (3.4, 16.1): dialogue object 2, dialogue 994 "this dialog isn't BORGED yet" | — | Fixed (port, U26) | fixed (`src/port/map_patch.cpp`: map 4731 object 2 loads with size 0; the game's own crash) | — |
+| B83 | Returning a library book ("Return this Book") can crash the game | bug | fixes | High | Any library book (a background scene running a command after its map is freed; seen with Ugarit (9,9)'s book, dialogue 1208) | — | Fixed (port, U26) | fixed (`src/dialogue/DialogueActors.cpp` `DialogCallbackC`: the reference point is looked up only for the walk commands; the ROM read freed memory) | — |
+| B84 | Baird's rhyming scene stops the game on two of its three first answers ("No Free Cameras!") | bug | fixes | High | Overworld (18,26), Baird's scene (dialogue 1194): "Ah ha!" or "More battle, less prattle" | — | Fixed (port, U26) | fixed (`src/engine/camera/CameraVoxel.cpp` `AllocScriptCamera`: with all seven in use the camera nearest its end is retired; the scene allocates eight in one frame; the game's own crash) | — |
 
 ## Exploits (12)
 
@@ -519,6 +523,16 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   2026-11-05).
 - Kept as shipped for the Remastered, no row: only wands and scrolls lose a spell charge; helmets, gloves, cloaks,
   belts and amulets cast for ever (SP-04; noted under R32 in `docs/REIMAGINE.md`). SP-05 was the `god` tool (fixed).
+
+### B81-B84. Found by the dialogue tour (2026-11-05)
+
+- The evidence is in `claude/DIALOGUE_TOUR_PLAN.md` in the claude.ai project (findings DL-01 to DL-04): 3,324 scripted
+  runs over the 422 placed dialogues, every answer at least once, 90% of their lines run; B81 = DL-01, B82 = DL-02,
+  B83 = DL-03, B84 = DL-04, fixed in U26. B82 and B84 are the game's own crash stops (the N64 would show its crash
+  screen); B81 and B83 are writes and reads of freed memory the N64 survived or never met (B81's NPCs are gated by
+  flags the map's triggers set on the way in; the tour's `warp` skipped them).
+- The whole dialogue, with the unused lines marked (R21): `out/Aidyn dialogue.xlsx` (Jeremy's Drive copy "Aidyn
+  dialogue"). 165 lines sit behind Diplomat checks below 2, which never pass (`Party::SkillCheck` gives 2 at least).
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

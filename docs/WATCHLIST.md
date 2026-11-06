@@ -27,6 +27,8 @@ This file mirrors it.
 | W05 | Visual | Overworld (1,15), at (49, 47) | A boulder (model 2062) 5.0 above the ground (1 of 74 uses) | Data check, `AMANN_FLOATERS` (K11o) | B14 | To look at |
 | W06 | Visual | Overworld (5,23), at (33, 57) | Model 2288 18.3 above the ground (1 of 21 uses) | Data check, `AMANN_FLOATERS` | B14 | To look at (may be meant) |
 | W07 | Visual | Overworld (4,23) | Model 2196 5.7 above the ground (2 of 16 uses) | Data check, `AMANN_FLOATERS` | B14 | To look at |
+| W08 | Crash | Anywhere (seen twice during scripted runs: a hung death scene 1299; walking in Ehud Tower) | Access violation inside libultraship `Context::Tick` on a freed tickable component (0xDDDD...); reruns passed | Crash reports `build/dev44/crashes/2026-11-05-192351`, `2026-11-06-111407` (the dialogue tour, 2026-11-06) | U26 | Watch for a third |
+| W09 | Visual | Conversation cameras of dialogues 877, 886, 887, 900, 959, 963, 970, 979, 985, 1058, 1069, 1135, 1147, 1263, 1272, 1276, 1278, 1319, 1328 | The first frame shows a wall face, a cave face or grey void: the scene's camera object sits inside geometry (shipped data) | The dialogue tour's screenshots (`build/dev44/claude-view/dlgf/`) | R21 | Compare against the N64 before moving any |
 
 ## Notes
 

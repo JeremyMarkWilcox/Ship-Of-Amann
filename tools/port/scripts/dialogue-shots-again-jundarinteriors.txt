@@ -1,0 +1,195 @@
+# The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region JundarInteriors
+# (5 dialogues; shots dlg6-<dialogue>.png in the game's screenshots folder; ~50 s). Each: warp beside the
+# object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
+# (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
+skip-splash
+start-game
+turbo 4
+god on
+battles off
+# dialogue 1089: dialogue object 16 of JundarInteriors (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 11 1 1 24.9 22.6 9.4
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1089 at 16
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg6-1089
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1090: dialogue object 18 of JundarInteriors (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 11 1 1 6.6 23.0 5.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1090 at 18
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg6-1090
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1091: dialogue object 17 of JundarInteriors (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 11 1 1 5.7 7.8 5.1
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1091 at 17
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg6-1091
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1092: dialogue object 15 of JundarInteriors (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 11 1 1 4.9 11.6 9.3
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1092 at 15
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg6-1092
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+# dialogue 1093: dialogue object 14 of JundarInteriors (1,1)
+press-until popup 0 B every 20 timeout 300
+warp 11 1 1 25.2 7.5 9.2
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1093 at 14
+wait-until box 1 timeout 2400
+turbo 1
+wait 90
+screenshot dlg6-1093
+turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
+press-until answers -1 A every 30 timeout 3000
+skip on
+press-until game 1 A every 30 timeout 3000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+wait-until combat 1 timeout 120
+hp 0 255
+win-battle
+wait-until game 6 timeout 1200
+wait 60
+wait-until game 1 timeout 6000
+wait 90
+press-until game 1 B every 30 timeout 600
+press-until game 1 A every 30 timeout 3000
+skip off
+wait 60
+quit

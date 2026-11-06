@@ -56,6 +56,11 @@
 // Not changed: Ugarit (7,1) "hallwayB", the door into the floating room (its cyan void and floating blocks are the
 // room's design; Alaron is in view).
 
+// U26 (the dialogue tour, DL-02; Jeremy 2026-11-05: "drop the object"), the placeholder scene in Erromon (1,9): map 4731
+// object 2, a dialogue object of size 1 at (3.4, 0.6, 16.1) that starts dialogue 994 ("Hey, dude, this dialog isn't
+// BORGED yet", one line) as a scene on map 0 cell (0,0): no camera can be made there and the game stops with its own
+// "numFoci < 2". Its size is set to 0: nothing can touch it. (Every other dialogue object was walked into by the tour.)
+
 #include "port/map_patch.h"
 
 #include "borg/borg9.h"
@@ -134,6 +139,13 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
         x = p.nowX;
         z = p.nowZ;
         changed++;
+    }
+    if (index == 4731 && map->voxelObjCount > 2) {   // U26 (the dialogue tour DL-02): the placeholder scene's object
+        voxelObject& v = map->voxelObjs[2];
+        if (v.header.type == VOXEL_Dialouge && v.dialoug.borg_13 == 994 && Near(v.header.size, 1.0f)) {
+            v.header.size = 0.0f;   // nothing can touch it
+            changed++;
+        }
     }
     for (const ObjectPatch& p : kPatches) {
         if (p.file != index || p.object >= map->voxelObjCount) continue;

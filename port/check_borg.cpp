@@ -528,6 +528,7 @@ bool DialogueSane(borgHeader* header, const std::vector<u8>& n64, char* why, siz
         }
         if (gSweepFirstOfFile && header->index >= 0 && InList(gDumpDialogues, (u32)header->index)) {   // K11e: the dump
             char ops[200] = "", kids[64] = "";
+            if (i == 0) Line("    dialogue %u has data ID %u, kind %u", header->index, d.ID, d.start_func);   // (the game's "dialogue <ID> line" log lines name this ID; kind: 0 map talk, 1 map scene, 2 background scene, 3 one-liner, 4 full-screen)
             for (int o = 0; o < 4; o++)
                 if (c.ops[o].com) snprintf(ops + strlen(ops), sizeof ops - strlen(ops), " [%u %u]", c.ops[o].com, c.ops[o].val);
             for (u8 k : c.children)
@@ -1740,6 +1741,25 @@ void CheckArrivalPatches() {
     });
 }
 
+// U26 (the dialogue tour, DL-02): the placeholder scene's object in Erromon (1,9) (map 4731 object 2, dialogue 994) is
+// loaded with size 0 (map_patch.cpp): nothing can touch it, so its scene without cameras never stops the game.
+void CheckPlaceholderScene() {
+    Guarded("placeholder scene", [] {
+        u32 used0 = get_memUsed();
+        Borg9Header* h = loadBorg9(4731);
+        bool ok = h && h->dat.voxelObjCount > 2;
+        float size = -1.0f; u16 dlg = 0;
+        if (ok) {
+            const voxelObject& v = h->dat.voxelObjs[2];
+            ok = v.header.type == VOXEL_Dialouge; dlg = v.dialoug.borg_13; size = v.header.size;
+            ok = ok && dlg == 994 && size == 0.0f;
+        }
+        if (h) remove_borg_9(h);
+        Check(ok && get_memUsed() == used0, "placeholder scene (U26, DL-02): Erromon (1,9)'s dialogue object 2 (dialogue %u, the "
+              "unwritten one that stops the game on its cameras) loads with size 0 (it is %.1f): nothing touches it; freed again", dlg, size);
+    });
+}
+
 // U15 (sweep 4, C4-01 and C4-02): every monster party's list fits its size, as loaded (map_patch's fixes in). A party
 // whose minimums add up to less than its minimum size can roll below it (then the battle is one lone Skeleton); one
 // whose minimums add up to more than its maximum size never fields its last entries. Left as shipped: the three that
@@ -1974,6 +1994,7 @@ void CheckPipeline() {
     ListFreeFlags();
     CheckMapPatches();
     CheckArrivalPatches();                             // U18 (the door tour)
+    CheckPlaceholderScene();                           // U26 (the dialogue tour, DL-02)
     CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();

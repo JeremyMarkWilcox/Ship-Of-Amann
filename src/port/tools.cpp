@@ -33,6 +33,7 @@
 #include "world/vobjects.h"
 #include "world/wander.h"
 #include "dialogue/dialoug.h"
+#include "ui/widgets/WidgetScrollMenu.h"   // (the dialogue tour: the answer list)
 #include "ui/widgets/PauseWidget.h"
 #include <cstdio>
 #include <cstring>
@@ -55,6 +56,10 @@ int sTurns = 0;
 const void* sTurnsFor = nullptr;
 int sTurnsWait = 0;
 int sDialogueLine = -1;   // the battle tour's `dialogue <n> <line>`: the line to move to once the conversation runs
+int sAnswer = -1;         // the dialogue tour's `answer <k>`: the option to pick at the next answer node (-1 none)
+int sAnswerStep = 0;      // D-pad downs pressed so far, then A
+int sAnswerWait = 0;
+int sAnswerResult = 0;    // 1 picked, -1 failed
 int sDialogueWait = 0;
 u32 sTurnsOdd = 0;   // the battle's turn.oddRound when last seen: it flips at each round's end
 int sTurnsExtra = 0; // rounds past the last one without a party turn to stop on
@@ -496,6 +501,42 @@ void Port_ToolsRequestFall(int member) {
     sFall = member;
 }
 void Port_ToolsBattleTick(u16* buttons) {
+    if (sAnswer != -1) {   // (the dialogue tour) `answer <k>`: at the answer node, the box's list is driven to option k
+        // (D-pad down or up a step at a time, a press every 12 reads, watching the highlight), then A. A node whose
+        // options are the speaker's own lines shows its text first and the list only after A: that A is pressed too.
+        int shown = Port_ToolsDialogueAnswers();
+        WidgetScrollMenu* sm = nullptr;
+        if (shown > 0 && gGlobals.scene.diaClass && gGlobals.scene.diaClass->menu && gGlobals.scene.diaClass->menuShown)
+            sm = ((DiaMenuSub*)gGlobals.scene.diaClass->menu->substruct)->scrollMenu;
+        WSMSub* ms = sm ? (WSMSub*)sm->substruct : nullptr;
+        if (shown < 0) {
+            Port_Log("tools: answer %d FAILED: no conversation", sAnswer);
+            sAnswer = -1;
+            sAnswerResult = -1;
+        } else if (shown == 0) {
+            if (++sAnswerWait > 1800) { Port_Log("tools: answer %d FAILED: no answer node came (30 s, at line %d)", sAnswer, Port_ToolsDialogueLine()); sAnswer = -1; sAnswerResult = -1; }
+        } else if (sAnswer >= shown) {
+            Port_Log("tools: answer %d FAILED: the node at line %d offers %d option(s)", sAnswer, Port_ToolsDialogueLine(), shown);
+            sAnswer = -1;
+            sAnswerResult = -1;
+        } else if (sAnswer == -2 && ms && ms->numChoices > 0) {
+            sAnswer = ms->numChoices - 1;   // `answer last`: the last option of the list on screen
+        } else if (sAnswerWait++ % 12 == 0) {
+            if (!ms || ms->numChoices == 0) {
+                if (++sAnswerStep > 40) { Port_Log("tools: answer %d FAILED: the list of the node at line %d never showed", sAnswer, Port_ToolsDialogueLine()); sAnswer = -1; sAnswerResult = -1; }
+                else *buttons |= CONT_A;   // the node's text first
+            } else if (ms->highlight < sAnswer) *buttons |= CONT_DOWN;
+            else if (ms->highlight > sAnswer) *buttons |= CONT_UP;
+            else {
+                *buttons |= CONT_A;
+                BaseWidget* item = ms->items && sAnswer < ms->numChoices ? ms->items[sAnswer] : nullptr;
+                Port_Log("tools: answer %d of %d picked at line %d: line %d", sAnswer, shown, Port_ToolsDialogueLine(), item ? item->varU16 : -1);
+                sAnswer = -1;
+                sAnswerResult = 0;
+            }
+        }
+        return;
+    }
     if (sDialogueLine >= 0) {   // (the battle tour) `dialogue <n> <line>`: the move once the conversation runs
         if (dialougemode_pointer && dialougemode_pointer->borg13_dat && gGlobals.gameStateA == GameStateA_Dialog && ++sDialogueWait > 10) {
             NextDialogStep(&dialougemode_pointer->inst, dialougemode_pointer->borg13_dat, (u8)sDialogueLine);
@@ -783,8 +824,66 @@ bool Port_ToolsFlagGet(int flag) {
     if (!Port_GameBooted() || flag < 0 || flag >= FLAG_Total) return false;
     return getEventFlag((u16)flag) != 0;
 }
+// The dialogue tour: a computed flag (5001 and up: a rule on other flags) is "set" by setting the flags its rule
+// reads, chosen so the rule gives `on`, down to the bit flags (recursively; the rules are not deep). `out` collects
+// what was set. Returns false when no choice gives `on` (a rule with no inputs).
+static bool FlagSolve(u16 flag, bool on, int depth, std::string& out) {
+    if (!gameStates || flag >= gameStates->flagTotal || depth > 8) return false;
+    Struct_State* st = &gameStates->States_pointer[flag];
+    if (st->type >= FLAG_BIT) {
+        if (flag <= FLAG_True) return (flag == FLAG_True) == on;
+        setEventFlag(flag, on);
+        char one[24]; snprintf(one, sizeof one, " %u %s", flag, on ? "on" : "off"); out += one;
+        return true;
+    }
+    int n = st->length; if (n > 16) n = 16;
+    u16 full = gamestateShortANDfeild[n];
+    // the input bits (or count) the rule wants
+    u16 want = 0; bool count = st->type == FLAG_CNT;
+    switch (st->type) {
+    case FLAG_LOG:
+        switch (st->command) {
+        case FLAG_AND: want = on ? full : 0; break;
+        case FLAG_IOR: want = on ? 1 : 0; break;
+        case FLAG_EOR: want = on ? 1 : 0; break;
+        case FLAG_NOT: want = on ? 0 : 1; break;
+        case FLAG_MSK: want = on ? (st->shortA & full) : ((st->shortA ^ 1) & full); break;
+        default: return false;
+        }
+        break;
+    case FLAG_VAL: case FLAG_CNT:
+        switch (st->command) {
+        case FLAG_EQU: want = on ? st->shortA : st->shortA ^ 1; break;
+        case FLAG_NEQ: want = on ? st->shortA ^ 1 : st->shortA; break;
+        case FLAG_GRT: want = on ? st->shortA + 1 : 0; break;
+        case FLAG_LST: want = on ? 0 : st->shortA; break;
+        default: return false;
+        }
+        if (count && want > (u16)n) return false;
+        if (!count && (want & ~full)) return false;
+        break;
+    default: return false;
+    }
+    if (n == 0) return false;
+    bool ok = true;
+    EventFlag* inputs = gameStates->other_pointer + st->shortB;
+    for (int i = 0; i < n; i++) {
+        if (inputs[i] == 0xFFFF) continue;
+        bool bit = count ? i < want : (want >> i) & 1;
+        if (!FlagSolve(inputs[i], bit, depth + 1, out)) ok = false;
+    }
+    return ok;
+}
 void Port_ToolsFlagSet(int flag, bool on) {
     if (!Port_GameBooted() || flag < 0 || flag >= FLAG_Total) return;
+    if (gameStates && flag >= gameStates->bitFlags) {   // a computed flag: set what its rule reads
+        std::string set;
+        bool ok = FlagSolve((u16)flag, on, 0, set);
+        set_gamestateFunnel_f(gameStates);
+        Port_Log("tools: flag %d %s (computed; set%s%s): it is %s", flag, on ? "on" : "off", set.c_str(),
+                 ok ? "" : "; part of the rule can't be chosen", getEventFlag((u16)flag) ? "on" : "off");
+        return;
+    }
     setEventFlag((u16)flag, on);
     Port_Log("tools: flag %d %s", flag, on ? "on" : "off");
 }
@@ -1261,6 +1360,64 @@ bool Port_ToolsDialogue(int borg13, int line) {
     Port_Log("tools: %s started%s%d", what, line >= 0 ? " at line " : "", line >= 0 ? line : 0);
     return true;
 }
+// The dialogue tour: `dialogue <n> at <object>`: conversation n started from map object <object> of the player's cell
+// the way the game starts it there: a dialogue object (its reference point and map) through dialoug_func, a talking
+// NPC (a monster party with that dialogue) as A beside it (as `talk`, which needs the NPC standing: shown and placed).
+bool Port_ToolsDialogueAt(int borg13, int object) {
+    char what[48];
+    snprintf(what, sizeof what, "dialogue %d at %d", borg13, object);
+    if (!BattleToolWalking(what)) return false;
+    Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
+    if (!map->voxelObjs || object < 0 || object >= map->voxelObjCount) {
+        Port_Log("tools: %s: the cell has %u objects", what, map->voxelObjs ? map->voxelObjCount : 0);
+        return false;
+    }
+    voxelObject* v = &map->voxelObjs[object];
+    if (v->header.type == VOXEL_Dialouge) {
+        if (v->dialoug.borg_13 != (u32)borg13) {
+            Port_Log("tools: %s: that dialogue object holds dialogue %u", what, v->dialoug.borg_13);
+            return false;
+        }
+        const dialoug_dat& d = v->dialoug;
+        Port_Log("tools: %s: a dialogue object at (%.1f, %.1f), reference point %u", what, v->header.pos.x, v->header.pos.z, d.RefPointID);
+        dialoug_func((u32)borg13, d.RefPointID, d.MapDatA, d.MapShortA, d.MapShortB, 0x7FFF);
+    } else if (v->header.type == VOXEL_MonsterParty && v->monster.borg_13) {
+        if (v->monster.borg_13 != (u32)borg13) {
+            Port_Log("tools: %s: that NPC holds dialogue %u", what, v->monster.borg_13);
+            return false;
+        }
+        if (!some_monster_check(v, map)) {
+            Port_Log("tools: %s: the NPC isn't shown here (flag A %u, bits %04X)", what, v->header.flagA, v->header.Bitfeild);
+            return false;
+        }
+        WanderManager* wm = &gGlobals.wander;
+        bool standing = false;
+        for (s16 k = 0; wm->wanderSubstructs && k < wm->wanderersmax; k++)
+            if (wm->wanderSubstructs[k].isActive && wm->wanderSubstructs[k].VoxelIndex == object &&
+                &wm->wanderSubstructs[k] == &wm->wanderSubstructs[v->monster.wandererIndex] &&
+                (u32)wm->wanderSubstructs[k].MapTally == MAPCENTER.MapTally && wm->wanderSubstructs[k].playerDat)
+                standing = true;
+        if (!standing) {
+            Port_Log("tools: %s: the NPC (entity %04X) isn't standing here yet", what, v->monster.entityID);
+            return false;
+        }
+        Port_Log("tools: %s: the talking NPC %04X at (%.1f, %.1f)", what, v->monster.entityID, v->header.pos.x, v->header.pos.z);
+        run_voxelFuncs0(v, object, 0);
+        if (!dialougemode_pointer) {   // (U26, DL-01: a talk whose first step ends it has come and gone)
+            Port_Log("tools: %s: ended on its first step (or never started)", what);
+            return true;
+        }
+    } else {
+        Port_Log("tools: %s: object %d is of type %u, not a dialogue object or a talking NPC", what, object, v->header.type);
+        return false;
+    }
+    if (!dialougemode_pointer || !dialougemode_pointer->borg13_dat) {
+        Port_Log("tools: %s: the game didn't start it", what);
+        return false;
+    }
+    Port_Log("tools: %s started", what);
+    return true;
+}
 
 // T8 the game's cheats
 namespace {
@@ -1424,6 +1581,33 @@ int Port_ToolsDialogueLine() {   // K11f: `wait-until line <n>`, `press-until li
     u8 line = dialougemode_pointer->inst.diags[0].next;
     return line == 0xFF ? -1 : line;
 }
+int Port_ToolsDialogueAnswers() {   // the dialogue tour: `answers` (-1 no conversation, 0 at a line, else the node's options)
+    if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
+    const dialougeInstance& in = dialougemode_pointer->inst;
+    int n = 0;
+    for (int i = 1; i < 9; i++)
+        if (in.diags[i].next != 0xFF && in.diags[i].txt) n++;
+    return n;
+}
+int Port_ToolsDialogueBox() {   // the dialogue tour: `box` (-1 no conversation, 1 once its text box is on screen, else 0)
+    if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
+    return gGlobals.scene.diaClass && gGlobals.scene.diaClass->menuShown ? 1 : 0;
+}
+bool Port_ToolsRequestAnswer(int k) {   // (-2: the last option shown)
+    if ((k < 0 && k != -2) || k > 7) return false;
+    if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) {
+        Port_Log("tools: answer %d: no conversation", k);
+        return false;
+    }
+    sAnswer = k;
+    sAnswerStep = 0;
+    sAnswerWait = 0;
+    sAnswerResult = 0;
+    return true;
+}
+int Port_ToolsAnswerState() {
+    return sAnswer != -1 ? 1 : sAnswerResult;   // (-2: `answer last`, still pending)
+}
 static void LogNpcs();
 static void LogDialogue() {   // K11f: the conversation's line and the answers offered (the battle tour: also with no player)
     if (dialougemode_pointer && isDialougeMode()) {
@@ -1554,7 +1738,8 @@ bool Port_ToolsTalk(int entity) {
         bool standing = false;
         for (s16 k = 0; wm->wanderSubstructs && k < wm->wanderersmax; k++)
             if (wm->wanderSubstructs[k].isActive && wm->wanderSubstructs[k].VoxelIndex == i &&
-                &wm->wanderSubstructs[k] == &wm->wanderSubstructs[v->monster.wandererIndex])
+                &wm->wanderSubstructs[k] == &wm->wanderSubstructs[v->monster.wandererIndex] &&
+                (u32)wm->wanderSubstructs[k].MapTally == MAPCENTER.MapTally && wm->wanderSubstructs[k].playerDat)   // (the dialogue tour: the slot can be another cell's, or without its actor yet: the talk crashed)
                 standing = true;
         if (!standing) continue;
         Port_Log("tools: talk %04X: object %u, dialogue %u", entity, i, v->monster.borg_13);

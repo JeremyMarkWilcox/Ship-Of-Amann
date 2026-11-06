@@ -25,6 +25,7 @@
 #include "include_rom.h"
 #include "dialogue/dialoug.h"
 #include "engine/crash.h"
+#include "port/port_log.h"   // PORT (the dialogue tour)
 
 // Set the camera and actor command handler.
 void set_dialougprecallback(DialogCallback f) {
@@ -60,6 +61,7 @@ char* get_borg_13_text(Borg13Data* dat, u8 line) {
 
 // Mark a line as shown; returns its bitmask.
 u8 command_bitmask_6(Borg13Data* dat, u8 line) {
+    Port_Log("dialogue %u line %u", dat->ID, line);   // PORT (the dialogue tour): every line a conversation reaches
     dat->commands_pointer[line].bitmask |= 0x80;
     return dat->commands_pointer[line].bitmask;
 }
@@ -477,6 +479,7 @@ void dialoug_func_c_check(dialougeInstance* inst, Borg13Data* dat, u8 line) {
 int DialogAddLine(dialougeInstance* inst, Borg13Data* dat, u8 line, char* text) {
     for (int i = 0; i < 9; i++) {
         if (inst->diags[i].next == 0xFF) {
+            Port_Log("dialogue %u shows line %u (speaker %04X)", dat->ID, line, inst->Entid);   // PORT (the dialogue tour)
             inst->diags[i].next = line;
             inst->diags[i].txt = text;
             inst->diags[i].ent_ID = inst->Entid;

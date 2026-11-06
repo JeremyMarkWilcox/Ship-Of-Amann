@@ -19,6 +19,7 @@
 //   but build_rom.sh can't place .data yet; they are only declared here.
 // =============================================================================
 
+#include "port/port_log.h"   // PORT (U26)
 #include "engine/camera/Camera.h"
 #include "globals.h"
 #include "engine/heapN64.h"
@@ -267,6 +268,15 @@ void FreeScriptCameras(ScriptCamera_struct* sc) {
 
 // Start a script camera for `time` frames.
 ScriptCam* AllocScriptCamera(ScriptCamera_struct* sc, s16 time) {
+    if (sc->cameraCount >= 7) {   // PORT (U26, the dialogue tour DL-04): all seven in use: the one nearest its end
+        ScriptCam* old = NULL;    // goes (the game stopped with "No Free Cameras!" at an eighth: Baird's rhyme, two answers of its
+        for (int i = 0; i < 8; i++)   // first node, allocate eight in one frame: a line of two camera commands into a
+            if (sc->cameras[i].active && (!old || (s16)sc->cameras[i].timer < (s16)old->timer)) old = &sc->cameras[i];   // node of three options with two each)
+        if (old) {
+            Port_Log("script camera: all 7 in use: camera %u (%d frames left) retired for the new one", old->index, (s16)old->timer);
+            freeScriptCamera(sc, old);
+        }
+    }
     ScriptCam* cam = &sc->cameras[(u16)sc->cameraIndecies[sc->cameraCount++]];
     if (sc->cameraCount > 7) CRASH("AllocScriptCamera", "No Free Cameras!\n");
     u16 index = cam->index;

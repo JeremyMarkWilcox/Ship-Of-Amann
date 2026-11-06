@@ -2271,6 +2271,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U26. The dialogue tour's fixes** (2026-11-05; `claude/DIALOGUE_TOUR_PLAN.md`, findings DL-01 to DL-04; Jeremy:
+  "yes fix this", "go ahead and drop the object", "do the fix you named", "makes sense to drop an unused camera").
+  The tour: 3,324 scripted runs over the 422 placed dialogues, every answer at least once, 90% of their lines run; the
+  spreadsheet `out/Aidyn dialogue.xlsx` (all 26,744 lines, the unused marked); tools `answers`, `answer <k>`,
+  `expect line`, `dialogue <n> at <object>`, computed flags settable, every conversation line logged. **DL-01** a talk
+  whose first step ends it (a flag check straight to End: Erromon's shopkeeper before flag 131) freed its mode inside
+  `dialoug_func`, then `monsterpary_func` (`src/world/ObjectJumpTables.cpp`) wrote the wanderer into it: guarded.
+  **DL-02** Erromon (1,9) map 4731 object 2, a dialogue object for the placeholder dialogue 994 ("this dialog isn't
+  BORGED yet") whose scene has no camera to make (the game's own "numFoci < 2" stop): loaded with size 0
+  (`src/port/map_patch.cpp`; check "placeholder scene"). **DL-03** `DialogCallbackC` (`src/dialogue/DialogueActors.cpp`)
+  looked up a reference point for every command with a value, in the map a background scene (a library book) had
+  freed: a crash on "Return this Book"; the lookup is only for the two walk commands. **DL-04** Baird's rhyme (1194):
+  two answers of its first node reach a node whose three options carry two camera commands each, after a line of two:
+  eight script cameras in a frame, the game's own "No Free Cameras!" stop; `AllocScriptCamera`
+  (`src/engine/camera/CameraVoxel.cpp`) retires the camera nearest its end when all seven are in use (logged).
+  CHANGES.md 77 bugs. Tracker B81-B84. Data check 394. The Windows pass (2026-11-06): a screenshot of each placed
+  dialogue's first box (419 dialogues, `dialogue-shots-*.txt`, tools `box` and `answer last`): no port fault in the
+  frames; 19 shipped cameras inside geometry and a second "isn't BORGED yet" placeholder (1327) noted for R21 and
+  the watch list (W09); two unexplained libultraship `Context::Tick` access violations during the passes (W08).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-73 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+77 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -81,6 +81,10 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | Casting Escape freezes the battle for good | The caster leaves the battle and it goes on without them (a party with nobody left is beaten, as the game intends) |
 | port | Wraith Touch stops the game when its spell hits | The spell plays and hits |
 | port | Detect Moon Phase or Detect Sun Phase cast in a battle stops the game | They cast; the phase shows on the sundial only on the map, as before |
+| port | Talking to a shopkeeper or townsperson before the story has reached them can crash the game (their talk ends before it starts) | Nothing happens, as the game intends |
+| port | Stepping on an unwritten scene in Erromon (an empty spot in the town's north) stops the game | The spot does nothing |
+| port | Putting a library book back ("Return this Book") can crash the game | Fixed |
+| port | Baird's rhyming contest stops the game on two of its three answers ("No Free Cameras!") | The scene plays; a camera that has run its course makes room |
 | port | A conversation answer is read after it was deleted (a crash on some PCs) | Fixed |
 | port | The shop's value line overflows on large prices | It fits any price |
 | port | Moving textures leak memory every time they load | Freed properly |

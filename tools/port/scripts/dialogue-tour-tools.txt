@@ -1,0 +1,40 @@
+# The dialogue tour's tools (sweep 5): condition `answers` (the options the conversation's answer node shows), `answer
+# <k>` (option k picked as the player does: D-pad down k times, A), `expect line <n>` (`line` is the next line to run),
+# `dialogue <n> at <object>` (a conversation started from its dialogue object or talking NPC of the cell). Becan's
+# shop talk in Erromon (dialogue 964): its answer node at line 2 offers four options; the third ("I could a use a new axe.", line 9) is
+# picked, the talk ends; then the second ("Do you have any potions?", line 5) opens his shop, left with B.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\dialogue-tour-tools.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+flag 131 on                          # met Becan at his shop (dialogue 963): without it 964 ends at once
+flag 71 on                           # talked to him at the inn (927)
+dialogue 922 at 6                    # a scene of the first map (object 6: the Mirari sisters at (78, 57)), from its own point
+wait 60
+skip on                              # A through the scene (it walks its actors between lines: game 12 till it ends)
+wait-until game 1 timeout 6000
+skip off
+wait 60
+expect game 1
+press-until popup 0 B every 20 timeout 300   # the journal's popup after the scene
+warp 7 5 3 10 14                     # Becan's shop
+wait 300
+talk 0242                            # Becan
+press-until answers 4 A every 60 timeout 1200   # A through his lines to the answer node
+expect line 2
+answer 2                             # "I could a use a new axe."
+wait-until answer 0 timeout 300
+wait 30
+expect line 10                       # (`line` is the next line to run: line 9 is on screen)
+press-until line -1 A every 60 timeout 1200    # A through the rest: the talk ends (a map talk runs in the walking state: `game` stays 1)
+wait 60
+dialogue 964 at 3                    # the same talk from his map object (a talking NPC: as A beside him)
+press-until answers 4 A every 60 timeout 1200
+answer 1                             # "Do you have any potions?"
+wait-until answer 0 timeout 300
+press-until game 7 A every 60 timeout 1200     # the shop
+wait 60
+press-until game 1 B every 60 timeout 1200     # out of the shop and the talk
+expect game 1
+expect answers -1                    # no conversation
+quit

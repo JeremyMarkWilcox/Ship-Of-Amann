@@ -280,6 +280,9 @@ void monsterpary_func(voxelObject *v, u16 A, u16 B) {
         if (!(v->monster.flags & 4)) {
             dialoug_func(v->monster.borg_13, 0, gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1,
                          gGlobals.gameVars.mapShort2, B);
+            // PORT (U26, the dialogue tour DL-01): a conversation that ends on its first step (a flag check straight to
+            // End: Erromon's shopkeeper before flag 131) has stopped and freed itself by now: nothing to hold the NPC in
+            if (dialougemode_pointer)
             monsterparty_wanderstruct(&gGlobals.wander.wanderSubstructs[v->monster.wandererIndex]);
             setEventFlag(v->header.flagB, true);
             UnkVoxelFlagCheck;
