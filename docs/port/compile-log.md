@@ -4116,6 +4116,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U31, a companion's potions end as he leaves (E13)
+- Found in the save tour (B6: Godric's bench copy held a Dexterity Potion's +10 without the potion), confirmed by a
+  throwaway (`$HOME/k1/dismiss/`): recruit Godric, `drink 1 100A`, `dismiss`, `recruit`: DEX 25 with no potion, still
+  25 at 15:14 after 12:04 (past the three hours) and after a won battle; a save and load cleared it (the load builds
+  the magic layer from the base), as did a load between the leaving and the rejoining. The cause: `RemoveAliveMember`
+  calls `SaveEntity::BenchParty`, whose copy (`SaveEntity::Copy`) takes the stats with the bonus in them and no
+  effects; on rejoining (`CopyMember`) nothing is left to take the bonus off. Only the five with a bench slot (Abrecan,
+  Arturo, Becan, Godric, Keelin). Who it helped: the player (one potion, a bonus until the next load).
+- `src/gameclasses/Party.cpp` `RemoveAliveMember`: `Entity::ClearAllPotionEffects` on the member before
+  `BenchParty` (each potion reversed and freed, as when it runs out). Spell effects: none outlives a battle except the
+  gear's, and the gear is stripped first.
+- Script `dismiss-potion.txt`: Godric leaves and rejoins once (his gear to the pack), state dumped, a Dexterity Potion,
+  leaves and rejoins: `state-compare` finds only the pack changed; on U28's build it fails on DEX 15 -> 25.
+- Linux: 395 checks; 83 repo scripts pass, the 32 `dialogue-shots-*` as before; the save tour's B7 (members joined and
+  dismissed) passes; the six sounds unchanged.
+
 ## 2026-11-06: U30, no button on a stick (B88)
 - The handoff's leftover: the Controls page's listening (`Port_PadBindListen`, libultraship's
   `AddOrEditButtonMappingFromRawPress`) took any press, a stick's direction too. The default layout has none since S8

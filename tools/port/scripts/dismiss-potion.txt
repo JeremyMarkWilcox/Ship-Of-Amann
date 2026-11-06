@@ -1,0 +1,23 @@
+# U31 (E13): a member who leaves under a potion comes back with his own stats. Godric joins, leaves and joins once (his
+# gear goes to the pack and his bench slot is made: the game's way of leaving), the state is dumped; he drinks a
+# Dexterity Potion (+10 DEX for three hours), leaves and joins again: as shipped he came back with DEX 25 and no potion
+# to take it off (the bench copy keeps the stats, not the potion), until the next load. Now the potion ends as he
+# leaves: the compare with the dump from before the potion finds nothing changed but the pack (the potion drunk) and
+# the clock. About 10 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\dismiss-potion.txt
+
+skip-splash
+start-game
+battles off
+recruit Godric
+dismiss Godric                           # (once without a potion: what leaving does anyway)
+recruit Godric
+give 100A 1
+wait 30
+state-dump dismiss-potion
+drink 1 100A                             # DEX 15 -> 25 for three hours
+dismiss Godric
+wait 30
+recruit Godric
+wait 30
+state-compare dismiss-potion ignore pack.   # (the potion drunk)

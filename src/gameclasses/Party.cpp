@@ -191,6 +191,10 @@ u8 Party::removeAliveMemberByID(ItemID id) {
 // Let the member in slot `slot` leave: its equipment goes to the inventory.
 u8 Party::RemoveAliveMember(u8 slot) {
     StripMember(slot, 1);
+    // PORT (U31, E13): his potions end as he leaves, as if they had run out. The bench copy BenchParty makes takes his
+    // stats with a potion's bonus in them but not the potion (SaveEntity::Copy copies no effects), so a Strength or
+    // Dexterity Potion's +10 came back with him for good when he rejoined (until the next load)
+    if (Members[slot]) Entity::ClearAllPotionEffects(Members[slot]);
     SaveEntity::BenchParty(this);
     if (Members[slot] == NULL) return false;
     CheckFlags(Members[slot]->ID, true, false);

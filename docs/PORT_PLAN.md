@@ -2271,6 +2271,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U31. A companion's potions end as he leaves** (2026-11-06; E13; Jeremy: "(a) End his potions when he leaves ... do
+  this"). Found in the save tour (B6: a member's bench copy holds his potion bonus without the potion) and confirmed by
+  script: Godric dismissed under a Dexterity Potion rejoined with DEX 25 and no potion, still 25 three hours and a
+  battle later; only a load cleared it. `Party::RemoveAliveMember` ends his potions (`Entity::ClearAllPotionEffects`,
+  as if run out) before `SaveEntity::BenchParty` copies him. Script `dismiss-potion` (fails on the build before).
 - [x] **U30. No button on a stick** (2026-11-06; B88, the B35 follow-up from the handoff's leftovers; Jeremy: "this seems
   like a small but important fix", "Lets fix it now"). The Controls page bound whatever was pressed next, a stick's
   direction too: a C button bound to the right stick brought back B35's double in battle (the camera and the spells

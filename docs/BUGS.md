@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-06: 134 rows; B85-B87 from the save tour (2026-11-06, U29 `fa0c547`: sheet rows 86-88, green); B88 (U30 `3df85ca`: sheet row 89, green) (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-06: 134 rows; B85-B87 from the save tour (2026-11-06, U29 `fa0c547`: sheet rows 86-88, green); B88 (U30 `3df85ca`: sheet row 89, green); E13 (U31) added here first, on the sheet after the commit (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -140,6 +140,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E10 | Saving wounded with +Endurance gear loads at full health with hidden extra HP | exploit | fixes | Medium | Saves | — | Fixed (port, U13) | fixed 6eacf39 (`CharStats::Save` at 0 or more; B-05) |  |
 | E11 | Re-hiring a benched member adds their spare starting weapons again | exploit | fixes | Low | Keelin, Abrecan, Arturo, Becan | — | Left as shipped (Jeremy) | left (B-01: "most won't bother with that exploit") |  |
 | E12 | Oriana's Letter sells for 100; every other story item is worth 0 | exploit | fixes | Low | Shops | — | Left as shipped (Jeremy) | left (B4-06: "they probably gave it so that you could get money early on") | |
+| E13 | A companion who leaves under a potion keeps its bonus for good when he rejoins | exploit | fixes | Low | Abrecan, Arturo, Becan, Godric, Keelin (the five with a bench slot): a Strength or Dexterity Potion (Clarity, Charisma, Stealth: their skill bonus), then leave and rejoin | — | Fixed (port, U31) | fixed (`src/gameclasses/Party.cpp` `RemoveAliveMember`: his potions end as he leaves, before `SaveEntity::BenchParty` copies him; the copy took the stats with the bonus but not the potion, so nothing took it off: until the next load. Found by the save tour, B6/B7) | dismiss-potion |
 
 ## Quality of life (29)
 

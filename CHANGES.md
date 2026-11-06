@@ -10,7 +10,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 ## Bug fixes
 
-81 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+82 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -73,6 +73,7 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 | port | A potion drunk on the map (Strength, Dexterity, Defence, Clarity, Charisma, Stealth) is lost by saving and loading | A save keeps it, with its time left |
 | port | A save made in a storm or in fog loads with a calm wind, so ranged attacks lose the weather's penalty | A save keeps the wind |
 | port | Loading a save reorders each character's spell list | The list keeps the order you learned the spells in |
+| port | A companion who leaves while a Strength or Dexterity Potion is on him comes back with its +10 for good (until a load) | His potions end as he leaves |
 | port | A stick pushed on the Controls page could be bound to a button, which it then pressed while walking or turning the camera (in battle the spells menu opened) | A stick can't be bound to a button; one bound before is removed and the button's default comes back |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | The camera goes behind him |
