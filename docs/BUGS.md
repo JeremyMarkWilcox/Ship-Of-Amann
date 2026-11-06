@@ -6,7 +6,7 @@ is the source**: its columns are copied here as they stand; the port adds the tw
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-05: 130 rows (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-11-05: 130 rows; B85-B87 from the save tour (2026-11-06) added here first, on the sheet after the commit (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -119,6 +119,9 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B82 | An unwritten scene in Erromon stops the game when stepped on ("numFoci < 2") | bug | fixes | Low | Erromon cell (1,9), the spot at (3.4, 16.1): dialogue object 2, dialogue 994 "this dialog isn't BORGED yet" | — | Fixed (port, U26) | fixed (`src/port/map_patch.cpp`: map 4731 object 2 loads with size 0; the game's own crash) | — |
 | B83 | Returning a library book ("Return this Book") can crash the game | bug | fixes | High | Any library book (a background scene running a command after its map is freed; seen with Ugarit (9,9)'s book, dialogue 1208) | — | Fixed (port, U26) | fixed (`src/dialogue/DialogueActors.cpp` `DialogCallbackC`: the reference point is looked up only for the walk commands; the ROM read freed memory) | — |
 | B84 | Baird's rhyming scene stops the game on two of its three first answers ("No Free Cameras!") | bug | fixes | High | Overworld (18,26), Baird's scene (dialogue 1194): "Ah ha!" or "More battle, less prattle" | — | Fixed (port, U26) | fixed (`src/engine/camera/CameraVoxel.cpp` `AllocScriptCamera`: with all seven in use the camera nearest its end is retired; the scene allocates eight in one frame; the game's own crash) | — |
+| B85 | A potion drunk on the map is lost by saving and loading | bug | fixes | Medium | Anywhere: Strength, Dexterity, Defence, Clarity, Charisma or Stealth Potion from the pause menu's pack, then save and load | — | Fixed (port, U29) | fixed (`src/save/QuestData.cpp` + `SaveParty.cpp` `Port_SaveSheetEffects`: each member's effects saved from the member, not the bench copy `SaveEntity::Copy` made without them; the gear's own effects left to the gear) | save-fixes |
+| B86 | A save made in a storm or fog loads with a calm wind (ranged attacks lose the weather's penalty) | bug | fixes | Low | Anywhere: save in a storm (rain or snow) or fog, load | — | Fixed (port, U29) | fixed (`src/port/save_extra.cpp`: save layout 3 keeps the wind byte, applied again with the weather after the map reloads; an older save takes it from its weather) | save-fixes |
+| B87 | Loading a save reorders each character's spell list | bug | fixes | Low | Any member who learned spells out of their school's order (Lightning then Fireball shows Fireball first after a load) | — | Fixed (port, U29) | fixed (`src/port/save_extra.cpp`: save layout 3 keeps the party's order; benched characters still load in the save's order) | save-fixes |
 
 ## Exploits (12)
 
@@ -533,6 +536,19 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   flags the map's triggers set on the way in; the tour's `warp` skipped them).
 - The whole dialogue, with the unused lines marked (R21): `out/Aidyn dialogue.xlsx` (Jeremy's Drive copy "Aidyn
   dialogue"). 165 lines sit behind Diplomat checks below 2, which never pass (`Party::SkillCheck` gives 2 at least).
+
+### B85-B87. Found by the save round-trip tour (2026-11-06)
+
+- The evidence is in `claude/SAVE_TOUR_PLAN.md` in the claude.ai project (findings SV-01 to SV-03): the live game dumped
+  before a save and compared after the load (`state-dump`, `state-compare`, U28) at the six story saves and nine odd
+  moments, by the save library, the pause menu's pages, the autosave and a fresh process. B85 = SV-02, B86 = SV-01,
+  B87 = SV-03, fixed in U29 (Jeremy: "All 3 should be fixed"; SV-03's way (a): the order kept in the save).
+- B85: `QuestData::Save` writes each member from the copy `SaveEntity::BenchParty` has just made, and `SaveEntity::Copy`
+  copies no spell or potion effects: the ROM's save always wrote empty effect slots (its load code for them was never
+  fed). B86: the wind byte (`TerrainStruct::windByte`, read by `CombatEntity::NightCheck`) was never saved; after a load
+  the clock's jump back can re-roll the weather on the first tick, and the game applies the saved rain and fog again
+  (`QuestData::SetWeather`), now the wind with them. B87: the spell lists are saved school by school
+  (`SaveSpellsFromSchool`) and rebuilt in that order.
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

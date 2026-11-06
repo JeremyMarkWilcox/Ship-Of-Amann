@@ -5,6 +5,7 @@
 // written in a byte the ROM never used, SaveDatStruct::unk0x20[0] (zero in every N64 and pre-K1 save):
 //   0  the N64's layout (5-bit stats)      1  ours (6-bit stats)      2  N10: the enhancements' settings follow the
 //   screen mode in the bit stream (port/enhance.h Port_EnhanceSaveBits; a 0 or 1 save has none: the new-game choices)
+//   3  U29: the wind and the party's spell orders follow them (port/save_extra.h; older: Port_SaveExtraDefaults)
 // QuestData::SaveToFile writes the byte (always the newest layout), QuestData::LoadFile reads it before the bit
 // stream is read, and the widths in include/save/savefiles.h follow gPortSaveLayout, so the stream's reading code
 // (SaveParty, CharStats) is unchanged. The MemoryMaker's copy (include/engine/memaker.h) has the byte at the same
@@ -18,7 +19,8 @@ enum PortSaveLayout : u8 {
     PORT_SAVE_LAYOUT_N64 = 0,   // 5-bit WIL/INT/STR/DEX
     PORT_SAVE_LAYOUT_K1 = 1,    // 6-bit
     PORT_SAVE_LAYOUT_N10 = 2,   // + the enhancements' settings (Q20)
-    PORT_SAVE_LAYOUT_NEWEST = PORT_SAVE_LAYOUT_N10
+    PORT_SAVE_LAYOUT_U29 = 3,   // + the wind and the party's spell orders (port/save_extra.h)
+    PORT_SAVE_LAYOUT_NEWEST = PORT_SAVE_LAYOUT_U29
 };
 
 // The layout of the stream being written or read right now (the newest except while an older save is read).

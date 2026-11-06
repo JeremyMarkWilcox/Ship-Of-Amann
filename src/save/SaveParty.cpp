@@ -316,6 +316,25 @@ void SaveParty::SaveCharSheetEffects(SaveFile* sav, CharSheet* chara) {
     }
 }
 
+// PORT (U29, SV-02): see savefiles.h. The same bits as SaveCharSheetEffects.
+void Port_SaveSheetEffects(SaveFile* sav, CharSheet* sheet, CharSheet* live) {
+    if (!sheet) {
+        SaveParty::SaveCharSheetEffects(sav, sheet);
+        return;
+    }
+    if (!live || live->ID != sheet->ID) live = sheet;   // (never: BenchParty copies Members[i] into slot i)
+    SaveParty::SaveCharSheet(sav, sheet);
+    if (live->effects) {
+        for (u8 i = 0; i < MAGIC_FXMAX; i++) {
+            Temp_enchant* e = live->effects[i];
+            SaveParty::SaveSpellEffect(sav, e && e->timer != (u32)-1 ? e : NULL);
+        }
+    } else SaveParty::Advance(sav, SaveBits_SpellEffects);
+    if (live->potionEffects) {
+        for (u8 i = 0; i < POTION_FXMAX; i++) SaveParty::SavePotionEffect(sav, live->potionEffects[i]);
+    } else SaveParty::Advance(sav, SaveBits_PotionEffects);
+}
+
 // Load a party member with its spell and potion effects.
 CharSheet* SaveParty::LoadCharSheetEffects(SaveFile* sav) {
     u8 i;

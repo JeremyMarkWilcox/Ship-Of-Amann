@@ -4116,6 +4116,42 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U29, the save tour's three findings fixed (B85-B87)
+- **B85 (SV-02): a potion drunk on the map is kept by a save.** `QuestData::Save` writes each member from the copy
+  `SaveEntity::BenchParty` has just made (the ROM's way, kept for the sheet), but `SaveEntity::Copy` copies no effects:
+  the ROM's save always wrote empty effect slots. `Port_SaveSheetEffects` (`src/save/SaveParty.cpp`, declared in
+  `include/save/savefiles.h`) writes the same bits with the effects from the member himself; an effect with no end
+  (the gear's own: the boots' Haste) is left out, as the gear makes it again on load (U13 drops a saved copy anyway).
+  No format change.
+- **B86 (SV-01): the wind is kept.** Save layout version 3 (`include/port/save_layout.h` `PORT_SAVE_LAYOUT_U29`; a
+  version 2 save is now read as 2 and logged) adds, after the enhancements' settings: the wind byte (2 bits). Loading is
+  not enough on its own: after a load the clock's jump back can make the first tick re-roll the weather, which is why
+  the game applies the saved weather again once the map is back (`QuestData::SetWeather`, `LoadedGameSaveFlag`); the
+  wind goes with it (`Port_SaveExtraWeatherAgain`). An older save takes the wind from its weather as the roll pairs
+  them (rain or snow: a storm; fog alone: fog). Found on the way: the library route passed by luck (no re-roll); the
+  menu routes showed it.
+- **B87 (SV-03): the party's spell lists keep their order.** Layout 3 also keeps each party member's list (6 bits a
+  count, 6 a spell's place in the spell table), written only where it fits the stream's 15,872 bits with room for the
+  counts after it (logged otherwise); the load reorders the list the school-by-school load built. Benched characters
+  still load in the save's order (their slot is a mirror while they are in the party).
+- `src/port/save_extra.cpp`, `include/port/save_extra.h` new; `src/save/QuestData.cpp` (Save, Load, SetWeather),
+  `src/save/SaveParty.cpp`, `include/save/savefiles.h`, `src/port/save_layout.cpp`, `include/port/save_layout.h`.
+- Tools: `state-compare` allows an effect's timer to come back up to two in-game minutes lower (the save's step) plus
+  the clock's run; the party's spell-order allowance is gone (the bench keeps one); a bench slot whose character is in
+  the party is dumped as a mirror (it holds the member's buffs, which a load rebuilds without: the next save writes it
+  again from him); an empty spell book always has its order line.
+- Data check 395: a member with Boots of Speed and a Strength Potion saved through a bench copy: the ROM's way keeps 0
+  potions, U29's 1 with STR as live, the boots' Haste once from the gear.
+- Script `save-fixes.txt`: Lightning then Fireball, a Strength Potion drunk, saved through the Save page in a new game's
+  storm wind with no rain; the state changed (fog, among others) and the save loaded from the Load page:
+  `state-compare` with nothing ignored. On U28's build it fails on exactly the three (wind storm -> fog, the potion and
+  its STR gone, Fireball first). `save-tour-tools` and `save-tour-keep-2` ignore nothing now.
+- Linux: 395 checks; the save tour again with nothing ignored: 30 scripts (`$HOME/k1/savetour/A`, `B`; B6 teaches
+  Godric spells of his own school: the `spell` tool can teach any, the trainers and scrolls only the member's school)
+  and the three Windows scripts pass; 82 repo scripts pass, the 32 `dialogue-shots-*` fail as before; the six sounds
+  unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`,
+  `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U28, the save round-trip tour's tools (tools only; no game change)
 - The tour (`claude/SAVE_TOUR_PLAN.md`, sweep 8): the live game dumped before a save and compared after the load, on
   Linux: the six story saves and nine odd moments (mid-talk, a shop buy and two lessons, a full pack of 128 kinds,

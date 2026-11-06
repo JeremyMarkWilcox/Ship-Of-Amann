@@ -27,6 +27,7 @@
 #include "port/save_order.h"   // PORT: the save's byte order (A4 M7)
 #include "port/save_layout.h"  // PORT: the save's layout version (K1, B01)
 #include "port/enhance.h"      // PORT (N10): the settings in the save
+#include "port/save_extra.h"   // PORT (U29): the wind, the spell orders
 #include "port/map_guard.h"    // PORT: map cell checks (K11a, B23)
 #include "gameclasses/PlayerData.h" // PORT (K11b): the safe spots
 #include "port/port_log.h"
@@ -53,9 +54,12 @@ void QuestData::Save(u8* data) {
     SaveParty::SaveTimer(&sav, party->TimeRunning);
     SaveParty::SaveTimer(&sav, party->timeWalking);
     SaveParty::SaveTimer(&sav, party->timeSneaking);
-    SaveParty::SaveCharSheetEffects(&sav, SaveEntity::GetMember(0));
+    // PORT (U29, SV-02): each member's sheet from the copy BenchParty just made, its spell and potion effects from the
+    // member himself: the copy has none (SaveEntity::Copy copies no effects), so the ROM saved empty effect slots and a
+    // potion drunk on the map was lost by any save
+    Port_SaveSheetEffects(&sav, SaveEntity::GetMember(0), party->Members[0]);
     SaveParty::SaveAlaron(&sav, SaveEntity::GetMember(0));
-    for (i = 1; i < MAXPARTY; i++) SaveParty::SaveCharSheetEffects(&sav, SaveEntity::GetMember(i));
+    for (i = 1; i < MAXPARTY; i++) Port_SaveSheetEffects(&sav, SaveEntity::GetMember(i), party->Members[i]);
     for (; i < 9; i++) SaveParty::SaveCharSheet(&sav, SaveEntity::GetMember(i));   // the benched members
     party->Inventory->Save(&sav);
     memcpy(&weather, &gWeatherTemp, 16);
@@ -74,6 +78,7 @@ void QuestData::Save(u8* data) {
     SaveParty::SaveBits(&sav, (u32)bgm, SaveBits_Float);
     SaveParty::SaveBits(&sav, gGlobals.scene.ResolutionSelect, SaveBits_Bool);
     Port_EnhanceSaveBits(&sav);   // PORT (N10, Q20): this game's enhancement settings (layout version 2)
+    Port_SaveExtraBits(&sav);     // PORT (U29, SV-01 / SV-03): the wind, the spell orders (layout version 3)
 }
 
 // Read the party, inventory, weather and options from `data`.
@@ -121,6 +126,9 @@ void QuestData::Load(u8* data) {
     // PORT (N10, Q20): the game's own settings come back with it; an older save takes the title's new-game choices
     if (gPortSaveLayout >= PORT_SAVE_LAYOUT_N10) Port_EnhanceLoadBits(&sav);
     else Port_EnhanceLoadDefaults();
+    // PORT (U29, SV-01 / SV-03): the wind and the spell orders; an older save: the wind from its weather
+    if (gPortSaveLayout >= PORT_SAVE_LAYOUT_U29) Port_LoadExtraBits(&sav);
+    else Port_SaveExtraDefaults();
 }
 
 // Write the voxel chart (which map objects have been used) into `out`.
@@ -351,5 +359,6 @@ void QuestData::SetWeather(void) {
     if (LoadedGameSaveFlag) {
         LoadedGameSaveFlag = false;
         World::SetWithWeatherTemp(TerrainPointer, &gWeatherTemp);
+        Port_SaveExtraWeatherAgain();   // PORT (U29, SV-01): the wind with it
     }
 }

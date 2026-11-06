@@ -1,0 +1,60 @@
+# U29 (the save tour's findings SV-01 to SV-03): a save keeps the wind, a potion drunk on the map and the spell list's
+# order. Alaron learns Lightning then Fireball (the menu's order; a load used to give Fireball first), drinks a Strength
+# Potion (+10 STR for three hours: a save used to lose it), and saves through the pause menu's Save page in a new game's
+# weather (a storm wind with no rain: a load used to keep the wind the game held before); the state is changed (gold, a
+# flag, an item, the time, rain, a warp) and the save loaded from the Load page; state-compare finds nothing changed
+# but the clock, the camera and the potion's timer (saved in steps of two in-game minutes). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\save-fixes.txt
+
+skip-splash
+start-game
+spell 0 9 10                             # Lightning, then
+spell 0 8 5                              # Fireball: the menu shows them in this order
+give 1009 1
+drink 0 1009                             # a Strength Potion on the map
+wait 60
+state-dump fixes
+press-until popup 0 B every 20 timeout 300
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 90 timeout 600
+wait 60
+press DDown
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A
+wait 120
+press A
+wait-until options 0 timeout 600
+wait 60
+press B
+wait-until game 1 timeout 300
+wait 60
+press-until popup 0 B every 20 timeout 300
+gold 1
+flag 500 off
+flag 501 on
+give 1009 3
+time 3:00
+weather fog 0.3                          # (a fog wind: the load must bring the storm wind back)
+warp 0 9 8 16 62
+wait 300
+press-until popup 0 B every 20 timeout 300
+press-until popup 0 B every 20 timeout 300
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 90 timeout 600
+wait 60
+press A
+wait-until options 3 timeout 300
+wait 120
+press A
+wait-until game 1 timeout 1800
+wait 300
+press-until popup 0 B every 20 timeout 300
+wait 60
+state-compare fixes                      # the potion (SV-02), the wind (SV-01), the order (SV-03): nothing ignored

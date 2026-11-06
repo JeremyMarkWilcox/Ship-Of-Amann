@@ -141,7 +141,7 @@ void Sheet(Dump& d, const std::string& p, CharSheet* c, bool effects) {
         for (SpellInstance* s : list)
             d.Add(Key("%s.spell.%04X", p.c_str(), (unsigned)s->base.id), "%s rank %u", s->base.name ? s->base.name : "?", s->level);
         d.Add(p + ".spellorder", "%s", order.c_str());
-    }
+    } else if (c->spellbook) d.Add(p + ".spellorder", "%s", "");   // (an empty book, with or without its list)
     if (effects && c->effects)
         for (int i = 0; i < MAGIC_FXMAX; i++) Enchant(d, Key("%s.effect%d", p.c_str(), i), c->effects[i]);
     if (effects && c->potionEffects)
@@ -200,7 +200,14 @@ bool Collect(Dump& d, std::string* why) {
     d.Add("party.order", "%s", order.c_str());
     for (int i = 0; i < MAXPARTY; i++) Sheet(d, Key("member%d", i), party->Members[i], true);
     if (gSaveEntity)
-        for (int i = MAXPARTY; i < SAVEENTSIZE; i++) Sheet(d, Key("bench%d", i), gSaveEntity[i], false);
+        for (int i = MAXPARTY; i < SAVEENTSIZE; i++) {
+            // (a character in the party: his slot is a mirror the next save writes again from him; U29)
+            CharSheet* b = gSaveEntity[i];
+            bool inParty = false;
+            for (int m = 0; b && m < MAXPARTY; m++) inParty |= party->Members[m] && party->Members[m]->ID == b->ID;
+            if (inParty) d.Add(Key("bench%d", i), "%04X in the party (the slot mirrors him)", (unsigned)b->ID);
+            else Sheet(d, Key("bench%d", i), b, false);
+        }
 
     PartyInventory* inv = party->Inventory;
     if (inv) {
@@ -262,15 +269,11 @@ const Allowance kAllowed[] = {
     {"weather.thunder", 0.0015, "saved as thousandths"},
     {"flag.3617", -1, "FLAG_NewJournalEntry: the load clears it"},
     {"game.state", -1, "the state the dump was taken in"},
-    {"member0.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"member1.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"member2.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"member3.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"bench4.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"bench5.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"bench6.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"bench7.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
-    {"bench8.spellorder", -1, "the spell list's order: a load rebuilds it school by school (SV-03)"},
+    {"bench4.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
+    {"bench5.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
+    {"bench6.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
+    {"bench7.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
+    {"bench8.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
 };
 
 bool Numbers(const std::string& a, const std::string& b, double tol) {
@@ -280,6 +283,18 @@ bool Numbers(const std::string& a, const std::string& b, double tol) {
     double y = strtod(b.c_str(), &eb);
     if (ea == a.c_str() || eb == b.c_str() || *ea || *eb) return false;
     return std::fabs(x - y) <= tol + 1e-9;
+}
+// Two effect lines alike but for their timers ("... timer T"), the second at most two in-game minutes (the save's
+// step, MINUTES(2) = 6960) and the frames' run (72 a frame) below the first, never above it.
+bool TimerOnly(const std::string& a, const std::string& b, long frames) {
+    size_t ia = a.rfind(" timer "), ib = b.rfind(" timer ");
+    if (ia == std::string::npos || ib == std::string::npos || a.compare(0, ia, b, 0, ib) != 0) return false;
+    long ta = atol(a.c_str() + ia + 7), tb = atol(b.c_str() + ib + 7);
+    size_t ea = a.find(' ', ia + 7), eb = b.find(' ', ib + 7);   // (spell effects carry more after the timer)
+    if ((ea == std::string::npos) != (eb == std::string::npos)) return false;
+    if (ea != std::string::npos && a.substr(ea) != b.substr(eb)) return false;
+    long run = ta - tb;
+    return run >= 0 && run <= 6960 + (frames > 0 ? frames : 0) * 72 + 720;
 }
 } // namespace
 
@@ -351,6 +366,8 @@ bool Port_StateCompare(const std::string& name, const std::vector<std::string>& 
         if (k == "time.play" && frames >= 0 && frames <= 3600) {
             snprintf(note, sizeof note, "play time runs on: %ld frames since", frames);
             reason = note;
+        } else if (TimerOnly(va, vb, frames)) {
+            reason = "an effect's timer: saved in steps of two in-game minutes, then running on";
         } else if (dayMoved && calendarKey(k)) {
             reason = "a calendar flag: the clock passed into another day or part of the day";
         } else if (k == "clock.raw" && frames >= 0) {

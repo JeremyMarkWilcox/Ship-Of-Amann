@@ -30,6 +30,9 @@ u8 Port_SaveLayoutRead(const void* record) {
     } else if (v == PORT_SAVE_LAYOUT_K1) {
         Port_Log("save: layout version 1 (no settings in it; N10)");
         gPortSaveLayout = PORT_SAVE_LAYOUT_K1;
+    } else if (v == PORT_SAVE_LAYOUT_N10) {   // U29
+        Port_Log("save: layout version 2 (no wind or spell order in it; U29)");
+        gPortSaveLayout = PORT_SAVE_LAYOUT_N10;
     } else {
         if (v > PORT_SAVE_LAYOUT_NEWEST) Port_Log("save: layout version %u is newer than this build knows (%u): read as %u", v, PORT_SAVE_LAYOUT_NEWEST, PORT_SAVE_LAYOUT_NEWEST);
         gPortSaveLayout = PORT_SAVE_LAYOUT_NEWEST;

@@ -65,6 +65,9 @@ struct SaveParty {
     static void LoadGear(SaveFile *sav,CharSheet *chara);
 };
 void Port_LoadSheetEffects(SaveFile* sav, CharSheet* chara);   // PORT (U13): LoadCharSheetEffects' effects part
+// PORT (U29, SV-02): SaveCharSheetEffects with the sheet from `sheet` (the bench copy, as the ROM) and the effects from
+// `live` (the party member: the copy has none); the gear's own effects (no end) are left out (the gear rebuilds them)
+void Port_SaveSheetEffects(SaveFile* sav, CharSheet* sheet, CharSheet* live);
 
 struct SavePartyHeader {
     int time;

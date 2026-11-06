@@ -2271,6 +2271,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U29. The save tour's three findings fixed** (2026-11-06; `claude/SAVE_TOUR_PLAN.md`, SV-01 to SV-03; Jeremy: "All
+  3 should be fixed", SV-03 "a"). B85 (SV-02): potions drunk on the map kept by a save (`Port_SaveSheetEffects`: the
+  effects from the member, not the bench copy; the gear's endless ones left to the gear). B86 (SV-01): the wind byte
+  saved and B87 (SV-03): the party's spell orders saved, in save layout version 3 (`src/port/save_extra.cpp`,
+  `include/port/save_extra.h`; `PORT_SAVE_LAYOUT_U29`; the wind applied again in `QuestData::SetWeather`; an older save
+  takes the wind from its weather). Data check 395 (the potion through a bench copy). Script `save-fixes`. The whole
+  save tour again with nothing ignored: 30 Linux scripts and the three Windows ones pass.
 - [x] **U28. The save round-trip tour's tools** (2026-11-06; `claude/SAVE_TOUR_PLAN.md`, sweep 8; Jeremy: `pak keep` "yes
   as long as there are no down sides", the `save-as` refusal "yes it sounds needed"). Port code only, debug-only:
   `state-dump`, `state-compare` (`src/port/state_dump.cpp`: everything a save keeps, read from the live game; a

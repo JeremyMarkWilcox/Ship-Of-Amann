@@ -16,4 +16,4 @@ expect continue 1
 press A
 wait-until game 1 timeout 1800
 wait 300
-state-compare keep ignore weather.kind   # (the wind byte isn't saved: SV-01)
+state-compare keep

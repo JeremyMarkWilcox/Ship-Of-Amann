@@ -60,6 +60,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "port/rom_records.h"
 #include "port/theatre.h"
 #include "save/savefiles.h"
+#include "save/SaveEntity.h"   // U29
 #include "port/guide.h"
 #include "world/world.h"
 #include "gameclasses/PartyInventory.h"
@@ -799,6 +800,48 @@ void CheckSweep3Fixes() {
             if (b->effects[i]) left++;
         drop(b);
         drop(c);
+        // U29 (SV-02): the same member saved as the game saves him: his sheet from the bench copy BenchParty makes
+        // (SaveEntity::Copy: no effects), the ROM's way and U29's (the effects from the member himself)
+        c = make();
+        c->Stats->health[STAT_STR] = 30;   // (make() leaves the saved current value at Alaron's own; a game's sheet agrees)
+        Entity::EquipGear(c, 0x0F2A, NULL);
+        Entity::ApplyPotionEffect(c, POTION_STRENGTH, 7, HOURS(2));
+        s32 strLive = CharStats::getModded(c->Stats, STAT_STR);
+        CharSheet* copy = SaveEntity::InitEntity(c->ID);
+        SaveEntity::Copy(c, copy);
+        int potRom = 0, potPort = 0, hastePort = 0, wrongPort = 0;
+        s32 strPort = 0;
+        for (int way = 0; way < 2; way++) {
+            memset(buf, 0, sizeof buf);
+            SaveParty::Init(&sav, buf);
+            if (way == 0) SaveParty::SaveCharSheetEffects(&sav, copy);
+            else Port_SaveSheetEffects(&sav, copy, c);
+            SaveParty::Init(&sav, buf);
+            CharSheet* l = SaveParty::LoadCharSheet(&sav);
+            if (l->potionEffects) FREE(l->potionEffects, __LINE__);
+            Port_LoadSheetEffects(&sav, l);
+            int pots = 0;
+            for (int i = 0; i < POTION_FXMAX; i++)
+                if (l->potionEffects && l->potionEffects[i] && l->potionEffects[i]->ID == POTION_STRENGTH &&
+                    l->potionEffects[i]->power == 7)
+                    pots++;
+            if (way == 0) potRom = pots;
+            else {
+                potPort = pots;
+                strPort = CharStats::getModded(l->Stats, STAT_STR);
+                for (int i = 0; i < MAGIC_FXMAX; i++)
+                    if (l->effects[i]) {
+                        if (l->effects[i]->index == SpellInd_Haste && l->effects[i]->timer == (u32)-1) hastePort++;
+                        else wrongPort++;
+                    }
+            }
+            unequip(l, 0x0F2A);
+            drop(l);
+        }
+        unequip(copy, 0x0F2A);
+        drop(copy);
+        unequip(c, 0x0F2A);
+        drop(c);
         // B-05: saved wounded with the ring on
         c = make();
         Entity::EquipGear(c, 0x0C1F, NULL);
@@ -834,6 +877,10 @@ void CheckSweep3Fixes() {
               "power %u timer %u (saved 7, %u); a battle's end leaves STR %d (loaded %d, saved %d; the ROM's Debilitation "
               "reversed gave +10); taking the boots off ends it (%d left)",
               haste, wrong, power, timer, (u32)HOURS(2), str1, strLoaded, str0, left);
+        Check(potRom == 0 && potPort == 1 && strPort == strLive && hastePort == 1 && wrongPort == 0,
+              "U29 (SV-02): a Strength potion drunk on the map, saved through the bench copy: the ROM's way keeps %d, U29's "
+              "%d with STR %d (live %d); the boots' Haste once from the gear (%d, %d other)",
+              potRom, potPort, strPort, strLive, hastePort, wrongPort);
         Check(hpLoaded <= hpSaved + 5 && hpLoaded < hpMax,
               "sweep 3 B-05: saved wounded with the Ring of Healing on at %u HP, loaded at %u of %u (the ROM: full)", hpSaved,
               hpLoaded, hpMax);

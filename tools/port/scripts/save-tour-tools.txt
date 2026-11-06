@@ -32,7 +32,7 @@ load tools-1
 wait-until game 1 timeout 1200
 wait 300
 expect gold 1234
-state-compare tools-1 ignore weather.kind member0.potion member0.stat4   # (the wind byte isn't saved: SV-01; potions drunk on the map aren't either: SV-02)
+state-compare tools-1                    # (U29: the wind, the potions and the spell order kept: nothing ignored)
 # 2. mid-talk: no save, no autosave
 talk 0242                                # Becan
 press-until line 2 A every 60 timeout 1200   # his answers
