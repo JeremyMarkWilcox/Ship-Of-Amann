@@ -1,0 +1,48 @@
+# U28 (the save round-trip tour, sweep 8): the tools. A state dump before a save, the state dirtied, the load, and
+# the compare (state-compare fails on any difference the save shouldn't make); a save refused in the middle of a talk
+# on the map (as the game: the autosave already refused); potions drunk on the map (`drink`) kept by the save;
+# `autosave due` (the ten minutes counted as gone) refused in
+# the talk, then taken once walking. Dumps in saves/dumps/. Becan's talk in Erromon as shop-tour-tools. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\save-tour-tools.txt
+
+skip-splash
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 1234
+give 1009 2                              # Strength Potions
+drink 0 1009                             # (U28) drunk on the map: +10 STR for three hours, saved with Alaron
+expect item 1009 1
+give 100F 1                              # a Defence Potion
+drink 0 100F
+warp 7 5 3 10 14                         # Becan's shop
+wait 300
+# 1. the round trip through the save library, the state dirtied in between
+state-dump tools-1
+save-as tools-1
+wait 30
+gold 99
+flag 500 on
+give 1000 3                              # three Fire Flasks
+time 3:00
+weather rain
+warp 0 9 8 16 62                         # the first map
+wait 300
+load tools-1
+wait-until game 1 timeout 1200
+wait 300
+expect gold 1234
+state-compare tools-1 ignore weather.kind member0.potion member0.stat4   # (the wind byte isn't saved: SV-01; potions drunk on the map aren't either: SV-02)
+# 2. mid-talk: no save, no autosave
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # his answers
+wait 30
+save-as tools-2                          # refused (the log: "no conversation")
+autosave due
+wait 120
+expect autosaves 0                       # the game doesn't save mid-talk
+answer 0
+wait-until answer 0 timeout 900
+press-until game 1 B every 60 timeout 1200   # the talk ended
+wait 120
+expect autosaves 1                       # the floor's save, now walking

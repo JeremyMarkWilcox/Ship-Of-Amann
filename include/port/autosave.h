@@ -23,3 +23,6 @@ Gfx* Port_AutosaveDraw(Gfx* g);
 u8 Port_AutosaveReadOrder(u8 step);
 // Saves made this run (a script's `expect autosaves N`); the last one's log line is "autosave: ...".
 int Port_AutosaveCount();
+// U28 (the save tour; a script's `autosave due`): the ten minutes counted as gone. The next tick saves only where the
+// game allows (walking, no fade, no conversation): it tests the gate, it doesn't bypass it.
+void Port_AutosaveDue();

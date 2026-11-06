@@ -1,5 +1,6 @@
 // PORT: test tools (stage T): see port/tools.h.
 #include "port/tools.h"
+#include "port/state_dump.h"   // U28
 #include "port/port_log.h"
 #include "port/boot.h"
 #include "engine/heapN64.h"
@@ -838,6 +839,7 @@ const char kSaveMagic[8] = { 'A', 'M', 'A', 'N', 'N', 'S', 'V', '1' };
 
 void Port_ToolsSetSaveFolder(const char* folder) {
     sSaveFolder = folder;
+    Port_StateSetFolder((std::filesystem::path(folder).parent_path() / "dumps").string());   // U28
 }
 void Port_ToolsRequestSave(const char* name) {
     sSaveRequest = name && *name ? name : "quick";
@@ -848,8 +850,8 @@ void Port_ToolsRequestLoad(const char* name) {
 void Port_ToolsSaveTick() {
     if (sSaveRequest.empty() && sLoadRequest.empty()) return;
     if (!Port_GameBooted() || gGlobals.appstate != 1 || gGlobals.gameStateA != GameStateA_1 || !PARTY || !gPlayer ||
-        !TerrainPointer) {
-        Port_Log("tools: %s '%s': only while walking on a map", sSaveRequest.empty() ? "load" : "save",
+        !TerrainPointer || (!sSaveRequest.empty() && dialougemode_pointer)) {   // U28: nor mid-talk (as the game)
+        Port_Log("tools: %s '%s': only while walking on a map (no conversation)", sSaveRequest.empty() ? "load" : "save",
                  sSaveRequest.empty() ? sLoadRequest.c_str() : sSaveRequest.c_str());
         sSaveRequest.clear();
         sLoadRequest.clear();
@@ -860,7 +862,12 @@ void Port_ToolsSaveTick() {
         sSaveRequest.clear();
         static SaveDatStruct save;
         CRCTable::Init();   // as the save menu does
+        // U28 (the save tour): the weather is saved from the copy TakeSnapshot makes (the pause menu, a shop, the
+        // autosave take one); without it this save wrote a stale copy (a new game's: clear) and its load brought it back
+        bool snap = !gQuestdataSnapshot;
+        if (snap) QuestData::TakeSnapshot();
         QuestData::InitSaveFile(&save);
+        if (snap) QuestData::FreeSnapshot();
         std::error_code ec;
         std::filesystem::create_directories(sSaveFolder, ec);
         std::ofstream out(SavePath(name), std::ios::binary);
@@ -1272,6 +1279,23 @@ bool Port_ToolsDoors(int trips) {   // (E05)
     if (!Port_GameBooted() || trips < 1) return false;
     for (int i = 0; i < trips; i++) memset_voxelChart_entries();
     Port_Log("tools: doors %d: the voxel chart counted down as %d door trips", trips, trips);
+    return true;
+}
+bool Port_ToolsDrink(int member, u16 potion) {   // U28
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member] ||
+        gGlobals.gameStateA != GameStateA_1 || ITEMIDTYPE(potion) != DB_POTION)
+        return false;
+    s32 slot = PARTY->Inventory->GetItemIndex((ItemID)potion);
+    if (slot < 0) {
+        Port_Log("tools: drink %04X: none in the pack", potion);
+        return false;
+    }
+    gGlobals.text[0] = 0;
+    if (!Entity::UsePotion(PARTY->Members[member], (u8)slot, (u8)GETINDEX(potion), gGlobals.text)) {
+        Port_Log("tools: drink %04X: refused \"%s\"", potion, gGlobals.text);
+        return false;
+    }
+    Port_Log("tools: %s drank %04X (%d left)", PARTY->Members[member]->name, potion, Port_ToolsItemCount(potion));
     return true;
 }
 bool Port_ToolsGive(u16 item, int count) {   // (Q22)

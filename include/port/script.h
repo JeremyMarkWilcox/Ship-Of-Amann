@@ -19,6 +19,13 @@
 //                                            isn't loud (RMS above -60 dBFS), heard (some sound: peak above -50 dBFS,
 //                                            for places with only sparse sounds) or silent (peak below -80 dBFS)
 //   save-test                                the save round trip (port/save_order.h): save, pak, load, save
+//   state-dump <name>                        U28: the live game as text, saves/dumps/<name>.txt (port/state_dump.h)
+//   state-compare <name> [ignore <prefix>...] U28: the same now against that dump; a failure for each difference a
+//                                            save shouldn't make (the clock running on, the camera, ... allowed)
+//   pak keep [new]                           U28 (read at load): the script's paks kept between runs (`new`: emptied
+//                                            first), so the next run loads this one's saves (port/contpak.h)
+//   autosave due                             U28: the ten minutes counted as gone (the game still decides: walking)
+//   drink <member> <hex potion>              U28: a potion from the pack on the map, as the pause menu's pack
 //   screenshot <name>                        save this retrace's picture as screens/<name>.png (port/screenshot.h;
 //                                            A-Z a-z 0-9 - _; logged with numbers about the picture)
 //   audio-dump <name>|stop                   record the sound handed to the DAC as audio/<name>.wav until `audio-dump

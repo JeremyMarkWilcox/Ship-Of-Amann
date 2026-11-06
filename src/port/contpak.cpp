@@ -539,6 +539,30 @@ std::string Port_ContPakPath(const std::string& exeDir, bool script) {
     }
     return path.string();
 }
+// U28: the kept script paks (port/contpak.h), in the folder of the pak opened for the run.
+bool Port_ContPakUseKept(bool fresh, std::string* why) {
+    if (gPaks[PORT_PAK_NORMAL].path.empty()) {
+        *why = "no pak open";
+        return false;
+    }
+    std::filesystem::path dir = std::filesystem::path(gPaks[PORT_PAK_NORMAL].path).parent_path();
+    std::string pak = (dir / "script-keep-pak-1.mpk").string();
+    std::string autoPak = (dir / "script-keep-autosave-pak.mpk").string();
+    if (fresh) {
+        std::error_code ec;
+        for (const std::string& p : {pak, autoPak}) {
+            std::filesystem::remove(p, ec);
+            std::filesystem::remove(p + ".bak", ec);
+            std::filesystem::remove(p + ".bad", ec);
+        }
+        std::filesystem::remove(Port_TheatrePath(pak), ec);
+    }
+    int before = gSelected;
+    bool ok = Port_ContPakOpen(pak, why) && Port_ContPakOpenAuto(autoPak, why);
+    gSelected = before;
+    Port_Log("Controller Pak: kept (%s) %s and %s", fresh ? "new" : "as left", pak.c_str(), autoPak.c_str());
+    return ok;
+}
 // O2: the autosaves' pak, beside the player's; a script's is emptied per run as the saves' is.
 std::string Port_ContPakAutoPath(const std::string& exeDir, bool script) {
     std::filesystem::path path = std::filesystem::path(exeDir) / "saves" / (script ? "script-autosave-pak.mpk" : "autosave-pak.mpk");

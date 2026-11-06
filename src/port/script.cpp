@@ -29,6 +29,8 @@
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/autosave.h"  // PORT (O2)
 #include "port/watchdog.h"  // PORT (P5)
+#include "port/state_dump.h"   // PORT (U28)
+#include "port/contpak.h"      // PORT (U28: pak keep)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -37,7 +39,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
 
@@ -55,10 +57,12 @@ struct Command {
     std::vector<u16> sequence;        // press-until: the buttons of each press in turn (A,A,Z)
     std::string text;   // the line, for the log
     std::string name;   // screenshot: the file name
+    std::vector<std::string> words;   // U28 state-compare: the ignored key prefixes
 };
 
 struct Run {
     bool skipSplash = false;   // K11g: the script's `skip-splash` line
+    int pakKeep = 0;           // U28: `pak keep` 1, `pak keep new` 2 (the kept paks emptied first), else 0
     bool leadIn = false;       // (E5 play-here) a lead-in: at its end the player takes over, the program goes on
     std::vector<Command> commands;
     size_t next = 0;
@@ -305,6 +309,21 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
                 ok = false;
     } else if (op == "save-test") {
         c->op = Op::SaveTest;
+    } else if (op == "state-dump" || op == "state-compare") {   // U28 (the save tour): the live state as text
+        c->op = op == "state-dump" ? Op::StateDump : Op::StateCompare;
+        ok = (bool)(in >> c->name);
+        for (char ch : c->name)
+            if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' ||
+                  ch == '_'))
+                ok = false;
+        if (ok && c->op == Op::StateCompare && (in >> a)) {   // [ignore <prefix>...]
+            ok = a == "ignore";
+            while (ok && (in >> b)) c->words.push_back(b);
+            ok = ok && !c->words.empty();
+        } else if (ok && c->op == Op::StateDump) ok = !(in >> a);
+    } else if (op == "autosave") {   // U28: `autosave due`: the ten minutes counted as gone (the game still decides)
+        c->op = Op::AutosaveDue;
+        ok = (in >> a) && a == "due" && !(in >> b);
     } else if (op == "screenshot") {
         c->op = Op::Screenshot;
         ok = (bool)(in >> c->name) && !(in >> a);   // one name
@@ -379,6 +398,11 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "doors") {   // doors <n> (E05): the voxel chart counted down as n door trips
         c->op = Op::Doors;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 100 && !(in >> a);
+    } else if (op == "drink") {   // drink <member> <hex potion> (U28): on the map, as the pause menu's pack
+        c->op = Op::Drink;
+        ok = (in >> c->value >> c->name) && c->value >= 0 && c->value < 4 && !(in >> a);
+        c->count = (int)strtol(c->name.c_str(), nullptr, 16);
+        ok = ok && c->count > 0 && c->count <= 0xFFFF;
     } else if (op == "give") {   // give <hex item> [<n>] (Q22): into the party's pack
         c->op = Op::Give;
         c->value = 1;
@@ -734,6 +758,10 @@ bool AddLine(std::string raw, int line, std::string* why) {
         gRun.skipSplash = true;
         return true;
     }
+    if (raw == "pak keep" || raw == "pak keep new") {   // U28: the script paks kept between runs (read at load)
+        gRun.pakKeep = raw == "pak keep new" ? 2 : 1;
+        return true;
+    }
     if (raw == "start-game") {   // K11g: the new game, as every bug script started, fast
         for (const char* part : kStartGame) {
             Command c;
@@ -765,6 +793,13 @@ bool Port_ScriptLoad(const std::string& path, std::string* why) {
         if (!AddLine(raw, line, why)) return false;
     }
     gRun.active = true;
+    if (gRun.pakKeep) {   // U28: the kept paks in place of the run's emptied ones (they were opened before the script)
+        std::string pakWhy;
+        if (!Port_ContPakUseKept(gRun.pakKeep == 2, &pakWhy)) {
+            *why = "pak keep: " + pakWhy;
+            return false;
+        }
+    }
     Port_Log("script: %s (%zu commands)", path.c_str(), gRun.commands.size());
     return true;
 }
@@ -928,6 +963,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_ToolsDoors(c.value);
             done = true;
             break;
+        case Op::Drink:   // (U28)
+            if (!Port_ToolsDrink(c.value, (u16)c.count)) Fail(c, "drink %s: refused", c.name.c_str(), 0, 0);
+            done = true;
+            break;
         case Op::Give:   // (Q22)
             if (!Port_ToolsGive((u16)c.count, c.value)) {
                 Port_Log("script line %d FAILED: give %s %d", c.line, c.name.c_str(), c.value);
@@ -1029,6 +1068,25 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
+        case Op::StateDump: {   // U28
+            std::string why;
+            if (!Port_StateDump(c.name, &why)) Fail(c, "state-dump: %s", why.c_str(), 0, 0);
+            done = true;
+            break;
+        }
+        case Op::StateCompare: {   // U28: a failure for each difference not allowed
+            std::string why;
+            int failures = 0, allowed = 0;
+            if (!Port_StateCompare(c.name, c.words, &failures, &allowed, &why)) Fail(c, "state-compare: %s", why.c_str(), 0, 0);
+            else if (failures) Fail(c, "state-compare: %s: %d keys differ", c.name.c_str(), failures, 0);
+            else Port_Log("script line %d: state-compare %s passed (%d allowed differences)", c.line, c.name.c_str(), allowed);
+            done = true;
+            break;
+        }
+        case Op::AutosaveDue:   // U28
+            Port_AutosaveDue();
+            done = true;
+            break;
         case Op::Screenshot:
             // taken from the frame drawn this retrace. PORT (2026-11-02): the next line waits for it: run in the
             // same retrace, a line that closed a box (`press B`) closed it before the frame was drawn, and the shot

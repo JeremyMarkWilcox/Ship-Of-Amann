@@ -120,6 +120,12 @@ void Port_AutosaveTick(u16 buttons) {
     if (Write(why)) sShow = 120;   // (two seconds)
 }
 
+void Port_AutosaveDue() {
+    sLast = std::chrono::steady_clock::now() - std::chrono::minutes(PORT_AUTOSAVE_FLOOR_MIN);
+    sLastSet = true;
+    Port_Log("autosave: the ten minutes counted as gone (script)");
+}
+
 Gfx* Port_AutosaveDraw(Gfx* g) {
     if (sShow <= 0 || !font_pointer) return g;
     // O3: nor on a frame where the map was just left (a shop or a trainer from a conversation, as well as the pause):

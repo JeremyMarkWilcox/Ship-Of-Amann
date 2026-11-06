@@ -4116,6 +4116,38 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U28, the save round-trip tour's tools (tools only; no game change)
+- The tour (`claude/SAVE_TOUR_PLAN.md`, sweep 8): the live game dumped before a save and compared after the load, on
+  Linux: the six story saves and nine odd moments (mid-talk, a shop buy and two lessons, a full pack of 128 kinds,
+  night with snow, fog and rain, Ugarit at night, after a battle, spells and charges, members joined and dismissed),
+  each by four routes: the save library, the pause menu's Save and Load pages, the autosave and its page, and a fresh
+  process (the title's Continue, the Load page, the library): 30 scripts, every compare passed but for the ROM's own
+  three (below). `save-test` passes at every one.
+- Findings (the ROM's own save code; for Jeremy): **SV-01** the weather's wind byte (clear / fog / storm, read by a
+  ranged attack's penalty) isn't saved: after a load it is what the game had before (clear in a fresh process);
+  **SV-02** potions drunk on the map (Strength, Dexterity, Defence, Clarity, Charisma, Stealth: three hours) are lost
+  by any save and load: the save writes the bench copies (`SaveEntity::BenchParty`), and `SaveEntity::Copy` copies no
+  effects, so `SaveCharSheetEffects` always writes none; **SV-03** a load rebuilds each member's spell list school by
+  school: the spells and ranks are kept, the menu's order isn't (the learned order).
+- Not found (checked): the stale weather of a save after a shop, a trainer or a battle's results (they take the
+  snapshot too: the Save page's weather was fresh every time); the thousandths of the weather (0.37, 0.613, 0.777, a
+  thunder 0.388 came back exact).
+- Tools (`src/port/state_dump.cpp`, `include/port/state_dump.h` new; `script.cpp`, `tools.cpp`, `tools.h`,
+  `contpak.cpp/.h`, `autosave.cpp/.h`, `save_roundtrip.cpp`, `script.h`): `state-dump <name>` (position, clock,
+  weather, settings, party and order, each member and the bench: EXP, stats, skills, gear with charges and stat
+  changes, spells by ID and the list's order, spell and potion effects; the pack slot by slot, gold, every flag and
+  computed flag set, the minimap, the voxel chart), `state-compare <name> [ignore <prefix>...]` (allowed: play time and
+  the clock running on, never back nor faster than the frames; the calendar flags where the date or part of the day
+  moved; the camera; the ground snap; the weather's thousandths; the journal flag the load clears), `pak keep [new]`
+  (`Port_ContPakUseKept`: `saves/script-keep-pak-1.mpk` and `script-keep-autosave-pak.mpk`), `autosave due`
+  (`Port_AutosaveDue`), `drink <member> <hex>`; `save-as` refuses mid-talk; `save-as` and `save-test` take the weather's
+  copy fresh (`TakeSnapshot`; `save-test` holds it for both saves: the picture is compared).
+- Scripts: `save-tour-tools.txt` (the round trip with potions and a dirtied state, the mid-talk refusals),
+  `save-tour-keep-1.txt` then `save-tour-keep-2.txt` (a fresh process loads the first's save from Continue).
+- Linux: 394 checks; 81 repo scripts pass, the 32 `dialogue-shots-*` fail as at HEAD, line for line (Windows shot
+  scripts); the six recorded sounds unchanged (`sha1sum`: `new-game` `6c1bc575...`, `pause` `4b679e3e...`,
+  `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U27, the shop and trainer tour (tools only; no game change)
 - The tour (`claude/SHOP_TOUR_PLAN.md`): every shop and trainer line of the 70 placements (232 + 232) opened by
   script from its NPC on Linux, 464 runs + the edge cases at Becan's: the list shown equals the data's stock (count > 0;

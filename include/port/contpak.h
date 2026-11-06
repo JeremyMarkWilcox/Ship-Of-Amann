@@ -39,6 +39,10 @@ bool Port_ContPakSetLabelByte(int i, u8 v);   // (writes the file)
 // saves/script-pak-1.mpk instead, emptied (deleted) first, so a script starts from an empty pak every time and never
 // touches the player's saves.
 std::string Port_ContPakPath(const std::string& exeDir, bool script);
+// U28 (a script's `pak keep`): the script's two paks kept between runs, saves/script-keep-pak-1.mpk and
+// saves/script-keep-autosave-pak.mpk beside the emptied ones, opened in their place (`fresh`: emptied first). So one
+// run saves and the next, a fresh process, loads. Scripts without the line get their empty paks as before.
+bool Port_ContPakUseKept(bool fresh, std::string* why);
 void Port_ContPakClose();
 bool Port_ContPakPresent();           // a pak is plugged into port 1
 const u8* Port_ContPakImage();        // its 32 KB (check mode)

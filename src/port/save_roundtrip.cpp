@@ -37,6 +37,9 @@ bool Port_SaveRoundTrip(std::string* report) {
         return false;
     }
     CRCTable::Init();   // as the save menu does
+    bool snap = !gQuestdataSnapshot;   // U28: the weather's copy made fresh, as the save menu has it (port/tools.cpp)
+    if (snap) QuestData::TakeSnapshot();   // (held for both saves: the picture is part of the bytes compared)
+    struct FreeAtEnd { bool on; ~FreeAtEnd() { if (on) QuestData::FreeSnapshot(); } } freeAtEnd{snap};
     QuestData::InitSaveFile(&first);
     bool ok = QuestData::VerifyChecksum(&first);
     r += Fmt("saved (%s, play time %d, %s); ", ok ? "checksum good" : "CHECKSUM BAD", first.headerDat.time,

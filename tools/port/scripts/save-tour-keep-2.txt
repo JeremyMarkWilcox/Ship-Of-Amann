@@ -1,0 +1,19 @@
+# U28 (the save round-trip tour): `pak keep`, part 2 of 2 (after save-tour-keep-1). A fresh process with the kept
+# paks: the title offers Continue (the save of part 1), A loads it, and the state is compared with part 1's dump
+# (saves/dumps/keep.txt). Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\save-tour-keep-2.txt
+
+skip-splash
+pak keep
+turbo 8
+wait-until game 15 timeout 1800
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 180
+expect continue 1
+press A
+wait-until game 1 timeout 1800
+wait 300
+state-compare keep ignore weather.kind   # (the wind byte isn't saved: SV-01)

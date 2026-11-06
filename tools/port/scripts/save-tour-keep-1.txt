@@ -1,0 +1,31 @@
+# U28 (the save round-trip tour): `pak keep`, part 1 of 2. The script's paks kept between runs (`pak keep new`:
+# emptied first); Alaron, with gold and an item, saves through the pause menu's Save Game page after a state dump.
+# Run save-tour-keep-2 next: a fresh process loads it from the title's Continue and compares. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\save-tour-keep-1.txt
+
+skip-splash
+pak keep new
+start-game
+gold 4321
+flag 131 on
+give 1000 2
+warp 7 5 3 10 14
+wait 300
+state-dump keep
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press A
+wait 120
+press A
+wait-until options 0 timeout 600
+wait 60
+press B
+wait-until game 1 timeout 300
+wait 60

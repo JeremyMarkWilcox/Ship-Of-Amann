@@ -85,6 +85,9 @@ bool Port_ToolsPartySetHP(int member, int hp);
 // Q22: items in the party's pack: `give <hex item> [<n>]` adds n (default 1), `expect item <hex item> <n>` checks the
 // count (every slot of the pack; 0 when none; -1 no game).
 bool Port_ToolsGive(u16 item, int count);
+// U28 (the save tour): member drinks a potion from the pack on the map, through the pause menu's own call
+// (Entity::UsePotion: the effect, the pack's count); false where the game refuses (its reason logged) or none is held.
+bool Port_ToolsDrink(int member, u16 potion);
 int Port_ToolsItemCount(u16 item);
 // K10b (B17): equipped items. `equip <member> <hex item>` puts the pack's first one on as the party menu does
 // (Party::GetEquipError: the item kind's function, with its own charges); `unequip <member> <hex item>` takes it off

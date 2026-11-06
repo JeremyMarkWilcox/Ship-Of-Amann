@@ -2271,6 +2271,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U28. The save round-trip tour's tools** (2026-11-06; `claude/SAVE_TOUR_PLAN.md`, sweep 8; Jeremy: `pak keep` "yes
+  as long as there are no down sides", the `save-as` refusal "yes it sounds needed"). Port code only, debug-only:
+  `state-dump`, `state-compare` (`src/port/state_dump.cpp`: everything a save keeps, read from the live game; a
+  difference a save shouldn't make fails the script), `pak keep [new]` (the script paks kept between runs:
+  `Port_ContPakUseKept`; a script without the line is unchanged), `autosave due` (`Port_AutosaveDue`), `drink`
+  (`Entity::UsePotion`, the pause menu's call); `save-as` refuses mid-conversation (as the game and the autosave);
+  `save-as` and `save-test` take the weather's copy fresh (`TakeSnapshot`, as the Save page): without it they saved a
+  stale one and loaded it back. Scripts `save-tour-tools`, `save-tour-keep-1` / `-2`. Linux: the six story saves and
+  nine odd moments by four routes each (library, pak menus, autosave, a fresh process): 30 scripts, 3 findings of the
+  ROM's own save (SV-01 the wind, SV-02 potions drunk on the map, SV-03 the spell list's order) for Jeremy. Data check
+  394. The Windows pass (`build/dev44/savetour/run-all.bat`) pending.
 - [x] **U27. The shop and trainer tour** (2026-11-06; `claude/SHOP_TOUR_PLAN.md`; Jeremy: "6 is good. I want to be
   thorough. Both windows and lin", tools "go"). 464 scripted visits (every shop and trainer line of the 70 placements)
   plus the edge cases at Becan's: stock, prices, sales, refusals and lessons all as the code and data say; **no port
