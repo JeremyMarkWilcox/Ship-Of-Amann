@@ -2271,6 +2271,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U27. The shop and trainer tour** (2026-11-06; `claude/SHOP_TOUR_PLAN.md`; Jeremy: "6 is good. I want to be
+  thorough. Both windows and lin", tools "go"). 464 scripted visits (every shop and trainer line of the 70 placements)
+  plus the edge cases at Becan's: stock, prices, sales, refusals and lessons all as the code and data say; **no port
+  bug**, port code only (the tools `shop-log`, `trainer-log`, `buy`, `sell`, `train`, `dialogue at ... line`). Settled:
+  the Jundar hermit trains with STUG02's record (a dialogue-entity ID read into the entity table: shipped, REIMAGINE);
+  Ugarit's night market (1204) and Terminor's STTE10 spots show only at night (the dialogue tour's "unstartable" 1204).
+  Data check 394. The Windows pass (screenshots of every shop and trainer) pending.
 - [x] **U26. The dialogue tour's fixes** (2026-11-05; `claude/DIALOGUE_TOUR_PLAN.md`, findings DL-01 to DL-04; Jeremy:
   "yes fix this", "go ahead and drop the object", "do the fix you named", "makes sense to drop an unused camera").
   The tour: 3,324 scripted runs over the 422 placed dialogues, every answer at least once, 90% of their lines run; the

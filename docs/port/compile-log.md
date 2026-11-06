@@ -4116,6 +4116,30 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U27, the shop and trainer tour (tools only; no game change)
+- The tour (`claude/SHOP_TOUR_PLAN.md`): every shop and trainer line of the 70 placements (232 + 232) opened by
+  script from its NPC on Linux, 464 runs + the edge cases at Becan's: the list shown equals the data's stock (count > 0;
+  a shop's stock is unlimited by design), every price equals (u16)(marked x barter + marked) and every sale
+  (u16)(price x (1 - barter) x 0.5), a buy, a sale, the 0-gold refusal, a full stack (99), a full pack (128 kinds),
+  Trahern's Sword, the tired haggle, Merchant 0/4/8; each trainer's lists equal its entity record (skills, weapons,
+  shield, spells), a lesson trained and refused at the teacher's level or the Wizard rank. **No port bug.** Settled:
+  the Jundar hermit (1236, avatar 0x140D, a dialogue-entity ID) trains with STUG02's record (`GETINDEX` of that ID is
+  its place in `DialougEntList`, read into `gEntityDB->entities[]`: the ROM's way; REIMAGINE); Becan's 255 skills are
+  hidden (`capSkillBaseMax`); Ugarit's 1204 keepers and Terminor's STTE10 spots show only at night (flags 5283 / 5284
+  follow the clock: `time 23`; the dialogue tour had 1204 as unstartable).
+- Tools (`src/port/tools.cpp`, `script.cpp`, `include/port/tools.h`): `shop-log`, `trainer-log` (every line with the
+  game's own prices, the keeper, the barter value, the PRICE DETAILS note), `buy <k>`, `sell <k>|item <hex>|bought`,
+  `train spells|skills <k>` (the real menu driven by button presses, a popup's text quoted and closed), conditions
+  `shop`, `trainer`, `menujob`; `dialogue <n> at <object> line <line>` (a map talk moved to its line; a scene still waits
+  for the conversation state). Script `shop-tour-tools.txt` (Becan's shop and trainer: a buy, an equipped-item refusal,
+  a sale, a lesson).
+- Lessons: a scene restarted from its object after it played (963) crashes in `AllocScriptCamera` (a tool-only path:
+  flag 131 hides the object); a placement's spot can lie outside its cell (Erromon (2,14) STEU02 at z 33.9).
+- Linux: 394 checks; the six recorded sounds the same as HEAD's own build this session (new-game `cd5fa60f...`,
+  pause `b358b4e9...`, late-skip `513d1a03...`, video-modes `e9147f87...`, fight `4bdb3371...`, menus `a804447b...`;
+  these differ from the list recorded before this session's rebuild, with and without the change).
+- Windows (Jeremy, pending): `build/dev44/shoptour/run-all.bat` (127 runs, two screenshots each; not in the repo).
+
 ## 2026-11-05: U26, the dialogue tour (tools, the line log, four fixes)
 - The tour (`claude/DIALOGUE_TOUR_PLAN.md`): generators over the dialogue dump wrote 3,324 scripts for the 422 placed
   dialogues (every answer at least once; then party, skills, gold, items and flags chosen from the checks met); on

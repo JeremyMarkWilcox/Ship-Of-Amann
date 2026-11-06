@@ -28,6 +28,12 @@
 #include "gameclasses/itemIDList.h"
 #include "game/game.h"
 #include "game/cheats.h"
+#include "ui/widgets/PauseWidget.h"   // (the shop tour)
+#include "ui/widgets/DollMenu.h"
+#include "ui/widgets/WidgetBarter.h"
+#include "ui/widgets/WidgetChoiceDia.h"
+#include "ui/widgets/handler.h"
+#include "ui/widgets/Utilities.h"
 #include "gameclasses/PlayerData.h"
 #include "world/world.h"
 #include "world/vobjects.h"
@@ -56,6 +62,7 @@ int sTurns = 0;
 const void* sTurnsFor = nullptr;
 int sTurnsWait = 0;
 int sDialogueLine = -1;   // the battle tour's `dialogue <n> <line>`: the line to move to once the conversation runs
+static bool sDialogueAt = false;   // (the shop tour) the move waits for a map talk, not the conversation state
 int sAnswer = -1;         // the dialogue tour's `answer <k>`: the option to pick at the next answer node (-1 none)
 int sAnswerStep = 0;      // D-pad downs pressed so far, then A
 int sAnswerWait = 0;
@@ -500,7 +507,217 @@ void Port_ToolsRequestBattle(bool win) {
 void Port_ToolsRequestFall(int member) {
     sFall = member;
 }
+// ---- (the shop and trainer tour) the real menus, driven by button presses ----
+// `buy <k>` / `sell <k>` / `train spells|skills <k>` walk to the list and the line with the D-pad (a press every 12
+// reads, watching the highlight, as `answer` does), press A, and read what the game opened: an error popup (a refusal),
+// the sell confirm (Down, A) or the training question ("Yes": A). The log quotes the line, the gold and the XP before
+// and after, so a script (and the step B/C runs) can check what a player would have got.
+static int sJob = 0;          // 1 buy, 2 sell, 3 train a spell, 4 train a skill (0 none)
+static int sJobLine = 0;
+static int sJobStage = 0;
+static int sJobWait = 0;
+static int sJobSteps = 0;
+static int sJobAux = 0;
+static int sJobResult = 0;    // 0 done, -1 failed (`menujob`)
+static int sJobBase = 0;      // widgets open when the job began
+static u32 sJobGold0 = 0;
+static u32 sJobExp0 = 0;
+static int sJobRows0 = 0, sJobRows1 = 0;
+static char sJobNote[160];
+static u16 sJobBought = 0;    // the item the last `buy` bought (`sell bought`)
+
+static int WidgetCountNow() {
+    int n = 0;
+    if (!WHANDLE) return 0;
+    for (BaseWidget* w = WHANDLE->head; w && n < 200; w = w->siblingR) n++;
+    return n;
+}
+static WidgetBarter* ShopScreen() {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_7 || gGlobals.pause.pauseMenuState != PauseMenuState_Barter || !gGlobals.pause.BigAssMenu) return nullptr;
+    pause_Substruct* p = PauseSub;
+    return p && p->dollmenu ? p->dollmenu->barter_widget : nullptr;
+}
+static WidgetMenuSpells* TrainScreen() {
+    if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_5 || gGlobals.pause.pauseMenuState != PauseMenuState_Train || !gGlobals.pause.BigAssMenu) return nullptr;
+    pause_Substruct* p = PauseSub;
+    return p && p->dollmenu ? p->dollmenu->spells_widget : nullptr;
+}
+static WSMSub* ListSub(WidgetTrainShop* l) {
+    return l && l->scrollMenu ? (WSMSub*)l->scrollMenu->substruct : nullptr;
+}
+static const char* TextOf(BaseWidget* w) {
+    const char* s = w ? Utilities::GetWidgetText(w) : nullptr;
+    return s ? s : "";
+}
+static const char* PopupText(BaseWidget* w, int depth = 0) {   // the first text among a widget's children (an error popup's message)
+    for (BaseWidget* c = w ? w->child : nullptr; c && depth < 4; c = c->siblingR) {
+        const char* t = Utilities::GetWidgetText(c);
+        if (t) return t;
+        if (const char* d = PopupText(c, depth + 1)) return d;
+    }
+    return nullptr;
+}
+static const char* JobName() {
+    static const char* const n[] = {"", "buy", "sell", "train spells", "train skills"};
+    return n[sJob >= 0 && sJob <= 4 ? sJob : 0];
+}
+static void JobFail(const char* why) {
+    Port_Log("tools: %s line %d FAILED: %s", JobName(), sJobLine, why);
+    sJob = 0;
+    sJobResult = -1;
+}
+static u32 TrainerExp() {
+    WidgetMenuSpells* t = TrainScreen();
+    return t && PARTY && PARTY->Members[t->partyPicker] ? PARTY->Members[t->partyPicker]->EXP->spending : 0;
+}
+static void JobFinish(const char* note) {
+    if (sJob <= 2) {
+        WidgetBarter* b = ShopScreen();
+        WSMSub* s0 = b ? ListSub(b->itemWidget) : nullptr;
+        WSMSub* s1 = b ? ListSub(b->partyList) : nullptr;
+        Port_Log("tools: %s line %d: %s; gold %u -> %u; shop lines %d -> %d; pack lines %d -> %d", JobName(), sJobLine, note, sJobGold0, PARTY ? PARTY->Gold : 0u,
+                 sJobRows0, s0 ? s0->numChoices : -1, sJobRows1, s1 ? s1->numChoices : -1);
+    } else {
+        Port_Log("tools: %s line %d: %s; gold %u -> %u; XP %u -> %u", JobName(), sJobLine, note, sJobGold0, PARTY ? PARTY->Gold : 0u, sJobExp0, TrainerExp());
+    }
+    sJob = 0;
+    sJobResult = 0;
+}
+static void ShopRowLog(const char* tag, WidgetInvShop* l, int i, bool selling) {
+    WSMSub* s = ListSub(l);
+    if (!s || i < 0 || i >= s->numChoices) return;
+    BaseWidget* e = s->items[i];
+    ItemInstance* item = (ItemInstance*)e->ZFunc();
+    BaseWidget* owner = e->AFunc();
+    u16 keep = s->highlight;
+    s->highlight = i;   // the price is the highlighted line's
+    u32 price = l->GetGoldPrice(0);
+    s->highlight = keep;
+    Port_Log("tools: %s: line %d item %04X \"%s\" count %s owner %d %s %u", tag, i, item ? (unsigned)item->id : 0u, item && item->name ? item->name : "?", TextOf(e->BFunc()),
+             owner ? (int)owner->varU16 : -1, selling ? "sells for" : "costs", price);
+}
+static void JobTick(u16* buttons) {
+    if (++sJobWait % 12 != 0) return;   // a press every 12 reads
+    if (sJobSteps == 0) sJobBase = WidgetCountNow();
+    if (++sJobSteps > 400) { JobFail("timed out"); return; }
+    bool shop = sJob <= 2;
+    WidgetBarter* b = shop ? ShopScreen() : nullptr;
+    WidgetMenuSpells* t = shop ? nullptr : TrainScreen();
+    if (shop ? !b : !t) {
+        if (sJobStage == 0) { JobFail(shop ? "not in a shop" : "not at a trainer"); return; }
+        JobFinish("the screen closed");
+        return;
+    }
+    int now = WidgetCountNow();
+    BaseWidget* top = WHANDLE ? WHANDLE->tail : nullptr;
+    switch (sJobStage) {
+    case 0: {   // the right list, then the line
+        WidgetTrainShop* l;
+        if (shop) {
+            l = sJob == 1 ? (WidgetTrainShop*)b->itemWidget : (WidgetTrainShop*)b->partyList;
+            if ((WidgetTrainShop*)b->description != l) { *buttons |= sJob == 1 ? CONT_LEFT : CONT_RIGHT; return; }
+        } else {
+            int want = sJob == 3 ? 0 : 1;
+            if (t->isAnimating()) return;
+            if (t->selected != want) { *buttons |= (sJobAux++ & 1) ? CONT_LEFT : CONT_RIGHT; return; }
+            l = t->SpellSkills[want];
+        }
+        WSMSub* s = ListSub(l);
+        if (sJobLine == -0x10000) {   // `sell bought`
+            if (!sJobBought) { JobFail("nothing was bought"); return; }
+            sJobLine = -(int)sJobBought;
+        }
+        if (sJobLine < 0 && s) {   // `sell item <id>`: the pack's line with that item, not equipped (owner 0xFF)
+            int found = -1;
+            for (int i = 0; i < s->numChoices && found < 0; i++) {
+                BaseWidget* own = s->items[i]->AFunc();
+                if (s->items[i]->varU16 == (u16)-sJobLine && (!own || own->varU16 == 0xFF)) found = i;
+            }
+            if (found < 0) { char m[64]; snprintf(m, sizeof m, "the pack has no item %04X unequipped", (unsigned)-sJobLine); JobFail(m); return; }
+            sJobLine = found;
+        }
+        if (s && s->numChoices == 0) { JobFinish("the list is empty"); return; }   // (a trainer with no spells: nothing to try, not a failure)
+        if (!s || sJobLine >= s->numChoices) {
+            char m[64];
+            snprintf(m, sizeof m, "the list has %d line(s)", s ? (int)s->numChoices : 0);
+            JobFail(m);
+            return;
+        }
+        if (s->highlight < sJobLine) { *buttons |= CONT_DOWN; return; }
+        if (s->highlight > sJobLine) { *buttons |= CONT_UP; return; }
+        sJobGold0 = PARTY ? PARTY->Gold : 0;
+        if (shop) {
+            WSMSub* s0 = ListSub(b->itemWidget);
+            WSMSub* s1 = ListSub(b->partyList);
+            sJobRows0 = s0 ? s0->numChoices : -1;
+            sJobRows1 = s1 ? s1->numChoices : -1;
+            ShopRowLog(sJob == 1 ? "buying" : "selling", (WidgetInvShop*)l, sJobLine, sJob == 2);
+            if (sJob == 1) sJobBought = s->items[sJobLine]->varU16;
+        } else {
+            sJobExp0 = TrainerExp();
+            BaseWidget* e = s->items[sJobLine];
+            if (sJob == 4) {
+                WidgetSkillInfo* si = (WidgetSkillInfo*)e;
+                Port_Log("tools: training skill: line %d id %04X \"%s\" teacher level %d; exp price %d gold price %d", sJobLine, e->varU16, TextOf(si->skillText),
+                         si->skillVal ? (int)si->skillVal->varU16 : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+            } else {
+                WidgetSpellEntry* se = (WidgetSpellEntry*)e;
+                Port_Log("tools: training spell: line %d id %04X \"%s\" rank %d; exp price %d gold price %d", sJobLine, e->varU16, se->spell ? se->spell->base.name : "?",
+                         se->spell ? (int)se->spell->level : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+            }
+        }
+        *buttons |= CONT_A;
+        sJobStage = 1;
+        sJobAux = 0;
+        return;
+    }
+    case 1: {   // what A did: the sell confirm or the training question (on to them), a buy (gold left), or a popup (a refusal, or the first potion's hint)
+        if (now > sJobBase) {
+            if (sJob == 2 && dynamic_cast<DollBarterConfirm*>(top)) { sJobStage = 2; sJobAux = 0; return; }
+            if (sJob >= 3 && dynamic_cast<WidgetChoiceDia*>(top)) { sJobStage = 2; sJobAux = 0; return; }
+            bool bought = sJob == 1 && PARTY && PARTY->Gold != sJobGold0;
+            const char* text = PopupText(top);
+            snprintf(sJobNote, sizeof sJobNote, "%s, popup \"%s\"", bought ? "bought" : "refused", text ? text : "(no text)");
+            *buttons |= CONT_B;
+            sJobStage = 4;
+            sJobAux = 0;
+            return;
+        }
+        if (++sJobAux >= 3) JobFinish(sJob == 1 && PARTY && PARTY->Gold != sJobGold0 ? "bought" : "nothing happened");
+        return;
+    }
+    case 2: {   // the question: sell confirm (Down to the first sale, A) or training ("Yes" is the first: A)
+        if (sJob == 2) {
+            DollBarterConfirm* c = dynamic_cast<DollBarterConfirm*>(top);
+            if (!c) { JobFail("the sell confirm went away"); return; }
+            WSMSub* cs = c->scroll ? (WSMSub*)c->scroll->substruct : nullptr;
+            if (cs && cs->highlight < 1 && cs->numChoices > 1) { *buttons |= CONT_DOWN; return; }
+            snprintf(sJobNote, sizeof sJobNote, "sold");
+        } else {
+            WidgetChoiceDia* c = dynamic_cast<WidgetChoiceDia*>(top);
+            if (!c) { JobFail("the question went away"); return; }
+            WSMSub* cs = c->scrollMenu ? (WSMSub*)c->scrollMenu->substruct : nullptr;
+            if (cs && cs->highlight > 0) { *buttons |= CONT_UP; return; }
+            snprintf(sJobNote, sizeof sJobNote, "trained");
+        }
+        *buttons |= CONT_A;
+        sJobStage = 4;
+        sJobAux = 0;
+        return;
+    }
+    case 4: {   // wait for the popups to close (B, then A, as a player would)
+        if (now <= sJobBase) { JobFinish(sJobNote); return; }
+        if (++sJobAux > 20) { JobFail("a popup would not close"); return; }
+        *buttons |= (sJobAux & 1) ? CONT_B : CONT_A;
+        return;
+    }
+    }
+}
 void Port_ToolsBattleTick(u16* buttons) {
+    if (sJob) {   // (the shop tour) `buy` / `sell` / `train`
+        JobTick(buttons);
+        return;
+    }
     if (sAnswer != -1) {   // (the dialogue tour) `answer <k>`: at the answer node, the box's list is driven to option k
         // (D-pad down or up a step at a time, a press every 12 reads, watching the highlight), then A. A node whose
         // options are the speaker's own lines shows its text first and the list only after A: that A is pressed too.
@@ -539,7 +756,12 @@ void Port_ToolsBattleTick(u16* buttons) {
         return;
     }
     if (sDialogueLine >= 0) {   // (the battle tour) `dialogue <n> <line>`: the move once the conversation runs
-        if (dialougemode_pointer && dialougemode_pointer->borg13_dat && gGlobals.gameStateA == GameStateA_Dialog && ++sDialogueWait > 10) {
+        // (a map talk started with `at` keeps the map's state: the move comes once the talk runs, the shop tour)
+        // (a map talk keeps the map's state, so after 20 reads with no scene the move is made; a scene starts over from
+        // its first line when the game enters the conversation state, so for one the move waits for that state)
+        ++sDialogueWait;
+        if (dialougemode_pointer && dialougemode_pointer->borg13_dat &&
+            ((gGlobals.gameStateA == GameStateA_Dialog && sDialogueWait > 10) || (sDialogueAt && isDialougeMode() && gGlobals.gameStateA == GameStateA_1 && sDialogueWait > 20))) {
             NextDialogStep(&dialougemode_pointer->inst, dialougemode_pointer->borg13_dat, (u8)sDialogueLine);
             Port_Log("tools: dialogue: moved to line %d", sDialogueLine);
             sDialogueLine = -1;
@@ -1357,6 +1579,7 @@ bool Port_ToolsDialogue(int borg13, int line) {
         // for that; Port_ToolsBattleTick)
         sDialogueLine = line;
         sDialogueWait = 0;
+        sDialogueAt = false;
     }
     Port_Log("tools: %s started%s%d", what, line >= 0 ? " at line " : "", line >= 0 ? line : 0);
     return true;
@@ -1364,9 +1587,10 @@ bool Port_ToolsDialogue(int borg13, int line) {
 // The dialogue tour: `dialogue <n> at <object>`: conversation n started from map object <object> of the player's cell
 // the way the game starts it there: a dialogue object (its reference point and map) through dialoug_func, a talking
 // NPC (a monster party with that dialogue) as A beside it (as `talk`, which needs the NPC standing: shown and placed).
-bool Port_ToolsDialogueAt(int borg13, int object) {
-    char what[48];
-    snprintf(what, sizeof what, "dialogue %d at %d", borg13, object);
+bool Port_ToolsDialogueAt(int borg13, int object, int line) {
+    char what[64];
+    if (line >= 0) snprintf(what, sizeof what, "dialogue %d at %d line %d", borg13, object, line);
+    else snprintf(what, sizeof what, "dialogue %d at %d", borg13, object);
     if (!BattleToolWalking(what)) return false;
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     if (!map->voxelObjs || object < 0 || object >= map->voxelObjCount) {
@@ -1415,6 +1639,15 @@ bool Port_ToolsDialogueAt(int borg13, int object) {
     if (!dialougemode_pointer || !dialougemode_pointer->borg13_dat) {
         Port_Log("tools: %s: the game didn't start it", what);
         return false;
+    }
+    if (line >= 0) {   // (the shop tour) straight to the shop's or the trainer's line, as `dialogue <n> <line>`
+        if (line >= dialougemode_pointer->borg13_dat->CmdCount) {
+            Port_Log("tools: %s: it has %u lines, not %d", what, dialougemode_pointer->borg13_dat->CmdCount, line);
+            return false;
+        }
+        sDialogueLine = line;
+        sDialogueWait = 0;
+        sDialogueAt = v->header.type == VOXEL_MonsterParty;   // (a talking NPC: a map talk)
     }
     Port_Log("tools: %s started", what);
     return true;
@@ -1608,6 +1841,71 @@ bool Port_ToolsRequestAnswer(int k) {   // (-2: the last option shown)
 }
 int Port_ToolsAnswerState() {
     return sAnswer != -1 ? 1 : sAnswerResult;   // (-2: `answer last`, still pending)
+}
+
+// ---- (the shop and trainer tour): the conditions and the logs ----
+int Port_ToolsShopLines() {
+    WidgetBarter* b = ShopScreen();
+    WSMSub* s = b ? ListSub(b->itemWidget) : nullptr;
+    return s ? (int)s->numChoices : -1;
+}
+int Port_ToolsTrainerLines() {
+    WidgetMenuSpells* t = TrainScreen();
+    WSMSub* s = t ? ListSub(t->SpellSkills[t->selected ? 1 : 0]) : nullptr;
+    return s ? (int)s->numChoices : -1;
+}
+void Port_ToolsShopLog() {
+    WidgetBarter* b = ShopScreen();
+    if (!b) { Port_Log("tools: shop-log: not in a shop"); return; }
+    WSMSub* s0 = ListSub(b->itemWidget);
+    WSMSub* s1 = ListSub(b->partyList);
+    int n0 = s0 ? s0->numChoices : 0, n1 = s1 ? s1->numChoices : 0;
+    Port_Log("tools: shop: keeper %04X barter %.4f gold %u; %d line(s) sold, %d in the pack; %s list shown; note \"%s\"", (unsigned)gGlobals.playerCharStruct.current_shopkeep,
+             (double)gBarterFloat, PARTY ? PARTY->Gold : 0u, n0, n1, (WidgetTrainShop*)b->description == (WidgetTrainShop*)b->itemWidget ? "the shop's" : "the pack's",
+             TextOf(b->portNote));   // (the PRICE DETAILS line: "Merchant -20 percent", "Too tired to haggle")
+    for (int i = 0; i < n0; i++) ShopRowLog("shop", b->itemWidget, i, false);
+    for (int i = 0; i < n1 && i < 12; i++) ShopRowLog("pack", b->partyList, i, true);
+}
+void Port_ToolsTrainerLog() {
+    WidgetMenuSpells* t = TrainScreen();
+    if (!t) { Port_Log("tools: trainer-log: not at a trainer"); return; }
+    Port_Log("tools: trainer: keeper %04X member %d gold %u XP %u; %s list shown", (unsigned)gGlobals.playerCharStruct.current_shopkeep, (int)t->partyPicker,
+             PARTY ? PARTY->Gold : 0u, TrainerExp(), t->selected ? "the skills" : "the spells");
+    for (int li = 0; li < 2; li++) {
+        WidgetTrainShop* l = t->SpellSkills[li];
+        WSMSub* s = ListSub(l);
+        for (int i = 0; s && i < s->numChoices; i++) {
+            BaseWidget* e = s->items[i];
+            if (li == 1) {
+                WidgetSkillInfo* si = (WidgetSkillInfo*)e;
+                Port_Log("tools: trainer: skill line %d id %04X \"%s\" teacher level %d; exp price %d gold price %d", i, e->varU16, TextOf(si->skillText),
+                         si->skillVal ? (int)si->skillVal->varU16 : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+            } else {
+                WidgetSpellEntry* se = (WidgetSpellEntry*)e;
+                Port_Log("tools: trainer: spell line %d id %04X \"%s\" rank %d; exp price %d gold price %d", i, e->varU16, se->spell ? se->spell->base.name : "?",
+                         se->spell ? (int)se->spell->level : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+            }
+        }
+    }
+}
+bool Port_ToolsRequestMenuJob(int kind, int line) {
+    if (kind < 1 || kind > 4 || (line < 0 && kind != 2)) return false;
+    if (kind <= 2 ? !ShopScreen() : !TrainScreen()) {
+        Port_Log("tools: %s %d: %s", kind == 1 ? "buy" : kind == 2 ? "sell" : kind == 3 ? "train spells" : "train skills", line, kind <= 2 ? "not in a shop" : "not at a trainer");
+        return false;
+    }
+    sJob = kind;
+    sJobLine = line;
+    sJobStage = 0;
+    sJobWait = 0;
+    sJobSteps = 0;
+    sJobAux = 0;
+    sJobResult = 0;
+    sJobNote[0] = 0;
+    return true;
+}
+int Port_ToolsMenuJobState() {
+    return sJob ? 1 : sJobResult;
 }
 static void LogNpcs();
 static void LogDialogue() {   // K11f: the conversation's line and the answers offered (the battle tour: also with no player)

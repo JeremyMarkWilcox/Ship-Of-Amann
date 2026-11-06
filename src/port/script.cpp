@@ -37,9 +37,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
 
 struct Command {
     Op op;
@@ -123,6 +123,9 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "turns") *w = What::Turns;   // the battle tour: rounds `turns` has left (0 done or none)
     else if (s == "answers") *w = What::Answers;   // the dialogue tour: the answer node's options (0 at a line, -1 none)
     else if (s == "box") *w = What::Box;   // the dialogue tour: 1 while the conversation's text box is up (0 before it, -1 none)
+    else if (s == "shop") *w = What::Shop;   // the shop tour: the lines the shop sells (-1 not in a shop)
+    else if (s == "trainer") *w = What::Trainer;   // the shop tour: the lines of the trainer list shown (-1 not at a trainer)
+    else if (s == "menujob") *w = What::MenuJob;   // the shop tour: `buy` / `sell` / `train` pending (1), done (0), failed (-1)
     else if (s == "answer") *w = What::AnswerState;   // the dialogue tour: `answer <k>` pending (1), picked (0), failed (-1)
     else if (s == "action") *w = What::Action;   // the spell tour: `cast` / `use` (2 waiting or aiming, 1 acting, 0 done, -1 failed)
     else if (s == "aura") *w = What::Aura;   // U12: 1 while the Sense Aura box is open (0 not, -1 no battle)
@@ -161,11 +164,14 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Answers: return Port_ToolsDialogueAnswers();
     case What::Box: return Port_ToolsDialogueBox();
     case What::AnswerState: return Port_ToolsAnswerState();
+    case What::Shop: return Port_ToolsShopLines();
+    case What::Trainer: return Port_ToolsTrainerLines();
+    case What::MenuJob: return Port_ToolsMenuJobState();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob"};
     return kNames[(int)w];
 }
 
@@ -490,6 +496,32 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             } else ok = false;
             ok = ok && !(in >> a);
         }
+    } else if (op == "shop-log") {   // the shop tour: every line of the shop and the pack with the game's price
+        c->op = Op::ShopLog;
+        ok = !(in >> a);
+    } else if (op == "trainer-log") {   // the shop tour: every lesson of the trainer with its prices
+        c->op = Op::TrainerLog;
+        ok = !(in >> a);
+    } else if (op == "buy" || op == "sell") {   // buy|sell <line> (the shop tour): line k (0 the first) of the shop's or the pack's list, by the real menu;
+        c->op = Op::MenuJob;                     // `sell item <hex id>`: the pack's line holding that item (not equipped)
+        c->value = op == "buy" ? 1 : 2;
+        std::string more;
+        ok = (bool)(in >> a);
+        if (ok && a == "item" && op == "sell") {
+            ok = (bool)(in >> a) && !(in >> more) && a.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos;
+            if (ok) c->count = -(int)strtol(a.c_str(), nullptr, 16);   // (negative: an item id)
+        } else if (ok && a == "bought" && op == "sell") {   // `sell bought`: the item the last `buy` bought
+            ok = !(in >> more);
+            c->count = -0x10000;
+        } else if (ok) {
+            ok = !(in >> more) && a.find_first_not_of("0123456789") == std::string::npos;
+            if (ok) c->count = atoi(a.c_str());
+        }
+    } else if (op == "train") {   // train spells|skills <line> (the shop tour): the lesson on that line, by the real menu
+        c->op = Op::MenuJob;
+        std::string more;
+        ok = (bool)(in >> a) && (a == "spells" || a == "skills") && (bool)(in >> b) && !(in >> more) && b.find_first_not_of("0123456789") == std::string::npos;
+        if (ok) { c->value = a == "spells" ? 3 : 4; c->count = atoi(b.c_str()); }
     } else if (op == "answer") {   // answer <k>|last (the dialogue tour): option k (0 the first) of the next answer node
         c->op = Op::Answer;
         std::string more;
@@ -546,7 +578,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = (bool)(in >> c->value) && c->value > 0;
         std::string word;
         if (ok && (in >> word)) {
-            if (word == "at") ok = (bool)(in >> c->timeout) && c->timeout >= 0 && !(in >> a);
+            if (word == "at") {   // the shop tour: `at <object> line <line>` also moves to that line once it runs
+                ok = (bool)(in >> c->timeout) && c->timeout >= 0;
+                if (ok && (in >> a)) ok = a == "line" && (bool)(in >> c->count) && c->count >= 0 && c->count < 256 && !(in >> a);
+            }
             else {
                 int line = atoi(word.c_str());
                 c->count = line;
@@ -1123,6 +1158,15 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             }
             done = true;
             break;
+        case Op::ShopLog: Port_ToolsShopLog(); done = true; break;
+        case Op::TrainerLog: Port_ToolsTrainerLog(); done = true; break;
+        case Op::MenuJob:   // (the shop tour)
+            if (!Port_ToolsRequestMenuJob(c.value, c.count)) {
+                Port_Log("script line %d FAILED: %s %d", c.line, c.value == 1 ? "buy" : c.value == 2 ? "sell" : c.value == 3 ? "train spells" : "train skills", c.count);
+                gRun.failures++;
+            }
+            done = true;
+            break;
         case Op::Answer:   // (the dialogue tour)
             if (!Port_ToolsRequestAnswer(c.value)) {
                 Port_Log("script line %d FAILED: answer %d", c.line, c.value);
@@ -1166,7 +1210,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Dialogue:   // (the battle tour)
-            if (c.timeout >= 0 ? !Port_ToolsDialogueAt(c.value, c.timeout) : !Port_ToolsDialogue(c.value, c.count)) {
+            if (c.timeout >= 0 ? !Port_ToolsDialogueAt(c.value, c.timeout, c.count) : !Port_ToolsDialogue(c.value, c.count)) {
                 Port_Log("script line %d FAILED: dialogue %d", c.line, c.value);
                 gRun.failures++;
             }

@@ -1,0 +1,52 @@
+# The shop and trainer tour (sweep idea 6): the tools' own test. Becan's shop in Erromon (cell (5, 3), as
+# price-details.txt) through his talk (964, the second answer): `shop-log` lists every line with the game's price,
+# `buy 0` buys the first line and `sell item 1000` sells the Fire Flask back by the real menu (A, the confirm, A). Then his
+# trainer (the third answer, then "I'll train"): `trainer-log` and `train skills 0`. The log's "tools: shop:" / "tools: trainer:" lines
+# are the result; the conditions `shop`, `trainer` and `menujob` wait for the screens and the jobs.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\shop-tour-tools.txt
+# It closes by itself.
+
+skip-splash
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+cheat exp 2000                           # enough XP for the Ranger lesson (800)
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # the answers
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+shop-log
+buy 0
+wait-until menujob 0 timeout 1200
+expect menujob 0
+sell item 1000                           # the Fire Flask just bought (line 0, the Short Sword, is equipped: a refusal)
+wait-until menujob 0 timeout 1200
+expect menujob 0
+shop-log
+press-until game 1 B every 60 timeout 1200   # out of the shop and the talk
+wait 120
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 2                                 # "I could a use a new axe."
+wait-until answer 0 timeout 900
+press-until line 17 A every 60 timeout 1200   # "...as a trainer now and then." (the answers)
+wait 30
+answer 2                                 # "I'll train."
+wait-until answer 0 timeout 900
+press-until game 5 A every 60 timeout 1200   # his reply, then the trainer
+wait 120
+trainer-log
+train skills 0
+wait-until menujob 0 timeout 1200
+expect menujob 0
+trainer-log
+press-until game 1 B every 60 timeout 1200
+wait 60
+quit

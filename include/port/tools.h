@@ -121,7 +121,7 @@ bool Port_ToolsFight(int object);
 // to <line> by the game's own step when given (the battle tour's step C: a conversation's battle lines). Only while
 // walking, not under a popup.
 bool Port_ToolsDialogue(int borg13, int line);
-bool Port_ToolsDialogueAt(int borg13, int object);   // the dialogue tour: `dialogue <n> at <object>` (a dialogue object or a talking NPC of the cell)
+bool Port_ToolsDialogueAt(int borg13, int object, int line = -1);   // the dialogue tour: `dialogue <n> at <object>` (a dialogue object or a talking NPC of the cell); the shop tour: `line <line>` moves there (as `dialogue <n> <line>`)
 // The dialogue tour (sweep 5; script only). Condition `answers`: the options the conversation's current answer node
 // shows (0 at a line, -1 no conversation). `answer <k>`: picks option k (0 the first) as the player does (D-pad down or up
 // until the box's list highlights it, then A; a node whose options are the speaker's own lines shows its text first and the
@@ -131,6 +131,13 @@ int Port_ToolsDialogueAnswers();
 int Port_ToolsDialogueBox();   // condition `box`: the text box is up (the step D shots wait for it)
 bool Port_ToolsRequestAnswer(int k);
 int Port_ToolsAnswerState();   // 1 pending, 0 picked (or none asked), -1 the last one failed
+// (the shop and trainer tour)
+int Port_ToolsShopLines();      // condition `shop`: -1 not in a shop; else the lines the shop sells
+int Port_ToolsTrainerLines();   // condition `trainer`: -1 not at a trainer; else the lines of the list shown
+void Port_ToolsShopLog();       // `shop-log`: every line of both lists with the game's own price
+void Port_ToolsTrainerLog();    // `trainer-log`: every lesson of both lists with its XP and gold price
+bool Port_ToolsRequestMenuJob(int kind, int line);   // `buy` 1, `sell` 2, `train spells` 3, `train skills` 4: drives the real menu with button presses (line < 0: `sell item`, -id)
+int Port_ToolsMenuJobState();   // condition `menujob`: 1 pending, 0 done (or none asked), -1 failed
 bool Port_ToolsCampAmbush(int terrain, int tier);
 bool Port_ToolsRequestTurns(int rounds);
 int Port_ToolsTurnsLeft();

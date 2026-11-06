@@ -193,7 +193,12 @@ claude.ai project). On the sheet's Reimagined tab (rows 18-23) since 2026-11-02.
   shops (20 scrolls, some sold nowhere else: vs Star, Dragon Flames, Immolation, Lightning, Strength, Dispel Star);
   **STTE01 (02B4)** Terminor weapons and armour, **STTE08 (02BB)** shields; STUG12 (02D4), STMI03 (029A), Xibid
   (02DB, weapons and a Sapphire), Cadme (02DD). The rest belong to non-merchants (a Dryad, Ardra, Bowden, Gabrion, Dust
-  Devils: a reagent or two). Goes with R09 (Ugarit sells no reagents).
+  Devils: a reagent or two). Goes with R09 (Ugarit sells no reagents). **The shop tour (2026-11-06,
+  `claude/SHOP_TOUR_PLAN.md`) confirms the 55 others open and sell as their data says**, and adds two shipped quirks:
+  the Jundar canyon hermit Fyrsil (dialogue 1236, Overworld (17, 27)) trains with STUG02's record (Merchant 7, Shield
+  10) because his avatar is a dialogue-entity ID (0x140D) that `init_skill_trainer` reads into the entity table at its
+  list position (28): he could get a record of his own; Ugarit's seven 1204 keepers (and Terminor's STTE10 at (5, 5)
+  and (1, 7)) stand only at night (flags 5283 / 5284 from the clock): a word in the guide, or daytime hours.
 - **R19, cut spells and items (S-18).** No shop, chest, loot table, dialogue, trainer or recruit gives: the spells
   Escape (R04), Control Marquis, Detecting Traps, Opening, Wraith Touch, Crushing Death, Poison, Photosynthesis and
   Light (only in the unopened STUG09), Detect Moon Phase, Detect Sun Phase, Stealth; 15 of the 18 map items (the pause
