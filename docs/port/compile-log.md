@@ -4135,9 +4135,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   a sale, a lesson).
 - Lessons: a scene restarted from its object after it played (963) crashes in `AllocScriptCamera` (a tool-only path:
   flag 131 hides the object); a placement's spot can lie outside its cell (Erromon (2,14) STEU02 at z 33.9).
-- Linux: 394 checks; the six recorded sounds the same as HEAD's own build this session (new-game `cd5fa60f...`,
-  pause `b358b4e9...`, late-skip `513d1a03...`, video-modes `e9147f87...`, fight `4bdb3371...`, menus `a804447b...`;
-  these differ from the list recorded before this session's rebuild, with and without the change).
+- Linux: 394 checks; the six recorded sounds unchanged (`sha1sum` of the WAV files: `new-game` `6c1bc575...`, `pause`
+  `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+  (Corrected 2026-11-06: this entry first listed other hashes taken from the log's "audio dump ... SHA-1" line, which
+  hashes the PCM samples only, without the WAV header; the standing list is the files' `sha1sum`. Both agree run to
+  run; compare like with like.)
+- **The sound SHA-1s settled (2026-11-06):** the old six (new-game `6c1bc575...` and the rest) were last measured at
+  U21 (`5efa37a`, 2026-11-04); U25 and U26 said "unchanged" without hashes. U21's own tree, built in this session
+  (`git archive` into `$HOME/k1/u21`, the repo's libultraship linked in, 392 checks), gives `pause` `b358b4e9...`
+  too, and a script run twice gives the same hash: **the hashes are a property of the Linux build environment**
+  (the session's g++ 11.4.0 and whatever the earlier sessions had; the ROM is the same, `f80e135e...`), not of any
+  commit since U21. The six above are the list to compare against from now on, as long as the toolchain stays;
+  a new set that appears together with a new toolchain means nothing, a change in one script's hash alone does.
 - Windows (2026-11-06, Jeremy, `ace70b7`): `build/dev44/shoptour/run-all.bat` (127 runs, not in the repo): all 9 scripts
   passed, 259 screenshots (`screens/shop-*`, `train-*`, `edge-*`; contact sheets `claude-view/shoptour/`), the buys,
   sales, refusals and lessons the same as on Linux run for run. The pages draw whole (names, values, the 65,535 cap,
