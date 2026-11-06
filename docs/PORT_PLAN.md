@@ -2271,6 +2271,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U30. No button on a stick** (2026-11-06; B88, the B35 follow-up from the handoff's leftovers; Jeremy: "this seems
+  like a small but important fix", "Lets fix it now"). The Controls page bound whatever was pressed next, a stick's
+  direction too: a C button bound to the right stick brought back B35's double in battle (the camera and the spells
+  menu), a button on the left stick pressed it while walking. `port/pad_bind.cpp` `Port_PadBindListen`: a stick's
+  direction (SDL axes 0-3; libultraship's mapping id "-SDLA<axis>-") is dropped and the page keeps listening (logged);
+  the triggers stay bindable. `port/main.cpp` `MigratePadLayout`: layout 5 removes such mappings from a layout 3 or 4
+  config, keeping the player's other rebinds; a button left without a pad mapping gets its default. Windows-only code
+  (`build.sh --syntax`); checked by hand on Windows.
 - [x] **U29. The save tour's three findings fixed** (2026-11-06; `claude/SAVE_TOUR_PLAN.md`, SV-01 to SV-03; Jeremy: "All
   3 should be fixed", SV-03 "a"). B85 (SV-02): potions drunk on the map kept by a save (`Port_SaveSheetEffects`: the
   effects from the member, not the bench copy; the gear's endless ones left to the gear). B86 (SV-01): the wind byte

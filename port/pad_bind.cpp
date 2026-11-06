@@ -77,6 +77,16 @@ int Port_PadBindListen(u16 bit) {
     std::shared_ptr<Ship::ControllerButtonMapping> added;
     for (auto& [id, mapping] : button->GetAllButtonMappings())
         if (!before.count(id)) { sAddedId = id; added = mapping; }
+    // U30 (B88): a stick's direction is never bound to a button (either stick: the left one walks, the right one turns
+    // the camera and makes the C buttons itself, port/pad.cpp: bound by hand it pressed the button as well, B35's
+    // double); dropped, and the page goes on listening (libultraship's id "P<port>-B<bit>-SDLA<axis>-AD<P|N>"; the
+    // sticks are SDL's axes 0-3, the triggers 4-5 stay bindable: LT is Z)
+    for (int axis = SDL_GAMEPAD_AXIS_LEFTX; axis <= SDL_GAMEPAD_AXIS_RIGHTY; axis++)
+        if (sAddedId.find("-SDLA" + std::to_string(axis) + "-") != std::string::npos) {
+            Port_PadBindUndo(bit);
+            Port_Log("pad: a stick can't be bound to a button (axis %d): still listening", axis);
+            return 0;
+        }
     // the pad's View (Back) button and the keyboard's Escape cancel, and are never bound
     if (added) {
         std::string name = added->GetPhysicalInputName();

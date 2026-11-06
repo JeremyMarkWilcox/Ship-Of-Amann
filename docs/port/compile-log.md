@@ -4116,6 +4116,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U30, no button on a stick (B88)
+- The handoff's leftover: the Controls page's listening (`Port_PadBindListen`, libultraship's
+  `AddOrEditButtonMappingFromRawPress`) took any press, a stick's direction too. The default layout has none since S8
+  (B35: the port makes the right stick's C buttons, `src/port/pad.cpp`: menus always, walking never, battle only with
+  R3), but a player could bind one by hand: a C button on the right stick turned the camera and pressed C in battle
+  (down opened the spells menu), a button on the left stick pressed it while walking.
+- `port/pad_bind.cpp`: a binding whose mapping id names a stick axis (`-SDLA0-` to `-SDLA3-`: left x, left y, right x,
+  right y) is undone at once and the page keeps listening ("pad: a stick can't be bound to a button (axis N): still
+  listening"); the triggers (axes 4, 5) stay bindable (LT is Z by default).
+- `port/main.cpp` `MigratePadLayout`: layout 5. A layout 3 or 4 config loses every button mapping on a stick axis (the
+  player's other rebinds kept); a button left with no pad mapping gets its default pad button back; logged per button.
+  A layout 3 config gets the layout 4 step first, as before; older configs are reset to the defaults, as before.
+- Windows-only files: `build.sh --syntax` passes (main, debug window, draw, pad_bind). The Linux check doesn't build
+  them: 395 checks, unchanged. Windows by hand: Controls, C-down, push the right stick (nothing bound, still listening),
+  a button (bound); the left stick the same; LT binds.
+
 ## 2026-11-06: U29, the save tour's three findings fixed (B85-B87)
 - **B85 (SV-02): a potion drunk on the map is kept by a save.** `QuestData::Save` writes each member from the copy
   `SaveEntity::BenchParty` has just made (the ROM's way, kept for the sheet), but `SaveEntity::Copy` copies no effects:

@@ -149,9 +149,10 @@ std::unordered_map<CONTROLLERBUTTONS_T, std::string> PadButtonNames() {
 // Port 1's saved mapping predates this layout (a config from before stage I, with libultraship's defaults: the
 // right stick on the C buttons): replaced by the layout above once, remembered by the CVar.
 void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
-    const int kLayout = 4;   // 2: one button per action (I4e); 3: arrows / D-pad navigate, C on I/J/K/L and the right stick,
+    const int kLayout = 5;   // 2: one button per action (I4e); 3: arrows / D-pad navigate, C on I/J/K/L and the right stick,
                              // L/R on Q/E (2026-10-30); 4: the right stick's C buttons made by pad.cpp, R3 a button
-                             // (P1, 2026-11-02); a config from before 3 is reset once, a layout 3 one only changed
+                             // (P1, 2026-11-02); 5: no button on a stick's direction (U30, B88: one bound by hand on the
+                             // Controls page); a config from before 3 is reset once, a layout 3 or 4 one only changed
     int had = cvars.GetInteger("gAmannPadLayout", 0);
     if (had >= kLayout) return;
     auto controller = deck.GetControllerByPort(0);
@@ -174,7 +175,31 @@ void MigratePadLayout(Ship::ControlDeck& deck, Ship::ConsoleVariable& cvars) {
         auto rstick = controller->GetButton(PORT_BTN_RSTICK);
         if (rstick && rstick->GetAllButtonMappings().empty()) rstick->AddDefaultMappings(Ship::PhysicalDeviceType::SDLGamepad);
         Port_Log("pad: port 1's layout 3 changed to layout 4: %d right-stick C mappings dropped, R3 added", dropped);
-    } else if (controller) {
+    }
+    if (controller && (had == 3 || had == 4)) {
+        // (U30, B88) layout 5: every button's mappings on a stick's direction go (the Controls page bound any press);
+        // a button left with no pad mapping gets its default back; the player's other rebinds stay
+        int dropped = 0;
+        for (auto& [bit, button] : controller->GetAllButtons()) {
+            std::vector<std::string> ids;
+            bool padLeft = false;
+            for (auto& [id, mapping] : button->GetAllButtonMappings()) {
+                bool stick = false;
+                for (int axis = SDL_GAMEPAD_AXIS_LEFTX; axis <= SDL_GAMEPAD_AXIS_RIGHTY; axis++)
+                    stick |= id.find("-SDLA" + std::to_string(axis) + "-") != std::string::npos;
+                if (stick) ids.push_back(id);
+                else if (mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::SDLGamepad) padLeft = true;
+            }
+            if (ids.empty()) continue;
+            for (auto& id : ids) button->ClearButtonMapping(id);
+            if (!padLeft) button->AddDefaultMappings(Ship::PhysicalDeviceType::SDLGamepad);
+            button->SaveButtonMappingIdsToConfig();
+            dropped += (int)ids.size();
+            Port_Log("pad: button 0x%04X: %d stick mapping(s) dropped%s", (unsigned)bit, (int)ids.size(),
+                     padLeft ? "" : ", its default pad button back");
+        }
+        Port_Log("pad: port 1's layout changed to layout 5: %d button mappings on a stick dropped", dropped);
+    } else if (controller && had < 3) {
         controller->ClearAllMappings();
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Keyboard);
         controller->AddDefaultMappings(Ship::PhysicalDeviceType::Mouse);
