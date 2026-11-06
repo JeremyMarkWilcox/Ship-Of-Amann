@@ -4138,7 +4138,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Linux: 394 checks; the six recorded sounds the same as HEAD's own build this session (new-game `cd5fa60f...`,
   pause `b358b4e9...`, late-skip `513d1a03...`, video-modes `e9147f87...`, fight `4bdb3371...`, menus `a804447b...`;
   these differ from the list recorded before this session's rebuild, with and without the change).
-- Windows (Jeremy, pending): `build/dev44/shoptour/run-all.bat` (127 runs, two screenshots each; not in the repo).
+- Windows (2026-11-06, Jeremy, `ace70b7`): `build/dev44/shoptour/run-all.bat` (127 runs, not in the repo): all 9 scripts
+  passed, 259 screenshots (`screens/shop-*`, `train-*`, `edge-*`; contact sheets `claude-view/shoptour/`), the buys,
+  sales, refusals and lessons the same as on Linux run for run. The pages draw whole (names, values, the 65,535 cap,
+  the 128-kind pack's scroll arrow, the price notes). Two shots carry a faded copy of the previous trainer page behind
+  the shop: under `turbo 4` the port skips drawing most frames, so the kept copy of one frame buffer can be a run old
+  when the pause background reads it back; at normal speed every frame is drawn (a shot-script matter: `turbo 1` first).
 
 ## 2026-11-05: U26, the dialogue tour (tools, the line log, four fixes)
 - The tour (`claude/DIALOGUE_TOUR_PLAN.md`): generators over the dialogue dump wrote 3,324 scripts for the 422 placed
