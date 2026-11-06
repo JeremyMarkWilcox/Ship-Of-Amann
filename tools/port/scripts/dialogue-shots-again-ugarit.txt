@@ -1,5 +1,5 @@
 # The dialogue tour (sweep 5), step D: a Windows screenshot of each placed dialogue at its first line, region Ugarit
-# (12 dialogues; shots dlg9-<dialogue>.png in the game's screenshots folder; ~120 s). Each: warp beside the
+# (12 dialogues; shots dlg11-<dialogue>.png in the game's screenshots folder; ~120 s). Each: warp beside the
 # object or NPC, any flag that shows the NPC, start the dialogue from it, wait for its text box (`box 1`: a scene's intro first), shoot, press it through
 # (a fight it starts is won). Failures of the pressing-through lines are noise; a shot not taken is the finding.
 skip-splash
@@ -22,8 +22,11 @@ dialogue 1209 at 3
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1209
+screenshot dlg11-1209
 turbo 4
+answer last
+wait-until answer 0 timeout 900
+wait 30
 press-until answers -1 A every 30 timeout 3000
 skip on
 press-until game 1 A every 30 timeout 3000
@@ -56,7 +59,7 @@ dialogue 1210 at 2
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1210
+screenshot dlg11-1210
 turbo 4
 answer last
 wait-until answer 0 timeout 900
@@ -93,7 +96,7 @@ dialogue 1211 at 1
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1211
+screenshot dlg11-1211
 turbo 4
 answer last
 wait-until answer 0 timeout 900
@@ -130,7 +133,7 @@ dialogue 1213 at 2
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1213
+screenshot dlg11-1213
 turbo 4
 answer last
 wait-until answer 0 timeout 900
@@ -167,7 +170,7 @@ dialogue 1214 at 1
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1214
+screenshot dlg11-1214
 turbo 4
 answer last
 wait-until answer 0 timeout 900
@@ -206,7 +209,7 @@ dialogue 1216 at 5
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1216
+screenshot dlg11-1216
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -240,7 +243,7 @@ dialogue 1217 at 2
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1217
+screenshot dlg11-1217
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -276,7 +279,7 @@ dialogue 1218 at 8
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1218
+screenshot dlg11-1218
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -310,7 +313,7 @@ dialogue 1219 at 2
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1219
+screenshot dlg11-1219
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -346,7 +349,7 @@ dialogue 1220 at 5
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1220
+screenshot dlg11-1220
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -382,7 +385,7 @@ dialogue 1246 at 9
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1246
+screenshot dlg11-1246
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on
@@ -416,7 +419,7 @@ dialogue 1293 at 6
 wait-until box 1 timeout 2400
 turbo 1
 wait 90
-screenshot dlg9-1293
+screenshot dlg11-1293
 turbo 4
 press-until answers -1 A every 30 timeout 3000
 skip on

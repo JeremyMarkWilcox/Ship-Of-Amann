@@ -515,6 +515,7 @@ void Port_ToolsBattleTick(u16* buttons) {
             sAnswerResult = -1;
         } else if (shown == 0) {
             if (++sAnswerWait > 1800) { Port_Log("tools: answer %d FAILED: no answer node came (30 s, at line %d)", sAnswer, Port_ToolsDialogueLine()); sAnswer = -1; sAnswerResult = -1; }
+            else if (sAnswerWait % 12 == 0 && Port_ToolsDialogueBox() == 1) *buttons |= CONT_A;   // a text line before the node (a book's title): read on, as a player does
         } else if (sAnswer >= shown) {
             Port_Log("tools: answer %d FAILED: the node at line %d offers %d option(s)", sAnswer, Port_ToolsDialogueLine(), shown);
             sAnswer = -1;

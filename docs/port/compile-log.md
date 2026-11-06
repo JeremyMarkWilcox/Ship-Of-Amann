@@ -4133,10 +4133,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
   first box) and `dialogue-shots-again-<region>.txt` (16: the retakes). For the shots: condition `box` (1 while a text
   box is up, 0 before one, -1 none) and `answer last` (the last option: closes a book whose option count depends on the
   Loremaster level). The spreadsheet of every line: `out/Aidyn dialogue.xlsx` (not in the repo: `out/` is ignored).
-- Windows (2026-11-06, Jeremy): 419 dialogues shot over nine passes (`build/dev44/screens/dlg*-<n>.png`, contact sheets
+- Windows (2026-11-06, Jeremy): 419 dialogues shot over eleven passes (`build/dev44/screens/dlg*-<n>.png`, contact sheets
   `claude-view/dlgf/`); no port fault in the frames; 19 shipped cameras inside geometry and the second "isn't BORGED
   yet" placeholder (1327) go to REIMAGINE R21 and the watch list (W09); two access violations inside libultraship's
   `Context::Tick` (a freed tickable, 0xDDDD...; `crashes/2026-11-05-192351`, `2026-11-06-111407`), reruns passed: W08.
+- 2026-11-06, after the commit (U26a): `answer <k>|last` pending at a text line (a book's title still up at the shot) now
+  presses A every 12 frames to read on to the node, as a player does (`src/port/tools.cpp`); before, the wait ran out
+  and the press-through re-entered the book's first chapter for ever (a book's contents come back after each chapter),
+  so the nine dialogues after Ugarit's 1211 showed its page. The generator gives `answer last` to every book
+  (1209's node is at line 17). Linux: the Ugarit script runs all twelve; 394 checks.
 - Linux: 394 checks; the six recorded sounds unchanged.
 
 ## 2026-11-05: U25, the spell tour's fixes (Escape, Wraith Touch, the Detect phases, god)
