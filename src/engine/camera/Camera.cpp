@@ -167,17 +167,38 @@ static bool Port_CameraKeepInside(Camera_struct* cam) {
         sPortViewLiftTarget = 0.0f;
         return false;
     }
+    static vec3f sLastInside;          // U35e: the camera's last spot inside the room
+    static bool sLastInsideOk = false;
     bool moved = false;
     for (int i = 0; i < 4; i++) {
         vec3f hit, normal;
         if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) break;
-        vec3f to = {hit.x + normal.x * 0.6f, hit.y + normal.y * 0.6f, hit.z + normal.z * 0.6f};
-        // not onto the aim (a wall touching the player's own sphere: SceneSetCameraLookAt stops the game when the
-        // camera and its aim meet): then the camera stays where the game put it
-        float dx = to.x - cam->aim.x, dz = to.z - cam->aim.z;
-        if (dx * dx + dz * dz < 0.6f * 0.6f) break;
-        cam->pos = to;
-        moved = true;
+        // 0.6 inside the wall; U35e: where the player stands closer to it than that (a door's arrival spot), 0.3
+        // (the near plane is 0.2 indoors since U35d). Never nearer the aim than the margin (a wall touching the
+        // player's own sphere: SceneSetCameraLookAt stops the game when the camera and its aim meet).
+        bool placed = false;
+        for (float margin = 0.6f; margin > 0.2f && !placed; margin -= 0.3f) {
+            vec3f to = {hit.x + normal.x * margin, hit.y + normal.y * margin, hit.z + normal.z * margin};
+            float dx = to.x - cam->aim.x, dz = to.z - cam->aim.z;
+            if (dx * dx + dz * dz < margin * margin) continue;
+            cam->pos = to;
+            moved = placed = true;
+        }
+        if (!placed) break;
+    }
+    // U35e: still outside (no room behind the player): back to the last spot inside the room, if it still is (the
+    // stick's turn stops at that wall instead of going through it, until the player steps away)
+    vec3f hit, normal;
+    if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) {
+        sLastInside = cam->pos;
+        sLastInsideOk = true;
+    } else if (sLastInsideOk) {
+        float dx = sLastInside.x - cam->aim.x, dz = sLastInside.z - cam->aim.z;
+        if (dx * dx + dz * dz >= 0.3f * 0.3f &&
+            !CheckCollision(cam->borg_9, &cam->aim, &sLastInside, 0.25f, &hit, &normal, 0)) {
+            cam->pos = sLastInside;
+            moved = true;
+        }
     }
     // U35c: the closer the camera stands to the player (on the ground), the higher the view: nothing at 1.8 and
     // beyond, 1.3 above at 0.6 (the closest it gets)

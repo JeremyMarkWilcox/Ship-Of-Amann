@@ -4116,6 +4116,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-07: U35e, the indoor camera never left outside a wall (B89)
+- The fourth tour (after U35d, `c94205b`; `v4-sheet-*`, pairs `v3v4-pairs.jpg`): the turned shots with black edges look
+  as in v3 (Port Saiid (5,9), (7,1), (7,5); Terminor (1,5)); the arrival shots vary between runs (timing), so the
+  sheets' black totals (93 tiles over 10 percent in v4, 76 in v3) say little.
+- Measured (throwaway `K1CAM` log in `RenderZones` before `SceneSetCameraLookAt`, `AMANN_K1_CAMLOG`; a probe of the
+  tour's warps, `$HOME/k1/u35e/probe.txt`): at the turned shots the camera 2-3 units beyond the wall behind the player
+  (Port Saiid (7,1): wall z 1.07, aim z 1.74, camera z -2.21; the aim-to-camera line through the wall). The player
+  0.6-0.7 from that wall: the hit plus 0.6 came within 0.6 of the aim, so the guard left the camera outside.
+- `Port_CameraKeepInside`: margins 0.6, then 0.3 (each also its own least distance from the aim); after the tries,
+  if the aim-to-camera line still crosses a wall, the last position that was clear (kept each frame), when it is
+  still clear and 0.3 from the aim. Measured after: the five turned shots clear, 0.37-0.72 from the aim, the view lift
+  1.0-1.2.
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines (three end a few dozen
+  retraces apart: their walks); the six sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`,
+  `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-07: U35d, the indoor near plane (B89)
 - The third camera tour (after U35c, `d5f075e`; `build/dev44/claude-view/camtour/v3-sheet-*`, pairs in
   `v2v3-pairs.jpg`): the close shots now look over the player's head, but the near-black area of the tiles barely moved

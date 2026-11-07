@@ -2271,6 +2271,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35e. The indoor camera never left outside a wall** (2026-11-07; B89; Jeremy: "Yeah go ahead and implement
+  it"). The fourth tour (U35d): the turned shots as black as before, the same pictures (Port Saiid (5,9), (7,1), (7,5);
+  Terminor (1,5)): the near plane wasn't it. Measured (a throwaway log in `SceneSetCameraLookAt`, the tour's warps on
+  Linux): at those shots the camera 2-3 beyond the wall behind the player: he stood 0.6-0.7 from it (a door's arrival
+  spot), 0.6 inside the wall came within 0.6 of him, and `Port_CameraKeepInside` then left the camera where the game had
+  put it. Now: 0.3 inside when 0.6 doesn't fit (the near plane 0.2 since U35d), and failing that, the camera's last spot
+  inside the room (tested again from the aim): the stick's turn stops at that wall until the player steps away.
+  Measured after: all five turned shots inside, 0.4-0.7 from the player, the view lifted 1.1-1.2.
 - [x] **U35d. The indoor near plane** (2026-11-07; B89; Jeremy: "Go ahead"). The third tour (U35c): the shoulder-filled
   close shots gone (the lifted view shows the room over Alaron's head), but black edges no fewer (measured on the v2
   and v3 contact sheets: 34 shots better, 41 worse): the wider lifted view caught side walls 0.6-1.0 from the
