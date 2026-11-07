@@ -2271,6 +2271,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U32. GEAR COMPARE** (2026-11-06; Q35, was Reimagined R29; Jeremy: "Q35 its pretty small, good QoL", "Plan is good,
+  shops only get color if you can compare one chars gear with what you are buying": they can, a member is always
+  chosen). An enhancement row (`PORT_ENH_GEAR_COMPARE`, `gear-compare`, ORIGINAL / SHOWN). The item panel (C-down) adds,
+  for the member picked (`gPartyPicker`), his numbers now (with the item) in the shipped armour lines' style, green
+  better, red worse: a weapon's damage, base hit and weapon skill; armour's Dexterity and Stealth; gear's damage and
+  protection; every stat and skill the item or the piece it replaces changes; "Can equip" or why not (the game's own
+  checks: the aspect, `canEquipWeapon`, `NoSheildSkill`, `GearMinStatCheck`, two rings); who else can; "Worn by" for
+  a worn row (the list's portrait: `gPortGearOwner`, set in `WidgetInvShop::CDownFunc`). Built upwards from the
+  panel's foot, leaving out what doesn't fit (the "also" line first, the equip line last). `src/port/gear_compare.cpp`,
+  `include/port/gear_compare.h`; script `gear-compare` (the log lists each panel's lines).
 - [x] **U31. A companion's potions end as he leaves** (2026-11-06; E13; Jeremy: "(a) End his potions when he leaves ... do
   this"). Found in the save tour (B6: a member's bench copy holds his potion bonus without the potion) and confirmed by
   script: Godric dismissed under a Dexterity Potion rejoined with DEX 25 and no potion, still 25 three hours and a

@@ -1,0 +1,174 @@
+# Q35: GEAR COMPARE. The item panel (C-down held on an item in the party menu) with the setting SHOWN: the member's
+# numbers now (with the item), green better, red worse; whether he can equip it, or why not; who else can. Alaron
+# and Godric; the pack: Short Sword, Leather Armor, Small Shield (worn), Club, Ice Stiletto (a long panel: lines left
+# out where they don't fit), the Great Bow (STR 30: "Needs STR 30"), Full Platemail, the Chaos Shield, the Ring of
+# Healing, an amulet, a helm (13 rows, Godric's worn Dagger and Cloth Armor among them). Screenshots gear-compare-01..13
+# for Alaron, -14 the last row for Godric (C-right), -15 the same for Alaron with the setting ORIGINAL (as shipped),
+# -16..19 four lines of Becan's shop in Erromon. The log has each panel's lines
+# ("gear compare: ..."). About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\gear-compare.txt
+
+skip-splash
+start-game
+god on
+battles off
+recruit Godric
+give 073C                            # Ice Stiletto
+give 0718                            # Great Bow (STR 30)
+give 0505                            # Full Platemail
+give 061B                            # Chaos Shield
+give 0C1F                            # Ring of Healing
+give 1304                            # an amulet
+give 0903                            # a helm
+enhance gear-compare shown
+expect enhance gear-compare shown
+wait 60
+press Start
+press-until pause 1 R every 90 timeout 600   # the party page: the inventory list
+wait 60
+turbo 1
+hold CDown
+wait 40
+screenshot gear-compare-01
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-02
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-03
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-04
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-05
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-06
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-07
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-08
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-09
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-10
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-11
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-12
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-13
+release CDown
+wait 30
+press CRight                         # Godric
+wait 60
+hold CDown
+wait 40
+screenshot gear-compare-14
+release CDown
+wait 30
+press CLeft                          # Alaron again
+wait 60
+enhance gear-compare original
+hold CDown
+wait 40
+screenshot gear-compare-15
+release CDown
+wait 30
+press-until game 1 B every 60 timeout 600
+# the same in a shop (Becan's, Erromon): his stock against what Alaron wears
+flag 131 on
+flag 71 on
+enhance gear-compare shown
+warp 7 5 3 10 14
+wait 300
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200
+wait 120
+hold CDown
+wait 40
+screenshot gear-compare-16
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-17
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-18
+release CDown
+wait 30
+press DDown
+wait 10
+hold CDown
+wait 40
+screenshot gear-compare-19
+release CDown
+wait 30
+press-until game 1 B every 60 timeout 1200

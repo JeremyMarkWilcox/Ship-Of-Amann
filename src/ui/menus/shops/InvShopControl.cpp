@@ -30,6 +30,7 @@
 #include "data/weapondb.h"
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
+#include "port/gear_compare.h"   // PORT (Q35)
 
 #define FILENAME "./menus/submenuinventorycontroller.cpp"
 #define COMBAT_POTION_MAX 3        // potion indices above this can't be drunk in combat
@@ -184,6 +185,8 @@ BaseWidget* WidgetInvShop::CDownFunc() {
     ItemInstance* item = (ItemInstance*)entry->ZFunc();
     if (ITEMIDTYPE(item->id) == DB_KEYITEM) return NULL;
     if (ItemIsMap(item->id)) return NULL;
+    BaseWidget* portOwner = entry->AFunc();   // PORT (Q35): the row's owner (its portrait), for GEAR COMPARE
+    gPortGearOwner = portOwner ? (u8)portOwner->varU16 : 0xFF;
     // a temporary copy with the item's own bonus and charges
     u32 type = ITEMIDTYPE(item->id);
     // written this way to match the original: the weapon, misc and key-item tests all compare the
@@ -219,6 +222,7 @@ BaseWidget* WidgetInvShop::CDownFunc() {
     } else {   // potions, scrolls and other items: just their description
         detail = new WidgetItemDetail(item);
     }
+    gPortGearOwner = 0xFF;   // PORT (Q35)
     if (detail) WHANDLE->AddWidget(detail);
     return NULL;
 }

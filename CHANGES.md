@@ -106,7 +106,7 @@ These don't happen on PC, because they came from the N64's 4 MB of memory or its
 
 ## Enhancements
 
-Seventeen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
+Eighteen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
 
 - **Before a new game:** after you name the hero, the FOR THIS GAME page sets what the new game starts with. Press A on BEGIN, or Start, to begin. Your choices are remembered for the next new game.
 - **During a game:** the pause menu's Options, group ENHANCEMENTS: THIS GAME. Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
@@ -131,7 +131,9 @@ Seventeen settings change how the game plays or what it shows; each starts at OR
 | MOVEMENT EDGE | ORIGINAL, DENSE, RING | More markers around a fighter's movement area, or a line at its true edge |
 | QUEST GUIDE | ORIGINAL, NEXT STEP, + COMPASS, + MAPS | For when you're lost: what to do next, from the story so far, without spoilers. The journal lists the next step (gold) and side things you can do (blue); a line at the bottom of the screen shows it when it changes, and on D-pad Up. + COMPASS also puts a gold mark on the compass toward the next step, or toward the door that leads there (indoors, a gold dot on the corner map instead); + MAPS adds gold and blue marks on the world map |
 
-DRAW DISTANCE is the seventeenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
+| GEAR COMPARE | ORIGINAL, SHOWN | An item's details (hold C-down on it, in the party menu or a shop) compare it with what the chosen member wears: his numbers now and (with it), green if better, red if worse; whether he can equip it, or why not ("Needs STR 18", "No Shield skill"); who else in the party can. Shipped, only armour and shields showed two such lines |
+
+DRAW DISTANCE is the eighteenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
 
 ## Saving
 

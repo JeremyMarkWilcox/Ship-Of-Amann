@@ -4116,6 +4116,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U32, GEAR COMPARE (Q35)
+- The shipped panel (C-down held on an item; `WidgetItemDetail`, the party menu's lists and the shops'): the item's own
+  numbers; only armour and shields add two "now (with)" lines at its foot (Armor Protection, Shield Defense).
+- The row `PORT_ENH_GEAR_COMPARE` (`gear-compare`: ORIGINAL / SHOWN, help "AS SHIPPED: ARMOR AND SHIELDS ONLY" /
+  "EVERY ITEM AGAINST WHAT IS WORN"; before DRAW DISTANCE: a FORCE build), 18 settings now.
+- `src/port/gear_compare.cpp` `WidgetItemDetail::PortGearCompare(item, contentEnd, floor)`, called at the end of the
+  weapon, armour and gear panels: the member is `PARTY->Members[gPartyPicker]` (the party menu's and the shop's chosen
+  member). "With" = now - the piece the item replaces + the item, from what equipping adds (`ApplyEquipment`'s stat and
+  skill changes; armour's Dexterity and Stealth, `EquipArmorOrShield`; gear's damage and protection, `EquipGear`): no
+  copy of the member is equipped (a copy has no effects, B85's gap). The piece replaced: the weapon, the armour or
+  shield, gear of the same type (rings add, two at most). Weapon lines: Damage, Base Hit, Weapon Skill (the class's).
+  `Port_GearWhyNot`: the aspect, then `canEquipWeapon` ("Needs STR n", "No <class> skill", Niesen's "Only her own
+  staff"), `NoSheildSkill`, `GearMinStatCheck` ("No free gear slot", "Needs INT n", "Needs STR n"), two rings worn.
+  The list builds the panel on a copy of the row's item, so `WidgetInvShop::CDownFunc` passes the row's owner (its
+  portrait, `gPortGearOwner`): "Worn by <name>", and the wearer isn't in "Also: ...". Lines laid out from the foot up
+  (the armour panel: above its two lines); what doesn't fit between the item's lines and the foot is left out: the
+  "also" line, then the stat changes, then the numbers (the last first); the equip line stays. Log "gear compare: ...".
+- Script `gear-compare.txt`: Alaron and Godric, 13 rows (worn, Godric's, a too-heavy bow, a long panel (Ice
+  Stiletto: Damage and the equip line fit), rings, an amulet, a helm, the Platemail, the Chaos Shield), Godric's view,
+  ORIGINAL, and four lines of Becan's shop; 19 screenshots on Windows.
+- Linux: 395 checks (the new row's texts within their limits); 84 repo scripts pass (with `enhance-options` and
+  `game-settings`: the list has a line more), the 32 `dialogue-shots-*` as before; the six sounds unchanged.
+
 ## 2026-11-06: U31, a companion's potions end as he leaves (E13)
 - Found in the save tour (B6: Godric's bench copy held a Dexterity Potion's +10 without the potion), confirmed by a
   throwaway (`$HOME/k1/dismiss/`): recruit Godric, `drink 1 100A`, `dismiss`, `recruit`: DEX 25 with no potion, still

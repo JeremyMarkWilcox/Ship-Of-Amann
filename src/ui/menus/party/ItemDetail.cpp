@@ -476,6 +476,7 @@ WidgetItemDetail::WidgetItemDetail(WeaponInstance* wep) : WidgetMenu() {
     PrintMagicInfo((u8*)wep->enchantment);
     PrintEnchantment(wep->base.spellCharge);
     PrintResistance(wep->resist);
+    PortGearCompare(&wep->base, this->bottom, 213);   // PORT (Q35): GEAR COMPARE (port/gear_compare.h)
     NormalFont;
 }
 
@@ -513,6 +514,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
     PrintMagicInfo((u8*)armor->enchantment);
     PrintEnchantment(armor->base.spellCharge);
     PrintResistance(armor->resist);
+    u16 portContentEnd = this->bottom;   // PORT (Q35): where the item's own lines end
     CharSheet* member = PARTY->Members[gPartyPicker];
     if (member) {
         this->bottom = 213;
@@ -565,6 +567,7 @@ WidgetItemDetail::WidgetItemDetail(ArmorInstance* armor) : WidgetMenu() {
         w->SetCoords(this->posX, this->bottom);
         this->Link(w);
     }
+    PortGearCompare(&armor->base, portContentEnd, member ? this->bottom : 213);   // PORT (Q35): above the two lines
     NormalFont;
 }
 
@@ -604,6 +607,7 @@ WidgetItemDetail::WidgetItemDetail(GearInstance* gear) : WidgetMenu() {
         }
     }
     PrintResistance(gear->resist);
+    PortGearCompare(&gear->base, this->bottom, 213);   // PORT (Q35): GEAR COMPARE (port/gear_compare.h)
     NormalFont;
 }
 

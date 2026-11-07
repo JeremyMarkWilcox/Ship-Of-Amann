@@ -36,6 +36,9 @@ class WidgetItemDetail :public WidgetMenu{
     void PrintMagicInfo(u8* spell);
     void PrintEnchantment(SpellCharges* ench);
     void PrintResistance(ElemResist* resist);
+    // PORT (Q35, port/gear_compare.h): the member's numbers now (with the item), built upwards from `floor` down to
+    // no higher than `contentEnd` (the item's own lines end there): lines that don't fit are left out
+    void PortGearCompare(ItemInstance* item, u16 contentEnd, u16 floor);
 
     Gfx* Render(Gfx*g,s16 x0,s16 y0,s16 x1,s16 y1);
     u8 Tick();
