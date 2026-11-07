@@ -124,6 +124,8 @@ void Check(bool ok, const char* fmt, ...) {
 
 using namespace CheckReport;
 
+std::vector<std::string> gBattleTextNames;   // U36 (Q38): filled by CollectBattleTextNames, read by check_borg.cpp
+
 namespace {
 
 // CRASH during a check becomes a failure of that check, not the end of the run.
@@ -1920,6 +1922,13 @@ void CheckJournal() {
     }
 }
 
+// U36 (Q38): the entity names for BATTLE TEXT's fit check (check_borg.cpp CheckBattleText: the font needs the Borg
+// files, the names the databases, which are freed before those load)
+void CollectBattleTextNames() {
+    gBattleTextNames.clear();
+    for (u32 i = 0; i < gEntityDB->total; i++) gBattleTextNames.push_back(gEntityDB->entities[i].Name);
+}
+
 void CheckTables() {
     Section("D5 text and tables");
     CheckStringTables();
@@ -1927,6 +1936,7 @@ void CheckTables() {
     if (gEntityDB && gItemDBp) CheckSweep3Fixes();   // U13
     CheckGuide();                                     // V1 (Q34)
     CheckGuideClears();                               // U14 (sweep 4, B4-01 to B4-05)
+    if (gEntityDB) CollectBattleTextNames();          // U36 (Q38): measured in check_borg.cpp
     CheckCinematicText();
     CheckEventFlags();
     CheckAudioKeys();

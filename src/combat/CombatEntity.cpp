@@ -25,6 +25,7 @@
 #include "data/armordb.h"
 #include "port/enhance.h"   // PORT (N4): THIEF HIT BONUS
 #include "port/spell_details.h"   // PORT (N5): SPELL DETAILS
+#include "port/battle_text.h"     // PORT (U36, Q38): BATTLE TEXT
 
 #define FILENAME "../combatengine/combatEntity.cpp"
 
@@ -1342,6 +1343,7 @@ u16 CombatEntity::UseWeaponEnchantment(CombatEntity* target) {
 // dodge text for it. "<target> is unharmed" instead (after the game's own "<attacker> attacks <target>").
 static void PortPrintUnharmed(CombatEntity* target) {
     Gsprintf("%s is unharmed.", target->charSheetP->name);
+    Port_BattleTextHit(target, 0, gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
@@ -1357,6 +1359,7 @@ u16 CombatEntity::CalculateWeaponAttack(CombatEntity* target) {
     s16 damage = SkillCheckFloat(roll, chance, SKILL_Warrior);
     s16 result = damage;  // written this way to match the original: one variable first holds the result, then the damage
     u8 critical = roll != result;
+    Port_BattleTextAttack(this, target, PORT_BT_MELEE, chance, roll, result, critical, backstab);   // PORT (U36, Q38)
     // practice helps less the better the fighter already is
     u8 weaponLevel = skills->getModdedWeapon(weapon->weaponType);
     u8 practice;
@@ -1391,12 +1394,17 @@ u16 CombatEntity::STRTheifCheck(s16 chance, s16 result, CombatEntity* target, s3
     u8 dice = weapon->damage;
     // (the damage reuses `result`, as in the ROM)
     result = RollD(dice + GetSTRSteps() * diceMulti, 6);
-    result += gSkillCheck(margin) + CharStats::getBase(stats, STAT_LV) - target->GetSheildProtection(backstab);
+    u8 protection = target->GetSheildProtection(backstab);
+    s16 beforeArmor = result + gSkillCheck(margin) + CharStats::getBase(stats, STAT_LV);   // PORT (U36): BATTLE TEXT's
+    result = beforeArmor - protection;   // (as shipped: the same sum, the protection read once)
     s32 thiefBonus = skills->getModdedSkill(SKILL_Theif) * 2;  // (its own int local: the ROM doubles the skill, not backstab)
     result += thiefBonus * backstab;
-    result = CalcAttackResist(target, result < 1 ? 1 : result, element);
+    s16 beforeResist = result < 1 ? 1 : result;
+    result = CalcAttackResist(target, beforeResist, element);
     result = result < 0 ? 0 : result;
-    return UseWeaponEnchantment(target) + result;
+    u16 enchantment = UseWeaponEnchantment(target);
+    Port_BattleTextDamage(beforeArmor, protection, beforeResist, result, enchantment);   // PORT (U36, Q38)
+    return enchantment + result;
 }
 
 // The troubadour's song: helps the party and hinders the enemies.
@@ -1499,10 +1507,12 @@ u16 CombatEntity::WeaponAttack(CombatEntity* target) {
     u8 y = target->GetCoordYU8();
     CharSkills* skills = charSheetP->Skills;
     u8 weaponType = charSheetP->weapons->weaponType;
-    s16 chance = CalculateAttackAccuracy(target, x, y, CheckBackstab(target));
+    u8 backstab = CheckBackstab(target);   // (PORT (U36): kept for BATTLE TEXT; the same call, once, as shipped)
+    s16 chance = CalculateAttackAccuracy(target, x, y, backstab);
     s16 roll = RollD(1, 100);
     s16 result = SkillCheckFloat(roll, chance, SKILL_Warrior);
     u8 critical = roll != result;
+    Port_BattleTextAttack(this, target, PORT_BT_RANGED, chance, roll, result, critical, backstab);   // PORT (U36, Q38)
     u8 weaponLevel = skills->getModdedWeapon(weaponType);
     u8 practice;
     if (weaponLevel < 6) practice = (8 - weaponLevel) * (8 - weaponLevel);
@@ -2037,6 +2047,7 @@ void CombatEntity::PrintFlaskMiss(CombatEntity* target, u8 practice) {
     CSprintf(XAttacksY, charSheetP->name, target->charSheetP->name);
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     CSprintf(XMiss, charSheetP->name);
+    Port_BattleTextMiss(gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
@@ -2130,6 +2141,7 @@ u16 CombatEntity::PotionAttack(CombatEntity* target) {
     s16 result = RollD(1, 100);
     s16 roll = result;  // the raw roll (a critical success changes the result)
     result = SkillCheckFloat(roll, chance, SKILL_Warrior);
+    Port_BattleTextAttack(this, target, PORT_BT_FLASK, chance, roll, result, roll != result, false);   // PORT (U36, Q38)
     // how much the Thrown skill may learn: more for beginners
     u8 practice = skills->getModdedWeapon(WEAPON_Thrown);
     if (practice >= 6) practice = 5;
@@ -2768,6 +2780,7 @@ void CombatEntity::CheckTargetIndex() {
 void CombatEntity::PrintDamage(CombatEntity* target, s16 damage) {
     if (damage > 1) CSprintf(XLosesYHP, target->charSheetP->name, damage);
     else CSprintf(XLoses1HP, target->charSheetP->name);
+    Port_BattleTextHit(target, damage, gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT: what the hit did
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
@@ -2799,6 +2812,7 @@ void CombatEntity::PrintEvade(CombatEntity* target) {
     CSprintf(XAttacksY, charSheetP->name, target->charSheetP->name);
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     CSprintf(XAvoids, target->charSheetP->name);
+    Port_BattleTextMiss(gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT: why
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
@@ -2808,6 +2822,7 @@ void CombatEntity::PrintSwingAndMiss(CombatEntity* target) {
     CSprintf(XAttacksY, charSheetP->name, chara->name);
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     CSprintf(XMissesY, charSheetP->name, chara->name);
+    Port_BattleTextMiss(gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT: why
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 

@@ -101,6 +101,11 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "ON" },
       { "AS SHIPPED: NO CARTS",
         "A CARTER BY EACH TOWN, FOR GOLD" } },   // (the cells' carts appear at their next load)
+    { "Q38", "QOL_BATTLE_TEXT", "battle-text", "gAmannEnhBattleText", "BATTLE TEXT", 0, 3,
+      { "ORIGINAL", "DESCRIBED", "WITH NUMBERS" },
+      { "AS SHIPPED: AVOIDS / LOSES N HP",   // (the rolls stay as shipped: the line describes them; port/battle_text.h)
+        "WHY A BLOW MISSED, WHAT A HIT DID",
+        "THE SAME, AND THE ROLL VS THE CHANCE" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

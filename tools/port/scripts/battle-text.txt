@@ -1,0 +1,50 @@
+# Q38 (U36): BATTLE TEXT (ORIGINAL / DESCRIBED / WITH NUMBERS). An attack's second line, shown when the blow lands,
+# says why it missed (a dodge, a parry, a shield, a near miss, a wild swing; for a ranged attack night, weather, a
+# moving target or range) or what the hit did (immune, a critical, a backstab, weak to it, resisted, the armor took
+# most of it, the enchantment, or a light / solid / heavy hit by the share of health taken), then "N damage." and,
+# WITH NUMBERS, the roll against the chance. The rolls are the game's: the line only describes them. This script
+# forces the dice (`roll <n>`, a test tool) against a Wolf, a Skeleton and a Troll: their attacks on Alaron with every
+# die at 70 (misses), at 2 (criticals) and as rolled; then Alaron's own attacks. The log has each line
+# ("battle text: <OUTCOME>: <line>") and how long it stayed up ("battle text: shown N frames"); the screenshots
+# (build/dev44/screens/battle-text-*.png) show the fit in the box. About three minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\battle-text.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+enhance battle-text with-numbers
+god on                               # T9: the party can't die
+time 12:00
+wait 60
+encounter Wolf Skeleton Troll
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+
+# 1. the enemies miss: every die shows 70
+roll 70
+turns 1                              # Z for Alaron's turn: the enemies act
+expect text (70 vs timeout 2400
+screenshot battle-text-01-miss
+wait-until combat 1 timeout 2400
+
+# 2. criticals: every die shows 2
+roll 2
+turns 1
+expect text ! timeout 2400
+screenshot battle-text-02-critical
+wait-until combat 1 timeout 2400
+
+# 3. as rolled, and Alaron attacks once a foe is in reach
+roll off
+press-until combat 9 A,Z every 60 timeout 6000   # A targets a foe once one is in reach (combat state 9)
+wait 30
+press A
+expect text damage. timeout 1200
+screenshot battle-text-03-hit
+wait-until combat 1 timeout 2400
+turns 2
+win-battle                           # T3
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60

@@ -51,6 +51,7 @@
 #include "game/eventFlag.h"
 #include "game/Flagindecies.h"
 #include "dialogue/cinematics.h"
+#include "port/battle_text.h"   // PORT (U36, Q38): BATTLE TEXT
 
 // Globals of this file (their data is still in the ROM's data block):
 u32 gCombatNeedsInit;   // set up the combat data on the next frame  // PORT: was extern (N64 data block). initial values from ROM 0xDBCE4, filled at start-up (port/data_image.h)
@@ -361,6 +362,11 @@ void FinishAttack() {
 u8 CombatStateFunc_4(Gfx** gg, u16 delta) {
     CombatEntity* fighter = gCombatP->current_Ent;
     gCombatP->AniTimer += delta;
+    // PORT (U36, Q38): BATTLE TEXT: a described line stays until it has been read (40 frames and 5 a word)
+    if (Port_BattleTextHold(delta)) {
+        *gg = Combat_Render(*gg, delta);
+        return GameStateA_Combat;
+    }
     FinishAttack();
     if ((u8)(gCombatP->substruct2[0].chosenCount + gCombatP->substruct2[1].chosenCount) == 0) {
         if (!gCombatP->SenseAuraWidget) fighter->EndTurn();

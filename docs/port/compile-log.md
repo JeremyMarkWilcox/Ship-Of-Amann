@@ -4116,6 +4116,25 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-07: U36, BATTLE TEXT (Q38)
+- New: `include/port/battle_text.h`, `src/port/battle_text.cpp`, `include/port/battle_text_lines.inc`, script
+  `tools/port/scripts/battle-text.txt`. Setting row Q38 `battle-text` (`enhance.h` `PORT_ENH_BATTLE_TEXT`, before the
+  GRAPHICS rows; a FORCE build). Hooks: `CombatEntity.cpp` (the three attacks, `STRTheifCheck`, the four prints and
+  U13's unharmed), `Encounter.cpp` `copy_to_textbox_1`, `GameCombat.cpp` `CombatStateFunc_4`.
+- The box measured: the combat box's log line ("combat box: 11 px" for one line, N5) and Font::GetHeight with the
+  first face give 11 px a line, 3 lines in its 40. The game's "<target> loses N hit points" after a description
+  didn't fit three lines with long names (Chaos Spellweaver: 44 px), so a hit ends "N damage." (the line names the
+  target), and the numbers are "(62 vs 48)". At play time a line that doesn't fit is skipped.
+- A resistance is named only when big (x0.67 or below, x1.33 or above): Alaron's starting gear resists blows x0.75,
+  which named every hit on him at first (the script's log: "hit parts").
+- The rolls: a throwaway log of every attack's chance and roll (`AMANN_K1_ROLLS`) in a natural fight (Wolf, Skeleton,
+  Troll; 6 rounds): ORIGINAL and WITH NUMBERS the same 16 attacks, rolls and results, though the described lines hold
+  state 4 longer.
+- Linux: 401 checks (the battle text's two); 91 repo scripts pass (`battle-text` new: a forced miss, critical and
+  hit, each found in the box; each line up 85-100 frames), the 32 `dialogue-shots-*` fail at their old lines; the six
+  sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes`
+  `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-07: U35g, the walled open-air cells (B90)
 - Ehud's Tower (3,9) (door `climbtop`), measured (throwaway `K1V` log): sky type 3 (outdoor; terrain 4), the view the
   camera's own, which the turn took to (20.7, 2.6, 15.1), 4 from the aim (24.6, 1.6, 14.0), outside the walls.

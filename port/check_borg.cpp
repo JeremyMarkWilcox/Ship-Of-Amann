@@ -36,6 +36,9 @@
 #include "port/dialogue_patch.h"
 #include "port/map_patch.h"
 #include "port/cart_travel.h"   // U33 (Q36)
+#include "port/battle_text.h"   // U36 (Q38)
+#include "ui/font.h"
+#include "gameclasses/CharSkills.h"
 #include "port/enhance.h"
 #include "port/battle_grid.h"   // the battle tour (BT-01)
 #include "port/guide.h"
@@ -57,6 +60,8 @@
 #define FILENAME "port/check_borg.cpp"
 
 using namespace CheckReport;
+
+extern std::vector<std::string> gBattleTextNames;   // U36 (Q38): check_data.cpp
 
 namespace {
 
@@ -1894,6 +1899,85 @@ void CheckDialogueBattles() {
           gDialogueBattleOps.size(), files, gDialogueBattleOpsBad);
 }
 
+// U36 (Q38): BATTLE TEXT's lines. Each outcome has a line for any weapon; no line uses a character the font lacks.
+// The box: three lines of the first font face (11 px a line, the measure the box's log gives), wrapped between x 76
+// and 241 as WidgetCinematicText does. Every line, filled with every weapon word, then (on a hit) the game's damage
+// "999 damage." and WITH NUMBERS' "(100 vs 100)", must fit with Alaron against the widest name (both ways).
+// With the widest name on both sides (a controlled monster attacking another) a line that doesn't fit is skipped in
+// play (battle_text.cpp Fits) and the game's own line shown if none does: those are counted, not failed.
+void CheckBattleText() {
+    if (gBattleTextNames.empty()) return;
+    Guarded("battle text", [] {
+        FontStruct font{};
+        bool ok = Font::Init(&font, 1) && Font::LoadFace(&font, font_face[0].borg8, font_face[0].rows, font_face[0].cols);
+        Check(ok, "battle text: the font loads");
+        if (!ok) return;
+        int lineH = (int)(font.charH * font.scale + 2.0f);
+        std::string wide = "Alaron";
+        int wideW = 0;
+        for (const std::string& n : gBattleTextNames) {
+            int w = Font::GetWidth(&font, n.c_str());
+            if (w > wideW) wideW = w, wide = n;
+        }
+        int outcomes = Port_BattleTextOutcomeCount(), lines = Port_BattleTextLineCount();
+        std::vector<int> anyLines(outcomes, 0), fitsWidest(outcomes, 0);
+        int over = 0, badChar = 0, worst = 0;
+        std::string worstText;
+        auto build = [&](int i, const char* a, const char* t, int family, char* text) {
+            int outcome = Port_BattleTextFill(i, a, t, family, text);
+            if (outcome < 0) return outcome;
+            const char* name = Port_BattleTextOutcomeName(outcome);
+            bool hit = strncmp(name, "HIT", 3) == 0 && strcmp(name, "HIT_IMMUNE") != 0;
+            if (hit || strcmp(name, "FLASK_HIT") == 0) snprintf(text + strlen(text), 256 - strlen(text), " 999 damage.");
+            snprintf(text + strlen(text), 256 - strlen(text), " (100 vs 100)");
+            return outcome;
+        };
+        for (int i = 0; i < lines; i++) {
+            int own = Port_BattleTextLineFamily(i);
+            char probe[256];
+            int o = Port_BattleTextFill(i, "A", "T", 0, probe);
+            if (o >= 0 && own < 0) anyLines[o]++;
+            bool fitAll = true;
+            for (int family = 0; family <= WEAPON_Total; family++) {
+                if (own >= 0 && family != own) continue;
+                const char* pairs[2][2] = {{"Alaron", wide.c_str()}, {wide.c_str(), "Alaron"}};
+                for (auto& pr : pairs) {
+                    char text[256];
+                    if (build(i, pr[0], pr[1], family, text) < 0) continue;
+                    for (const char* p = text; *p; p++)
+                        if (strchr("%;#[]<>|_~\\`{}", *p)) badChar++;
+                    int h = Font::GetHeight(&font, text, 76, 241);
+                    if (h > worst) worst = h, worstText = text;
+                    if (h > 3 * lineH) {
+                        over++;
+                        Line("    too tall (%d px): %s", h, text);
+                    }
+                }
+                char both[256];
+                if (build(i, wide.c_str(), wide.c_str(), family, both) >= 0 &&
+                    Font::GetHeight(&font, both, 76, 241) > 3 * lineH) fitAll = false;
+            }
+            if (o >= 0 && fitAll) fitsWidest[o]++;
+        }
+        int missing = 0, fallback = 0;
+        std::string fallbackNames;
+        for (int o = 0; o < outcomes; o++) {
+            if (anyLines[o] == 0) {
+                missing++;
+                Line("    no line for any weapon: %s", Port_BattleTextOutcomeName(o));
+            }
+            if (fitsWidest[o] == 0) fallback++, fallbackNames += std::string(" ") + Port_BattleTextOutcomeName(o);
+        }
+        Check(lineH == 11 && over == 0 && badChar == 0 && missing == 0,
+              "battle text: %d lines for %d outcomes (each with a line for any weapon); with Alaron against the widest "
+              "name (%s), every weapon word, the damage and the numbers, all fit 3 lines of %d px (the "
+              "tallest %d px: %s); %d characters the font lacks. %s on both sides: %d outcome(s) with no line that "
+              "fits (the game's own line then):%s", lines, outcomes, wide.c_str(), lineH, worst, worstText.c_str(),
+              badChar, wide.c_str(), fallback, fallbackNames.c_str());
+        Font::Free(&font);
+    });
+}
+
 void CheckFontFaces() {
     int faces = 0;
     while (faces < 3 && font_face[faces].borg8) faces++;
@@ -2019,6 +2103,7 @@ void CheckPipeline() {
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
           "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
+    CheckBattleText();     // U36 (Q38)
     CheckBattlefields();   // K2 (B03)
     CheckBattleGrids();    // the battle tour (BT-01)
     CheckTerrains();

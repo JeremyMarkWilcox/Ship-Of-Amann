@@ -26,6 +26,7 @@
 #include "data/armordb.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/battle_grid.h"    // PORT (BT-05): Port_BattleFreeStart
+#include "port/battle_text.h"    // PORT (U36, Q38): BATTLE TEXT
 #include <cstdio>                // PORT (BT-05): the log's name
 
 #define FILENAME "../combatengine/combat.cpp"
@@ -717,6 +718,7 @@ void copy_to_textbox_1(CombatStruct* combat) {
         combat->TextboxFlag &= ~4;
     }
     copy_string_to_combat_textbox(combat, combat->textboxes[1], 0);
+    Port_BattleTextShown(combat->textboxes[1]);   // PORT (U36, Q38): BATTLE TEXT's reading time starts
 }
 
 // Show the third line. (Unused.)

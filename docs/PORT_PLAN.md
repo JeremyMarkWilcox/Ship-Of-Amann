@@ -2271,6 +2271,24 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U36. BATTLE TEXT (Q38)** (2026-11-07; Ken's idea, the research `claude/BATTLE_TEXT_PLAN.md`; Jeremy: today's
+  box, every attack, ORIGINAL / DESCRIBED / WITH NUMBERS, Claude drafts the lines, "Sounds good!"). An attack's second
+  line (shown when the blow lands) says why it missed or what the hit did. `src/port/battle_text.cpp`: hooks record
+  what the game already worked out (`CalculateWeaponAttack`, `WeaponAttack`, `PotionAttack`: the chance, the roll,
+  the result, critical, backstab; `STRTheifCheck`: the damage before Protection, the Protection, before and after the
+  resistance, the enchantment; `STRTheifCheck`'s sum is the same, the Protection read once) and replace the line in
+  `PrintEvade`, `PrintSwingAndMiss`, `PrintFlaskMiss`, `PrintDamage` and U13's "unharmed". Misses: a near miss (by
+  10 or less), a wild swing (by more than 50, or the chance at its floor of 5), for a ranged attack night, rain or
+  snow (half and up), range (12 cells and up) or a moving target, else the defender's biggest share: the shield
+  (Defense x skill), a parry (Warrior, melee) or a dodge (DEX x 2). Hits, in order: immune, critical, backstab, weak
+  (x1.33 and up), resisted (x0.67 and down), armor (Protection at least half the blow), the enchantment, else light /
+  solid / heavy (under 10, under 30, 30 and up percent of the target's health). Then "N damage."; WITH NUMBERS adds
+  "(roll vs chance)". The lines (`include/port/battle_text_lines.inc`, 75 for 21 outcomes, a weapon word per family)
+  are picked by a generator of their own, never the same twice running, and only one that fits the box's three lines
+  (Font::GetHeight between x 76 and 241) is used; none: the game's own line. The line stays up 40 frames and 5 a word
+  (`CombatStateFunc_4`, from `copy_to_textbox_1`; ENEMY TURNS scales it as the rest of state 4). Checks: the lines
+  fit with Alaron against the widest name, Chaos Spellweaver (`check_borg.cpp` CheckBattleText; the names gathered in
+  `check_data.cpp`); script `battle-text`.
 - [x] **U35g. The walled open-air cells (B90)** (2026-11-07; Jeremy: "lets fix this since it is small", "Yeah go
   ahead"). The camera tour's Ehud's Tower (3,9) (the top of the climb): the turned view black. Measured: the cell has
   the outdoor sky (terrain 4), so U35d's near plane and U35f's view (both "not the outdoor sky") skipped it; the camera

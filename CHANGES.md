@@ -106,7 +106,7 @@ These don't happen on PC, because they came from the N64's 4 MB of memory or its
 
 ## Enhancements
 
-Nineteen settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
+Twenty settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
 
 - **Before a new game:** after you name the hero, the FOR THIS GAME page sets what the new game starts with. Press A on BEGIN, or Start, to begin. Your choices are remembered for the next new game.
 - **During a game:** the pause menu's Options, group ENHANCEMENTS: THIS GAME. Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
@@ -133,8 +133,9 @@ Nineteen settings change how the game plays or what it shows; each starts at ORI
 
 | GEAR COMPARE | ORIGINAL, SHOWN | An item's details (hold C-down on it, in the party menu or a shop) compare it with what the chosen member wears: his numbers now and (with it), green if better, red if worse; whether he can equip it, or why not ("Needs STR 18", "No Shield skill"); who else in the party can. Shipped, only armour and shields showed two such lines |
 | CART TRAVEL | ORIGINAL, ON | A carter and his cart stand by the road into each town you have reached: Gwernia, Erromon, Talewok, Port Saiid, Terminor and Ugarit. Talk to him to ride to another of them: 10 gold for each map cell of the way, 5 percent less for each point of the party's best Merchant skill (at most 30 percent, as in shops; PRICE DETAILS shows it), and an hour of the day for each 4 cells. A town you can't afford is grey. Turned on, the carts appear when you next enter a town's cell |
+| BATTLE TEXT | ORIGINAL, DESCRIBED, WITH NUMBERS | An attack's result line says why it missed (a dodge, a parry, a shield, a near miss, a wild swing; for arrows and thrown weapons the dark, the weather, a moving target or the range) or what the hit did (a critical, a blow from behind, immune, a big resistance or weakness, armor that took most of it, the weapon's enchantment, or a light, solid or heavy hit), worded for the weapon, then "N damage." WITH NUMBERS adds the roll against the chance, as "(62 vs 48)". The dice are the game's: the line only describes what they decided. A described line stays up until there has been time to read it (ENEMY TURNS' speed still applies). Enemies' attacks get the same lines |
 
-DRAW DISTANCE is the nineteenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
+DRAW DISTANCE is the twentieth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
 
 **HUNT** stands under CAMP on the calendar page (JOURNAL is a line lower). It has no setting either: CAMP is as shipped, so nothing changes unless you pick HUNT. Hunting is camping that goes looking for a fight: always a battle with the creatures of the land (the same ones a camp ambush brings, by the land and the party's level, or a second group of the same strength the game had in its data but never used), met face to face rather than in your sleep, so the party isn't caught at a disadvantage and can flee. Win, and the camp goes on with its rest; flee, and there is no rest. It works where the party can camp, once the camp ambushes have begun (two companions chosen at Gwernia).
 
