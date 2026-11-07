@@ -292,7 +292,8 @@ on Windows (`build/dev44`, command line with MSVC 14.44) and runs the check mode
 - **For A4 (main loop, saves):** the event flag table and other ROM records are converted at load
   (`src/port/rom_records.cpp`). Save data that stores game structs will need its own byte order and layout decision.
 - **Original bugs fixed in A3:** `borg1_free` leaked RGBA32 procedural bitmap copies (D8).
-- **Noted for the bug-fix stage:** `Font::SetupBorg8` cuts blank cells to width 0 or 0xFFFF (same on the N64).
+- **Noted for the bug-fix stage:** `Font::SetupBorg8` cuts blank cells to width 0 or 0xFFFF (same on the N64). Fixed
+  for the L and R icons in U37 (2026-11-07).
 - **Unknown or unused data kept as it is:** maps' `someint`/`someInt_2` (not offsets), geometry `unk0x3c` (never
   set), animation track type 0 (none in the ROM). The converters reject what they don't handle, naming the file.
 
@@ -2444,6 +2445,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   dialogue's first box (419 dialogues, `dialogue-shots-*.txt`, tools `box` and `answer last`): no port fault in the
   frames; 19 shipped cameras inside geometry and a second "isn't BORGED yet" placeholder (1327) noted for R21 and
   the watch list (W09); two unexplained libultraship `Context::Tick` access violations during the passes (W08).
+- [x] **U37. The L and R button icons (2026-11-07; Jeremy's leftovers list: "Sounds good").** The main font's L and
+  R cells (characters 0x88, 0x89; cells 101, 102) hold clean 11-pixel icons, but `Font::SetupBorg8` measures a cell
+  on its top row only and theirs is background (they start a row lower): 0 wide, never drawn, on the N64 too.
+  `src/ui/Font.cpp` (`PortWidenBlankCells`): a cell whose top row measures blank is measured again on its widest row
+  with the original's key; a cell blank on every row keeps the original's result; every other width unchanged
+  (the check compares with the original's: only cells 101 and 102 change, 0 -> 11). `gPortFontTopRowOnly` (the
+  check's switch). **Found:** none of the game's own texts uses the L or R icon (the string tables, the journal, the
+  892 dialogue files scanned; only three common strings use C-down / C-up), nor does the port's: the fix is for
+  texts to come (the port's, a mod's). `port/check_borg.cpp` CheckFontFaces: 3 new checks, 409.
+- Also checked from the leftovers list (2026-11-07), nothing to change: CUTSCENE SPEED already covers talks on the
+  map (O4); the 18 cells without ground can't be walked into (the cell tour); L0's sale price shows only in the
+  shop's value line (`GetGoldPrice`), and the party's appraisal (C-up) rates only the shop's goods (buying).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

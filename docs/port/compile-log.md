@@ -4382,6 +4382,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
   them: 395 checks, unchanged. Windows by hand: Controls, C-down, push the right stick (nothing bound, still listening),
   a button (bound); the left stick the same; LT binds.
 
+## 2026-11-07: U37, the L and R button icons
+- `src/ui/Font.cpp`: `SetupBorg8` (the original, matching) followed by `PortWidenBlankCells` (a template on the pixel
+  type: 32 and 16-bit sheets keep the original's key from the next cell's first pixel, 8-bit its own last top-row
+  pixel; 4-bit sheets untouched: no font uses one). Only a cell measured 0 or past its width is re-measured.
+- `include/ui/font.h`: `extern bool gPortFontTopRowOnly`; the notes on 0x88 / 0x89 corrected.
+- `port/check_borg.cpp` CheckFontFaces measures each face twice (the original's way, then the port's), lists the cells
+  that changed and checks only blank ones did; face 0's L and R cells (from `textIndexies`) 0 -> 11. Includes
+  `unkStructs.h`.
+- Throwaways (`$HOME/k1/fontdump`, `lrtext`, `lrdlg`, `lrjrn`): the cells drawn as text; the string tables, the
+  journal and the dialogue files scanned for button characters: no L or R anywhere.
+- Linux: 409 checks. No text uses the two cells, so nothing drawn changes (sounds not affected).
+
 ## 2026-11-07: M4, the loaded mods listed (F2, the log, the reports)
 - Planned with Jeremy (editor round E8, last task): mods stay always on; the list is for organization and debugging.
 - `src/port/mods.cpp` keeps plain data only (no libultraship types): `Port_Mod` (path, manifest fields, ROM SHA-1,

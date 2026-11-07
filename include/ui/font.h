@@ -22,8 +22,8 @@
 0x85 Start Button
 0x86 Directional Pad
 0x87 Z Trigger
-0x88 Should be L Button, but is not visible (error in Font::SetupBorg8()?)
-0x89 Should be R Button, but is not visible (error in Font::SetupBorg8()?)
+0x88 L Button (invisible on the N64: SetupBorg8 measured its cell's blank top row as 0 wide; the port measures it)
+0x89 R Button (likewise)
 */
 
 struct FontSubstruct{
@@ -86,6 +86,9 @@ static int GetHeight(FontStruct *f,const char* str,int h,int w);
 static int GetHeightScaled(FontStruct *font,const char* str,int h,int w,float scaleX,float scaleY);
 static u8 SetupBorg8(FontStruct *font,Borg8Header *b8,u16* sizes,u16 rows,u16 cols);
 };
+
+// PORT: true to measure as the original (top row only: the L and R icons 0 wide); the data check's switch.
+extern bool gPortFontTopRowOnly;
 
 //switch to slightly smaller font for certain text
 #define SlimFont Font::SetFace(gGlobals.scene.font,font_face[1].borg8)

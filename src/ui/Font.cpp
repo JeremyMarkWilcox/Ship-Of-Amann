@@ -424,6 +424,30 @@ int Font::GetHeightScaled(FontStruct* font, const char* str, int inputX, int rig
 }
 
 
+// PORT (the L and R icons): the original measures a cell on its top row only. The main font's L and R button cells
+// (characters 0x88, 0x89) start a row lower, so their top row is all background: measured 0 wide, they were never
+// drawn (on the N64 too). A cell whose top row comes out blank (0, or wrapped past 0 to 0xFFFF) is measured again on
+// its widest row, with the same key pixel; a cell blank on every row keeps the original's result. Every other cell
+// keeps the original's width. gPortFontTopRowOnly: the check's switch to see the original's widths.
+bool gPortFontTopRowOnly = false;
+template <typename T>
+static void PortWidenBlankCells(const T* pixels, u16* sizes, int count, int rows, int charW, int charH, int width,
+                                bool keyOutside) {
+    for (int i = 0; i < count; i++) {
+        if (sizes[i] != 0 && sizes[i] <= charW) continue;
+        int base = (i / rows) * charW + width * (i % rows) * charH;
+        T key = pixels[base + (keyOutside ? charW : charW - 1)];   // (the original's key: 8-bit inside, else the next cell's)
+        int widest = 0;
+        for (int y = 0; y < charH; y++)
+            for (int x = charW; x > widest; x--)
+                if (pixels[base + y * width + x - 1] != key) {
+                    widest = x;
+                    break;
+                }
+        if (widest > 0) sizes[i] = widest;
+    }
+}
+
 // Measure how wide each character of a font sheet really is: from the right
 // edge of its cell, columns in the background colour (the key pixel) are cut off.
 u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16 cols) {
@@ -500,6 +524,26 @@ u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16
             break;
         default:
             return false;
+    }
+    // PORT (the L and R icons): see PortWidenBlankCells
+    if (!gPortFontTopRowOnly) {
+        int count = rows * cols;
+        switch (b8->dat.format) {
+            case BORG8_RBGA32:
+                PortWidenBlankCells((const u32*)b8->dat.offset, sizes, count, rows, charW, charH, width, true);
+                break;
+            case BORG8_RGBA16:
+            case BORG8_IA16:
+                PortWidenBlankCells((const u16*)b8->dat.offset, sizes, count, rows, charW, charH, width, true);
+                break;
+            case BORG8_CI8:
+            case BORG8_IA8:
+            case BORG8_I8:
+                PortWidenBlankCells((const u8*)b8->dat.offset, sizes, count, rows, charW, charH, width, false);
+                break;
+            default:   // (4-bit sheets: no font uses one; left as the original measures them)
+                break;
+        }
     }
     return true;
 }

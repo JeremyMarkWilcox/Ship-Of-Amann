@@ -38,6 +38,7 @@
 #include "port/cart_travel.h"   // U33 (Q36)
 #include "port/battle_text.h"   // U36 (Q38)
 #include "ui/font.h"
+#include "unkStructs.h"   // the font sheet cells (the L and R icons)
 #include "gameclasses/CharSkills.h"
 #include "port/enhance.h"
 #include "port/battle_grid.h"   // the battle tour (BT-01)
@@ -1991,9 +1992,33 @@ void CheckFontFaces() {
             Borg8Header* b8 = loadBorg8(face.borg8);
             u16 rows = face.rows, cols = face.cols;
             u16 charW = b8->dat.Width / cols;
-            std::vector<u16> sizes(rows * cols);
+            std::vector<u16> sizes(rows * cols), original(rows * cols);
             FontStruct font{};
+            gPortFontTopRowOnly = true;
+            Font::SetupBorg8(&font, b8, original.data(), rows, cols);
+            gPortFontTopRowOnly = false;
             bool measured = Font::SetupBorg8(&font, b8, sizes.data(), rows, cols);
+            // The port's fix (the L and R icons): only cells the original measured blank may change; list them.
+            u32 changed = 0, wrong = 0;
+            char widened[256] = "";
+            for (size_t k = 0; k < sizes.size(); k++) {
+                if (sizes[k] == original[k]) continue;
+                bool wasBlank = original[k] == 0 || original[k] > charW;
+                if (!wasBlank || sizes[k] == 0 || sizes[k] > charW) wrong++;
+                changed++;
+                snprintf(widened + strlen(widened), sizeof widened - strlen(widened), " cell %u: %u -> %u", (u32)k,
+                         original[k], sizes[k]);
+            }
+            Check(wrong == 0, "font face %d: %u cells measured on their widest row (their top row blank):%s", f,
+                  changed, changed ? widened : " none");
+            if (f == 0) {
+                u8 cellL = struct_unk_.textIndexies[0x88 - ' '], cellR = struct_unk_.textIndexies[0x89 - ' '];
+                bool lr = cellL < sizes.size() && cellR < sizes.size() && original[cellL] == 0 && original[cellR] == 0 &&
+                          sizes[cellL] > 0 && sizes[cellL] <= charW && sizes[cellR] > 0 && sizes[cellR] <= charW;
+                Check(lr, "font face 0: the L and R icons (0x88, 0x89: cells %u, %u) %u and %u wide (the original: %u, %u)",
+                      cellL, cellR, cellL < sizes.size() ? sizes[cellL] : 0, cellR < sizes.size() ? sizes[cellR] : 0,
+                      cellL < sizes.size() ? original[cellL] : 0, cellR < sizes.size() ? original[cellR] : 0);
+            }
             // A cell that is all background is cut past its left edge: the original's loop then ends at 0 or wraps
             // to 0xFFFF (u16). That is the N64's behaviour too (font.h: the L and R button characters come out
             // invisible). Every other cell must measure 1..charW.
