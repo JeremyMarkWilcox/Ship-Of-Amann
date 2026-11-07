@@ -17,6 +17,7 @@
 #include "world/vobjects.h"
 #include "port/no_return.h"   // PORT (U21): the one-way warning
 #include "port/cart_travel.h"   // PORT (U33, Q36)
+#include "port/pad.h"   // PORT (U35): the room cameras
 
 // Follow v's links (up to 52 steps) to the first linked object of `type`.
 // Crashes when there is none.
@@ -68,6 +69,7 @@ void ProcessVoxelObjects(playerData* player) {
                     teleporter_func(vox, 0, i);
                 break;
             case VOXEL_Camera:
+                if (Port_PadRoomCamerasOff()) break;   // PORT (U35): walking, the camera stays the player's (port/pad.h)
                 processVoxelCamera(&player->collision.pos, vox, &gGlobals.gameVars.camera, gGlobals.delta);
                 break;
             case VOXEL_Dialouge:

@@ -1,0 +1,33 @@
+# U35: the room cameras off while walking (port/pad.h). Talewok's inn (JundarInteriors (3, 5)): room cameras (flags
+# 0xA001: a cut to a fixed corner, then tracking the player). Shipped, walking
+# through it cut the camera to each corner and the camera stick was taken back each frame; now the follow camera
+# stays: room-camera-01 as arrived, -02 after walking in to the counter, -03 the camera stick held right, -04 walking along the
+# counter with the camera turned.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\room-camera.txt
+
+skip-splash
+start-game
+god on
+battles off
+time 12:00
+warp 11 3 5 8.12 2.04 0
+wait 150
+press-until popup 0 B every 30 timeout 300
+where arrived
+state-dump room-camera-a
+screenshot room-camera-01
+walk-to 8.0 11.0 timeout 600          # into the inn (to the counter)
+wait 30
+where walked
+state-dump room-camera-b
+expect-standing
+screenshot room-camera-02
+camera 80 0 for 40
+wait 20
+screenshot room-camera-03
+walk-to 13.0 11.0 timeout 600         # along the counter
+wait 30
+expect-standing
+screenshot room-camera-04
+where turned and walked
+quit

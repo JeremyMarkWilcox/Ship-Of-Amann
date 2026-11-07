@@ -6,6 +6,7 @@
 #include "port/controls_help.h"
 #include "globals.h"
 #include "game/game.h"
+#include "dialogue/dialoug.h"   // (U35: isDialougeMode)
 #include <cstring>
 
 namespace {
@@ -80,6 +81,20 @@ u16 Port_PadMouseButtons() {
     if (sMouseLeft && !Port_PadFreeWalking()) bits |= 0x8000;   // A (menus, conversations, combat)
     return bits;
 }
+namespace { u32 sRoomCameraArrival = 0; bool sRoomCameraArrived = false; }   // U35
+void Port_PadRoomCameraArrival() {
+    sRoomCameraArrival = gGlobals.ticker;
+    sRoomCameraArrived = true;
+}
+bool Port_PadRoomCamerasOff() {   // U35
+    // the first second after an arrival (a map's start, a door): as shipped, so the room places the camera (a map can
+    // start with the camera on the player: after the goblin ambush, Oriana's hut; with no room camera the next talk's
+    // camera stopped the game, "Focus, and Camera at same Spot!")
+    if (sRoomCameraArrived && gGlobals.ticker - sRoomCameraArrival < 120) return false;
+    return Port_GameBooted() && gGlobals.gameStateA == GameStateA_1 && !isDialougeMode() &&
+           gGlobals.scene.scriptcamera.counter1 == 0;
+}
+
 bool Port_PadFreeWalking() {
     return Port_GameBooted() && gGlobals.gameStateA == GameStateA_1 && gGlobals.playerCharStruct.gameStateB == GameStateB_3 &&
            gGlobals.screenFadeMode == ScreenFade_None && !isPaused();

@@ -23,6 +23,7 @@
 #include "audio/SFX.h"
 #include "dialogue/dialoug.h"
 #include "port/enhance.h"   // PORT (L7): battle fades
+#include "port/pad.h"   // PORT (U35): the room cameras
 
 // Clear the debug window only on the first trek (its data is still in the ROM's data block).
 u32 gametrek_flag1;  // PORT: was extern (N64 data block). initial values from ROM 0xDBCC4, filled at start-up (port/data_image.h)
@@ -90,6 +91,7 @@ void initGameTrek() {
         gGlobals.screenFadeSpeed = Port_EnhanceBattleFadeSpeed(gGlobals.screenFadeSpeed);
         Port_BattleTimeMark("back on the map");
     }
+    Port_PadRoomCameraArrival();   // PORT (U35): the room places the camera first
     N64PRINT("InitGameTrek() completed.\n");
 }
 

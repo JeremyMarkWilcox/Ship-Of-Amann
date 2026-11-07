@@ -31,6 +31,20 @@ bool Port_PadStickIsC();     // (P1) the right stick is the C buttons on this re
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy);
 u16 Port_PadMouseButtons();   // the N64 bits the mouse holds (Controller.cpp adds them to port 1)
 bool Port_PadFreeWalking();   // on the map, no menu, conversation or fade: the mouse turns the camera
+// U35 (2026-11-06, Jeremy: indoors "it fights the right stick"): the room cameras are off. Interiors carry camera
+// objects (211 of the game's 244; the Overworld 33) that take the camera while the player stands in them: most cut it
+// to a fixed spot of the room and turn it after him (flags 0xA001), others pan or swing there (0xA010, 0xA004), some
+// force its distance and tilt (0x0300); the section-listed ones from ProcessVoxelObjects, the floor-triggered ones
+// from check_trigger (ZoneEngine.cpp, 60 frames a touch). On the N64 pad there was no camera stick, so the room chose
+// the view; with one (or the mouse) the room took the camera back each frame and its cuts turned the walk's "forward".
+// While walking (not in a conversation, a scene or a script camera's move) they're skipped: the follow camera
+// (indoors mode 1, 2-4 units back, its wall checks) stays the player's. A door still sets the camera's first spot.
+// Conversations and cutscenes use the same objects to frame scenes: as shipped. No setting (Jeremy: "It isn't
+// something anyone wants"). Code: src/port/pad.cpp.
+// The first second after an arrival (Port_PadRoomCameraArrival: InitGameTrek, TeleportPlayer) the room cameras work as
+// shipped, so a room places the camera where a map starts with it on the player (Oriana's hut after the goblin ambush).
+bool Port_PadRoomCamerasOff();
+void Port_PadRoomCameraArrival();
 float Port_PadCameraX();
 float Port_PadCameraY();
 bool Port_PadCameraHeld();   // the camera stick is pushed

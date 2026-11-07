@@ -4116,6 +4116,33 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U35, indoors the camera stays the player's
+- Jeremy (playtesting): inside houses the camera moves by itself and fights the right stick; never outdoors.
+- The camera objects (throwaway `AMANN_K1_CAMS`): 244 in the game, 211 indoors (GwerniaInteriors, MiscInteriors,
+  Erromon's, Terminor's, Port Saiid's and Talewok's interiors, Ehud's Tower, the Goblin Camp...), 33 in the Overworld.
+  Flags: 0xA001 (121 indoors: `CamOBJ_CopyPos`, `TrackOn`, `MoveCut`: the camera cut to a reference point, then aimed
+  at the player), 0xA010 / 0xA004 (pans and swings to the point), 0x0300 (distance and pitch forced each frame, the
+  rest point moved). Bits 0x4380: listed by the sections (`ProcessVoxelObjects`, within its size); 0x0380, size 200:
+  triggered by floor triangles (`check_trigger`: `set_camera_voxel_pointer`, 60 frames, refreshed while standing).
+  `processVoxelCamera` sets camera mode 2 (back to the mode before: no follow step that frame), copies the point on
+  entry and the aim each frame: the stick's yaw (`Actor::Move`, `holdCamera`) never ran, and the next zone cut again.
+- `src/port/pad.cpp` `Port_PadRoomCamerasOff`: game state 1, not `isDialougeMode()`, no script camera
+  (`scriptcamera.counter1`), and more than 120 ticks (a second) since `Port_PadRoomCameraArrival` (`InitGameTrek`'s end,
+  `TeleportPlayer`); `VoxelFuncs.cpp` and `ZoneEngine.cpp` skip the camera object then. Indoors the follow camera is
+  mode 1 (2-4 units back, its wall checks), the camera stick and mouse turn it as outdoors.
+- The arrival second: without it `dialogue-shots-overworld` stopped with "SceneSetCameraLookAt: Focus, and Camera at
+  same Spot!" in Oriana's hut (MiscInteriors (5, 3)): after the goblin ambush the map entry puts the camera on the
+  player (`GameCombat.cpp`: `cameraVec3` = `playerVec3`), and dialogue 914 starts at once; the room camera had moved
+  it. With the second the script fails at its old lines only (it is a Windows shot script).
+- Script `room-camera.txt` (Talewok's inn, JundarInteriors (3, 5): arrival, walk to the counter, the camera stick,
+  walk along it; state dumps `room-camera-a`, `-b`). The camera tour (not in the repo): `build/dev44/camtour/scripts/
+  camtour-1..6.txt` and `run-all.bat`: 160 interior cells with room cameras, each by the first door arriving there
+  (5 have none: Erromon (2,12), (2,14), (2,15), (3,15), Terminor (13,5)), a shot on arrival (`cam-<region>-<x>-<y>-a`)
+  and one after the camera stick held right 40 frames (`-b`); all six run on Linux.
+- Linux: 399 checks; 90 repo scripts pass with `room-camera`, the 32 `dialogue-shots-*` fail at the same lines as
+  before; the six sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`,
+  `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U34, HUNT (Q37)
 - Research (throwaway `$HOME/k1/allobjs.inc`: `AMANN_K1_CAMP`, `AMANN_K1_PARTIES`, `AMANN_K1_NAMES`): the camp ambush
   table, all 270 entries with the enemies' levels. Over the 13 terrains that can be ambushed, tier by tier, the

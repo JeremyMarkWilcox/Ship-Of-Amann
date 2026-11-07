@@ -2271,6 +2271,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35. Indoors the camera stays the player's** (2026-11-06; Jeremy, playtesting: "the game tries to move the camera
+  around when you're inside houses ... with the dual stick it just fights your controls", "I don't think it needs a
+  setting ... It isn't something anyone wants"). The map's camera objects: 244, 211 of them indoors (121 flags 0xA001:
+  a cut to a fixed spot, then tracking the player; 36 0xA010 and 18 0xA004 pans and swings to a spot; 28 0x0300 the
+  distance and tilt forced), the Overworld 33. Section-listed ones run from `ProcessVoxelObjects`, floor-triggered ones
+  through `check_trigger` (60 frames a touch). `Port_PadRoomCamerasOff` (`src/port/pad.cpp`) skips both while walking
+  (game state 1, not a conversation, no script camera), except the first second after an arrival
+  (`Port_PadRoomCameraArrival`: `InitGameTrek`, `TeleportPlayer`): a map can start with the camera on the player
+  (Oriana's hut after the goblin ambush), and without the room's camera the next talk stopped the game ("Focus, and
+  Camera at same Spot!": `dialogue-shots-overworld` on Linux, a first try). Script `room-camera` (Talewok's inn); a
+  Windows tour of the 160 interior cells with room cameras reachable by a door (`build/dev44/camtour/`, not in the
+  repo: a shot on arrival and one with the camera stick turned).
 - [x] **U34. HUNT** (2026-11-06; Q37, was Reimagined R31; Jeremy: "it should stay: CAMP, and the other button is HUNT",
   no setting ("if you don't want to use the HUNT button ... you just won't click it"), nothing past level 20 ("I don't
   know what the balancing of them is like"), no rest after fleeing; "you are looking for a fight and not at a

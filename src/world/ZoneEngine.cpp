@@ -34,6 +34,7 @@
 #include "port/seam_weld.h"   // PORT (N7b)
 #include "port/autosave.h"    // PORT (O2): a door taken
 #include "port/cart_travel.h"   // PORT (U33, Q36)
+#include "port/pad.h"   // PORT (U35): the room cameras
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -306,6 +307,7 @@ void check_trigger(collisionSphere *sphere, borg9_phys *phys) {
     if (!(obj->header.Bitfeild & VOXEL_Active)) return;
     switch (obj->header.type) {
     case VOXEL_Camera:
+        if (Port_PadRoomCamerasOff()) break;   // PORT (U35): walking, the camera stays the player's (port/pad.h)
         set_camera_voxel_pointer(obj, &sphere->pos);
         break;
     case VOXEL_Teleporter:
@@ -720,6 +722,7 @@ void TeleportPlayer(playerData *player, voxelObject *tp, vec3f *offset) {
     teleport_dat *door = &tp->teleport;
     memset_voxelChart_entries();
     clear_camera_voxel_pointer();
+    Port_PadRoomCameraArrival();   // PORT (U35): the room places the camera first
     bool moved = false;
     set_playerdata_zoneDatByte(door->MapShort1, door->MapShort2);
     set_SFX_ZoneDatByte(&gGlobals.SFXStruct, door->MapShort1, door->MapShort2);
