@@ -2271,6 +2271,12 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35d. The indoor near plane** (2026-11-07; B89; Jeremy: "Go ahead"). The third tour (U35c): the shoulder-filled
+  close shots gone (the lifted view shows the room over Alaron's head), but black edges no fewer (measured on the v2
+  and v3 contact sheets: 34 shots better, 41 worse): the wider lifted view caught side walls 0.6-1.0 from the
+  camera, inside the map's near plane of 1.0, cut open onto the void (Port Saiid (1,3), (1,5), (5,9); Terminor (1,5),
+  (11,9)). `RenderZones` (`ZoneEngine.cpp`): on the map (game state 1) under any sky but the outdoor one, near 0.2
+  (dialogue already 0.1); outdoors 1.0 as shipped, the far plane unchanged.
 - [x] **U35c. The indoor camera: farther from the walls, over the head when close** (2026-11-06; B89; Jeremy: "yeah as
   long as the second one doesn't snap too hard and look broken"). The second tour (U35b): the camera inside every room,
   but ~16 turned shots kept a thin black edge (the wall 0.3 away, nearer than the near clip) and many close shots were

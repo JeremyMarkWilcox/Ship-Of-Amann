@@ -4116,6 +4116,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-07: U35d, the indoor near plane (B89)
+- The third camera tour (after U35c, `d5f075e`; `build/dev44/claude-view/camtour/v3-sheet-*`, pairs in
+  `v2v3-pairs.jpg`): the close shots now look over the player's head, but the near-black area of the tiles barely moved
+  (tiles over 10 percent black: 72 in v2, 76 in v3; 34 better, 41 worse): the lifted, wider view takes in side walls
+  0.6-1.0 from the camera, nearer than the near plane (1.0), and they are clipped open onto the void.
+- `RenderZones`: `Scene::SetNearFarPlanes` 0.2 (far `Port_DrawDistanceFar()`) when the game state is the map's and the
+  sky isn't the outdoor one; dialogue keeps 0.1/125, everything else 1.0 as shipped. At 0.2 the near plane's half
+  width (wide screen) stays under the 0.6 wall margin.
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines (the same as U35c's
+  run, one by one; `freeze` differs only in its report's time); the six sounds unchanged (`new-game` `6c1bc575...`,
+  `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus`
+  `966767d6...`).
+
 ## 2026-11-06: U35c, the indoor camera farther from walls, over the head when close (B89)
 - The second camera tour (after U35b, `1d4edf1`): the turned camera inside every room; ~16 of 160 turned shots with a
   thin black edge (Port Saiid (5,7), (7,1), (7,9); Terminor (3,3), (3,9); JundarInteriors (7,3), (7,5); two in the
