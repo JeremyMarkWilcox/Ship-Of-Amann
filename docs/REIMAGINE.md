@@ -44,6 +44,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R31 | Camping for battles: ambushes that keep scaling, and a Hunt camp that always fights | R26 | Idea |
 | R32 | Rebalance combat as one set: hit chances, Wall of Bones, level and stat caps, enemy strength | R06, R07, R13, R26, R31 | Idea |
 | R33 | HD textures: pictures bigger than the original's (up to 255 x 255), drawn on the same models | the editor's E8f | Idea |
+| R34 | The N64 Editor's next rounds, as the tool for building the Reimagined world | Q39, Q40, R14, R16, R33 | Ongoing |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -346,3 +347,15 @@ patch letting the port give a texture address its scale (a new feature, not a bu
 texture records the original's size in the header's unused word (`unk14`, always 0 in the ROM), read by the port's
 converter (`convert_b1.cpp`); a data check and a test mod. Then the editor's Replace accepts bigger pictures. Open: the
 art (hundreds of textures that must tile cleanly), mixing HD and original pictures in one area.
+
+## R34. The N64 Editor (2026-11-07)
+
+Jeremy's Vulkan engine turned Aidyn world editor (its own repo, `N64 Game Engine`; plans `claude/EDITOR_PLAN.md` and
+`claude/EDITOR_E8_PLAN.md` in the claude.ai project). Jeremy (2026-11-07): it matters more for Reimagined, so its
+further rounds are listed here. **Built (E0-E8):** maps, models, scenery and the sky drawn; collision and map objects
+edited; objects found; areas labelled (`data/areas.json`, for R14); gameplay warnings after a collision save; palette
+previews; textures replaced at their own size (bigger ones: R33); `.o2r` mods saved; Play here starts the port on the
+spot. The port lists the loaded mods (M4, Q39) and sets their load order (M5, Q40). **Next round (agreed 2026-11-07):**
+warn when a new or copied map object keeps an event flag already in use (a copied chest would open with the original)
+and offer a free one; saves need nothing in the port (an object's state rides on its own flag). **Open:** Jeremy's
+Windows test of E8 (when he next mods); which flags are free (map objects, dialogues and the code all use them).
