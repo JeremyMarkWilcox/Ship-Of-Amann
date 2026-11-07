@@ -18,6 +18,7 @@
 #include "port/enhance.h"
 #include "port/report.h"
 #include "port/tools.h"
+#include "port/mods.h"
 #include <sstream>
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
@@ -255,6 +256,45 @@ class DebugWindow : public Ship::GuiWindow {
             }
             ImGui::TextDisabled("for this run; the options page's ENHANCEMENTS group saves them");
             ImGui::TreePop();
+        }
+        // the mods loaded (port/mods.h, stage M4): what each replaces, what the game has loaded, conflicts
+        {
+            const std::vector<Port_Mod>& mods = Port_Mods();
+            if (ImGui::TreeNode("mods", "Mods (%d)", (int)mods.size())) {
+                if (!Port_ModsOn()) {
+                    ImGui::TextDisabled("Mods are off (a script or the data check).");
+                } else if (mods.empty()) {
+                    ImGui::TextDisabled("None in %s", Port_ModsFolder().c_str());
+                }
+                for (int i = 0; i < (int)mods.size(); i++) {
+                    const Port_Mod& m = mods[i];
+                    ImGui::PushID(i);
+                    ImGui::Text("%s %s by %s", m.name.c_str(), m.version.c_str(), m.author.c_str());
+                    ImGui::TextDisabled("  %s", m.path.c_str());
+                    if (!m.description.empty()) ImGui::TextWrapped("  %s", m.description.c_str());
+                    if (!Port_ModMatchesRom(m))
+                        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "  Made for another ROM (%s)", m.romSha1.c_str());
+                    ImGui::Text("  %s; the game has loaded %u so far", Port_ModFileKinds(m).c_str(), m.loaded);
+                    if (!m.files.empty() && ImGui::TreeNode("files", "Its files (%d)", (int)m.files.size())) {
+                        for (const Port_ModFile& f : m.files)
+                            ImGui::Text("%s %d%s", Port_BorgKindName(f.type), (int)f.borg, f.used ? "" : "  (another mod's is used)");
+                        ImGui::TreePop();
+                    }
+                    ImGui::PopID();
+                }
+                std::vector<Port_ModConflict> conflicts = Port_ModConflicts();
+                if (!conflicts.empty()) {
+                    ImGui::Separator();
+                    ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.4f, 1.0f), "Files more than one mod replaces (%d):", (int)conflicts.size());
+                    for (const Port_ModConflict& c : conflicts) {
+                        std::string who;
+                        for (int k : c.mods) who += (who.empty() ? "" : ", ") + mods[k].name;
+                        ImGui::Text("  %s %d: %s; %s's is used", Port_BorgKindName(c.type), (int)c.borg, who.c_str(),
+                                    c.used >= 0 ? mods[c.used].name.c_str() : "?");
+                    }
+                }
+                ImGui::TreePop();
+            }
         }
         // cheats, god mode, time and weather, noclip (port/tools.h, stages T8-T11)
         if (ImGui::TreeNode("Cheats and the world")) {

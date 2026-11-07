@@ -2529,8 +2529,16 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
   place was found (B12's desert spots, B31's Chaos Island wall and bog sky hole); both wait for a tester's
   screenshot. The editor gained the tools on the way: collision drawn see-through (C), the game's sky, game view (G:
   the 3 x 3 cells, the hidden neighbours, the game's light, fog and far plane), walk mode (V) and a compass.
-- Later: mods listed in the F2 panel (and turned off without moving the file); a warning when a mod names another ROM;
-  an explicit order; save compatibility when mods change map objects (the voxel chart remembers objects by number:
+- [x] **M4. The loaded mods listed** (2026-11-07; Jeremy: organization is vital; **mods are always on**, no setting to
+  turn one off: the list is for finding problems). `include/port/mods.h`, `src/port/mods.cpp` (`Port_SetMods`,
+  `Port_Mods`, `Port_ModConflicts`, `Port_ModMatchesRom`, `Port_ModFileKinds`, `Port_ModSummary`: plain data; each mod
+  counts its files loaded so far); `port/main.cpp` (`LogMods`: each archive's files read as Borg files, the one that
+  wins each file, `amann/mod.json`'s ROM SHA-1 and editor; the summary in the log); `port/debug_window.cpp` (F2 >
+  **Mods (N)**: name, version, author, path, description, red "Made for another ROM", files by kind, loaded so far, the
+  files; then the conflicts: a file in two or more mods and which one wins); `src/port/report.cpp` (the state report
+  carries the summary). `port/check_data.cpp`: "M4 mods list" (5 checks: kinds, conflicts, ROM match, summary).
+  Linux: 406 checks; the six recorded sounds unchanged.
+- Later: an explicit order (now the folder's listing order); save compatibility when mods change map objects (the voxel chart remembers objects by number:
   the editor never renumbers the ROM's objects, E5).
 - [x] **I5. Controls, layout 3 (Q27; Jeremy, 2026-10-30: the menus mixed the move keys and the C keys; Q/E; the mouse
   camera).** Arrows and the pad's D-pad are the N64 D-pad (menus move with them); C buttons on I/J/K/L, the right stick

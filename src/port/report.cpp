@@ -1,5 +1,6 @@
 // PORT: bug and crash reports (stage J): see port/report.h.
 #include "port/report.h"
+#include "port/mods.h"
 #include "port/port_log.h"
 #include "port/boot.h"
 #include "port/script.h"
@@ -83,6 +84,7 @@ void WriteState(std::ofstream& out) {
         out << "\n";
     }
     if (Port_ScriptActive()) out << "script line " << Port_ScriptLine() << ", failures " << Port_ScriptFailures() << "\n";
+    for (const std::string& line : Port_ModSummary()) out << line << "\n";   // (M4: which mods were on)
     int stubs = Port_StubCount();
     if (stubs) {
         out << "stubs reached:";

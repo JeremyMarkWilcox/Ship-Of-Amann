@@ -300,15 +300,45 @@ bool ModFileFromArchives(const char* path, std::vector<u8>* bytes, std::string* 
     return true;
 }
 
-// The mods found, in the port's log.
-void LogMods(Ship::ResourceManager& resources) {
+// The mods found (M4): each archive in the mods folder with its game files (borg/<n>.b<t>), which archive's copy of
+// each file the game gets (the one loaded last: libultraship's AddFileToVfs), and its own amann/mod.json (the
+// N64 Editor's: the ROM it was made against; read from that archive, since every mod has one at that path). Kept for
+// the F2 panel and the reports (port/mods.h), and summed up in the port's log.
+void LogMods(Ship::ResourceManager& resources, const std::string& folder) {
     auto archives = resources.GetArchiveManager();
     if (!archives) return;
+    std::vector<Port_Mod> mods;
     for (const auto& a : *archives->GetArchives()) {
         if (a->GetPath().find("mods") == std::string::npos) continue;
-        const auto& m = a->GetManifest();
-        Port_Log("mods: %s (\"%s\" %s by %s)", a->GetPath().c_str(), m.Name.c_str(), m.Version.c_str(), m.Author.c_str());
+        Port_Mod m;
+        const auto& manifest = a->GetManifest();
+        m.path = a->GetPath();
+        m.name = manifest.Name;
+        m.version = manifest.Version;
+        m.author = manifest.Author;
+        m.description = manifest.Description;
+        if (auto list = a->ListFiles())
+            for (const auto& [hash, file] : *list) {
+                Port_ModFile f;
+                if (!Port_ModBorgPath(file, &f.borg, &f.type)) continue;
+                auto from = archives->GetArchiveFromFile(file);
+                f.used = from && from->GetPath() == a->GetPath();
+                m.files.push_back(f);
+            }
+        std::sort(m.files.begin(), m.files.end(), [](const Port_ModFile& x, const Port_ModFile& y) {
+            return x.type != y.type ? x.type < y.type : x.borg < y.borg;
+        });
+        if (auto meta = a->LoadFile("amann/mod.json"); meta && meta->IsLoaded && meta->Buffer) {
+            auto j = nlohmann::json::parse(meta->Buffer->begin(), meta->Buffer->end(), nullptr, false);
+            if (j.is_object()) {
+                m.romSha1 = j.value("rom_sha1", "");
+                m.madeWith = j.value("made_with", "");
+            }
+        }
+        mods.push_back(std::move(m));
     }
+    Port_SetMods(std::move(mods), folder);
+    for (const std::string& line : Port_ModSummary()) Port_Log("%s", line.c_str());
 }
 
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool withMods) {
@@ -367,11 +397,13 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     // build next to the exe, CMakeLists.txt); the game's own assets come from the ROM, not from archives. (Not
     // libultraship's app directory: that is the folder the program is started from, e.g. the repo root.)
     std::vector<std::string> archives{ exeDir };
+    std::string modsFolder;
     if (withMods) {
         std::error_code ec;
         auto mods = std::filesystem::path(exeDir) / "mods";
         std::filesystem::create_directories(mods, ec);   // (so players see where mods go)
-        archives.push_back(mods.string());
+        modsFolder = mods.string();
+        archives.push_back(modsFolder);
     }
     nlohmann::json resourceArgs;
     resourceArgs["archivePaths"] = archives;
@@ -379,7 +411,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     if (withMods) {
         gResources = resourceManager;
         Port_SetModFileSource(ModFileFromArchives);
-        LogMods(*resourceManager);
+        LogMods(*resourceManager, modsFolder);
     }
 
     console->Init();

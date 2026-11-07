@@ -35,6 +35,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/rom.h"
 #include "port/rom_offsets.h"
 #include "port/data_image.h"
+#include "port/mods.h"
 #include "dialogue/cinematics.h"
 #include "gameclasses/entity.h"
 #include "combat/CombatEntity.h"
@@ -1970,6 +1971,47 @@ void FreeDatabases(u32 usedBefore) {
 
 // ---- A4 M2: the memory layout at boot ----
 
+// M4: the mods list (port/mods.h) with a fake source: two mods sharing a map, a file loaded twice, the summary.
+// (The data check runs without mods; the fake source and list are taken away again at the end.)
+void CheckModList() {
+    Section("M4 mods list");
+    Port_Mod a, b;
+    a.path = "mods/a.o2r";
+    a.name = "A";
+    a.romSha1 = Rom::Sha1();
+    a.files = {{4059, 9, false}, {100, 1, true}};
+    b.path = "mods/b.o2r";
+    b.name = "B";
+    b.romSha1 = "0000000000000000000000000000000000000000";
+    b.files = {{4059, 9, true}};
+    Port_SetMods({a, b}, "mods");
+    Port_SetModFileSource([](const char* path, std::vector<u8>* bytes, std::string* archive) {
+        bytes->assign(4, 1);
+        *archive = std::string(path) == "borg/4059.b9" ? "mods/b.o2r" : "mods/a.o2r";
+        return true;
+    });
+    std::vector<u8> bytes;
+    bool got = Port_ModBorgFile(4059, 9, &bytes) && Port_ModBorgFile(4059, 9, &bytes) && Port_ModBorgFile(100, 1, &bytes);
+    const std::vector<Port_Mod>& mods = Port_Mods();
+    std::vector<Port_ModConflict> conflicts = Port_ModConflicts();
+    s32 n = -1, t = -1;
+    bool paths = Port_ModBorgPath("borg/4059.b9", &n, &t) && n == 4059 && t == 9 && !Port_ModBorgPath("borg/4059.b9x", &n, &t) &&
+                 !Port_ModBorgPath("amann/mod.json", &n, &t);
+    std::vector<std::string> summary = Port_ModSummary();
+    Check(got && mods.size() == 2 && mods[0].loaded == 1 && mods[1].loaded == 1,
+          "mods list: each file counted once for the mod it came from (A %u, B %u)", mods.size() == 2 ? mods[0].loaded : 0,
+          mods.size() == 2 ? mods[1].loaded : 0);
+    Check(conflicts.size() == 1 && conflicts[0].borg == 4059 && conflicts[0].mods.size() == 2 && conflicts[0].used == 1,
+          "mods list: the map both mods replace is found, the later mod's copy used (%zu conflicts)", conflicts.size());
+    Check(paths && Port_ModMatchesRom(mods[0]) && !Port_ModMatchesRom(mods[1]) && Port_ModFileKinds(mods[0]) == "1 texture, 1 map",
+          "mods list: file names read, the ROM's SHA-1 compared, the kinds counted (\"%s\")", Port_ModFileKinds(mods[0]).c_str());
+    Check(summary.size() == 4 && summary[2].find("MADE FOR ANOTHER ROM") != std::string::npos,
+          "mods list: the summary for the log and reports (%zu lines)", summary.size());
+    Port_SetModFileSource(nullptr);
+    Port_SetMods({}, "");
+    Check(!Port_ModsOn() && Port_ModSummary().size() == 1, "mods list: off again for the rest of the check");
+}
+
 void CheckMemoryLayout() {
     Section("A4 M2 memory layout");
     Guarded("MemoryCheck", [] {
@@ -2127,6 +2169,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         FreeDatabases(heapBeforeDatabases);
         CheckBorgAssets();
         CheckGfxWithAssets();
+        CheckModList();   // M4 (last: it sets a fake mod source for a moment)
     }
 
     double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

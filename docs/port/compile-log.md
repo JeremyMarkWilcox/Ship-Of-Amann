@@ -4382,6 +4382,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   them: 395 checks, unchanged. Windows by hand: Controls, C-down, push the right stick (nothing bound, still listening),
   a button (bound); the left stick the same; LT binds.
 
+## 2026-11-07: M4, the loaded mods listed (F2, the log, the reports)
+- Planned with Jeremy (editor round E8, last task): mods stay always on; the list is for organization and debugging.
+- `src/port/mods.cpp` keeps plain data only (no libultraship types): `Port_Mod` (path, manifest fields, ROM SHA-1,
+  editor, files, loaded so far), `Port_ModConflict` (a Borg file in two or more mods, and the one used). `Port_ModBorgFile`
+  counts a load against the mod whose archive gave the file.
+- `port/main.cpp` `LogMods`: an archive's `ListFiles()` parsed as `borg/<n>.b<t>`; "used" is
+  `GetArchiveFromFile(path)` being this archive (libultraship: the last archive added wins); `amann/mod.json` read
+  with nlohmann. The summary goes to the log: `mods: N in folder`, a line per mod (`; MADE FOR ANOTHER ROM` when the
+  SHA-1 differs) and a line per conflict.
+- `port/debug_window.cpp`: F2 > Mods (N). `src/port/report.cpp`: the state report adds the summary.
+- `port/check_data.cpp` `CheckModList` (5 checks, built from fake lists: no mod file is needed).
+- Linux: 406 checks; 91 scripts passed (the `dialogue-shots-*` are Windows shot scripts, as always); the six recorded
+  sounds unchanged.
+
 ## 2026-11-06: U29, the save tour's three findings fixed (B85-B87)
 - **B85 (SV-02): a potion drunk on the map is kept by a save.** `QuestData::Save` writes each member from the copy
   `SaveEntity::BenchParty` has just made (the ROM's way, kept for the sheet), but `SaveEntity::Copy` copies no effects:
