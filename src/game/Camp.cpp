@@ -23,12 +23,14 @@
 #include "game/eventFlag.h"
 #include "game/Flagindecies.h"
 #include "borg/Borgindecies.h"
+#include "port/hunt.h"   // PORT (U34, Q37)
 
 extern s32 campfireScenes[];        // Borg13 dialogues that are campfire scenes, ends with -1
 extern u16 dialoug_voxel_flagAs[];  // event flags of the camp dialogues, ends with 0xFFFF
 
 // Make camp: an ambush starts a fight, otherwise look for a camp scene.
 void checking_camping_safety(void) {
+    if (Port_HuntTakeRest() || Port_HuntStart()) return;   // PORT (U34, Q37): a hunt's battle, or the rest after one won
     u8 ambush = PARTY->CampAmbushCheck();
     gGlobals.playerCharStruct.gameStateB = GameStateB_3;
     if (ambush) gGlobals.playerCharStruct.gameStateB = GameStateB_2;   // to combat

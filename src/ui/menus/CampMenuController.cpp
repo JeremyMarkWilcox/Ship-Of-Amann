@@ -20,6 +20,7 @@
 #include "ui/widgets/handler.h"
 #include "world/world.h"
 #include "game/game.h"
+#include "port/hunt.h"   // PORT (U34, Q37)
 
 // How safe camping is on each terrain (0: the party can't camp there).
 extern f32 camp_float_array[];
@@ -27,7 +28,12 @@ extern f32 camp_float_array[];
 // A: camp here (varU16 = 1 tells the pause menu), or open the journal.
 BaseWidget* campMenuController(BaseWidget* w0, BaseWidget* page) {
     WCSub* sub = (WCSub*)page->substruct;
-    if (sub->selected == sub->campLabel) {
+    if (sub->selected == Port_HuntLabel()) {   // PORT (U34, Q37): HUNT: camping that looks for a fight
+        if (!Port_HuntChoose()) return NULL;
+        page->varU16 = 1;
+    }
+    else if (sub->selected == sub->campLabel) {
+        Port_HuntChooseCamp();   // PORT (U34)
         if (camp_float_array[World::getTerrain(TerrainPointer)] > 0.0f) page->varU16 = 1;
         else {
             ErrPopup("The party cannot camp here.");

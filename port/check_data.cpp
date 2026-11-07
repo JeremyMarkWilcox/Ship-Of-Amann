@@ -63,6 +63,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "save/SaveEntity.h"   // U29
 #include "port/guide.h"
 #include "port/cart_travel.h"   // U33 (Q36)
+#include "port/hunt.h"   // U34 (Q37)
 #include "world/world.h"
 #include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
@@ -1441,6 +1442,11 @@ void CheckEnhancements() {
         bool ok2 = Port_CartFare(1, 5, 3, &fare, &hours, &cells, &off) && cells == 18 && off == 15 && fare == 153 && hours == 5;
         bool ok3 = Port_CartFare(0, 2, 9, &fare, &hours, &cells, &off) && cells == 6 && off == 30 && fare == 42 && hours == 2;
         bool bad = Port_CartFare(2, 2, 0, &fare, &hours, &cells, &off) || Port_CartFare(0, 6, 0, &fare, &hours, &cells, &off);
+        // Q37 (U34): HUNT's tier: load_camp_ambush's level bands (above 5, 10, 15, 20), or the twin 5 further on
+        bool tiers = Port_HuntTier(1, false) == 0 && Port_HuntTier(5, false) == 0 && Port_HuntTier(6, false) == 1 &&
+                     Port_HuntTier(11, true) == 7 && Port_HuntTier(20, false) == 3 && Port_HuntTier(21, true) == 9 &&
+                     Port_HuntTier(40, false) == 4;
+        Check(tiers, "Q37: HUNT's tiers: level 1-5 tier 0 (or 5), 6-10 1 (6), 11-15 2 (7), 16-20 3 (8), above 20 4 (9)");
         Check(ok1 && ok2 && ok3 && !bad && Port_CartTownCount() == 6,
               "Q36: fares: Gwernia-Erromon 100 gold 3 hours; Erromon-Ugarit at Merchant 3 153 gold (15 off) 5 hours; "
               "Gwernia-Talewok at Merchant 9 42 gold (30 off, the limit); no fare to the same town or a seventh");

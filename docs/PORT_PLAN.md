@@ -2271,6 +2271,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U34. HUNT** (2026-11-06; Q37, was Reimagined R31; Jeremy: "it should stay: CAMP, and the other button is HUNT",
+  no setting ("if you don't want to use the HUNT button ... you just won't click it"), nothing past level 20 ("I don't
+  know what the balancing of them is like"), no rest after fleeing; "you are looking for a fight and not at a
+  disadvantage"). Research first: the camp ambush table (ROM 0x1FEE0C0, 27 terrains x 10 tiers) read whole: tiers 5-9,
+  never read by the game, are a second set at the same levels as 0-4 (tier 5 the Bat and Rat filler as tier 0; levels
+  1-22 in both; the story's own battles go to 25-30), not harder groups; the party's levels at the story saves (8-12 by
+  Roog's Cave) and the level table (20 at 1,435,000 experience, cap 40). HUNT (`src/port/hunt.cpp`,
+  `include/port/hunt.h`): a label in the game's font beside CAMP on the calendar page (Right / Left; Up and Down as
+  shipped); `campMenuController` asks `Port_HuntChoose` (the camp rule, flag 5004); `checking_camping_safety` starts
+  the battle (`load_camp_ambush`'s steps, the tier or its twin at random, `collisionByte` 1, `canFlee`); the victory
+  (`CombatStateFunc_12`) marks it won, the battle's end clears it; back on the map `GameTrek` sets the camp state again
+  and the rest runs as a camp without an ambush (`CampHeal(true)`, `dialoug_ref_obj_func`). Script `hunt`.
 - [x] **U33. CART TRAVEL** (2026-11-06; Q36, was Reimagined R30; Jeremy: a driver NPC and a cart outside every town,
   fares by distance "reduced by Mercintle as well", about an hour for 4 cells, "reached" = the story's arrival flags;
   the cart he found by Gwernia's statue, the plain townsman of Gwernia's shop (0204, the Male Commoner; a first try took 0231, the Mirari Male)). An enhancement row (`PORT_ENH_CART_TRAVEL`,

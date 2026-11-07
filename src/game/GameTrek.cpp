@@ -46,6 +46,7 @@ u8 Port_MapTalkDelta(u8 delta);   // PORT (O4), below
 #include "port/autosave.h"      // PORT (O2): the "Autosaving" indicator
 #include "port/guide.h"         // PORT (V1): the quest guide's line
 #include "port/picture.h"       // PORT (O3b): the sundial and the compass at the window's edges when wide
+#include "port/hunt.h"   // PORT (U34, Q37)
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -123,6 +124,7 @@ u8 Trek_GameState(Gfx** gg) {
     }
     switch (pc->gameStateB) {
         case GameStateB_3:
+            if (Port_HuntRestDue()) break;   // PORT (U34, Q37): back from a hunt won: the camp's rest
             // walking: the controller goes to the player and the menus
             gDelta = 0;
             if (gGlobals.gameStateA != GameStateA_9) {

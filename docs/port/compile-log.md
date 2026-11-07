@@ -4116,6 +4116,33 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U34, HUNT (Q37)
+- Research (throwaway `$HOME/k1/allobjs.inc`: `AMANN_K1_CAMP`, `AMANN_K1_PARTIES`, `AMANN_K1_NAMES`): the camp ambush
+  table, all 270 entries with the enemies' levels. Over the 13 terrains that can be ambushed, tier by tier, the
+  average level: 0 1.3, 1 6.8, 2 12.2, 3 14.2, 4 15.8; the unused 5 1.5, 6 7.5, 7 11.2, 8 14.2, 9 19.0; the highest
+  22 in both halves. So 5-9 are a second set (tier 5 the same Giant Bat and Giant Rat everywhere), not later tiers.
+  The 658 placed battle parties reach 25-30 (the Chaos Majors, the Marquis; the Barrow averages 20.5). The story saves'
+  parties: levels 1-8 (story-1) to 8-12 (story-6, Roog's Cave). The experience table (ROM 0xE3844): level 20 at
+  1,435,000, 40 (the cap) at 11,070,000. An ambush picks its tier by the party's average level (above 5, 10, 15, 20).
+- Camping only works where the terrain's risk is above 0 (`campMenuController`: "The party cannot camp here."), so
+  HUNT is never offered where an ambush can't happen. A camp ambush sets `collisionByte` 2 (the party placed by
+  `AmbushDamage`, the Ranger's roll) and `canFlee` false, and skips the rest; a camp without one heals half
+  (`CampAmbushCheck`'s `CampHeal(true)`) and plays the camp scene (the campfire: a full heal, 8 hours).
+- `src/port/hunt.cpp`: the label (`WidgetClipText` "HUNT", the month title's font, red as the pictures, pulsing when
+  chosen) right of CAMP; Right / Left between them, Down from either to JOURNAL, Up from JOURNAL to CAMP (Up and Down
+  as shipped: the `quest-guide` script's "DDown: journal" still works). A on HUNT: refused where the party can't camp
+  or before flag 5004 ("Too few to hunt yet."), else as CAMP with `sChosen`. `checking_camping_safety`: the hunt's
+  battle (the terrain's row, the band, `RollD(1, 2)` for the twin; `collisionByte` 1, `canFlee` true, the combat
+  state); `CombatStateFunc_12` marks a win; the battle's end logs it; on the first walking frame back
+  (`GameTrek`, no fade, no widget) the camp state is set again and `checking_camping_safety` runs the rest:
+  `CampHeal(true)`, `dialoug_ref_obj_func` (the camp scene). Log "hunt: ...".
+- Script `hunt.txt`: refused before flag 5004; Godric and Rheda, the forest road (terrain 2): `roll 1` the game's
+  tier 0 (Giant Rat, Goblin), won, the rest and the campfire (dialogue 6235); `roll 2` the twin tier 5 (Giant Bat,
+  Giant Rat), fled from the battle's pause menu, no rest; refused in Gwernia's village (terrain 19).
+- Linux: 399 checks (HUNT's tiers); 89 repo scripts pass with `hunt` (`menus` and `quest-guide` with the new label
+  too), the 32 `dialogue-shots-*` as before; the six sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`,
+  `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U33, CART TRAVEL (Q36)
 - Choices (Jeremy): a carter and a cart outside every town; fares by distance, less the Merchant skill; about an hour
   for 4 cells; a town counts as reached by its story arrival flag (the quest guide's: Gwernia 63, Erromon 122, Talewok

@@ -1,0 +1,107 @@
+# Q37: HUNT. The calendar page (the pause menu's last page) has CAMP, HUNT and JOURNAL. HUNT: a battle for sure from
+# the camp ambush table (the terrain's row, the level band as an ambush, that tier or its twin 5 further on), met as a
+# normal battle (the party can flee), and the camp's rest after a win; no rest after fleeing. Plain CAMP as shipped.
+#  1  HUNT before the camp ambushes begin (flag 5004 clear): refused, "Too few to hunt yet." (hunt-01 the page, -02)
+#  2  HUNT on the start's forest road (terrain 2) with Godric and Rheda, the game's own tier 0 (Giant Rat, Goblin):
+#     the battle (hunt-03), won: the camp scene (the campfire, 8 hours on)
+#  3  HUNT again, the twin tier 5 (Giant Bat, Giant Rat), fled from the battle's pause menu (Flee): no rest (hunt-04)
+#  4  HUNT in Gwernia's village (a town: no camping): "The party cannot camp here." (hunt-05)
+# The log: "hunt: chosen ...", "hunt: terrain T, tier N ...", "hunt: the battle won / not won", "hunt: the rest ...".
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\hunt.txt
+
+skip-splash
+start-game
+god on
+battles off
+time 9:00
+wait 60
+
+# 1 too few
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600   # the calendar page
+wait 60
+press DRight                         # "hunt"
+wait 20
+screenshot hunt-01
+press A
+wait 60
+screenshot hunt-02
+press-until game 1 B every 60 timeout 1200   # back to the map
+wait 60
+
+# 2 a hunt won
+recruit Godric
+recruit Rheda
+flag 5004 on
+press-until popup 0 B every 30 timeout 600
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600
+wait 60
+press DRight                         # "camp" -> "hunt"
+wait 20
+roll 1                               # (the set: 1 the game's own tier, 2 its twin 5 further on)
+press A
+wait-until game 2 timeout 900
+roll off
+wait 240
+wait-until combat 1 timeout 3000
+where hunt 1
+screenshot hunt-03
+win-battle
+wait-until game 6 timeout 3000
+wait 240
+skip on
+wait-until game 1 timeout 3000
+wait 600                             # the camp scene (pressed through)
+wait-until game 1 timeout 3000
+skip off
+wait 120
+where after the hunt's rest
+
+# 3 a hunt fled
+press-until popup 0 B every 30 timeout 600
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600
+wait 60
+press DRight
+wait 20
+roll 2
+press A
+wait-until game 2 timeout 900
+roll off
+wait 240
+wait-until combat 1 timeout 3000
+press Start                          # the battle's pause
+wait 120
+press-until pause 0 L every 90 timeout 600   # its options section: Options, Flee, Quit Game
+wait 60
+press DDown                          # "Flee"
+wait 20
+press A
+wait-until game 1 timeout 3000
+wait 240
+where after fleeing
+screenshot hunt-04
+
+# 4 a town
+warp 0 13 7 52 28 -25.5
+wait 180
+press-until popup 0 B every 30 timeout 600
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600
+wait 60
+press DRight
+wait 20
+press A
+wait 60
+screenshot hunt-05
+press-until game 1 B every 60 timeout 1200
+quit

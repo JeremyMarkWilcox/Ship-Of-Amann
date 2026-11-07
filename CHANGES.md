@@ -136,6 +136,8 @@ Nineteen settings change how the game plays or what it shows; each starts at ORI
 
 DRAW DISTANCE is the nineteenth, and is set for all games (see Picture and sound). Holding Start for 3 seconds skips a conversation to its next question; it has no setting, since it changes nothing unless you hold the button.
 
+**HUNT** stands beside CAMP on the calendar page (Right from CAMP). It has no setting either: CAMP is as shipped, so nothing changes unless you pick HUNT. Hunting is camping that goes looking for a fight: always a battle with the creatures of the land (the same ones a camp ambush brings, by the land and the party's level, or a second group of the same strength the game had in its data but never used), met face to face rather than in your sleep, so the party isn't caught at a disadvantage and can flee. Win, and the camp goes on with its rest; flee, and there is no rest. It works where the party can camp, once the camp ambushes have begun (two companions chosen at Gwernia).
+
 ## Saving
 
 You get 16 save slots instead of 4, autosaves that never touch your own saves, and a backup of every save file.

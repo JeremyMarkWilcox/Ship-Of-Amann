@@ -1,0 +1,39 @@
+// PORT (stage U34, Q37): HUNT, a second way to make camp. Code: src/port/hunt.cpp.
+//
+// The calendar page (pause menu) has CAMP and JOURNAL; HUNT stands beside CAMP (the game's font: the ROM has no HUNT
+// picture). CAMP is as shipped. HUNT goes looking for a fight (Jeremy, 2026-11-06: "you are looking for a fight and
+// not at a disadvantage"):
+//   - where the party can camp at all (camp_float_array above 0: never in towns or dungeons), and once the game's camp
+//     ambushes have begun (flag 5004, two companions chosen at Gwernia); else a message says why;
+//   - always a battle, from the camp ambush table (ROM CampEncounters, 27 terrains x 10 tiers of two enemy entries):
+//     the terrain's row and the level band as an ambush (the party's average level above 5, 10, 15, 20: tier 0-4),
+//     then at random that tier or its twin 5 further on, a second set the game never reads (the same levels: tier 5
+//     the Bat and Rat filler as tier 0, 6-9 as 1-4 with other monsters; read from the ROM 2026-11-06). No band past level 20 (as shipped);
+//   - met as a normal battle, not an ambush: no Ranger roll for the party's places, and the party can flee;
+//   - won: the camp goes on as one without an ambush (Party::CampAmbushCheck's rest, then the camp scene: the full
+//     heal and 8 hours); fled or lost: no rest.
+// CAMP is untouched, so a player who never picks HUNT plays the game as shipped; there is no setting (Jeremy).
+// Nothing is saved.
+#pragma once
+#include "typedefs.h"
+
+class BaseWidget;
+class WidgetCalendar;
+
+// WidgetCalendar::Init: add the HUNT label beside CAMP. Port_HuntLabel: it (null when no calendar page was made).
+void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel);
+BaseWidget* Port_HuntLabel();
+// campMenuController: A on HUNT. True: camp as a hunt (the page closes as for CAMP); false: refused (a message).
+bool Port_HuntChoose();
+// campMenuController: A on CAMP (a plain camp).
+void Port_HuntChooseCamp();
+// checking_camping_safety: a chosen hunt starts its battle (true), or a won hunt's rest is due (Port_HuntRest).
+bool Port_HuntStart();
+bool Port_HuntTakeRest();
+// CombatStateFunc_12 (the victory) and the battle's end (GameCombat.cpp, after Port_EnhanceBattleEnded).
+void Port_HuntVictory();
+void Port_HuntBattleEnded();
+// GameTrek, walking: a won hunt's rest starts (true: the camp state was set).
+bool Port_HuntRestDue();
+// For the data check and tests: the tier a hunt at average level `level` takes, with `twin` (the second set).
+int Port_HuntTier(u32 level, bool twin);

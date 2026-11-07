@@ -43,6 +43,7 @@
 #include "game/gameover.h"
 #include "port/enhance.h"   // PORT (Q22)
 #include "port/autosave.h"  // PORT (O2)
+#include "port/hunt.h"   // PORT (U34, Q37)
 #include "world/ZoneEngine.h"
 #include "world/world.h"
 #include "world/sky.h"
@@ -458,6 +459,7 @@ u8 CombatStateFunc_12(Gfx** gg, u16 delta) {
         }
     }
     set_boss_flag(gCombatP);
+    Port_HuntVictory();   // PORT (U34, Q37): a hunt won: the camp's rest follows
     gGlobals.screenFadeMode = ScreenFade_In;
     combat->combatBytes[1] = CombatState_15;
     gCombatStateTimer = 0;
@@ -824,6 +826,7 @@ void clear_combat_func() {
         some_combat_flag_ = false;
         party->BringOutYourDead();
         Port_EnhanceBattleEnded();   // PORT (Q22): the gems' "saved" marks; L7: the map's fade-in after a battle
+        Port_HuntBattleEnded();   // PORT (U34, Q37)
         Port_AutosaveRequest("battle");   // PORT (O2): the autosave, once the map is back
         Port_BattleTimeMark("results closed");
         if (!gExpPakFlag) set_AnimCache(3);
