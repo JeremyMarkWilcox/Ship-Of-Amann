@@ -35,13 +35,16 @@ int Port_HuntTier(u32 level, bool twin) {
     return twin ? tier + 5 : tier;
 }
 
-void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel) {
+void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* journalLabel) {
     static const char kText[] = "HUNT";
     sLabel = new WidgetClipText(kText, strlen(kText));
-    // beside CAMP, on its line (its text centred on the picture's height)
-    s16 x = campLabel->posX + (s16)campLabel->GetWidth() + 14;
-    s16 y = campLabel->posY + ((s16)campLabel->GetHeight() - (s16)sLabel->GetHeight()) / 2;
+    // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
+    // beside CAMP the scroll's rolled edge covered it)
+    s16 step = journalLabel->posY - campLabel->posY;   // (the shipped 19)
+    s16 x = campLabel->posX + (s16)campLabel->GetWidth() - (s16)sLabel->GetWidth();
+    s16 y = campLabel->posY + step - 2 + ((s16)campLabel->GetHeight() - (s16)sLabel->GetHeight()) / 2;
     sLabel->SetCoords(x, y);
+    journalLabel->SetCoords(journalLabel->posX, journalLabel->posY + step - 4);
     sLabel->SetColor(COLOR_RED1);
     page->Link(sLabel);
 }

@@ -126,7 +126,7 @@ u32 WidgetCalendar::Init() {
     sub->journalLabel->SetCoords(192, 174);
     sub->journalLabel->SetColor(COLOR_RED1);
     this->Link(sub->journalLabel);
-    Port_HuntAddLabel(this, sub->campLabel);   // PORT (U34, Q37): HUNT beside CAMP
+    Port_HuntAddLabel(this, sub->campLabel, sub->journalLabel);   // PORT (U34, Q37): HUNT under CAMP
     this->map = new WidgetMenuWorldMap();
     this->map->SetCoords(0, 0);
     this->Link(this->map);
@@ -196,31 +196,31 @@ static void Port_CalendarSelect(WCSub* sub, BaseWidget* to) {
     sub->selected = to;
 }
 
-// Left: nothing on this page. PORT (U34, Q37): from "hunt" to "camp".
+// Left: nothing on this page.
 BaseWidget* Calendar_LeftFunc(BaseWidget* w0, BaseWidget* page) {
-    WCSub* sub = (WCSub*)page->substruct;
-    if (sub->selected == Port_HuntLabel()) Port_CalendarSelect(sub, sub->campLabel);
     return NULL;
 }
 
-// Right: nothing on this page. PORT (U34, Q37): from "camp" to "hunt".
+// Right: nothing on this page.
 BaseWidget* Calendar_RightFunc(BaseWidget* w0, BaseWidget* page) {
-    WCSub* sub = (WCSub*)page->substruct;
-    if (sub->selected == sub->campLabel) Port_CalendarSelect(sub, Port_HuntLabel());
     return NULL;
 }
 
-// Up: from "journal" to "camp". PORT (U34, Q37): HUNT sits beside CAMP (Right / Left), so Up and Down move as shipped.
+// Up: from "journal" to "camp". PORT (U34, Q37): "journal" -> "hunt" -> "camp".
 BaseWidget* Calendar_UpFunc(BaseWidget* w0, BaseWidget* page) {
     WCSub* sub = (WCSub*)page->substruct;
-    if (sub->selected == sub->journalLabel) Port_CalendarSelect(sub, sub->campLabel);
+    BaseWidget* hunt = Port_HuntLabel();
+    if (sub->selected == sub->journalLabel) Port_CalendarSelect(sub, hunt ? hunt : sub->campLabel);
+    else if (hunt && sub->selected == hunt) Port_CalendarSelect(sub, sub->campLabel);
     return NULL;
 }
 
-// Down: from "camp" to "journal". PORT (U34, Q37): from "hunt" too.
+// Down: from "camp" to "journal". PORT (U34, Q37): "camp" -> "hunt" -> "journal".
 BaseWidget* Calendar_DownFunc(BaseWidget* w0, BaseWidget* page) {
     WCSub* sub = (WCSub*)page->substruct;
-    if (sub->selected == sub->campLabel || sub->selected == Port_HuntLabel()) Port_CalendarSelect(sub, sub->journalLabel);
+    BaseWidget* hunt = Port_HuntLabel();
+    if (sub->selected == sub->campLabel) Port_CalendarSelect(sub, hunt ? hunt : sub->journalLabel);
+    else if (hunt && sub->selected == hunt) Port_CalendarSelect(sub, sub->journalLabel);
     return NULL;
 }
 

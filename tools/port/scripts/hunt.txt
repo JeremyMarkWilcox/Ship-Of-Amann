@@ -22,7 +22,7 @@ wait-until game 8 timeout 300
 wait 60
 press-until pause 2 R every 90 timeout 600   # the calendar page
 wait 60
-press DRight                         # "hunt"
+press DDown                          # "hunt"
 wait 20
 screenshot hunt-01
 press A
@@ -41,7 +41,7 @@ wait-until game 8 timeout 300
 wait 60
 press-until pause 2 R every 90 timeout 600
 wait 60
-press DRight                         # "camp" -> "hunt"
+press DDown                          # "camp" -> "hunt"
 wait 20
 roll 1                               # (the set: 1 the game's own tier, 2 its twin 5 further on)
 press A
@@ -69,7 +69,7 @@ wait-until game 8 timeout 300
 wait 60
 press-until pause 2 R every 90 timeout 600
 wait 60
-press DRight
+press DDown
 wait 20
 roll 2
 press A
@@ -98,7 +98,7 @@ wait-until game 8 timeout 300
 wait 60
 press-until pause 2 R every 90 timeout 600
 wait 60
-press DRight
+press DDown
 wait 20
 press A
 wait 60

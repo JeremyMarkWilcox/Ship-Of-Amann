@@ -34,6 +34,8 @@ wait-until game 8 timeout 300
 wait 60
 press-until pause 2 R every 90 timeout 600   # the calendar page
 wait 60
+press DDown                          # "hunt" (U34)
+wait 20
 press DDown                          # "journal"
 wait 20
 press A

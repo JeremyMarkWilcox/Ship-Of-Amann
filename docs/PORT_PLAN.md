@@ -2278,8 +2278,8 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   never read by the game, are a second set at the same levels as 0-4 (tier 5 the Bat and Rat filler as tier 0; levels
   1-22 in both; the story's own battles go to 25-30), not harder groups; the party's levels at the story saves (8-12 by
   Roog's Cave) and the level table (20 at 1,435,000 experience, cap 40). HUNT (`src/port/hunt.cpp`,
-  `include/port/hunt.h`): a label in the game's font beside CAMP on the calendar page (Right / Left; Up and Down as
-  shipped); `campMenuController` asks `Port_HuntChoose` (the camp rule, flag 5004); `checking_camping_safety` starts
+  `include/port/hunt.h`): a label in the game's font under CAMP on the calendar page, JOURNAL a line lower (Up /
+  Down: CAMP, HUNT, JOURNAL; first beside CAMP, where the scroll's rolled edge covered it: moved at Jeremy's word); `campMenuController` asks `Port_HuntChoose` (the camp rule, flag 5004); `checking_camping_safety` starts
   the battle (`load_camp_ambush`'s steps, the tier or its twin at random, `collisionByte` 1, `canFlee`); the victory
   (`CombatStateFunc_12`) marks it won, the battle's end clears it; back on the map `GameTrek` sets the camp state again
   and the rest runs as a camp without an ambush (`CampHeal(true)`, `dialoug_ref_obj_func`). Script `hunt`.

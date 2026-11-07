@@ -1,7 +1,7 @@
 // PORT (stage U34, Q37): HUNT, a second way to make camp. Code: src/port/hunt.cpp.
 //
-// The calendar page (pause menu) has CAMP and JOURNAL; HUNT stands beside CAMP (the game's font: the ROM has no HUNT
-// picture). CAMP is as shipped. HUNT goes looking for a fight (Jeremy, 2026-11-06: "you are looking for a fight and
+// The calendar page (pause menu) has CAMP and JOURNAL; HUNT stands under CAMP, JOURNAL a line lower (the game's font:
+// the ROM has no HUNT picture; Up / Down: CAMP, HUNT, JOURNAL). CAMP is as shipped. HUNT goes looking for a fight (Jeremy, 2026-11-06: "you are looking for a fight and
 // not at a disadvantage"):
 //   - where the party can camp at all (camp_float_array above 0: never in towns or dungeons), and once the game's camp
 //     ambushes have begun (flag 5004, two companions chosen at Gwernia); else a message says why;
@@ -20,8 +20,8 @@
 class BaseWidget;
 class WidgetCalendar;
 
-// WidgetCalendar::Init: add the HUNT label beside CAMP. Port_HuntLabel: it (null when no calendar page was made).
-void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel);
+// WidgetCalendar::Init: add the HUNT label under CAMP (and move JOURNAL down). Port_HuntLabel: it (null when no calendar page was made).
+void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* journalLabel);
 BaseWidget* Port_HuntLabel();
 // campMenuController: A on HUNT. True: camp as a hunt (the page closes as for CAMP); false: refused (a message).
 bool Port_HuntChoose();

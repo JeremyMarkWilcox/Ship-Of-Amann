@@ -4129,8 +4129,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `AmbushDamage`, the Ranger's roll) and `canFlee` false, and skips the rest; a camp without one heals half
   (`CampAmbushCheck`'s `CampHeal(true)`) and plays the camp scene (the campfire: a full heal, 8 hours).
 - `src/port/hunt.cpp`: the label (`WidgetClipText` "HUNT", the month title's font, red as the pictures, pulsing when
-  chosen) right of CAMP; Right / Left between them, Down from either to JOURNAL, Up from JOURNAL to CAMP (Up and Down
-  as shipped: the `quest-guide` script's "DDown: journal" still works). A on HUNT: refused where the party can't camp
+  chosen) under CAMP, its right edge on CAMP's, JOURNAL moved down a line (17 below HUNT; the shipped gap was 19);
+  Up / Down: CAMP, HUNT, JOURNAL (the `quest-guide` script presses Down twice for the journal now). First committed
+  (`f7a8e98`) right of CAMP, where the scroll's rolled-up edge covered it (Windows shot `hunt-01`): moved
+  (Jeremy, 2026-11-06: "I do want hunt to be underneath camp"). A on HUNT: refused where the party can't camp
   or before flag 5004 ("Too few to hunt yet."), else as CAMP with `sChosen`. `checking_camping_safety`: the hunt's
   battle (the terrain's row, the band, `RollD(1, 2)` for the twin; `collisionByte` 1, `canFlee` true, the combat
   state); `CombatStateFunc_12` marks a win; the battle's end logs it; on the first walking frame back
