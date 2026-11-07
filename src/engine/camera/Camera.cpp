@@ -152,6 +152,30 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
     out->z = cam->aim.z + out->z * cam->distance;
 }
 
+// PORT (U35b, B89): indoors (a sky that isn't the outdoor one) the camera kept out of the walls. The game's rooms framed themselves with fixed
+// room cameras; with them off while walking (port/pad.h) the follow camera is the player's, and its own wall test only
+// slides it 1/8 of the way a frame (HeldCamera) or tests only its last step (Mode0, Mode1), so a turn swung it out through
+// a small room's wall (the camera tour: a black strip of the void beyond, the room seen through a wall, or nothing).
+// Here the line from the aim to the camera is tested against every triangle (also those the camera's test skips,
+// flag 0x200) and the camera is put just inside the first wall it crosses, again until the line is clear (4 tries).
+static bool Port_CameraKeepInside(Camera_struct* cam) {
+    // (indoors the camera is mode 0 too; the map only: a battle frames its fighters as shipped)
+    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9) return false;
+    bool moved = false;
+    for (int i = 0; i < 4; i++) {
+        vec3f hit, normal;
+        if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) break;
+        vec3f to = {hit.x + normal.x * 0.3f, hit.y + normal.y * 0.3f, hit.z + normal.z * 0.3f};
+        // not onto the aim (a wall touching the player's own sphere: SceneSetCameraLookAt stops the game when the
+        // camera and its aim meet): then the camera stays where the game put it
+        float dx = to.x - cam->aim.x, dz = to.z - cam->aim.z;
+        if (dx * dx + dz * dz < 0.6f * 0.6f) break;
+        cam->pos = to;
+        moved = true;
+    }
+    return moved;
+}
+
 // Camera mode 1: follow `aim` at a distance between minDist and maxDist.
 void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float minDist,
                    float maxDist, float minHeight, float maxHeight, float height, float wallDist,
@@ -247,6 +271,7 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
         else
             Vec3Copy(&wallHit, &cam->posTarget);
     }
+    if (Port_CameraKeepInside(cam)) cam->posTarget = cam->pos;   // PORT (U35b, B89)
     Orient(cam);
 }
 
@@ -328,6 +353,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
         && cam->canSeeAim) {
         ResetAngles(cam);
     }
+    Port_CameraKeepInside(cam);   // PORT (U35b, B89): indoors, never through a wall
     Orient(cam);
 }
 
@@ -379,6 +405,7 @@ void Camera::HeldCamera(Camera_struct* cam, vec3f* dir, s16 steps, float distanc
         Vec2Scale(&away, dist);
         Vec3Set(&cam->pos, away.x + cam->aim.x, cam->posTarget.y, away.y + cam->aim.z);
     }
+    Port_CameraKeepInside(cam);   // PORT (U35b, B89): indoors, never through a wall
     // at least 0.5 away from the aim
     Vec2Set(&aim2D, cam->aim.x, cam->aim.z);
     Vec2Set(&pos2D, cam->pos.x, cam->pos.z);

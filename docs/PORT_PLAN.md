@@ -2271,6 +2271,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35b. The indoor camera kept inside the room** (2026-11-06; B89; Jeremy: "sounds good" to measuring and fixing
+  it). The camera tour after U35 (320 Windows shots) showed the turned camera outside small rooms (Port Saiid's,
+  Terminor's, the Goblin Camp's): the void beyond a wall, the room seen through a wall, or black. Measured on Linux
+  (a throwaway log in `HeldCamera`): indoors the camera is mode 0 too (only a sky type 4 sets mode 1), held at
+  `cam->distance` (about 5) though the rooms are 3-4 wide, and its wall test found the wall every time but moved the
+  camera only 1/8 of the way a frame, while the turn went on. `Port_CameraKeepInside` (`Camera.cpp`, `HeldCamera`'s
+  wall step and the ends of `Mode0` and `Mode1`): indoors (not the outdoor sky) on the map (game state 1, not a
+  battle), the aim-to-camera line tested against every triangle (also flag 0x200, which the camera's own test skips)
+  and the camera put 0.3 inside the first wall it crosses, up to 4 times; never within 0.6 of the aim (a first try put
+  it on the aim beside a wall and "Focus, and Camera at same Spot!" stopped 19 repo scripts on Linux).
 - [x] **U35. Indoors the camera stays the player's** (2026-11-06; Jeremy, playtesting: "the game tries to move the camera
   around when you're inside houses ... with the dual stick it just fights your controls", "I don't think it needs a
   setting ... It isn't something anyone wants"). The map's camera objects: 244, 211 of them indoors (121 flags 0xA001:

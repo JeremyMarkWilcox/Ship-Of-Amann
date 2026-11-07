@@ -4116,6 +4116,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U35b, the indoor camera kept inside the room (B89)
+- The camera tour's Windows shots (U35, `a9c374c`; contact sheets `build/dev44/claude-view/camtour/`): on arrival
+  almost every room right; with the camera stick turned, many small rooms show the camera outside (Port Saiid's houses,
+  Terminor's, the Goblin Camp; worst: Terminor (5, 1) black, (11, 3) the room seen through its wall). Ehud's Tower
+  (3, 9) is black on arrival (its door's camera point; with the follow camera it is right after the turn).
+- Measured (a throwaway `Port_Log` in `HeldCamera`, `$HOME/k1/q37/cammeasure.txt`: Terminor (11, 3), Port Saiid
+  (7, 3), Terminor (5, 1)): camera mode 0 indoors (sky type 4 alone sets mode 1), the held distance 5.35 / 4.98 /
+  5.67 against rooms 3-4 wide; `CheckCollision(aim, pos)` found the wall on most frames, but the held camera moves
+  only `(dist - wall) / 8` closer a frame while the turn carries it on, and the follow modes test only the last step
+  (`oldPos` to `pos`), so once outside it stayed outside.
+- `Port_CameraKeepInside` (`src/engine/camera/Camera.cpp`): when the sky isn't the outdoor one and the game state is
+  the map's, after `HeldCamera`'s wall step and at the ends of `Mode0` and `Mode1`: `CheckCollision(aim, pos, 0.25,
+  ..., 0)` (all triangles: some interior walls carry 0x200, which the camera's own tests skip), the camera to the hit
+  plus 0.3 along the wall's normal, again until clear (4 tries); not within 0.6 of the aim horizontally. Measured
+  after: the camera 0.17-0.3 inside the walls, 0.64-2.1 from the aim in those rooms.
+- The 0.6 guard: the first try put the camera on its aim when a wall touched the player's sphere: "SceneSetCameraLookAt:
+  Focus, and Camera at same Spot!" in 19 repo scripts (bug-b10's Ugarit, the dialogue shot scripts, the shop and save
+  tours).
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines (compared one by one
+  with U35's run); the camera tour's six scripts run; the six sounds unchanged (`new-game` `6c1bc575...`, `pause`
+  `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus`
+  `966767d6...`).
+
 ## 2026-11-06: U35, indoors the camera stays the player's
 - Jeremy (playtesting): inside houses the camera moves by itself and fights the right stick; never outdoors.
 - The camera objects (throwaway `AMANN_K1_CAMS`): 244 in the game, 211 indoors (GwerniaInteriors, MiscInteriors,
