@@ -1688,8 +1688,9 @@ void handleZoneEngineFrame(Gfx **GG, s16 delta, playerData *player) {
     }
     if (vars->gamemodeType != GameMode_Title) ProcessScriptCamera(&gGlobals.scene.scriptcamera, (float)delta);
     if (Vec3Dist(&vars->camera.pos, &vars->camera.aim) < 0.05) CRASH("SceneSetCameraLookAt", "Focus, and Camera at same Spot!");
-    SceneSetCameraLookAt(center->sceneDat0x4, vars->camera.pos.x, vars->camera.pos.y, vars->camera.pos.z, vars->camera.aim.x,
-                         vars->camera.aim.y, vars->camera.aim.z);
+    SceneSetCameraLookAt(center->sceneDat0x4, vars->camera.pos.x,
+                         vars->camera.pos.y + Port_CameraViewLift(&vars->camera, (float)delta),   // PORT (U35c): over his head when close
+                         vars->camera.pos.z, vars->camera.aim.x, vars->camera.aim.y, vars->camera.aim.z);
     if (vars->gamemodeType != GameMode_Title) g = Sky::RenderSky(g, delta);
     if (gGlobals.sky.Type == SkyTypeOutdoor) {
         g = Skyobjects::Render(g);

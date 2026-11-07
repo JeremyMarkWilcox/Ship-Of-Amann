@@ -158,14 +158,20 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // a small room's wall (the camera tour: a black strip of the void beyond, the room seen through a wall, or nothing).
 // Here the line from the aim to the camera is tested against every triangle (also those the camera's test skips,
 // flag 0x200) and the camera is put just inside the first wall it crosses, again until the line is clear (4 tries).
+// U35c: 0.6 inside (at 0.3 the wall stood nearer than the near clip: a black edge of the void in ~16 tour shots); and
+// close to the player (a wall at his back) the view rises to look down over his head (Port_CameraViewLift).
+static float sPortViewLiftTarget = 0.0f;   // U35c: how high the view should rise now (0 outdoors, in battle...)
 static bool Port_CameraKeepInside(Camera_struct* cam) {
     // (indoors the camera is mode 0 too; the map only: a battle frames its fighters as shipped)
-    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9) return false;
+    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9) {
+        sPortViewLiftTarget = 0.0f;
+        return false;
+    }
     bool moved = false;
     for (int i = 0; i < 4; i++) {
         vec3f hit, normal;
         if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) break;
-        vec3f to = {hit.x + normal.x * 0.3f, hit.y + normal.y * 0.3f, hit.z + normal.z * 0.3f};
+        vec3f to = {hit.x + normal.x * 0.6f, hit.y + normal.y * 0.6f, hit.z + normal.z * 0.6f};
         // not onto the aim (a wall touching the player's own sphere: SceneSetCameraLookAt stops the game when the
         // camera and its aim meet): then the camera stays where the game put it
         float dx = to.x - cam->aim.x, dz = to.z - cam->aim.z;
@@ -173,7 +179,33 @@ static bool Port_CameraKeepInside(Camera_struct* cam) {
         cam->pos = to;
         moved = true;
     }
+    // U35c: the closer the camera stands to the player (on the ground), the higher the view: nothing at 1.8 and
+    // beyond, 1.3 above at 0.6 (the closest it gets)
+    float dx = cam->pos.x - cam->aim.x, dz = cam->pos.z - cam->aim.z;
+    float d = _sqrtf(dx * dx + dz * dz);
+    float t = (1.8f - d) / 1.2f;
+    sPortViewLiftTarget = t <= 0.0f ? 0.0f : t >= 1.0f ? 1.3f : t * 1.3f;
     return moved;
+}
+
+// U35c: the height added to the camera's position for the view this frame (ZoneEngine's SceneSetCameraLookAt; the
+// camera's own position, its follow and wall logic, are untouched). Eased towards the target, about a fifth of a
+// second to settle, so a wall at the player's back raises the view smoothly; and not up through a ceiling.
+float Port_CameraViewLift(Camera_struct* cam, float delta) {
+    static float lift = 0.0f;
+    float k = 0.08f * delta;
+    if (k > 1.0f) k = 1.0f;
+    lift += (sPortViewLiftTarget - lift) * k;
+    if (lift < 0.01f) return lift = 0.0f, 0.0f;
+    if (cam->borg_9 && gGlobals.sky.Type != SkyTypeOutdoor) {
+        vec3f up = {cam->pos.x, cam->pos.y + lift + 0.3f, cam->pos.z}, hit, normal;
+        if (CheckCollision(cam->borg_9, &cam->pos, &up, 0.1f, &hit, &normal, 0)) {
+            float room = hit.y - cam->pos.y - 0.3f;
+            if (room < 0.0f) room = 0.0f;
+            if (room < lift) return room;
+        }
+    }
+    return lift;
 }
 
 // Camera mode 1: follow `aim` at a distance between minDist and maxDist.

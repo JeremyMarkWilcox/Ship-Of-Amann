@@ -108,6 +108,8 @@ void FreeScriptCameras(ScriptCamera_struct *sc);
 ScriptCam * AllocScriptCamera(ScriptCamera_struct *sc, s16 time);
 void freeScriptCamera(ScriptCamera_struct *sc, ScriptCam *cam);
 void ProcessScriptCamera(ScriptCamera_struct *sc, float delta);
+// PORT (U35c): indoors, the height the view rises above the camera when it stands close to the player (Camera.cpp)
+float Port_CameraViewLift(Camera_struct *cam, float delta);
 
 
 #define gCamera gGlobals.gameVars.camera //shorthand for camera object

@@ -2271,6 +2271,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35c. The indoor camera: farther from the walls, over the head when close** (2026-11-06; B89; Jeremy: "yeah as
+  long as the second one doesn't snap too hard and look broken"). The second tour (U35b): the camera inside every room,
+  but ~16 turned shots kept a thin black edge (the wall 0.3 away, nearer than the near clip) and many close shots were
+  filled by Alaron's shoulders (a wall at his back). `Port_CameraKeepInside` puts the camera 0.6 inside the wall; and
+  `Port_CameraViewLift` (`Camera.cpp`, used only by `SceneSetCameraLookAt` in `ZoneEngine.cpp`: the camera's own
+  position, follow and wall logic untouched) raises the view as the camera nears the player on the ground: nothing at
+  1.8, 1.3 at 0.6, eased (8 percent of the gap a frame, about a fifth of a second), never up through a ceiling.
 - [x] **U35b. The indoor camera kept inside the room** (2026-11-06; B89; Jeremy: "sounds good" to measuring and fixing
   it). The camera tour after U35 (320 Windows shots) showed the turned camera outside small rooms (Port Saiid's,
   Terminor's, the Goblin Camp's): the void beyond a wall, the room seen through a wall, or black. Measured on Linux

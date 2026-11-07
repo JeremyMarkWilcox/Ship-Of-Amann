@@ -4116,6 +4116,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U35c, the indoor camera farther from walls, over the head when close (B89)
+- The second camera tour (after U35b, `1d4edf1`): the turned camera inside every room; ~16 of 160 turned shots with a
+  thin black edge (Port Saiid (5,7), (7,1), (7,9); Terminor (3,3), (3,9); JundarInteriors (7,3), (7,5); two in the
+  Goblin Camp): the camera 0.3 from a wall, nearer than the near clip; and close shots (a wall at the player's back,
+  most tour spots being doors) filled by Alaron's shoulders and head.
+- `Port_CameraKeepInside`: 0.6 along the wall's normal (the 0.6 guard from the aim stays). It also sets the view's
+  lift target from the camera's ground distance to its aim: 0 at 1.8 and beyond, rising to 1.3 at 0.6; 0 outdoors,
+  in battle and off the map. `Port_CameraViewLift(cam, delta)`: eases a lift towards it (8 percent of the gap a frame
+  at delta 1), capped by a ceiling above the camera (`CheckCollision` up from the camera, 0.3 under the hit), added
+  to the camera's y in `SceneSetCameraLookAt` only. Measured (a throwaway log): Terminor (11,3), Port Saiid (7,3),
+  Terminor (5,1): distances 0.7-1.6, targets 0.2-1.2, the lift following within a fifth of a second.
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines (compared one by one
+  with U35's run); the camera tour runs; the six sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`,
+  `late-skip` `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U35b, the indoor camera kept inside the room (B89)
 - The camera tour's Windows shots (U35, `a9c374c`; contact sheets `build/dev44/claude-view/camtour/`): on arrival
   almost every room right; with the camera stick turned, many small rooms show the camera outside (Port Saiid's houses,
