@@ -33,6 +33,7 @@
 #include "port/draw_distance.h"   // PORT (stage N1, Q08): the far plane, scenery reach, far cells
 #include "port/seam_weld.h"   // PORT (N7b)
 #include "port/autosave.h"    // PORT (O2): a door taken
+#include "port/cart_travel.h"   // PORT (U33, Q36)
 
 #define FILENAME "./src/zoneengine.cpp"
 
@@ -1385,6 +1386,7 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     getZonePositionShorts(&vars->ZoneDatMtx[1][1].mapPointer->dat, pos, &sectionX, &sectionY);
     g = RenderVoxelScenes(g, &vars->ZoneDatMtx[1][1].mapPointer->dat, pos, sectionX, sectionY, 0.0f, 0.0f);
     g = Port_FarSceneryRender(g, pos);   // PORT (N1): every section's scenery when it reaches farther (nothing as shipped)
+    g = Port_CartRender(g, pos);   // PORT (U33, Q36): CART TRAVEL's carts (not in the sections' lists)
     Gsprintf("Render Players(trans)\n");
     g = renderPlayers(&vars->playerHandler, g, delta, true, true);
     Gsprintf("Finished Render Zones\n");

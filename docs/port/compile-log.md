@@ -4116,6 +4116,40 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-06: U33, CART TRAVEL (Q36)
+- Choices (Jeremy): a carter and a cart outside every town; fares by distance, less the Merchant skill; about an hour
+  for 4 cells; a town counts as reached by its story arrival flag (the quest guide's: Gwernia 63, Erromon 122, Talewok
+  204, Port Saiid 250, Terminor 372, Ugarit 518). The cart: model 3246 (3248 from afar), the cart by the statue in
+  Gwernia's village (Overworld (13, 7) object 56, size 30, reach 10 / 30, bits 0x43C0; 9 in the game; a first try took
+  3281, GwerniaCastle (9, 7) object 49, which is a thin decoration);
+  the carter: avatar 0204, the Male Commoner of 31 talking NPCs (the shopkeeper Jeremy showed, STAI01 in Gwernia's shop,
+  wears his model 10160; a first try took 0231, which is the Mirari Male). Found with
+  a throwaway object dump of every cell (`$HOME/k1/allobjs.inc`, `mkobjs.sh`: a copy of check_borg.cpp with it, put
+  back after the build) and height maps around candidate spots (`AMANN_K1_SPOTS`).
+- Scenery is drawn only from the map's section lists (`RenderVoxelScenesList`), which sit packed in the file and can't
+  take another entry; talking NPCs aren't listed at all (their wanderers are). So: `convert_b9.cpp` lays the sections
+  after room for `kPortMapSpareObjects` (4) more objects, the first spare's type `kPortMapRoomMark` (the count stays
+  the ROM's); `Port_CartAddObjects` (from `Port_PatchMap`, the row on, a town cell's file) fills three: the cart (flag
+  C = the arrival flag, bits 0x4300: shown once it is set), a wander node that leads to itself (where the carter
+  stands; he turns to a close player as every standing NPC), and the carter (flag A the same, bits 0x0080; dialogue
+  `kPortCartMarker` 0xCA27, his town in `globalLoot`). `Port_CartRender` (after the far scenery pass) draws each loaded
+  cell's cart through `RenderVoxelScenesList` with a one-entry list. Heights from the cell's triangles at load.
+- `monsterpary_func`: the carter opens a `WidgetChoiceDia` (the one-way warning's): "Where to?" with the gold (and
+  "Merchant -n percent" under PRICE DETAILS), a line per other town reached ("Erromon: 100 gold, 3 hours"; grey when too
+  dear: A there closes the box with the carter's "100 gold to Erromon, and not a coin less."), Stay; B closes.
+  `Port_CartFrame` (each map frame) starts the chosen trip once the box is gone: the gold paid, the clock moved as at
+  camp (`World::IncGameTime`: the world's time only, as `Lapse8Hours`), the party warped (the warp tool: a loaded
+  game's arrival, with the fade) by the other carter. Fare: cells = the longer of the two distances between the cart
+  cells, 10 gold each, less 5 percent per point of the best living member's Merchant (no Stamina paid: no haggle), at
+  most 30; hours = cells / 4 rounded up. Log "cart travel: ...".
+- Script `cart-travel.txt`: the six towns reached, Gwernia to Erromon (100 gold, 3 hours), Erromon to Ugarit at
+  Merchant 3 (153 gold, 5 hours), Ugarit with 10 gold (every line grey, the carter's line, B), the Talewok, Port Saiid
+  and Terminor carts, ORIGINAL (no carter); 10 screenshots on Windows.
+- Linux: 398 checks (the fares; Gwernia's cell with the room after its 164 objects, and the three added with the row
+  on); 88 repo scripts pass with `cart-travel`, the 32 `dialogue-shots-*` as before (the same as at U28 run for run);
+  the six sounds unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`,
+  `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-06: U32, GEAR COMPARE (Q35)
 - The shipped panel (C-down held on an item; `WidgetItemDetail`, the party menu's lists and the shops'): the item's own
   numbers; only armour and shields add two "now (with)" lines at its foot (Armor Protection, Shield Defense).

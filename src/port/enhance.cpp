@@ -97,6 +97,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "SHOWN" },
       { "AS SHIPPED: ARMOR AND SHIELDS ONLY",   // (the panel's "Armor Protection" and "Shield Defense" lines)
         "EVERY ITEM AGAINST WHAT IS WORN" } },
+    { "Q36", "QOL_CART_TRAVEL", "cart-travel", "gAmannEnhCartTravel", "CART TRAVEL", 0, 2,
+      { "ORIGINAL", "ON" },
+      { "AS SHIPPED: NO CARTS",
+        "A CARTER BY EACH TOWN, FOR GOLD" } },   // (the cells' carts appear at their next load)
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

@@ -62,6 +62,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "save/savefiles.h"
 #include "save/SaveEntity.h"   // U29
 #include "port/guide.h"
+#include "port/cart_travel.h"   // U33 (Q36)
 #include "world/world.h"
 #include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
@@ -1430,6 +1431,20 @@ void CheckEnhancements() {
         if (gItemDBp->Gear[i].ID == Item_Sapphire) gemName = gItemDBp->Gear[i].name;
     Check(!strcmp(gemName, "Sapphire Gem"), "Q22: item %04X (Item_Sapphire, the life crystal) is the ROM's \"%s\"",
           (unsigned)Item_Sapphire, gemName);
+
+    // Q36 (U33): CART TRAVEL's fares (10 gold a cell, the longer distance; 5 percent off a Merchant point, 30 at most;
+    // an hour for each 4 cells). (Its map objects: check_borg.cpp, CheckCartObjects.)
+    Guarded("Q36 cart travel", [] {
+        u32 fare = 0, hours = 0, cells = 0;
+        int off = 0;
+        bool ok1 = Port_CartFare(0, 1, 0, &fare, &hours, &cells, &off) && cells == 10 && fare == 100 && hours == 3;
+        bool ok2 = Port_CartFare(1, 5, 3, &fare, &hours, &cells, &off) && cells == 18 && off == 15 && fare == 153 && hours == 5;
+        bool ok3 = Port_CartFare(0, 2, 9, &fare, &hours, &cells, &off) && cells == 6 && off == 30 && fare == 42 && hours == 2;
+        bool bad = Port_CartFare(2, 2, 0, &fare, &hours, &cells, &off) || Port_CartFare(0, 6, 0, &fare, &hours, &cells, &off);
+        Check(ok1 && ok2 && ok3 && !bad && Port_CartTownCount() == 6,
+              "Q36: fares: Gwernia-Erromon 100 gold 3 hours; Erromon-Ugarit at Merchant 3 153 gold (15 off) 5 hours; "
+              "Gwernia-Talewok at Merchant 9 42 gold (30 off, the limit); no fare to the same town or a seventh");
+    });
 }
 
 // K6 (E07): gear requirements are measured against the trained stat, not a buffed one. Alaron's sheet, the first

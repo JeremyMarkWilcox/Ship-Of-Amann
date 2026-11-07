@@ -35,6 +35,8 @@
 #include "game/eventFlag.h"
 #include "port/dialogue_patch.h"
 #include "port/map_patch.h"
+#include "port/cart_travel.h"   // U33 (Q36)
+#include "port/enhance.h"
 #include "port/battle_grid.h"   // the battle tour (BT-01)
 #include "port/guide.h"
 #include "borg/borg6.h"
@@ -1760,6 +1762,39 @@ void CheckPlaceholderScene() {
     });
 }
 
+// U33 (Q36): CART TRAVEL's objects. Gwernia's village map (file 4244, Overworld (13, 7)) loaded with the row off keeps
+// the ROM's objects, with the converter's room after them (port/cart_travel.h); with it on, three more: the cart (model
+// 3246, its flag C 63, on the ground), the carter's spot (a wander node) and the carter (0204, the marker for his
+// dialogue, the spot as his node). Freed again; the row as it was.
+void CheckCartObjects() {
+    Guarded("cart travel objects", [] {
+        u32 used0 = get_memUsed();
+        u8 was = Port_EnhanceLevel(PORT_ENH_CART_TRAVEL);
+        Port_EnhanceSet(PORT_ENH_CART_TRAVEL, 0, false);
+        Borg9Header* h = loadBorg9(4244);
+        u16 romCount = h ? h->dat.voxelObjCount : 0;
+        bool room = h && h->dat.voxelObjs[romCount].header.type == kPortMapRoomMark;
+        if (h) remove_borg_9(h);
+        Port_EnhanceSet(PORT_ENH_CART_TRAVEL, 1, false);
+        h = loadBorg9(4244);
+        bool added = false;
+        if (h) {
+            const Borg9Data& d = h->dat;
+            const voxelObject* o = d.voxelObjs + romCount;
+            added = d.voxelObjCount == romCount + 3 && o[0].header.type == VOXEL_Scene && o[0].scene.borgArray[0].borgIndex == 3246 &&
+                    o[0].header.flagC == 63 && o[1].header.type == VOXEL_WanderNode && o[2].header.type == VOXEL_MonsterParty &&
+                    o[2].monster.entityID == 0x0204 && o[2].monster.borg_13 == kPortCartMarker && o[2].monster.wanderNode == romCount + 1 &&
+                    o[0].header.pos.y > -27.0f && o[0].header.pos.y < -23.0f;
+            remove_borg_9(h);
+        }
+        Port_EnhanceSet(PORT_ENH_CART_TRAVEL, was, false);
+        Check(romCount > 0 && room && added, "Q36: Gwernia's cell: %u objects as shipped and room after them (%s); with "
+              "CART TRAVEL on, the cart (model 3246, on the ground), the carter's spot and the carter (0204) after them (%s)",
+              romCount, room ? "yes" : "NO", added ? "yes" : "NO");
+        Check(get_memUsed() == used0, "Q36: both loads freed again");
+    });
+}
+
 // U15 (sweep 4, C4-01 and C4-02): every monster party's list fits its size, as loaded (map_patch's fixes in). A party
 // whose minimums add up to less than its minimum size can roll below it (then the battle is one lone Skeleton); one
 // whose minimums add up to more than its maximum size never fields its last entries. Left as shipped: the three that
@@ -1995,6 +2030,7 @@ void CheckPipeline() {
     CheckMapPatches();
     CheckArrivalPatches();                             // U18 (the door tour)
     CheckPlaceholderScene();                           // U26 (the dialogue tour, DL-02)
+    CheckCartObjects();                                // U33 (Q36)
     CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();

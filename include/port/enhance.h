@@ -29,6 +29,7 @@ enum PortEnhance : u8 {
     PORT_ENH_MOVE_EDGE,       // Q17 (N8): the ring of movement markers all the way round, and a line at the true edge (port/move_edge.h, CombatMarkers)
     PORT_ENH_QUEST_GUIDE,     // Q34 (V1): what to do next, from the story's flags (port/guide.h): the journal, a line on the map
     PORT_ENH_GEAR_COMPARE,    // Q35: the item panel compares with what the member wears, and says who can equip it (port/gear_compare.h)
+    PORT_ENH_CART_TRAVEL,     // Q36 (U33): a carter by each town reached drives the party to another for gold (port/cart_travel.h)
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)

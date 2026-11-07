@@ -13,7 +13,8 @@
 // slot, which ZoneEngine replaces with a pointer), the objects (the 40-byte header becomes 48; the scenery kind holds
 // pointers and is rebuilt; the other kinds have the same layout and are swapped field by field in place; savepoint and
 // code objects are kept as bytes), the sections (32 bytes: three pointers, kept as byte offsets into their lists).
-// The offsets point at the PC parts.
+// The offsets point at the PC parts. U33 (Q36): after the objects, room for kPortMapSpareObjects more (zeroed, the
+// first's type kPortMapRoomMark), where CART TRAVEL adds the town carts when the map loads (port/cart_travel.h).
 
 #include <cstddef>
 #include <cstdio>
@@ -24,6 +25,7 @@
 #include "borg/borg9/b9voxel.h"
 #include "port/borg/converters.h"
 #include "port/rom_records.h"
+#include "port/cart_travel.h"   // U33 (Q36): the spare room
 
 namespace {
 
@@ -176,7 +178,9 @@ bool Read(const u8* n64, size_t size, Plan* p, char* why, size_t whyLen) {
     p->pcVerts = Align8(p->pcList2 + (verts - list2));
     p->pcPhys = Align8(p->pcVerts + (size_t)p->vertCount * sizeof(vec3f));
     p->pcVoxels = p->pcPhys + (size_t)p->physCount * sizeof(borg9_phys);
-    p->pcSections = p->pcVoxels + (size_t)p->voxelCount * sizeof(voxelObject);
+    // U33 (Q36): room for kPortMapSpareObjects more objects after the map's own (port/cart_travel.h); the first spare
+    // slot is marked, the count stays the ROM's
+    p->pcSections = p->pcVoxels + (size_t)(p->voxelCount + kPortMapSpareObjects) * sizeof(voxelObject);
     p->pcSize = p->pcSections + (size_t)p->sectionCount * sizeof(CollideSection);
     return true;
 }
@@ -274,6 +278,8 @@ bool Convert(u8* out, size_t outSize, const u8* n64, size_t n64Size, char* why, 
             if (kKinds[H.type].fields) SwapKind(V.dat, kKinds[H.type]);   // (savepoint, code: bytes as they are)
         }
     }
+
+    vox[p.voxelCount].header.type = kPortMapRoomMark;   // U33 (Q36): the room after them (the rest of it zeroed)
 
     CollideSection* sec = (CollideSection*)(out + p.pcSections);
     for (u32 i = 0; i < p.sectionCount; i++) {

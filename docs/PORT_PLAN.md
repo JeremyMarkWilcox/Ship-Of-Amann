@@ -2271,6 +2271,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U33. CART TRAVEL** (2026-11-06; Q36, was Reimagined R30; Jeremy: a driver NPC and a cart outside every town,
+  fares by distance "reduced by Mercintle as well", about an hour for 4 cells, "reached" = the story's arrival flags;
+  the cart he found by Gwernia's statue, the plain townsman of Gwernia's shop (0204, the Male Commoner; a first try took 0231, the Mirari Male)). An enhancement row (`PORT_ENH_CART_TRAVEL`,
+  `cart-travel`, ORIGINAL / ON). The cell converter leaves room for 4 more objects after every map's own (the first
+  spare marked); with the row on, a town cell's map gets the cart (a scene object, model 3246 with 3248 far, copied from
+  Overworld (13, 7) object 56; drawn by `Port_CartRender`, since scenery is drawn from the sections' lists), the carter's spot (a
+  wander node) and the carter (a talking NPC, avatar 0204, dialogue number `kPortCartMarker`) when it loads
+  (`Port_PatchMap`). Talking to him (`monsterpary_func`) opens the one-way warning's choice box: the other towns
+  reached with fares and hours, grey ones he says the price of; a trip pays, moves the clock (as camp: the world's
+  time only), and warps the party by the other carter. Spots chosen from the cells' map data (Gwernia (13, 7) by the
+  inn's square, Erromon (3, 9) inside the south gate, Talewok (9, 13) below the north gate, Port Saiid (3, 15), the
+  Terminor and Ugarit gates); Jeremy approves them on the Windows screenshots. `src/port/cart_travel.cpp`,
+  `include/port/cart_travel.h`; script `cart-travel`.
 - [x] **U32. GEAR COMPARE** (2026-11-06; Q35, was Reimagined R29; Jeremy: "Q35 its pretty small, good QoL", "Plan is good,
   shops only get color if you can compare one chars gear with what you are buying": they can, a member is always
   chosen). An enhancement row (`PORT_ENH_GEAR_COMPARE`, `gear-compare`, ORIGINAL / SHOWN). The item panel (C-down) adds,

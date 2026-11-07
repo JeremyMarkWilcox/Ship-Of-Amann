@@ -62,6 +62,7 @@
 // "numFoci < 2". Its size is set to 0: nothing can touch it. (Every other dialogue object was walked into by the tour.)
 
 #include "port/map_patch.h"
+#include "port/cart_travel.h"   // U33 (Q36)
 
 #include "borg/borg9.h"
 #include "borg/borg9/b9voxel.h"
@@ -179,6 +180,7 @@ int Port_PatchMap(u32 index, Borg9Data* map) {
         f = p.now;
         changed++;
     }
+    changed += Port_CartAddObjects(index, map);   // U33 (Q36): CART TRAVEL's cart and carter in a town cell (with the row on)
     return changed;
 }
 

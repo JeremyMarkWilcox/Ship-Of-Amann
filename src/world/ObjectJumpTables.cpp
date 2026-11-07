@@ -31,6 +31,7 @@
 #include "dialogue/dialoug.h"
 #include "borg/freeQueue.h"
 #include "port/no_return.h"   // PORT (N2)
+#include "port/cart_travel.h"   // PORT (U33, Q36)
 
 // Event flag read after every flag change; its value is never used.
 #define UnkVoxelFlagCheck getEventFlag(FLAG_VoxelCheckUNK)
@@ -275,6 +276,7 @@ void loot_func(voxelObject *v, u16 A, u16 B) {
 
 // Touch a monster party: talk to it, or start a battle.
 void monsterpary_func(voxelObject *v, u16 A, u16 B) {
+    if (Port_CartTalk(v)) return;   // PORT (U33, Q36): CART TRAVEL's carter opens his choice box instead
     if (v->monster.borg_13) {
         // a dialogue is attached
         if (!(v->monster.flags & 4)) {
