@@ -43,6 +43,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R30 | Fast travel by cart to towns and areas already visited (a setting: no carts, carts for a fee, free carts) | R11, R15, R14 | Moved to the port: Q36 |
 | R31 | Camping for battles: ambushes that keep scaling, and a Hunt camp that always fights | R26 | Idea |
 | R32 | Rebalance combat as one set: hit chances, Wall of Bones, level and stat caps, enemy strength | R06, R07, R13, R26, R31 | Idea |
+| R33 | HD textures: pictures bigger than the original's (up to 255 x 255), drawn on the same models | the editor's E8f | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -321,3 +322,27 @@ rebalance may also be offered in the Remastered. **Also for the rebalance (SP-04
 only wands and scrolls lose a spell charge (`Entity::DecSpellCharge`); the Helm of Tempests (3 charges of Lightning 25
 in the data), the Gloves of Healing, the Nightdrake Mantle, the Stormdrake Claws, the three belts, the Heart of
 Elisheva and the Marquis' Amulet cast for ever.
+
+## R33. HD textures (2026-11-07)
+
+Bigger, sharper versions of the game's pictures, drawn on exactly the same models (as Ship of Harkinian's HD texture
+packs); an optional pack, never the default (the original's crisp look stays). Jeremy (2026-11-07): "maybe I'll add new
+textures in the future since 255 is easily possible on pc"; put here to revisit. The N64 Editor's E8f replaces textures
+at their original size, which works in the port today.
+
+**What the ROM and the port do (researched 2026-11-07):** a texture (Borg 1) stores its width and height in one byte
+each (255 at most). `borganim_LoadTextureImage` (`src/borg/Anim.cpp`) loads one with a single `gDPLoadBlock`, which
+libultraship's PC macro caps at 4,096 units (`MIN(lrs, G_TX_LDBLK_MAX_TXL)`): a unit is a texel for RGBA32 and the
+16-bit formats, two for the 8-bit ones, four for the 4-bit ones; past it Fast3D gets a cut-short picture. A model's
+texture coordinates are in texels of the original's size, and Fast3D divides them by the loaded picture's width
+(`interpreter.cpp`, `u / tex_width`): a bigger picture would show only its top-left part. Fast3D draws only the base
+level (other texture-memory addresses go to its second slot); the tile fields (9-bit line, 12-bit tile size) hold 255.
+
+**The port task (when revisited):** (1) `gDPLoadBlockWide` (libultraship has it; Fast3D reads `G_LOADBLOCK_WIDE`) for
+a texture past the cap; (2) the bigger picture drawn as if it were the original's size scaled up, through Fast3D's
+`h_byte_scale` / `v_pixel_scale` (today only for textures loaded from archives as resources): a small libultraship
+patch letting the port give a texture address its scale (a new feature, not a bug fix: Jeremy's call under the
+"patches only for libultraship bugs" rule), or mod textures loaded through libultraship's resource path; (3) the mod's
+texture records the original's size in the header's unused word (`unk14`, always 0 in the ROM), read by the port's
+converter (`convert_b1.cpp`); a data check and a test mod. Then the editor's Replace accepts bigger pictures. Open: the
+art (hundreds of textures that must tile cleanly), mixing HD and original pictures in one area.
