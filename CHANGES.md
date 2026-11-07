@@ -8,6 +8,28 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 - **Everything else is a setting, and its first choice is ORIGINAL** (the game as it shipped). Where the original behaviour is itself a bug, its help line says so.
 - **The game's design stays as it was.** Ideas that would change the story or rules are kept for a separate later version, Reimagined (the last section).
 
+## New since the 31 October test build
+
+If you played the first test build, start here. Each change is described in full further down.
+
+**Four new settings** (Enhancements; each starts at ORIGINAL):
+- **QUEST GUIDE:** what to do next, from the story so far and without spoilers: in the journal, as a mark on the compass, and on the maps.
+- **GEAR COMPARE:** an item's details compare it with what the member wears now, and say who can equip it (or why not).
+- **CART TRAVEL:** a carter by the road into each town you have reached rides you to the others, for a fare.
+- **BATTLE TEXT:** an attack's message says why it missed or what the hit did, with the dice if you like.
+
+**New on the menus:**
+- **HUNT** under CAMP: a camp that always finds a battle, without an ambush's disadvantage. Win it and you rest.
+- **Continue** on the title loads your newest save; **Quit Game** is on the title and in the pause menu.
+- **The controls panel:** View on the pad or Tab on the keyboard shows the current screen's controls, with your bindings.
+
+**Controls and camera:**
+- **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls.
+- **The right stick in battle** turns the camera; press it in for the C buttons.
+- **Aiming** a bow, a thrown weapon or a flask steps from target to target.
+
+**51 more bug fixes** (82 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+
 ## Bug fixes
 
 82 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
@@ -199,7 +221,7 @@ Every crash, every freeze and every F11 press writes a report folder next to the
 
 Each folder holds `report.txt` (what happened, where you were on the map, your party and their stats, your settings, the code's stack at that moment and the last lines of the log), plus a copy of the full log and your settings file. F11 is the way to name a spot: a hole in the floor, a wall you walk through, a floating object. Press it standing right there. F12 takes a plain screenshot into `screens/`.
 
-**Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. The game's log lists each mod it loaded, with its name, version and author.
+**Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. They load in order of their file names, or in the order `mods/load-order.txt` gives (one file name a line); when two mods replace the same file, the later one wins. The game's log and the debug panel (F2, Mods) list each mod with its name, version, author and files, and any file two mods both replace.
 
 ## Left as the game shipped
 
@@ -221,7 +243,7 @@ This port fixes what is broken and keeps what the designers meant, even when pla
 | Q10 Recruits' magic | Design | Reimagined |
 | Q11 Slow opening | Design | Reimagined |
 | Q12 Sparse music | Design | Reimagined |
-| Q15 Fast travel | New feature | Reimagined |
+| Q15 Fast travel between the portals (CART TRAVEL, above, rides between towns) | New feature | Reimagined |
 | Q17 Area-spell accuracy | Balance as shipped | Reimagined |
 | Q19 Bigger party | New feature | Reimagined |
 
