@@ -2,8 +2,11 @@
 
 #include "port/mods.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include "port/rom.h"
@@ -14,6 +17,12 @@ Port_ModFileSource gSource = nullptr;
 std::set<s32> gLogged;   // each replaced file is logged once
 std::vector<Port_Mod> gMods;
 std::string gFolder;
+std::vector<std::string> gNextOrder;   // M5: file names, the next start's order
+
+std::string Lower(std::string s) {
+    for (char& c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
 } // namespace
 
 void Port_SetModFileSource(Port_ModFileSource source) {
@@ -41,7 +50,12 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes) {
 
 void Port_SetMods(std::vector<Port_Mod> mods, const std::string& folder) {
     gMods = std::move(mods);
-    for (Port_Mod& m : gMods) m.loaded = 0;
+    gNextOrder.clear();
+    for (Port_Mod& m : gMods) {
+        m.loaded = 0;
+        if (m.file.empty()) m.file = std::filesystem::path(m.path).filename().string();
+        gNextOrder.push_back(m.file);
+    }
     gFolder = folder;
     gLogged.clear();
 }
@@ -118,9 +132,15 @@ std::vector<std::string> Port_ModSummary() {
     char line[600];
     snprintf(line, sizeof line, "mods: %zu in %s", gMods.size(), gFolder.c_str());
     out.push_back(line);
-    for (const Port_Mod& m : gMods) {
-        snprintf(line, sizeof line, "mods: %s (\"%s\" %s by %s): %s, %u loaded so far%s", m.path.c_str(), m.name.c_str(),
-                 m.version.c_str(), m.author.c_str(), Port_ModFileKinds(m).c_str(), m.loaded,
+    for (size_t i = 0; i < gMods.size(); i++) {
+        const Port_Mod& m = gMods[i];
+        if (!m.opened) {
+            snprintf(line, sizeof line, "mods: %zu. %s: COULD NOT BE OPENED (not a readable .o2r)", i + 1, m.path.c_str());
+            out.push_back(line);
+            continue;
+        }
+        snprintf(line, sizeof line, "mods: %zu. %s (\"%s\" %s by %s): %s, %u loaded so far%s", i + 1, m.path.c_str(),
+                 m.name.c_str(), m.version.c_str(), m.author.c_str(), Port_ModFileKinds(m).c_str(), m.loaded,
                  Port_ModMatchesRom(m) ? "" : "; MADE FOR ANOTHER ROM");
         out.push_back(line);
     }
@@ -132,4 +152,74 @@ std::vector<std::string> Port_ModSummary() {
         out.push_back(line);
     }
     return out;
+}
+
+// ── The load order (M5) ─────────────────────────────────────────────────────
+
+const char* const kPortModOrderFile = "load-order.txt";
+
+std::vector<std::string> Port_ModLoadOrder(const std::string& folder, std::vector<std::string>* missing) {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> files;
+    std::error_code ec;
+    if (folder.empty() || !fs::is_directory(folder, ec)) return {};
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e2;
+        if (!it->is_regular_file(e2) || Lower(it->path().extension().string()) != ".o2r") continue;
+        files.push_back(fs::absolute(it->path(), e2));
+    }
+    std::sort(files.begin(), files.end(), [](const fs::path& a, const fs::path& b) {
+        return Lower(a.filename().string()) < Lower(b.filename().string());
+    });
+    std::vector<std::string> out;
+    std::vector<bool> taken(files.size(), false);
+    std::ifstream order(fs::path(folder) / kPortModOrderFile);
+    for (std::string line; order && std::getline(order, line);) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+        size_t start = line.find_first_not_of(" \t");
+        if (start == std::string::npos || line[start] == '#') continue;
+        std::string name = Lower(line.substr(start));
+        bool found = false;
+        for (size_t i = 0; i < files.size(); i++)
+            if (!taken[i] && Lower(files[i].filename().string()) == name) {
+                taken[i] = found = true;
+                out.push_back(files[i].string());
+                break;
+            }
+        if (!found && missing) missing->push_back(line.substr(start));
+    }
+    for (size_t i = 0; i < files.size(); i++)
+        if (!taken[i]) out.push_back(files[i].string());
+    return out;
+}
+
+const std::vector<std::string>& Port_ModNextOrder() {
+    return gNextOrder;
+}
+
+bool Port_ModMove(const std::string& file, int delta) {
+    auto it = std::find(gNextOrder.begin(), gNextOrder.end(), file);
+    if (it == gNextOrder.end()) return false;
+    int from = (int)(it - gNextOrder.begin()), to = from + delta;
+    if (to < 0 || to >= (int)gNextOrder.size() || gFolder.empty()) return false;
+    std::vector<std::string> order = gNextOrder;
+    std::swap(order[from], order[to]);
+    std::ofstream out(std::filesystem::path(gFolder) / kPortModOrderFile, std::ios::trunc);
+    if (!out) return false;
+    out << "# Ship Of Amann: the order the mods load in, first to last (one file name a line).\n"
+           "# A later mod wins a game file two mods both replace. Mods not named here load after these, by name.\n";
+    for (const std::string& name : order) out << name << "\n";
+    out.close();
+    if (!out) return false;
+    gNextOrder = std::move(order);
+    Port_Log("mods: %s moved %s; the new order (%s) applies at the next start", file.c_str(), delta < 0 ? "up" : "down",
+             kPortModOrderFile);
+    return true;
+}
+
+bool Port_ModOrderChanged() {
+    if (gNextOrder.size() != gMods.size()) return false;
+    for (size_t i = 0; i < gMods.size(); i++)
+        if (gMods[i].file != gNextOrder[i]) return true;
+    return false;
 }

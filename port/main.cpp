@@ -304,15 +304,28 @@ bool ModFileFromArchives(const char* path, std::vector<u8>* bytes, std::string* 
 // each file the game gets (the one loaded last: libultraship's AddFileToVfs), and its own amann/mod.json (the
 // N64 Editor's: the ROM it was made against; read from that archive, since every mod has one at that path). Kept for
 // the F2 panel and the reports (port/mods.h), and summed up in the port's log.
-void LogMods(Ship::ResourceManager& resources, const std::string& folder) {
+// M5: `order` is the mods' files as handed to libultraship (Port_ModLoadOrder), so the list is in load order and
+// only those (M4 picked archives by "mods" in their path: an empty mods folder, opened as a folder archive, or any
+// archive under a folder named so, was listed). `missing`: names load-order.txt gives with no file.
+void LogMods(Ship::ResourceManager& resources, const std::string& folder, const std::vector<std::string>& order,
+             const std::vector<std::string>& missing) {
     auto archives = resources.GetArchiveManager();
     if (!archives) return;
     std::vector<Port_Mod> mods;
-    for (const auto& a : *archives->GetArchives()) {
-        if (a->GetPath().find("mods") == std::string::npos) continue;
+    for (const std::string& path : order) {
+        std::shared_ptr<Ship::Archive> a;
+        for (const auto& open : *archives->GetArchives())
+            if (std::filesystem::path(open->GetPath()) == std::filesystem::path(path)) a = open;
         Port_Mod m;
+        m.path = path;
+        m.file = std::filesystem::path(path).filename().string();
+        if (!a) {   // (libultraship couldn't open it: logged by libultraship too)
+            m.opened = false;
+            m.name = m.file;
+            mods.push_back(std::move(m));
+            continue;
+        }
         const auto& manifest = a->GetManifest();
-        m.path = a->GetPath();
         m.name = manifest.Name;
         m.version = manifest.Version;
         m.author = manifest.Author;
@@ -339,6 +352,8 @@ void LogMods(Ship::ResourceManager& resources, const std::string& folder) {
     }
     Port_SetMods(std::move(mods), folder);
     for (const std::string& line : Port_ModSummary()) Port_Log("%s", line.c_str());
+    for (const std::string& name : missing)
+        Port_Log("mods: %s names %s: no such .o2r in the folder (skipped)", kPortModOrderFile, name.c_str());
 }
 
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool withMods) {
@@ -398,12 +413,16 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     // libultraship's app directory: that is the folder the program is started from, e.g. the repo root.)
     std::vector<std::string> archives{ exeDir };
     std::string modsFolder;
+    std::vector<std::string> modOrder, modMissing;
     if (withMods) {
         std::error_code ec;
         auto mods = std::filesystem::path(exeDir) / "mods";
         std::filesystem::create_directories(mods, ec);   // (so players see where mods go)
         modsFolder = mods.string();
-        archives.push_back(modsFolder);
+        // M5: each mod file in the load order (later wins), not the folder (libultraship's folder listing has no set
+        // order, and an empty folder becomes a folder archive)
+        modOrder = Port_ModLoadOrder(modsFolder, &modMissing);
+        for (const std::string& path : modOrder) archives.push_back(path);
     }
     nlohmann::json resourceArgs;
     resourceArgs["archivePaths"] = archives;
@@ -411,7 +430,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     if (withMods) {
         gResources = resourceManager;
         Port_SetModFileSource(ModFileFromArchives);
-        LogMods(*resourceManager, modsFolder);
+        LogMods(*resourceManager, modsFolder, modOrder, modMissing);
     }
 
     console->Init();

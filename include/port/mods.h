@@ -29,6 +29,8 @@ struct Port_ModFile {
 };
 struct Port_Mod {
     std::string path, name, version, author, description;
+    std::string file;           // M5: its file name in the mods folder (load-order.txt names it so)
+    bool opened = true;         // M5: false when libultraship couldn't open it (a broken zip): none of its files load
     std::string romSha1;        // the ROM it was made against (its amann/mod.json; empty: it doesn't say)
     std::string madeWith;       // (its amann/mod.json: "N64Editor")
     std::vector<Port_ModFile> files;
@@ -54,3 +56,18 @@ const char* Port_BorgKindName(s32 type);   // "map", "texture", "model"...
 std::string Port_ModFileKinds(const Port_Mod& mod);
 // One line per mod (and per conflict, and a ROM mismatch): the log at start and the reports.
 std::vector<std::string> Port_ModSummary();
+
+// ── The load order (M5, Jeremy 2026-11-07) ──
+// The mods load in this order and a later mod wins a file both replace. port/main.cpp hands libultraship each file
+// itself (not the folder: an empty folder was opened as a folder archive and listed as a mod, M4).
+// The mods folder's .o2r files (any case; folders and other files skipped), full paths, in load order: first those
+// named in <folder>/load-order.txt, in its order (one file name a line, case ignored; blank lines and lines starting
+// with # skipped; a name with no file is skipped and added to *missing), then the rest by file name (case ignored).
+// A missing or empty folder: none.
+extern const char* const kPortModOrderFile;   // "load-order.txt"
+std::vector<std::string> Port_ModLoadOrder(const std::string& folder, std::vector<std::string>* missing = nullptr);
+// The order for the next start (file names; starts as the loaded order). Port_ModMove moves a file up (-1) or down
+// (+1) in it and writes load-order.txt with every mod in that order. False at an end or if the file can't be written.
+const std::vector<std::string>& Port_ModNextOrder();
+bool Port_ModMove(const std::string& file, int delta);
+bool Port_ModOrderChanged();    // the next start's order differs from this run's

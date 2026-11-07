@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <vector>
 
 #include "typedefs.h"
@@ -1971,6 +1972,47 @@ void FreeDatabases(u32 usedBefore) {
 
 // ---- A4 M2: the memory layout at boot ----
 
+// M5: the mods' load order, in a folder of empty files made for it under the system's temp folder (removed after).
+static void CheckModOrder() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path dir = fs::temp_directory_path(ec) / "amann-check-mod-order";
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir / "e.o2r", ec);   // (a folder named like a mod: skipped)
+    for (const char* name : {"b.o2r", "A.O2R", "d.o2r", "c.zip", "notes.txt"}) std::ofstream(dir / name) << "x";
+    auto names = [](const std::vector<std::string>& paths) {
+        std::string out;
+        for (const std::string& p : paths) out += (out.empty() ? "" : " ") + fs::path(p).filename().string();
+        return out;
+    };
+    std::string empty = names(Port_ModLoadOrder((dir / "none").string()));
+    std::string byName = names(Port_ModLoadOrder(dir.string()));
+    Check(empty.empty() && byName == "A.O2R b.o2r d.o2r",
+          "mods order: .o2r files only (any case; not folders), by name with case ignored (\"%s\"); no folder: none",
+          byName.c_str());
+    std::ofstream(dir / kPortModOrderFile) << "# a comment\r\n\r\nD.o2r\r\nmissing.o2r\r\n  b.o2r  \r\n";
+    std::vector<std::string> missing;
+    std::vector<std::string> ordered = Port_ModLoadOrder(dir.string(), &missing);
+    Check(names(ordered) == "d.o2r b.o2r A.O2R" && missing.size() == 1 && missing[0] == "missing.o2r",
+          "mods order: load-order.txt first (case and spaces ignored, comments skipped, a missing name listed), the rest "
+          "by name (\"%s\")", names(ordered).c_str());
+    std::vector<Port_Mod> mods;
+    for (const std::string& path : ordered) {
+        Port_Mod m;
+        m.path = path;
+        mods.push_back(m);
+    }
+    Port_SetMods(mods, dir.string());
+    bool moved = !Port_ModMove("d.o2r", -1) && Port_ModMove("A.O2R", -1) && Port_ModOrderChanged() &&
+                 !Port_ModMove("A.O2R", +5);
+    std::string after = names(Port_ModLoadOrder(dir.string()));
+    Check(moved && after == "d.o2r A.O2R b.o2r" && Port_Mods().size() == 3 && Port_Mods()[0].file == "d.o2r",
+          "mods order: Up writes load-order.txt for the next start (\"%s\"), the loaded list unchanged; past an end: "
+          "nothing", after.c_str());
+    Port_SetMods({}, "");
+    fs::remove_all(dir, ec);
+}
+
 // M4: the mods list (port/mods.h) with a fake source: two mods sharing a map, a file loaded twice, the summary.
 // (The data check runs without mods; the fake source and list are taken away again at the end.)
 void CheckModList() {
@@ -2010,6 +2052,7 @@ void CheckModList() {
     Port_SetModFileSource(nullptr);
     Port_SetMods({}, "");
     Check(!Port_ModsOn() && Port_ModSummary().size() == 1, "mods list: off again for the rest of the check");
+    CheckModOrder();
 }
 
 void CheckMemoryLayout() {

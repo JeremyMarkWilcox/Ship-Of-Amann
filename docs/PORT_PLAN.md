@@ -2551,8 +2551,20 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
   files; then the conflicts: a file in two or more mods and which one wins); `src/port/report.cpp` (the state report
   carries the summary). `port/check_data.cpp`: "M4 mods list" (5 checks: kinds, conflicts, ROM match, summary).
   Linux: 406 checks; the six recorded sounds unchanged.
-- Later: an explicit order (now the folder's listing order); save compatibility when mods change map objects (the voxel chart remembers objects by number:
-  the editor never renumbers the ROM's objects, E5).
+- [x] **M5. The mods' load order** (2026-11-07; Jeremy: alphabetical, `load-order.txt` and the F2 buttons). Mods load
+  first to last and a later mod wins a file both replace. `src/port/mods.cpp` `Port_ModLoadOrder`: the folder's `.o2r`
+  files (any case; folders and other files skipped), first those named in `mods/load-order.txt` (one name a line,
+  case ignored, `#` comments; a name with no file logged and skipped), then the rest by file name, case ignored.
+  `port/main.cpp` hands libultraship each file in that order (no longer the folder: its listing has no set order, and
+  an empty folder was opened as a folder archive and listed as a nameless mod, an M4 slip; M4 also picked archives
+  by "mods" anywhere in their path); `LogMods` builds the list from that order (a file libultraship couldn't open:
+  "could not be opened"). F2 > Mods: the position, Up / Down (`Port_ModMove` writes `load-order.txt` with every mod;
+  applies at the next start, the next order shown), the log lines numbered. Still no way to turn one off (Jeremy, M4).
+  `port/check_data.cpp` `CheckModOrder` (3 checks, a temp folder of empty files): 412.
+- **Saves when mods change map objects: nothing for the port (2026-11-07).** A save keeps the 5,120 event flags (an
+  object's state rides on its own flag), the position (a mod's changed ground: the fall rescue) and the voxel chart,
+  whose entries live 3 to 10 frames. The risk is a new or copied object keeping a flag already in use (a copied chest
+  opens with the original): the editor's next round (warn on a shared flag, offer a free one; Jeremy: "sure").
 - [x] **I5. Controls, layout 3 (Q27; Jeremy, 2026-10-30: the menus mixed the move keys and the C keys; Q/E; the mouse
   camera).** Arrows and the pad's D-pad are the N64 D-pad (menus move with them); C buttons on I/J/K/L, the right stick
   (pushed; the camera while walking) and Y / X (C-up / C-down); L / R on Q / E; the right mouse button C-down, held

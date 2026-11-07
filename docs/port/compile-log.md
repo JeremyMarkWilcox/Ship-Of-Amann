@@ -4382,6 +4382,21 @@ no-op on PC (measured on the A5 screenshots; written up there).
   them: 395 checks, unchanged. Windows by hand: Controls, C-down, push the right stick (nothing bound, still listening),
   a button (bound); the left stick the same; LT binds.
 
+## 2026-11-07: M5, the mods' load order
+- `include/port/mods.h`, `src/port/mods.cpp`: `Port_ModLoadOrder(folder, &missing)` (std::filesystem; the sort and the
+  name match lower-cased), `kPortModOrderFile`, `Port_ModNextOrder`, `Port_ModMove(file, delta)` (writes the file with
+  a two-line `#` header and every mod; logs), `Port_ModOrderChanged`; `Port_Mod` gains `file` and `opened`;
+  `Port_SetMods` fills `file` from the path and starts the next order as the loaded one; the summary's lines numbered,
+  "COULD NOT BE OPENED" for a file libultraship didn't open.
+- `port/main.cpp`: `StartLibultraship` passes each mod file to `archivePaths` (libultraship's `GetArchiveListInPaths`
+  takes a regular file as is; a folder it lists with `directory_iterator`, no set order, and a folder with no archive
+  becomes a folder archive). `LogMods(resources, folder, order, missing)` matches each file to its archive by path.
+- `port/debug_window.cpp`: Up / Down (`ImGui::SmallButton`, `BeginDisabled` at the ends), the position, the next
+  start's order when changed; `<algorithm>` included.
+- `port/check_data.cpp` `CheckModOrder` (called from `CheckModList`): a folder under the temp folder with `b.o2r`,
+  `A.O2R`, `d.o2r`, `c.zip`, `notes.txt` and a folder `e.o2r`; a CRLF `load-order.txt`; removed after.
+- Linux: 412 checks; `--syntax` ok for main.cpp and debug_window.cpp; the six recorded sounds unchanged.
+
 ## 2026-11-07: U37, the L and R button icons
 - `src/ui/Font.cpp`: `SetupBorg8` (the original, matching) followed by `PortWidenBlankCells` (a template on the pixel
   type: 32 and 16-bit sheets keep the original's key from the next cell's first pixel, 8-bit its own last top-row

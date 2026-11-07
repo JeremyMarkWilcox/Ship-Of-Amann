@@ -2,6 +2,7 @@
 
 #include "debug_window.h"
 
+#include <algorithm>
 #include <imgui.h>
 #include <cstdio>
 #include "ship/window/gui/GuiWindow.h"
@@ -266,10 +267,29 @@ class DebugWindow : public Ship::GuiWindow {
                 } else if (mods.empty()) {
                     ImGui::TextDisabled("None in %s", Port_ModsFolder().c_str());
                 }
+                if (!mods.empty())
+                    ImGui::TextDisabled("Loaded first to last: a later mod wins a file both replace.");
+                // M5: the order for the next start (Up / Down write mods/load-order.txt)
+                const std::vector<std::string>& next = Port_ModNextOrder();
                 for (int i = 0; i < (int)mods.size(); i++) {
                     const Port_Mod& m = mods[i];
                     ImGui::PushID(i);
-                    ImGui::Text("%s %s by %s", m.name.c_str(), m.version.c_str(), m.author.c_str());
+                    int at = (int)(std::find(next.begin(), next.end(), m.file) - next.begin());
+                    ImGui::BeginDisabled(at <= 0);
+                    if (ImGui::SmallButton("Up")) Port_ModMove(m.file, -1);
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(at >= (int)next.size() - 1);
+                    if (ImGui::SmallButton("Down")) Port_ModMove(m.file, +1);
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (!m.opened) {
+                        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "%d. %s: could not be opened (not a readable .o2r)",
+                                           i + 1, m.file.c_str());
+                        ImGui::PopID();
+                        continue;
+                    }
+                    ImGui::Text("%d. %s %s by %s", i + 1, m.name.c_str(), m.version.c_str(), m.author.c_str());
                     ImGui::TextDisabled("  %s", m.path.c_str());
                     if (!m.description.empty()) ImGui::TextWrapped("  %s", m.description.c_str());
                     if (!Port_ModMatchesRom(m))
@@ -281,6 +301,11 @@ class DebugWindow : public Ship::GuiWindow {
                         ImGui::TreePop();
                     }
                     ImGui::PopID();
+                }
+                if (Port_ModOrderChanged()) {
+                    ImGui::Separator();
+                    ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.4f, 1.0f), "The next start's order (saved in %s):", kPortModOrderFile);
+                    for (int i = 0; i < (int)next.size(); i++) ImGui::Text("  %d. %s", i + 1, next[i].c_str());
                 }
                 std::vector<Port_ModConflict> conflicts = Port_ModConflicts();
                 if (!conflicts.empty()) {
