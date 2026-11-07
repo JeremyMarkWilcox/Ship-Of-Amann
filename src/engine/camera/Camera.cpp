@@ -160,14 +160,17 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // either way, so a corner the turn swings into is felt early; and not out over no floor, through a door's opening),
 // the distance eased (in quickly, out slowly),
 // and the closer it comes the higher it rises (to 1.3 at 0.6) to look down over the player's head, not through a
-// ceiling. Outdoors, in battle and off the map: the camera's own position, as shipped.
+// ceiling. On the Overworld, in battle and off the map: the camera's own position, as shipped. (U35g, B90: every other
+// map, also its open-air cells: Ehud's Tower's top, Gwernia Castle's, Terminor's and Ugarit's courtyards; they had
+// the outdoor sky and the view swung out through their walls.)
 void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: not indoors last frame)
     static float lift = 0.0f;
     *out = cam->pos;
     float dx = cam->pos.x - cam->aim.x, dy = cam->pos.y - cam->aim.y, dz = cam->pos.z - cam->aim.z;
     float full = _sqrtf(dx * dx + dy * dy + dz * dz);
-    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9 || full < 0.35f) {
+    if ((s16)gGlobals.gameVars.mapDatA == MAPA_Overworld || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9 ||
+        full < 0.35f) {
         arm = -1.0f;
         lift = 0.0f;
         return;

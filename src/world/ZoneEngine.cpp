@@ -1273,8 +1273,9 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     Scene::UnsetFlag40(vars->ZoneDatMtx[1][1].sceneDat0x4);
     if (gGlobals.gameStateA == GameStateA_Dialog) Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 0.1f, 125.0f);
     // PORT (U35d, B89): indoors the free camera can rest 0.6 from a wall; a near plane of 1.0 cut the side walls
-    // away and showed the void behind them. Indoors on the map it is 0.2 (dialogue already uses 0.1); outdoors 1.0.
-    else if (gGlobals.gameStateA == GameStateA_1 && gGlobals.sky.Type != SkyTypeOutdoor)
+    // away and showed the void behind them. Off the Overworld (U35g: also the walled open-air cells, Ehud's Tower's
+    // top, courtyards) on the map it is 0.2 (dialogue already uses 0.1); on the Overworld 1.0.
+    else if (gGlobals.gameStateA == GameStateA_1 && (s16)gGlobals.gameVars.mapDatA != MAPA_Overworld)
         Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 0.2f, Port_DrawDistanceFar());
     else Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 1.0f, Port_DrawDistanceFar());   // PORT (N1): 180 as shipped
     TickSceneAnimation(vars->ZoneDatMtx[1][1].sceneDat0x4);

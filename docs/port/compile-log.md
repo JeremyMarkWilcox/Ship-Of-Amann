@@ -4116,6 +4116,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-07: U35g, the walled open-air cells (B90)
+- Ehud's Tower (3,9) (door `climbtop`), measured (throwaway `K1V` log): sky type 3 (outdoor; terrain 4), the view the
+  camera's own, which the turn took to (20.7, 2.6, 15.1), 4 from the aim (24.6, 1.6, 14.0), outside the walls.
+- The map lists' terrains (ROM, `data_placeholders.cpp` offsets; indoor terrains 6, 8, 9, 11, 13-16): 17 cells off the
+  Overworld (and the battle maps) are outdoor: GwerniaCastle 3, MiscInteriors 2, Terminor 3, JundarInteriors 1,
+  EhudTower 1, Ugarit 7.
+- `Port_CameraViewPos` and `RenderZones`' near plane: `mapDatA != MAPA_Overworld` in place of "not the outdoor sky".
+- Measured (probe `$HOME/k1/u35e/u35g.txt`: a turn there and back at Ehud (3,9), Terminor (7,3), Gwernia Castle
+  (9,7), Ugarit (13,5), and on the Overworld (13,8)): no reversals, largest step 0.28 a frame; the view short of the
+  walls in those cells; on the Overworld the view equal to the camera every frame.
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines; the six sounds
+  unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes`
+  `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-07: U35f, the indoor view without jitter (B89)
 - Jeremy: in every smaller room the camera has jittered since U35b. Not seen in the tours: still shots. Measured
   (throwaway `K1V` log in `handleZoneEngineFrame`, every frame: view, aim, camera; `$HOME/k1/u35e/probe2.txt`: the

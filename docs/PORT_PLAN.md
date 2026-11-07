@@ -2271,6 +2271,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35g. The walled open-air cells (B90)** (2026-11-07; Jeremy: "lets fix this since it is small", "Yeah go
+  ahead"). The camera tour's Ehud's Tower (3,9) (the top of the climb): the turned view black. Measured: the cell has
+  the outdoor sky (terrain 4), so U35d's near plane and U35f's view (both "not the outdoor sky") skipped it; the camera
+  4 units out behind the tower's walls. Off the Overworld 17 cells have an outdoor terrain (read from the ROM's map
+  lists): Gwernia Castle (1,1), (9,7), (15,3); MiscInteriors (5,1), (9,5); Terminor (7,1), (7,3), (7,5); Jundar
+  (11,7); Ehud's Tower (3,9); Ugarit (13,1), (13,2), (13,5), (13,6), (13,9), (14,9), (13,10) (the battle maps aside).
+  Both now go by the map: the Overworld keeps the shipped camera and near plane 1.0; every other map gets the view
+  and 0.2. Measured per frame: no reversals at four of those cells; on the Overworld the view equals the camera.
 - [x] **U35f. The indoor view without jitter** (2026-11-07; B89; Jeremy: "In all smaller room it has jittered pretty
   much every build", then "Go ahead"). Measured per frame on Linux (a throwaway log of the view during the tour's
   camera turn at five small-room spots): with U35b-U35e moving the camera itself, the game's follow pushed it back out
