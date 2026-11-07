@@ -65,6 +65,7 @@ void GetSphereCells(Borg9Data* map, collisionSphere* sphere, s16* xMin, s16* zMi
 void getZonePositionShorts(Borg9Data *map, vec3f *position, s16 *x, s16 *z);
 bool GetPosCell(Borg9Data* map, vec3f* pos, s16* x, s16* z);
 u32 CheckCollision(Borg9Data *borgDat,vec3f *posA,vec3f *posB,float radius,vec3f *outPos,vec3f *outRot,s16 skipFlag200);
+float Port_CollisionNearest(Borg9Data *map, vec3f *posA, vec3f *posB);   // PORT (U35f): the nearest wall, 0-1 (1: none)
 bool processPlayers_sub(Borg9Data *map, vec3f *from, vec3f *to, float radius, vec3f *outPos, vec3f *outNorm);
 void ProcessCollisionSphere(Borg9Data *map, collisionSphere *sphere, s16 delta);
 

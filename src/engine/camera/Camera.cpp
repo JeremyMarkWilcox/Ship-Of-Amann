@@ -152,81 +152,75 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
     out->z = cam->aim.z + out->z * cam->distance;
 }
 
-// PORT (U35b, B89): indoors (a sky that isn't the outdoor one) the camera kept out of the walls. The game's rooms framed themselves with fixed
-// room cameras; with them off while walking (port/pad.h) the follow camera is the player's, and its own wall test only
-// slides it 1/8 of the way a frame (HeldCamera) or tests only its last step (Mode0, Mode1), so a turn swung it out through
-// a small room's wall (the camera tour: a black strip of the void beyond, the room seen through a wall, or nothing).
-// Here the line from the aim to the camera is tested against every triangle (also those the camera's test skips,
-// flag 0x200) and the camera is put just inside the first wall it crosses, again until the line is clear (4 tries).
-// U35c: 0.6 inside (at 0.3 the wall stood nearer than the near clip: a black edge of the void in ~16 tour shots); and
-// close to the player (a wall at his back) the view rises to look down over his head (Port_CameraViewLift).
-static float sPortViewLiftTarget = 0.0f;   // U35c: how high the view should rise now (0 outdoors, in battle...)
-static bool Port_CameraKeepInside(Camera_struct* cam) {
-    // (indoors the camera is mode 0 too; the map only: a battle frames its fighters as shipped)
-    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9) {
-        sPortViewLiftTarget = 0.0f;
-        return false;
-    }
-    static vec3f sLastInside;          // U35e: the camera's last spot inside the room
-    static bool sLastInsideOk = false;
-    bool moved = false;
-    for (int i = 0; i < 4; i++) {
-        vec3f hit, normal;
-        if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) break;
-        // 0.6 inside the wall; U35e: where the player stands closer to it than that (a door's arrival spot), 0.3
-        // (the near plane is 0.2 indoors since U35d). Never nearer the aim than the margin (a wall touching the
-        // player's own sphere: SceneSetCameraLookAt stops the game when the camera and its aim meet).
-        bool placed = false;
-        for (float margin = 0.6f; margin > 0.2f && !placed; margin -= 0.3f) {
-            vec3f to = {hit.x + normal.x * margin, hit.y + normal.y * margin, hit.z + normal.z * margin};
-            float dx = to.x - cam->aim.x, dz = to.z - cam->aim.z;
-            if (dx * dx + dz * dz < margin * margin) continue;
-            cam->pos = to;
-            moved = placed = true;
-        }
-        if (!placed) break;
-    }
-    // U35e: still outside (no room behind the player): back to the last spot inside the room, if it still is (the
-    // stick's turn stops at that wall instead of going through it, until the player steps away)
-    vec3f hit, normal;
-    if (!CheckCollision(cam->borg_9, &cam->aim, &cam->pos, 0.25f, &hit, &normal, 0)) {
-        sLastInside = cam->pos;
-        sLastInsideOk = true;
-    } else if (sLastInsideOk) {
-        float dx = sLastInside.x - cam->aim.x, dz = sLastInside.z - cam->aim.z;
-        if (dx * dx + dz * dz >= 0.3f * 0.3f &&
-            !CheckCollision(cam->borg_9, &cam->aim, &sLastInside, 0.25f, &hit, &normal, 0)) {
-            cam->pos = sLastInside;
-            moved = true;
-        }
-    }
-    // U35c: the closer the camera stands to the player (on the ground), the higher the view: nothing at 1.8 and
-    // beyond, 1.3 above at 0.6 (the closest it gets)
-    float dx = cam->pos.x - cam->aim.x, dz = cam->pos.z - cam->aim.z;
-    float d = _sqrtf(dx * dx + dz * dz);
-    float t = (1.8f - d) / 1.2f;
-    sPortViewLiftTarget = t <= 0.0f ? 0.0f : t >= 1.0f ? 1.3f : t * 1.3f;
-    return moved;
-}
-
-// U35c: the height added to the camera's position for the view this frame (ZoneEngine's SceneSetCameraLookAt; the
-// camera's own position, its follow and wall logic, are untouched). Eased towards the target, about a fifth of a
-// second to settle, so a wall at the player's back raises the view smoothly; and not up through a ceiling.
-float Port_CameraViewLift(Camera_struct* cam, float delta) {
+// PORT (B89; U35f replaces U35b/U35c/U35e): indoors, where the picture is drawn from. The game's rooms framed
+// themselves with fixed room cameras; with them off while walking (port/pad.h) the follow camera is the player's and
+// in a small room turns out through the walls. The camera itself is left to the game (moving it fought the game's
+// follow every frame: the view jittered); only the view point changes: on the line from the aim to the camera,
+// stopped 0.3 before the nearest wall (every triangle, also flag 0x200's; also on lines turned 12.5 and 25 degrees
+// either way, so a corner the turn swings into is felt early; and not out over no floor, through a door's opening),
+// the distance eased (in quickly, out slowly),
+// and the closer it comes the higher it rises (to 1.3 at 0.6) to look down over the player's head, not through a
+// ceiling. Outdoors, in battle and off the map: the camera's own position, as shipped.
+void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
+    static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: not indoors last frame)
     static float lift = 0.0f;
-    float k = 0.08f * delta;
-    if (k > 1.0f) k = 1.0f;
-    lift += (sPortViewLiftTarget - lift) * k;
-    if (lift < 0.01f) return lift = 0.0f, 0.0f;
-    if (cam->borg_9 && gGlobals.sky.Type != SkyTypeOutdoor) {
-        vec3f up = {cam->pos.x, cam->pos.y + lift + 0.3f, cam->pos.z}, hit, normal;
-        if (CheckCollision(cam->borg_9, &cam->pos, &up, 0.1f, &hit, &normal, 0)) {
-            float room = hit.y - cam->pos.y - 0.3f;
-            if (room < 0.0f) room = 0.0f;
-            if (room < lift) return room;
-        }
+    *out = cam->pos;
+    float dx = cam->pos.x - cam->aim.x, dy = cam->pos.y - cam->aim.y, dz = cam->pos.z - cam->aim.z;
+    float full = _sqrtf(dx * dx + dy * dy + dz * dz);
+    if (gGlobals.sky.Type == SkyTypeOutdoor || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9 || full < 0.35f) {
+        arm = -1.0f;
+        lift = 0.0f;
+        return;
     }
-    return lift;
+    // how far the view can go: the nearest wall on the line, and on lines turned 12 and 25 degrees either way (so a
+    // wall the turn is about to swing into pulls the view in before the line reaches it: no sudden jump at a corner)
+    float clear = full, centre = full;   // the nearest of all five lines; the camera's own line
+    for (int i = -2; i <= 2; i++) {
+        float ang = i * 12.5f * DTOR_F, c = __cosf(ang), sn = __sinf(ang);
+        vec3f to = {cam->aim.x + dx * c - dz * sn, cam->pos.y, cam->aim.z + dx * sn + dz * c};
+        float d = Port_CollisionNearest(cam->borg_9, &cam->aim, &to) * full;
+        // and not out over no floor (a door's opening: beyond it the map has nothing to draw)
+        for (float step = 0.2f; step < d; step += 0.2f) {
+            float f = step / full;
+            vec3f p = {cam->aim.x + (to.x - cam->aim.x) * f, cam->aim.y + (to.y - cam->aim.y) * f,
+                       cam->aim.z + (to.z - cam->aim.z) * f};
+            vec3f below = {p.x, p.y - 3.0f, p.z};
+            if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) {
+                d = step;
+                break;
+            }
+        }
+        d -= 0.3f;
+        if (d < clear) clear = d;
+        if (i == 0) centre = d;
+    }
+    if (clear < 0.3f) clear = 0.3f;
+    if (centre < 0.3f) centre = 0.3f;
+    if (delta > 4.0f) delta = 4.0f;
+    if (arm < 0.0f) arm = clear;
+    else {
+        float k = (clear < arm ? 0.25f : 0.06f) * delta;   // in quickly (a wall coming), out slowly
+        if (k > 1.0f) k = 1.0f;
+        arm += (clear - arm) * k;
+        if (arm > centre + 0.3f) arm = centre + 0.3f;       // never past the wall's face on its own line
+    }
+    float r = arm / full;
+    out->x = cam->aim.x + dx * r;
+    out->y = cam->aim.y + dy * r;
+    out->z = cam->aim.z + dz * r;
+    // over the head: by the eased ground distance (nothing at 1.8 and beyond, 1.3 at 0.6), under any ceiling
+    float ground = _sqrtf(dx * dx + dz * dz) * r;
+    float t = (1.8f - ground) / 1.2f;
+    float want = t <= 0.0f ? 0.0f : t >= 1.0f ? 1.3f : t * 1.3f;
+    if (want > 0.0f) {
+        vec3f up = {out->x, out->y + want + 0.3f, out->z};
+        float room = Port_CollisionNearest(cam->borg_9, out, &up) * (want + 0.3f) - 0.3f;
+        if (room < want) want = room < 0.0f ? 0.0f : room;
+    }
+    float k = 0.15f * delta;
+    if (k > 1.0f) k = 1.0f;
+    lift += (want - lift) * k;
+    out->y += lift;
 }
 
 // Camera mode 1: follow `aim` at a distance between minDist and maxDist.
@@ -324,7 +318,6 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
         else
             Vec3Copy(&wallHit, &cam->posTarget);
     }
-    if (Port_CameraKeepInside(cam)) cam->posTarget = cam->pos;   // PORT (U35b, B89)
     Orient(cam);
 }
 
@@ -406,7 +399,6 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
         && cam->canSeeAim) {
         ResetAngles(cam);
     }
-    Port_CameraKeepInside(cam);   // PORT (U35b, B89): indoors, never through a wall
     Orient(cam);
 }
 
@@ -458,7 +450,6 @@ void Camera::HeldCamera(Camera_struct* cam, vec3f* dir, s16 steps, float distanc
         Vec2Scale(&away, dist);
         Vec3Set(&cam->pos, away.x + cam->aim.x, cam->posTarget.y, away.y + cam->aim.z);
     }
-    Port_CameraKeepInside(cam);   // PORT (U35b, B89): indoors, never through a wall
     // at least 0.5 away from the aim
     Vec2Set(&aim2D, cam->aim.x, cam->aim.z);
     Vec2Set(&pos2D, cam->pos.x, cam->pos.z);

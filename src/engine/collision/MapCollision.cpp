@@ -213,3 +213,32 @@ void ProcessCollisionSphere(Borg9Data *map, collisionSphere *sphere, s16 delta) 
         }
     }
 }
+
+// PORT (U35f, B89): like CheckCollision (radius 0, every shape), but the nearest wall the line from <posA> to <posB>
+// crosses, not the first one found: how far along the line it is, 0 to 1 (1: none). The indoor view (Camera.cpp).
+float Port_CollisionNearest(Borg9Data *map, vec3f *posA, vec3f *posB) {
+    vec3f dist, hit;
+    s16 cells[4];
+    float hitDist, best = 1.0f;
+    if (map == NULL) return best;
+    Vec3Sub(&dist, posB, posA);
+    float len2 = Vec3Dot(&dist, &dist);
+    if (len2 <= 0.0f) return best;
+    GetMoveCellRange(map, posA, &dist, 0.0f, &cells[0], &cells[1], &cells[2], &cells[3]);
+    for (s16 x = cells[0]; x <= cells[2]; x++) {
+        for (s16 z = cells[1]; z <= cells[3]; z++) {
+            CollideSection *section = getCollideSection(map, x, z);
+            for (s16 k = 0; k < section->collideCount; k++) {
+                borg9_phys *shape = &map->phys_pointer[(u16)section->collideIndecies[k]];
+                if (Vec3Dot(&dist, &shape->normal) > 0.0f) continue;  // facing away
+                if (SphereCrossesTriangle(posA, &dist, 0.0f, shape, &hitDist, &hit)) {
+                    vec3f d;
+                    Vec3Sub(&d, &hit, posA);
+                    float t = Vec3Dot(&d, &dist) / len2;
+                    if (t < best) best = t < 0.0f ? 0.0f : t;
+                }
+            }
+        }
+    }
+    return best;
+}

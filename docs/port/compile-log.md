@@ -4116,6 +4116,27 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `43a3d402...`, `video-modes` `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
 - Windows (2026-11-04, `5efa37a`): `no-return`, `bug-b21`, `bug-b25` and `trek-popup` passed.
 
+## 2026-11-07: U35f, the indoor view without jitter (B89)
+- Jeremy: in every smaller room the camera has jittered since U35b. Not seen in the tours: still shots. Measured
+  (throwaway `K1V` log in `handleZoneEngineFrame`, every frame: view, aim, camera; `$HOME/k1/u35e/probe2.txt`: the
+  tour's warps at Port Saiid (5,9), (7,1), (7,5), (1,5) and Terminor (1,5), the turn there and back, a walk along a
+  wall): U35e: 5-64 reversals of the view's direction per segment, steps up to 3-5 a frame (the camera pulled in by
+  `Port_CameraKeepInside`, pushed out by the game's follow, the hit point moving each frame; `CheckCollision` returns
+  the first wall in cell order, not the nearest).
+- `Port_CameraKeepInside` and `Port_CameraViewLift` gone (and their calls in `HeldCamera`, `Mode0`, `Mode1`): the
+  camera moves as shipped. `Port_CameraViewPos(cam, delta, &view)` gives `SceneSetCameraLookAt` its point: indoors
+  on the map, on the aim-camera line, 0.3 short of the nearest wall (`Port_CollisionNearest`, new in
+  `MapCollision.cpp`: every shape, the smallest fraction), also of the nearest on the line turned +-12.5 and +-25
+  degrees (a throwaway `K1R` log showed corners appearing on the line in one frame: a door jamb at 0.54), and not
+  past the last point with floor within 3 below (0.2 steps); eased: 0.25 of the gap a frame in, 0.06 out, never past
+  the camera line's own wall (+0.3); the lift (0 at 1.8, 1.3 at 0.6, by the eased ground distance) under the ceiling
+  (`Port_CollisionNearest` up), eased 0.15 a frame. Outdoors, battles and off the map: the camera's own position.
+- Measured after: no reversals of the view's direction (one in a segment where the game's camera itself turns back);
+  the largest step 0.83 a frame (a pull-in easing), against 3-5 before.
+- Linux: 399 checks; 90 repo scripts pass, the 32 `dialogue-shots-*` fail at their old lines; the six sounds
+  unchanged (`new-game` `6c1bc575...`, `pause` `4b679e3e...`, `late-skip` `43a3d402...`, `video-modes`
+  `3ba54829...`, `fight` `59ef4ee3...`, `menus` `966767d6...`).
+
 ## 2026-11-07: U35e, the indoor camera never left outside a wall (B89)
 - The fourth tour (after U35d, `c94205b`; `v4-sheet-*`, pairs `v3v4-pairs.jpg`): the turned shots with black edges look
   as in v3 (Port Saiid (5,9), (7,1), (7,5); Terminor (1,5)); the arrival shots vary between runs (timing), so the

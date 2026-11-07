@@ -2271,6 +2271,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `docs/REIMAGINE.md`. Scripts `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`; the step D screenshot
   scripts `spell-tour-<school>` carry Wraith Touch and the two Detect spells again. CHANGES.md 73 bugs. Tracker
   B78-B80.
+- [x] **U35f. The indoor view without jitter** (2026-11-07; B89; Jeremy: "In all smaller room it has jittered pretty
+  much every build", then "Go ahead"). Measured per frame on Linux (a throwaway log of the view during the tour's
+  camera turn at five small-room spots): with U35b-U35e moving the camera itself, the game's follow pushed it back out
+  every frame and the fix pulled it in again: 5-64 reversals of the view's direction in 40-150 frames, jumps of up to
+  3-5 units a frame. Now the camera is the game's (U35b/U35c/U35e's moves gone) and `Port_CameraViewPos` (`Camera.cpp`,
+  from `SceneSetCameraLookAt`) moves only the view point: on the line from the aim to the camera, 0.3 short of the
+  nearest wall on it (`Port_CollisionNearest`, `MapCollision.cpp`: `CheckCollision` returns the first wall found, not
+  the nearest, another cause of jumps), and of the nearest on lines turned 12.5 and 25 degrees either way (a corner
+  felt before the line reaches it), and not out over no floor; the distance eased (a quarter of the gap a frame in,
+  6 percent out), never past the wall on its own line; the lift over the head (to 1.3 at 0.6) by that eased distance,
+  eased too, under any ceiling. Measured after: no reversals; the largest step 0.83 a frame, while easing in.
 - [x] **U35e. The indoor camera never left outside a wall** (2026-11-07; B89; Jeremy: "Yeah go ahead and implement
   it"). The fourth tour (U35d): the turned shots as black as before, the same pictures (Port Saiid (5,9), (7,1), (7,5);
   Terminor (1,5)): the near plane wasn't it. Measured (a throwaway log in `SceneSetCameraLookAt`, the tour's warps on
