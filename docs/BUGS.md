@@ -193,6 +193,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q43 | The title's quit box: its text off-centre, the box tight | QoL | port | Low | The title's Quit Game box | `QOL_QUIT_BOX_LAYOUT` | Future (with the UI pass) | offered: centre the text or widen the box; Jeremy 2026-11-07: with the other UI changes |  |
 | Q44 | The game's other choice boxes lighter than the quit box (read as overlapping the menu) | QoL | port | Low | Choice boxes over menus | `QOL_CHOICE_BOX_SHADE` | Future (with the UI pass) | offered: darken them as S9b darkened the quit box; Jeremy 2026-11-07: with the other UI changes |  |
 | Q45 | No Linux build for players | Platform | port | Low | The whole game | (none) | Future (when requested) | the code already runs on Linux (the checks, headless); a playable build (window, sound, package) when someone asks; Jeremy 2026-11-07: "most play on windows and we might as well just fix one build" |  |
+| Q46 | The game starts in 4:3; the FOR THIS GAME page doesn't fit (lower rows and BEGIN only after scrolling; in wide the help line cut off at the right) | QoL | port | Low | The FOR THIS GAME / ENHANCEMENTS pages; the picture and window defaults | (none) | Future (both games; Eternal Chaos R35) | Jeremy 2026-11-07 (his screenshots): start in full screen by default (to confirm: the window, WIDE, or both); the MORE OPTIONS pass (7 rows a page) should make the page fit |  |
 
 ## Details
 

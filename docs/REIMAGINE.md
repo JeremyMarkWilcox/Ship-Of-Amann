@@ -45,6 +45,7 @@ code-side notes (dialogue numbers, flags, item IDs) found while researching.
 | R32 | Rebalance combat as one set: hit chances, Wall of Bones, level and stat caps, enemy strength | R06, R07, R13, R26, R31 | Idea |
 | R33 | HD textures: pictures bigger than the original's (up to 255 x 255), drawn on the same models | the editor's E8f | Idea |
 | R34 | The N64 Editor's next rounds, as the tool for building the Reimagined world | Q39, Q40, R14, R16, R33 | Ongoing |
+| R35 | Eternal Chaos starts in full screen by default, and its settings pages fit (as Remastered's Q46) | Q46, T0b | Idea |
 
 ## R01. Farris and the Staff of Necromancy
 
@@ -359,3 +360,10 @@ spot. The port lists the loaded mods (M4, Q39) and sets their load order (M5, Q4
 warn when a new or copied map object keeps an event flag already in use (a copied chest would open with the original)
 and offer a free one; saves need nothing in the port (an object's state rides on its own flag). **Open:** Jeremy's
 Windows test of E8 (when he next mods); which flags are free (map objects, dialogues and the code all use them).
+
+## R35. Full screen by default, settings pages that fit (2026-11-07)
+
+The same as Remastered's Q46 (Jeremy's screenshots: the FOR THIS GAME page's 19 rows and BEGIN scroll; in wide
+the help line runs off the right edge). Eternal Chaos starts in full screen by default; its own settings pass (T0b in
+`claude/REIMAGINED_TIER1.md`) leaves about 8 rows, which fit one page. Open: "full screen" as the window, the picture
+WIDE, or both. (Reimagined is named **Aidyn Chronicles: Eternal Chaos** from 2026-11-07.)
