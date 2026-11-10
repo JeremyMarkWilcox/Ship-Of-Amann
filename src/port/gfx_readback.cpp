@@ -2,6 +2,7 @@
 
 #include "port/gfx_readback.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -15,6 +16,10 @@ struct Kept {
     bool valid = false;
 };
 Kept sKept[2];
+int sLastRead = 0;   // the buffer the game read last (U38: the one its snapshot is)
+Port_KeepFrameFn sKeep = nullptr;
+Port_DropFrameFn sDrop = nullptr;
+const void* sKeptTexture = nullptr;   // U38: the snapshot's pixels with a copy kept on the GPU
 }
 
 void Port_GfxSetReadback(Port_PixelDepthFn depth, Port_LastFrameFn lastFrame) {
@@ -29,6 +34,7 @@ u16 Port_GfxPixelDepth(float x, float y) {
 bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     size_t count = (size_t)width * height;
     Kept& kept = sKept[buffer & 1];
+    sLastRead = buffer & 1;
     if (kept.valid && width == kept.width && height == kept.height) {
         memcpy(rgba5551, kept.pixels.data(), count * sizeof(u16));
         return true;
@@ -46,4 +52,30 @@ bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
 
 void Port_GfxReadbackNewFrame() {
     sKept[0].valid = sKept[1].valid = false;
+}
+
+void Port_GfxSetKeepFrame(Port_KeepFrameFn keep, Port_DropFrameFn drop) {
+    sKeep = keep;
+    sDrop = drop;
+}
+
+bool Port_GfxKeepFrame(const void* texture) {
+    static const bool off = getenv("AMANN_SNAPSHOT_320") != nullptr;
+    if (sKeptTexture && sKeptTexture != texture) Port_GfxDropFrame(sKeptTexture);
+    if (!texture || off || !sKeep || !sKeep(texture, sLastRead)) {
+        if (sKeptTexture) Port_GfxDropFrame(sKeptTexture);
+        return false;
+    }
+    sKeptTexture = texture;
+    return true;
+}
+
+void Port_GfxDropFrame(const void* texture) {
+    if (!texture || texture != sKeptTexture) return;
+    if (sDrop) sDrop(texture);
+    sKeptTexture = nullptr;
+}
+
+bool Port_GfxIsKeptFrame(const void* texture) {
+    return texture && texture == sKeptTexture;
 }

@@ -47,6 +47,7 @@ u8 Port_MapTalkDelta(u8 delta);   // PORT (O4), below
 #include "port/guide.h"         // PORT (V1): the quest guide's line
 #include "port/picture.h"       // PORT (O3b): the sundial and the compass at the window's edges when wide
 #include "port/hunt.h"   // PORT (U34, Q37)
+#include "port/gfx_readback.h"   // PORT (U38): the snapshot at the render resolution
 
 // Is a change of trek state waiting for the screen fade?
 bool check_some_toggle() {
@@ -87,6 +88,7 @@ u8 Trek_GameState(Gfx** gg) {
         // (re)start the trek: free the pause picture, reload the memory maker
         gTrekFrames = 0;
         if (gGlobals.pause.screenshot) {
+            Port_GfxDropFrame(gGlobals.pause.screenshot->dat.offset);   // PORT (U38): its HD copy first
             FREEQBP(gGlobals.pause.screenshot->dat.offset);
             FREEQBP(gGlobals.pause.screenshot);
         }
@@ -339,6 +341,8 @@ bool GetSnapshot_() {
         }
     }
     Graphics::passto_GetGfxLastFrame(gGlobals.pause.screenshot->dat.offset, SCREEN_WIDTH, SCREEN_HEIGHT, 16);
+    // PORT (U38): the same frame kept on the GPU at the resolution it was drawn at, shown in this picture's place
+    Port_GfxKeepFrame(gGlobals.pause.screenshot->dat.offset);
     QuestData::TakeSnapshot();
     N64PRINT("GetSnapShot()\n");
     return true;

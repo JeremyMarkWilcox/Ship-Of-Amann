@@ -28,6 +28,7 @@
 #include "game/game.h"
 #include "port/image2d.h"   // PORT (stage F)
 #include "port/picture.h"   // PORT (stage H3)
+#include "port/gfx_readback.h"   // PORT (U38): the snapshot at the render resolution
 
 // Globals of this file (their data is still in the ROM's data block):
 u8 gPauseNextMenuState;   // the pause state to go to when the menu closes  // PORT: was extern (N64 data block). zero in the ROM too (0xDFC70)
@@ -213,6 +214,7 @@ u8 Pause_GameState(Gfx** gg) {
     if (gPauseLeaveNow) {
         // leaving: free the paused picture
         if (gGlobals.pause.screenshot) {
+            Port_GfxDropFrame(gGlobals.pause.screenshot->dat.offset);   // PORT (U38): its HD copy first
             FREEQBP(gGlobals.pause.screenshot->dat.offset);
             FREEQBP(gGlobals.pause.screenshot);
         }

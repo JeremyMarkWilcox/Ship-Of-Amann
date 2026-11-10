@@ -83,6 +83,40 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
     return true;
 }
 
+// U38: the pause snapshot kept at the render resolution (port/gfx_readback.h). A frame buffer of its own, of a fixed
+// size (one that followed the window would be emptied by a resize while the menu is up: then it is made again at the
+// new size at the next snapshot, and stretched until then); the copy is made on the GPU from the buffer the game read.
+int sSnapshotFb = -1;
+
+bool KeepFrame(const void* texture, int buffer) {
+    auto gfx = sWindow->GetInterpreterWeak().lock();
+    int src = sLastFrameFbs[buffer & 1];
+    if (!gfx) return false;
+    auto it = gfx->mFrameBuffers.find(src);
+    if (it == gfx->mFrameBuffers.end()) return false;
+    u32 w = it->second.applied_width, h = it->second.applied_height;
+    if (w == 0 || h == 0) return false;
+    if (sSnapshotFb < 0) {
+        sSnapshotFb = gfx->CreateFrameBuffer(w, h, w, h, false);
+        Port_Log("draw: the pause snapshot is kept in frame buffer %d (%ux%u)", sSnapshotFb, w, h);
+    } else {
+        Fast::FBInfo& fb = gfx->mFrameBuffers[sSnapshotFb];
+        if (fb.applied_width != w || fb.applied_height != h) {
+            gfx->mRapi->UpdateFramebufferParameters(sSnapshotFb, w, h, 1, true, true, true, true);
+            fb.orig_width = fb.applied_width = fb.native_width = w;
+            fb.orig_height = fb.applied_height = fb.native_height = h;
+            Port_Log("draw: the pause snapshot's frame buffer is now %ux%u", w, h);
+        }
+    }
+    gfx->mRapi->CopyFramebuffer(sSnapshotFb, src, 0, 0, (int)w, (int)h, 0, 0, (int)w, (int)h);
+    gfx->RegisterFbTexture(texture, sSnapshotFb);
+    return true;
+}
+
+void DropFrame(const void* texture) {
+    if (auto gfx = sWindow->GetInterpreterWeak().lock()) gfx->UnregisterFbTexture(texture);
+}
+
 // A pending screenshot: read the last frame back (RGBA5551, top row first) and save it.
 void TakeScreenshot() {
     auto gfx = sWindow->GetInterpreterWeak().lock();
@@ -157,6 +191,7 @@ void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
         Port_ScreenshotSetAvailable(true);
         Port_TexSetTaken(true);   // freed and changed texture memory is dropped from the cache each frame
         Port_GfxSetReadback(PixelDepth, LastFrame);
+        Port_GfxSetKeepFrame(KeepFrame, DropFrame);   // U38
         Port_Log("draw: the frames are copied to frame buffers %d and %d", sLastFrameFbs[0], sLastFrameFbs[1]);
     }
 }

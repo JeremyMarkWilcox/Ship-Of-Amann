@@ -28,5 +28,22 @@ u16 Port_GfxPixelDepth(float x, float y);
 // in the same retrace).
 bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height, int buffer);
 
+// PORT (stage U38): the pause snapshot at the render resolution. The game's snapshot (GetSnapshot_) is the last frame
+// read back at 320x240 in 16-bit colour and stretched over the window behind the pause menu, a shop, a trainer and
+// the battle results: the world went soft and banded the moment one opened. The program keeps a copy of the same
+// frame on the GPU, at the resolution it was drawn at (in a wide window the whole wide frame), and the snapshot's
+// draw shows that copy in its place (src/borg/Image.cpp); the 320x240 picture is still made (the dimming, the
+// fallback). `texture`: the snapshot's pixels, the address its draws load. Kept: the frame the game read last
+// (Port_GfxLastFrame's buffer). False (and nothing kept) without the program (the Linux checks) or with
+// AMANN_SNAPSHOT_320=1 (the game's own picture, to compare).
+typedef bool (*Port_KeepFrameFn)(const void* texture, int buffer);
+typedef void (*Port_DropFrameFn)(const void* texture);
+void Port_GfxSetKeepFrame(Port_KeepFrameFn keep, Port_DropFrameFn drop);
+bool Port_GfxKeepFrame(const void* texture);
+// Before the snapshot's pixels are freed (their memory may become another texture).
+void Port_GfxDropFrame(const void* texture);
+// The snapshot's draw: is there a kept copy for these pixels?
+bool Port_GfxIsKeptFrame(const void* texture);
+
 // A new frame was drawn: the kept last frame is out of date (port/gfx_draw.cpp, after each frame).
 void Port_GfxReadbackNewFrame();

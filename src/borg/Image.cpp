@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "port/image2d.h"   // PORT: the 2D texture filter toggle (stage F)
 #include "port/picture.h"   // PORT: full-width rectangles span a wide window (stage H2)
+#include "port/gfx_readback.h"   // PORT: the pause snapshot at the render resolution (U38)
 
 // PORT: libultraship's gbi.h has the F3DEX2 commands, so the game's own encodings are gone: its
 // F3DEX2 gSPSetOtherMode (which this file used to redefine) is the same layout, and the three
@@ -189,6 +190,28 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     dsdx = 1024.0f / xScale;
     dtdy = 1024.0f / yScale;
     top = y * sImageVScale * 4.0f;
+    // PORT (U38): the pause snapshot with a copy kept at the render resolution (port/gfx_readback.h): one load of the
+    // whole picture and one rectangle. Fast3D shows the kept copy for the pixels' address (libultraship's frame
+    // buffer textures), and a strip's load starts past that address, so the strips would miss it; the part
+    // (xOff, yOff)-(h, v) is picked by the rectangle's texture start instead. The copy is the frame as it was drawn
+    // (in a wide window the whole wide frame, which the stretched rectangle covers).
+    if (Port_PictureIsSnapshot(borg8) && Port_GfxIsKeptFrame(bitmap)) {
+        s32 fullH = borg8->dat.Height;
+        s32 right = PortRectEnd(left + width4);
+        s32 bottom = PortRectEnd(top + (float)visH * yScale * 4.0f);
+        gDPSetTextureLUT(g++, G_TT_NONE);
+        gDPLoadTextureTile(g++, bitmap, G_IM_FMT_RGBA, G_IM_SIZ_16b, width, fullH, 0, 0, width - 1, fullH - 1, 0,
+                           G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+        gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (width - 1) << G_TEXTURE_IMAGE_FRAC,
+                       (fullH - 1) << G_TEXTURE_IMAGE_FRAC);
+        if (portWide) {
+            gSPWideTextureRectangle(g++, left, (s32)top, right, bottom, 0, xOff << 5, yOff << 5, dsdx, dtdy);
+        } else {
+            gSPScisTextureRectangle(g++, (s16)left, (s32)top, right, bottom, 0, xOff << 5, yOff << 5, dsdx, dtdy);
+        }
+        if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_BILERP);
+        return g;
+    }
     // i, strips and rowBytes are shared by all cases (written this way to match the original: the shared
     // counter and strip count outrank the per-case values in register allocation)
     switch (borg8->dat.format) {
