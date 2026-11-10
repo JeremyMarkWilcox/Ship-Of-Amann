@@ -725,7 +725,33 @@ int main(int argc, char** argv) {
     auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
     bool panelShown = false;   // (the F2 panel was showing last frame: the cursor forced visible)
     Port_WatchdogStart(10);    // (P5, J4: a frame not finished for 10 seconds writes a freeze report)
+    // The frame-time log (AMANN_FRAME_LOG=1; the menus' dim, 2026-11-10): each retrace in the pause states (the pause
+    // menu, a shop, the trainer, the battle results: game states 5-8) and the 60 before and after, one line each: the
+    // time since the last retrace began, the game's part (its threads and the draw), the draw (with the present),
+    // frames drawn and dropped, the game state and the paused picture's tint.
+    static const bool frameLog = getenv("AMANN_FRAME_LOG") != nullptr;
+    // (with each line the frame read back at 80x60, written to logs/frame-thumbs.bin: per frame the retrace (u32) and
+    // 80x60 RGBA5551 pixels, top row first; the menus' flash, 2026-11-10)
+    struct FrameLogEntry {
+        std::string line;
+        u32 retrace;
+        std::vector<u16> thumb;
+    };
+    std::vector<FrameLogEntry> frameLogBefore;   // the last 60 lines outside the pause states
+    FILE* frameThumbs = frameLog ? fopen((std::filesystem::path(exeDir) / "logs" / "frame-thumbs.bin").string().c_str(), "wb") : nullptr;
+    auto frameLogWrite = [&](const FrameLogEntry& e) {
+        Port_Log("%s", e.line.c_str());
+        if (frameThumbs && e.thumb.size() == (size_t)(kPortThumbW * kPortThumbH)) {
+            fwrite(&e.retrace, sizeof e.retrace, 1, frameThumbs);
+            fwrite(e.thumb.data(), sizeof(u16), e.thumb.size(), frameThumbs);
+            fflush(frameThumbs);
+        }
+    };
+    int frameLogAfter = 0;                     // lines still to log after leaving them
+    auto frameLogLast = std::chrono::steady_clock::now();
+    Port_DrawCounts frameLogDraws = Port_GetDrawCounts();
     while (window->IsRunning()) {
+        auto loopStart = std::chrono::steady_clock::now();
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
         context->Tick();
@@ -802,13 +828,42 @@ int main(int argc, char** argv) {
             if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) scriptEnded = true;
         }
         Port_DrawSetSkip(false);
+        auto retraceStart = std::chrono::steady_clock::now();
         Port_SchedRetrace(sched);
         Port_DrawEndRetrace(sched->retraceCount);
+        auto retraceEnd = std::chrono::steady_clock::now();
         Port_WatchdogBeat();   // (P5: a frame finished)
         Port_SetPhase("the main loop");
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         Port_GetGameStatus(&status);
+        if (frameLog) {
+            Port_DrawCounts d = Port_GetDrawCounts();
+            char line[300];
+            snprintf(line, sizeof line,
+                     "frame %u: %.1f ms since the last, game %.1f ms (draw %.1f), drawn %u dropped %u, state %d, tint %d, "
+                     "brightness %.3f fade %d, trek %d, pause menu %d",
+                     sched->retraceCount, std::chrono::duration<float, std::milli>(loopStart - frameLogLast).count(),
+                     std::chrono::duration<float, std::milli>(retraceEnd - retraceStart).count(), d.lastDrawMs,
+                     d.drawn - frameLogDraws.drawn, d.dropped - frameLogDraws.dropped, status.gameState, status.pauseTint,
+                     status.brightness, status.fadeMode, status.trekState, status.pauseMenuState);
+            FrameLogEntry entry{line, sched->retraceCount, Port_DrawThumb()};
+            frameLogLast = loopStart;
+            frameLogDraws = d;
+            bool paused = status.appState == 1 && status.gameState >= 5 && status.gameState <= 8;
+            if (paused) {
+                for (const FrameLogEntry& e : frameLogBefore) frameLogWrite(e);
+                frameLogBefore.clear();
+                frameLogWrite(entry);
+                frameLogAfter = 60;
+            } else if (frameLogAfter > 0) {
+                frameLogWrite(entry);
+                frameLogAfter--;
+            } else {
+                frameLogBefore.push_back(std::move(entry));
+                if (frameLogBefore.size() > 60) frameLogBefore.erase(frameLogBefore.begin());
+            }
+        }
         double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
         Port_DrawCounts draws = Port_GetDrawCounts();
         Port_DebugSetFrame({status, sched->retraceCount, sched->taskCount, secs > 0 ? sched->retraceCount / secs : 0,

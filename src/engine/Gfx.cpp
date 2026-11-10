@@ -32,6 +32,7 @@
 #include <vector>
 #include "port/picture.h"   // PORT (stage H): the picture's shape
 #include "port/draw_distance.h"   // PORT (N1): the display list's size
+#include "port/held_frame.h"   // PORT (U39): where StartDisplay ends
 
 #define FILENAME "./src/gfx.cpp"
 
@@ -296,6 +297,7 @@ Gfx *Graphics::StartDisplay(Gfx *g, u16 x0, u16 y0, u16 x1, u16 y1) {
         gDPSetColorImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, gGfxManager.Hres[1],
                          gGfxManager.FrameBuffers[gGfxManager.bufferChoice]);
     }
+    gPortStartDisplayEnd = g;   // PORT (U39): a frame that draws nothing after this keeps the last picture
     return g;
 }
 

@@ -30,6 +30,7 @@
 #include "world/voxelChart.h"
 #include "gameclasses/potion.h"
 #include "combat/CombatStruct.h"
+#include "port/held_frame.h"   // PORT (U39): a frame that draws nothing keeps the last picture
 
 #define FILENAME "./src/game.cpp"
 
@@ -188,6 +189,9 @@ u32 appState_1(Gfx** GG) {
     gGlobals.gameVars.particleHead.gray = gGlobals.brightness;
 
     // run the current game state; it returns the next one
+    // PORT (U39): a state's frame that draws nothing keeps the last picture, as on the N64 (port/held_frame.h)
+    Gfx* portFrameStart = *GG;
+    gPortStartDisplayEnd = NULL;
     switch (gGlobals.gameStateA) {
         case GameStateA_1:
         case GameStateA_9:
@@ -225,6 +229,7 @@ u32 appState_1(Gfx** GG) {
             gGlobals.gameStateA = Credits_GameState(GG);
             break;
     }
+    *GG = Port_KeepPictureIfEmpty(portFrameStart, *GG);   // PORT (U39)
     if (TerrainPointer) World::AddPlayTime(TerrainPointer, (u32)gGlobals.delta);
     if (gGlobals.gameStateA == GameStateA_0) {
         cleardb_flag = true;

@@ -1,0 +1,17 @@
+# The pause menu's open and close timed (no screenshots: they slow the frames down). Run with AMANN_FRAME_LOG=1: the log
+# (logs/<the game>-port.txt) has a "frame ..." line for each retrace from 60 before the menu opens to 60 after it
+# closes: the time since the last, the game's part, the draw, frames drawn and dropped, the game state, the tint.
+# Windows: set AMANN_FRAME_LOG=1, then build\dev44\<the game>.exe --script tools\port\scripts\pause-timing.txt
+
+skip-splash
+start-game                           # New Game to walking on the first map, fast
+wait 300
+press Start                          # open
+wait 300
+press B                              # close
+wait 300
+press Start                          # and again
+wait 300
+press B
+wait 300
+quit

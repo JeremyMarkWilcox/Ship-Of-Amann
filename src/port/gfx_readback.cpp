@@ -20,6 +20,8 @@ int sLastRead = 0;   // the buffer the game read last (U38: the one its snapshot
 Port_KeepFrameFn sKeep = nullptr;
 Port_DropFrameFn sDrop = nullptr;
 const void* sKeptTexture = nullptr;   // U38: the snapshot's pixels with a copy kept on the GPU
+Port_HoldFrameFn sHold = nullptr;
+const void* sHeldTexture = nullptr;   // U39: the held frame's pixels (port/held_frame.h)
 }
 
 void Port_GfxSetReadback(Port_PixelDepthFn depth, Port_LastFrameFn lastFrame) {
@@ -77,5 +79,15 @@ void Port_GfxDropFrame(const void* texture) {
 }
 
 bool Port_GfxIsKeptFrame(const void* texture) {
-    return texture && texture == sKeptTexture;
+    return texture && (texture == sKeptTexture || texture == sHeldTexture);
+}
+
+void Port_GfxSetHoldFrame(Port_HoldFrameFn hold) {
+    sHold = hold;
+}
+
+bool Port_GfxHoldFrame(const void* texture) {
+    if (!texture || !sHold || !sHold(texture)) return false;
+    sHeldTexture = texture;
+    return true;
 }

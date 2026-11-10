@@ -39,6 +39,11 @@ struct Port_GameStatus {
     int filter2D;       // the 2D filter setting (port/image2d.h: 0 smooth, 1 sharp, 2 crisp; stage G)
     int picture;        // the picture's shape (port/picture.h: 0 4:3, 1 wide; stage H)
     u32 buttons;    // port 1's buttons at the controller thread's last read (the game's bits, with ANA_* for the stick)
+    int pauseTint;  // the paused picture's tint (gGlobals.pause.screenshotTint.R: 255 bright, 128 dimmed; the frame log)
+    float brightness;   // the screen fade's brightness (gGlobals.brightness, 0 black to 1) and mode (screenFadeMode)
+    int fadeMode;
+    int trekState;      // the trek's state (playerCharStruct.gameStateB), the pause menu's (pause.pauseMenuState)
+    int pauseMenuState;
 };
 void Port_GetGameStatus(Port_GameStatus* status);
 // Skip the splash screens (the Expansion Pak note, the copyright, the N64, THQ and H2O logos) and go straight to the

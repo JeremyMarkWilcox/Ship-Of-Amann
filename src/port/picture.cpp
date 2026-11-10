@@ -98,8 +98,12 @@ const void* sSnapshot = nullptr;
 void Port_PictureMarkSnapshot(const void* h) {
     sSnapshot = h;
 }
+const void* sHeldPicture = nullptr;
+void Port_PictureMarkHeld(const void* h) {
+    sHeldPicture = h;
+}
 bool Port_PictureIsSnapshot(const void* h) {
-    return h && h == sSnapshot;
+    return h && (h == sSnapshot || h == sHeldPicture);
 }
 float Port_PictureViewCos(float gameCos, float angleRadians) {
     float f = Port_PictureWideFactor();

@@ -166,4 +166,9 @@ void Port_GetGameStatus(Port_GameStatus* status) {
     status->filter2D = Port_Image2DGetSetting();
     status->picture = Port_PictureGetSetting();
     status->buttons = button_mirror[0];
+    status->pauseTint = gGlobals.pause.screenshotTint.R;
+    status->brightness = gGlobals.brightness;
+    status->fadeMode = gGlobals.screenFadeMode;
+    status->trekState = gGlobals.playerCharStruct.gameStateB;
+    status->pauseMenuState = gGlobals.pause.pauseMenuState;
 }

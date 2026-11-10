@@ -42,8 +42,14 @@ void Port_GfxSetKeepFrame(Port_KeepFrameFn keep, Port_DropFrameFn drop);
 bool Port_GfxKeepFrame(const void* texture);
 // Before the snapshot's pixels are freed (their memory may become another texture).
 void Port_GfxDropFrame(const void* texture);
-// The snapshot's draw: is there a kept copy for these pixels?
+// The snapshot's draw: is there a kept copy for these pixels (the snapshot's, or the held frame's)?
 bool Port_GfxIsKeptFrame(const void* texture);
+
+// PORT (stage U39): the last frame drawn, held for a frame that draws nothing (port/held_frame.h): the program
+// copies it on the GPU and shows that copy for `texture`. False without the program.
+typedef bool (*Port_HoldFrameFn)(const void* texture);
+void Port_GfxSetHoldFrame(Port_HoldFrameFn hold);
+bool Port_GfxHoldFrame(const void* texture);
 
 // A new frame was drawn: the kept last frame is out of date (port/gfx_draw.cpp, after each frame).
 void Port_GfxReadbackNewFrame();

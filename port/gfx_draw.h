@@ -7,6 +7,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 #include "typedefs.h"
 
 namespace Fast {
@@ -29,5 +30,10 @@ struct Port_DrawCounts {
     u32 guiOnly;   // retraces with no game frame (GUI over an empty frame)
     u32 twice;     // retraces with more than one game frame
     u32 skipped;   // game frames not drawn under turbo (stage T1)
+    float lastDrawMs;   // the last game frame's DrawAndRunGraphicsCommands, in ms (with the present; the frame log)
 };
 Port_DrawCounts Port_GetDrawCounts();
+// The frame-time log (AMANN_FRAME_LOG, port/main.cpp): each drawn game frame read back at 80x60 (RGBA5551, top row
+// first) from the port's copy of it; empty until a frame is drawn with the log on.
+constexpr int kPortThumbW = 80, kPortThumbH = 60;
+const std::vector<u16>& Port_DrawThumb();

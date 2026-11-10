@@ -17,6 +17,7 @@
 #include "port/picture.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 
@@ -34,6 +35,7 @@ Gfx sEmptyFrame[] = { gsSPEndDisplayList() };
 // two frame buffers, as the game reads the one it draws next (port/gfx_readback.h). sDrawnFb: the last frame drawn.
 int sLastFrameFbs[2] = {-1, -1};
 int sDrawnFb = -1;
+std::vector<u16> sThumb;   // the frame-time log's copy of the last frame drawn (80x60)
 
 // Drop every cached texture whose pixels or palette lie in memory the game freed or changed since the last frame
 // (port/tex_cache.h), before the frame that may use that memory again is drawn.
@@ -87,30 +89,41 @@ bool LastFrame(u16* rgba5551, u32 width, u32 height, int buffer) {
 // size (one that followed the window would be emptied by a resize while the menu is up: then it is made again at the
 // new size at the next snapshot, and stretched until then); the copy is made on the GPU from the buffer the game read.
 int sSnapshotFb = -1;
+int sHeldFb = -1;   // U39: the last frame drawn, held for a frame that draws nothing (port/held_frame.h)
 
-bool KeepFrame(const void* texture, int buffer) {
+// Copy frame buffer `src` (one of the "last frame" copies) into `*fb`, a fixed-size one made or resized to match, and
+// show that copy for `texture`. `what` names it in the log.
+bool CopyAndShow(int* fb, int src, const void* texture, const char* what) {
     auto gfx = sWindow->GetInterpreterWeak().lock();
-    int src = sLastFrameFbs[buffer & 1];
     if (!gfx) return false;
     auto it = gfx->mFrameBuffers.find(src);
     if (it == gfx->mFrameBuffers.end()) return false;
     u32 w = it->second.applied_width, h = it->second.applied_height;
     if (w == 0 || h == 0) return false;
-    if (sSnapshotFb < 0) {
-        sSnapshotFb = gfx->CreateFrameBuffer(w, h, w, h, false);
-        Port_Log("draw: the pause snapshot is kept in frame buffer %d (%ux%u)", sSnapshotFb, w, h);
+    if (*fb < 0) {
+        *fb = gfx->CreateFrameBuffer(w, h, w, h, false);
+        Port_Log("draw: %s is kept in frame buffer %d (%ux%u)", what, *fb, w, h);
     } else {
-        Fast::FBInfo& fb = gfx->mFrameBuffers[sSnapshotFb];
-        if (fb.applied_width != w || fb.applied_height != h) {
-            gfx->mRapi->UpdateFramebufferParameters(sSnapshotFb, w, h, 1, true, true, true, true);
-            fb.orig_width = fb.applied_width = fb.native_width = w;
-            fb.orig_height = fb.applied_height = fb.native_height = h;
-            Port_Log("draw: the pause snapshot's frame buffer is now %ux%u", w, h);
+        Fast::FBInfo& info = gfx->mFrameBuffers[*fb];
+        if (info.applied_width != w || info.applied_height != h) {
+            gfx->mRapi->UpdateFramebufferParameters(*fb, w, h, 1, true, true, true, true);
+            info.orig_width = info.applied_width = info.native_width = w;
+            info.orig_height = info.applied_height = info.native_height = h;
+            Port_Log("draw: %s's frame buffer is now %ux%u", what, w, h);
         }
     }
-    gfx->mRapi->CopyFramebuffer(sSnapshotFb, src, 0, 0, (int)w, (int)h, 0, 0, (int)w, (int)h);
-    gfx->RegisterFbTexture(texture, sSnapshotFb);
+    gfx->mRapi->CopyFramebuffer(*fb, src, 0, 0, (int)w, (int)h, 0, 0, (int)w, (int)h);
+    gfx->RegisterFbTexture(texture, *fb);
     return true;
+}
+
+bool KeepFrame(const void* texture, int buffer) {
+    return CopyAndShow(&sSnapshotFb, sLastFrameFbs[buffer & 1], texture, "the pause snapshot");
+}
+
+// U39: the frame drawn last (the game is building the next one), for a frame that draws nothing
+bool HoldFrame(const void* texture) {
+    return sDrawnFb >= 0 && CopyAndShow(&sHeldFb, sDrawnFb, texture, "the held frame");
 }
 
 void DropFrame(const void* texture) {
@@ -192,6 +205,7 @@ void Port_DrawStart(std::shared_ptr<Fast::Fast3dWindow> window, bool walk) {
         Port_TexSetTaken(true);   // freed and changed texture memory is dropped from the cache each frame
         Port_GfxSetReadback(PixelDepth, LastFrame);
         Port_GfxSetKeepFrame(KeepFrame, DropFrame);   // U38
+        Port_GfxSetHoldFrame(HoldFrame);              // U39
         Port_Log("draw: the frames are copied to frame buffers %d and %d", sLastFrameFbs[0], sLastFrameFbs[1]);
     }
 }
@@ -217,9 +231,21 @@ void Port_DrawTask(OSScTask* task) {
         return;
     }
     Port_SetPhase("drawing a game frame (Fast3D)");
-    if (sWindow->DrawAndRunGraphicsCommands(frame, {})) {
+    auto drawStart = std::chrono::steady_clock::now();
+    bool drawn = sWindow->DrawAndRunGraphicsCommands(frame, {});
+    sCounts.lastDrawMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - drawStart).count();
+    if (drawn) {
         sCounts.drawn++;
         sDrawnFb = sLastFrameFbs[buffer];
+        static const bool thumbs = getenv("AMANN_FRAME_LOG") != nullptr;
+        if (thumbs) {
+            if (auto gfx = sWindow->GetInterpreterWeak().lock()) {
+                if (gfx->mFrameBuffers.find(sDrawnFb) != gfx->mFrameBuffers.end()) {
+                    sThumb.resize(kPortThumbW * kPortThumbH);
+                    gfx->mRapi->ReadFramebufferToCPU(sDrawnFb, kPortThumbW, kPortThumbH, sThumb.data());
+                }
+            }
+        }
         FollowFrameScale();
         Port_GfxReadbackNewFrame();   // the kept last frame is out of date (port/gfx_readback.h)
         Port_SetPhase("taking a screenshot");
@@ -250,3 +276,4 @@ void Port_DrawEndRetrace(u32 retrace) {
 }
 
 Port_DrawCounts Port_GetDrawCounts() { return sCounts; }
+const std::vector<u16>& Port_DrawThumb() { return sThumb; }
