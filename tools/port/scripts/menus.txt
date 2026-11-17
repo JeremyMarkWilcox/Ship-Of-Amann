@@ -104,7 +104,7 @@ wait 30
 press CRight                         # the Graphics group (stage I3: a page per group, C-left/right between them)
 wait 30
 screenshot menus-05a-graphics
-press DDown                          # 2D Filter (under Picture)
+wait 1                               # (Q46: the Picture line is gone, the 2D Filter is first; the press it took kept as time)
 wait 30
 expect filter2d 2                    # crisp by default (a script starts with the setting's default)
 press DRight                         # flips to smooth

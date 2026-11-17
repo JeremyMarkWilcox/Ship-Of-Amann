@@ -53,7 +53,6 @@ static const OptionsLineDef kAudioLines[] = {
 };
 static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {
-    { OptionsLine_Toggle, Port_PictureOptionText, Port_PictureOptionFlip, NULL, 0, "4:3 AS THE N64, OR FILL THE WINDOW" },
     { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S BLUR" },
     { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, PORT_ENH_DRAW_DISTANCE, NULL },   // PORT (N1): a table row shown here (its text and help from the table)
 };

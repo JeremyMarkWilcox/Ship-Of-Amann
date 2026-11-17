@@ -218,8 +218,22 @@ void ApplyPicture(Ship::ConsoleVariable& cvars, Port_PictureShape shape) {
         cvars.SetInteger("gAdvancedResolution.VerticalResolutionToggle", 0);
 }
 void SetPictureDefaults(Ship::ConsoleVariable& cvars) {
-    Port_PictureSetSetting((Port_PictureShape)cvars.GetInteger("gAmannPicture", PORT_PICTURE_4_3));
-    ApplyPicture(cvars, Port_PictureGetSetting());
+    // Q46: always wide (an old config's gAmannPicture 0 is ignored)
+    Port_PictureSetSetting(PORT_PICTURE_WIDE);
+    ApplyPicture(cvars, PORT_PICTURE_WIDE);
+}
+// Q46: the game is meant to be played full screen. A config that has never had this default (a new one, or one from
+// an older build) starts full screen once; after that the player's choice (Alt+Enter) is remembered by libultraship.
+// libultraship's own full-screen key is F11, which is also the port's bug report: it is moved off (-1: no key) when
+// the config doesn't name one, and Alt+Enter toggles instead (port/debug_window.cpp).
+void SetWindowDefaults(Ship::Config& config) {
+    if (!config.Contains("Amann.FullscreenDefault")) {
+        config.SetBool("Window.Fullscreen.Enabled", true);
+        config.SetBool("Amann.FullscreenDefault", true);
+        config.Save();
+        Port_Log("window: full screen by default (Q46)");
+    }
+    if (!config.Contains("Shortcuts.Fullscreen")) config.SetInt("Shortcuts.Fullscreen", -1);
 }
 
 void CrashMessage(const std::string& folder);
@@ -373,6 +387,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     auto cvars = std::make_shared<Ship::ConsoleVariable>(config);
     children.Add(cvars);
     SetPictureDefaults(*cvars);
+    SetWindowDefaults(*config);
     // libultraship's own F2 toggles its mouse capture (the cursor locked to the window: the game doesn't use the
     // mouse), which our F2 panel key fought: closing the panel with its X and pressing F2 captured the mouse. The
     // capture shortcut is moved off F2 (Scroll Lock) when the config doesn't say otherwise.
@@ -664,10 +679,8 @@ int main(int argc, char** argv) {
             sCvars2d->Save();
         });
         // the picture's shape (stage H): the options line's flip is saved and applied at once
-        Port_PictureSetSaver([](Port_PictureShape s) {
-            sCvars2d->SetInteger("gAmannPicture", s);
+        Port_PictureSetSaver([](Port_PictureShape s) {   // (Q46: the test command only; nothing saved)
             ApplyPicture(*sCvars2d, s);
-            sCvars2d->Save();
         });
         // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no (the options line, stage I3); off
         // until the key

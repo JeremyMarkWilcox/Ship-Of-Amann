@@ -1,5 +1,6 @@
-// PORT: the picture's shape (stage H): 4:3 as on the N64 (vanilla, the default), or wide: the 3D fills the window
-// at its own aspect. Code: src/port/picture.cpp.
+// PORT: the picture's shape (stage H): wide, the 3D fills the window at its own aspect. Q46 (2026-11-16, Jeremy: "The
+// 4:3 isn't good for anything"): the game is always wide; the options line is gone and gAmannPicture is no longer
+// read. 4:3 stays only as a test (the script command "picture 4:3", not saved). Code: src/port/picture.cpp.
 //
 // Fast3D with its aspect-ratio CVar off draws the viewport across the window and narrows every vertex's and
 // rectangle's x back to a 4:3 centre, so the game widens its 3D by building its perspective matrix with the window's
@@ -71,8 +72,7 @@ void Port_PictureMarkSnapshot(const void* borg8Header);
 bool Port_PictureIsSnapshot(const void* borg8Header);
 // U39: the held frame (port/held_frame.h) is drawn as the snapshot is (Port_PictureIsSnapshot is true for it too)
 void Port_PictureMarkHeld(const void* borg8Header);
-// The options menu's line: "PICTURE: 4:3" / "PICTURE: WIDE"; Left/Right flip it; the saver writes the CVar and
-// switches libultraship's aspect CVars (port/main.cpp).
-const char* Port_PictureOptionText();
+// Flips the shape (the script command "picture"); the saver switches libultraship's aspect CVars (port/main.cpp),
+// nothing is saved.
 void Port_PictureOptionFlip();
 void Port_PictureSetSaver(void (*saver)(Port_PictureShape shape));

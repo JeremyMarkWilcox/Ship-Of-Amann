@@ -5,7 +5,7 @@
 #include <cmath>
 
 namespace {
-Port_PictureShape sShape = PORT_PICTURE_4_3;
+Port_PictureShape sShape = PORT_PICTURE_WIDE;   // Q46: always wide for players (4:3 only for the test scripts)
 float sFrameAspect = 4.0f / 3.0f;
 float sCameraOverride = 0.0f;
 float sSpanFactor = 0.0f;   // the span scope's factor while one lives
@@ -111,9 +111,6 @@ float Port_PictureViewCos(float gameCos, float angleRadians) {
     // plus 7 degrees: a tree's trunk is what is tested, and its canopy reaches further in (Jeremy still saw
     // pop-in at the exact widening)
     return cosf(atanf(tanf(angleRadians) * f) + 0.122f);
-}
-const char* Port_PictureOptionText() {
-    return sShape == PORT_PICTURE_WIDE ? "PICTURE: WIDE" : "PICTURE: 4:3";
 }
 void Port_PictureOptionFlip() {
     sShape = sShape == PORT_PICTURE_WIDE ? PORT_PICTURE_4_3 : PORT_PICTURE_WIDE;

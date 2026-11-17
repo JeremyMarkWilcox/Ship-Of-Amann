@@ -6,6 +6,7 @@
 #include <imgui.h>
 #include <cstdio>
 #include "ship/window/gui/GuiWindow.h"
+#include "ship/window/Window.h"
 #include "port/contpak.h"
 #include "port/port_log.h"
 #include "port/script.h"
@@ -31,6 +32,7 @@ namespace {
 
 PortDebugFrame gFrame = {};
 std::shared_ptr<Ship::ConsoleVariable> gCvars;   // for the 2D filter settings (stage F)
+std::weak_ptr<Ship::Window> gWindow;   // Alt+Enter toggles its full screen (Q46)
 
 const char* AppStateName(int s) {
     switch (s) {
@@ -107,6 +109,9 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
         // F11: a bug report with a screenshot (port/report.h, stage J)
         if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) Port_ReportRequest();
+        // Alt+Enter: full screen or a window (Q46; libultraship's F11 for it is moved off, port/main.cpp)
+        if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && (ImGui::IsKeyDown(ImGuiKey_LeftAlt) || ImGui::IsKeyDown(ImGuiKey_RightAlt)))
+            if (auto w = gWindow.lock()) w->ToggleFullscreen();
         // F9 / F10: quick save / quick load (port/tools.h, stage T5)
         if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) Port_ToolsRequestSave("quick");
         if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) Port_ToolsRequestLoad("quick");
@@ -515,6 +520,7 @@ void Port_DebugSetFrame(const PortDebugFrame& frame) { gFrame = frame; }
 std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::ConsoleVariable> cvars,
                                                       std::shared_ptr<Ship::Window> window) {
     gCvars = cvars;
+    gWindow = window;
     return std::make_shared<DebugWindow>(cvars, window, "gWindows.AmannDebug", true, "Ship Of Amann",
                                          ImVec2(340, 300), 0);
 }

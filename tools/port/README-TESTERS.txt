@@ -13,6 +13,7 @@ Setting up
    version, the game says so in a box when it starts.
 3. Run ship-of-amann.exe. Windows may say "Windows protected your PC" because the exe isn't signed:
    click "More info", then "Run anyway".
+4. The game starts full screen. Alt+Enter switches to a window and back.
 
 Updating to a newer build
 -------------------------

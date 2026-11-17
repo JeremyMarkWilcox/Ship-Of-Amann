@@ -174,11 +174,10 @@ You get 16 save slots instead of 4, autosaves that never touch your own saves, a
 
 ## Picture and sound
 
-The game draws at your screen's resolution and at 60 frames a second, in 4:3 by default or widescreen if you choose. These are set for all games, under Options on the title screen or in the pause menu.
+The game draws at your screen's resolution and at 60 frames a second, filling the screen: the scene is wider, not stretched, and the HUD (portraits, sundial, compass, minimap, battle radar) sits at the screen's edges. It starts full screen; **Alt+Enter** switches between full screen and a window (remembered). The settings below are for all games, under Options on the title screen or in the pause menu.
 
 | Setting | Choices (first = default) | What it does |
 | --- | --- | --- |
-| PICTURE | 4:3, WIDE | WIDE fills a widescreen window. The scene is wider, not stretched, and the HUD (portraits, sundial, compass, minimap, battle radar) moves out to the screen's edges |
 | 2D FILTER | CRISP, SMOOTH | How menus, text and icons are scaled. CRISP keeps the N64's sharp pixels; SMOOTH blends them |
 | DRAW DISTANCE | ORIGINAL, FAR, FARTHER | Shipped, trees and scenery appear only 20 to 50 steps away. FAR draws them twice as far, with more of the land around you; FARTHER three times |
 | MASTER, MUSIC, SFX, AMBIENCE | volume sliders | Four sliders where the N64 had two. Background sounds (water, wind) now have their own, and the double volume cut on sound effects is fixed (50% gave 25%) |
