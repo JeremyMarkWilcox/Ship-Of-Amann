@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <imgui.h>
 #include <cstdio>
+#include <cfloat>
 #include "ship/window/gui/GuiWindow.h"
 #include "ship/window/Window.h"
 #include "port/contpak.h"
@@ -109,6 +110,22 @@ class DebugWindow : public Ship::GuiWindow {
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
         // F11: a bug report with a screenshot (port/report.h, stage J)
         if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) Port_ReportRequest();
+        // the F11 notice (report.h): a dark box at the top centre over every screen, sized to the window
+        if (const char* notice = Port_ReportNoticeText()) {
+            ImGuiIO& io = ImGui::GetIO();
+            ImFont* font = ImGui::GetFont();
+            float size = io.DisplaySize.y / 36.0f;
+            if (size < 14.0f) size = 14.0f;
+            ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, notice);
+            float pad = size * 0.6f;
+            ImVec2 pos((io.DisplaySize.x - text.x) * 0.5f, io.DisplaySize.y * 0.06f);
+            ImDrawList* dl = ImGui::GetForegroundDrawList();
+            dl->AddRectFilled(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
+                              IM_COL32(20, 12, 30, 230), size * 0.3f);
+            dl->AddRect(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
+                        IM_COL32(175, 130, 240, 255), size * 0.3f, 0, 2.0f);
+            dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), notice);
+        }
         // Alt+Enter: full screen or a window (Q46; libultraship's F11 for it is moved off, port/main.cpp)
         if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && (ImGui::IsKeyDown(ImGuiKey_LeftAlt) || ImGui::IsKeyDown(ImGuiKey_RightAlt)))
             if (auto w = gWindow.lock()) w->ToggleFullscreen();
@@ -503,6 +520,12 @@ class DebugWindow : public Ship::GuiWindow {
                 Port_SetSkipSplash(skip);
                 Port_Log("debug window: skip splash %s", skip ? "on" : "off");
             }
+        }
+        // (Q46b) a real access violation, to see the crash box and the report as a tester would; Ctrl must be held
+        if (ImGui::Button("Test the crash box (hold Ctrl)") && ImGui::GetIO().KeyCtrl) {
+            Port_Log("debug window: a test crash");
+            volatile int* nowhere = nullptr;
+            *nowhere = 1;
         }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {

@@ -1,5 +1,6 @@
 // PORT: bug and crash reports (stage J): see port/report.h.
 #include "port/report.h"
+#include <chrono>
 #include "port/mods.h"
 #include "port/port_log.h"
 #include "port/boot.h"
@@ -144,11 +145,32 @@ void Port_ReportRequest() {
 bool Port_ReportPending() {
     return sPending;
 }
+namespace {
+std::string sNotice;
+std::chrono::steady_clock::time_point sNoticeUntil;
+int sReportsThisRun = 0;
+} // namespace
 void Port_ReportTakePending() {
     if (!sPending) return;
     sPending = false;
     std::string folder = Port_ReportWrite("report", "F11: a report asked for while playing", nullptr);
-    if (!folder.empty()) Port_ScreenshotRequestPath((std::filesystem::path(folder) / "screen.png").string());
+    if (folder.empty()) {
+        sNotice = "THE BUG REPORT COULDN'T BE SAVED\n(is the game's folder read-only? Put it in Documents or on the Desktop)";
+    } else {
+        Port_ScreenshotRequestPath((std::filesystem::path(folder) / "screen.png").string());
+        sReportsThisRun++;
+        sNotice = "BUG REPORT SAVED: reports\\" + std::filesystem::path(folder).filename().string() +
+                  "\nZip that folder and send it to " PORT_REPORT_EMAIL " or Discord " PORT_REPORT_DISCORD
+                  "\nThe reports folder opens when you quit the game.";
+    }
+    sNoticeUntil = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+}
+const char* Port_ReportNoticeText() {
+    if (sNotice.empty() || std::chrono::steady_clock::now() > sNoticeUntil) return nullptr;
+    return sNotice.c_str();
+}
+int Port_ReportsThisRun() {
+    return sReportsThisRun;
 }
 const std::string& Port_ReportLastFolder() {
     return sLast;

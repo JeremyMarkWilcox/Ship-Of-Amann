@@ -210,13 +210,13 @@ Keyboard, mouse and any modern controller work out of the box. Every button can 
 
 ## When something goes wrong: reports
 
-Every crash, every freeze and every F11 press writes a report folder next to the game. Sending that folder is the most useful bug report you can make.
+Every crash, every freeze and every F11 press writes a report folder next to the game. Sending that folder is the most useful bug report you can make: zip it and send it to **jeremymarkwilcox@gmail.com** or on Discord to **jerichoblack**.
 
 | What happened | Where the report goes | What you see |
 | --- | --- | --- |
-| The game crashes | `crashes/<date-time>/` | A box saying where the report is |
+| The game crashes | `crashes/<date-time>/` | The game steps aside and a box says where the report is and who to send it to; OK opens the folder |
 | The game freezes for 10 seconds | `crashes/<date-time>/` (a "freeze report") | A box saying where the report is. Close the game or wait: if it comes back, it carries on |
-| You press F11 while playing | `reports/<date-time>/`, with a screenshot | Nothing; the game carries on |
+| You press F11 while playing | `reports/<date-time>/`, with a screenshot | A note at the top of the screen for 10 seconds: the folder's name and who to send it to. The game carries on; the reports folder opens when you quit |
 
 Each folder holds `report.txt` (what happened, where you were on the map, your party and their stats, your settings, the code's stack at that moment and the last lines of the log), plus a copy of the full log and your settings file. F11 is the way to name a spot: a hole in the floor, a wall you walk through, a floating object. Press it standing right there. F12 takes a plain screenshot into `screens/`.
 

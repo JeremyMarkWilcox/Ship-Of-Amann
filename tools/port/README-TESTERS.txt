@@ -25,12 +25,17 @@ The zip's name says which build it is: ShipOfAmann-<date>-<commit>.zip.
 
 When something goes wrong
 -------------------------
-- A crash or a freeze of 10 seconds writes a report folder in crashes\ and shows a box saying where.
-- Press F11 while playing to write a report of where you are, with a screenshot, in reports\. Use
-  it for anything that looks wrong: a hole in the floor, a wall you walk through, a floating object.
-  Stand right on the spot and press it.
+Send reports to:   Email: jeremymarkwilcox@gmail.com      Discord: jerichoblack
+
+- A crash: the game writes a report folder in crashes\ and a box tells you where it is. Press OK
+  and that folder opens. Zip it and send it.
+- Something looks wrong (a hole in the floor, a wall you walk through, a floating object, a quest
+  hint that makes no sense): stand right on the spot and press F11. A note at the top of the screen
+  shows the report's name; keep playing. When you quit, the reports folder opens: zip the report
+  folders and send them, with a line about what you saw.
+- A freeze of 10 seconds also writes a report in crashes\.
 - F12 takes a plain screenshot into screens\.
-Zip up the report's folder and send it. Every report says which build it came from.
+Every report says which build it came from.
 
 What's in this folder
 ---------------------

@@ -186,3 +186,16 @@ amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
     }
 
     int16_t s = (int16_t)(val >> 16);]=] 1)
+
+# ---- Fix 6: its own crash box (found in Q46, 2026-11-16: Jeremy's crash in the options) ----
+# After an access violation libultraship showed "<app> has crashed. Please upload the logs to the support channel in
+# discord." on top of the game's own box (OnLusCrash -> CrashMessage in port/main.cpp, which says where the report is
+# and who to send it to). A tester saw only that generic box. The game's box is the only one now. (Kept to ourselves.)
+set(fix "one crash box")
+amann_lus_replace("${fix}" "src/ship/debug/CrashHandler.cpp"
+    [=[    crashHandler->PrintStack(ex->ContextRecord);
+    MessageBoxA(nullptr,
+                (GetCrashAppName() + " has crashed. Please upload the logs to the support channel in discord.").c_str(),
+                "Crash", MB_OK | MB_ICONERROR);]=]
+    [=[    crashHandler->PrintStack(ex->ContextRecord);
+    /* ship-of-amann fix: the game's crash callback shows the one box (where the report is, who to send it to) */]=] 1)

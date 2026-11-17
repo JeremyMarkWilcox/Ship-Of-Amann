@@ -53,6 +53,7 @@
 #include "ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.h"
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #include <crtdbg.h>
 #endif
 #if __has_include("amann_build.h")
@@ -261,12 +262,22 @@ void OnTerminate() {
     std::abort();
 }
 
-// Says where the report went (Windows: a box; the console otherwise).
+// Says where the report went and who to send it to (Windows: a box in front of the game, then the folder opened;
+// the console otherwise). The freeze watchdog is stopped first: a box waiting for OK is not a freeze (it wrote a
+// second, misleading report while the box sat behind the full-screen window).
 void CrashMessage(const std::string& folder) {
-    std::string text = folder.empty() ? "Ship Of Amann crashed (see logs/ship-of-amann-port.txt)."
-                                      : "Ship Of Amann crashed. The report is in\n" + folder;
+    Port_WatchdogStop();
+    std::string text = folder.empty()
+        ? std::string("Ship Of Amann crashed, and the report couldn't be saved.\n\nPlease send the logs folder (next to "
+                      "the game) to:\n")
+        : "Ship Of Amann crashed. Sorry!\n\nA report was saved in:\n" + folder +
+              "\n\nPlease zip that folder and send it to:\n";
+    text += "    Email: " PORT_REPORT_EMAIL "\n    Discord: " PORT_REPORT_DISCORD "\n\n";
+    text += folder.empty() ? "Thank you!" : "The folder opens when you press OK. Thank you!";
 #ifdef _WIN32
-    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONERROR);
+    if (HWND game = GetActiveWindow()) ShowWindow(game, SW_MINIMIZE);   // (a full-screen window hid the box)
+    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann crashed", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
+    if (!folder.empty()) ShellExecuteA(nullptr, "open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #else
     std::cerr << text << std::endl;
 #endif
@@ -912,6 +923,11 @@ int main(int argc, char** argv) {
         }
     }
     Port_WatchdogStop();
+#ifdef _WIN32
+    // F11 reports written this run: their folder opens now, so the player sees what to send (Q46b)
+    if (Port_ReportsThisRun() > 0)
+        ShellExecuteA(nullptr, "open", (std::filesystem::path(exeDir) / "reports").string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
     Port_DrawCounts draws = Port_GetDrawCounts();
     Port_Log("window closed after %u retraces; frames drawn %u, dropped %u, GUI only %u, twice in a retrace %u",
              sched->retraceCount, draws.drawn, draws.dropped, draws.guiOnly, draws.twice);

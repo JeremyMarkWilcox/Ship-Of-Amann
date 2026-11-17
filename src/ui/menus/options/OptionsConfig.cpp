@@ -120,12 +120,13 @@ static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
 };
 static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages show a group)
-    { OptionsText_Audio, kAudioLines, 4, OptionsWhere_Title | OptionsWhere_Pause },
-    { OptionsText_Graphics, kGraphicsLines, 3, OptionsWhere_Title | OptionsWhere_Pause },
-    { OptionsText_Controls, kControlsLines, 17, OptionsWhere_Title | OptionsWhere_Pause },
+    // (Q46: the counts from the arrays themselves: a hand-written 3 outlived the Picture line and read past the end)
+    { OptionsText_Audio, kAudioLines, (u8)std::size(kAudioLines), OptionsWhere_Title | OptionsWhere_Pause },
+    { OptionsText_Graphics, kGraphicsLines, (u8)std::size(kGraphicsLines), OptionsWhere_Title | OptionsWhere_Pause },
+    { OptionsText_Controls, kControlsLines, (u8)std::size(kControlsLines), OptionsWhere_Title | OptionsWhere_Pause },
     { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_FIRST_GRAPHICS, OptionsWhere_Pause },
     { OptionsText_ForThisGame, kNewGameLines.data(), PORT_ENH_FIRST_GRAPHICS + 1, OptionsWhere_NewGame },
-    { OptionsText_Game, kGameLines, 1, OptionsWhere_Pause },
+    { OptionsText_Game, kGameLines, (u8)std::size(kGameLines), OptionsWhere_Pause },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
