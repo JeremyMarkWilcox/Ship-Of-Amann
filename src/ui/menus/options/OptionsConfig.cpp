@@ -90,26 +90,52 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
              listening ? "PRESS A BUTTON" : Port_PadActionBinding(line->action));
     return sBindLineText;
 }
-// PORT (stage L0): the ENHANCEMENTS group, a line for each row of port/enhance.h's table (its text and help come from
-// the table, by the row in `action`): adding a row there adds its line here.
-static const char* OptionsText_Enhancements() { return "ENHANCEMENTS: THIS GAME"; }   // (N10: the pause menu changes this game's)
-static const char* OptionsText_ForThisGame() { return "FOR THIS GAME"; }               // (N10: the page after a new game's name)
+// PORT (stage L0): the enhancements, a line for each row of port/enhance.h's table (its text and help come from the
+// table, by the row in `action`). Q46 (2026-11-16, Jeremy's pick): in three pages flipped with C-left / C-right, as
+// the Options groups are, so each fits without scrolling: BATTLE, RULES, HELPERS, on the pause menu (this game's) and
+// on the new-game page (with BEGIN on each; Start begins from any line). A new row must be put on one of the pages:
+// the static_assert below counts them.
+static const char* OptionsText_PageBattle() { return "BATTLE: THIS GAME"; }
+static const char* OptionsText_PageRules() { return "RULES: THIS GAME"; }
+static const char* OptionsText_PageHelpers() { return "HELPERS: THIS GAME"; }
 static const char* OptionsText_Begin() { return "BEGIN"; }
-template <size_t... I>
-static constexpr std::array<OptionsLineDef, sizeof...(I)> OptionsEnhanceLines(std::index_sequence<I...>) {
-    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }... }};
+static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES, PORT_ENH_BATTLE_TEXT,
+                                      PORT_ENH_BATTLE_INFO, PORT_ENH_SPELL_DETAILS, PORT_ENH_MOVE_EDGE };
+static constexpr u8 kPageRules[] = { PORT_ENH_REVIVAL, PORT_ENH_ALARON_FALL, PORT_ENH_SAPPHIRE_GEM,
+                                     PORT_ENH_POTION_PRICES, PORT_ENH_THIEF_HIT, PORT_ENH_RANGER_HARVEST };
+static constexpr u8 kPageHelpers[] = { PORT_ENH_QUEST_GUIDE, PORT_ENH_GEAR_COMPARE, PORT_ENH_CART_TRAVEL,
+                                       PORT_ENH_PRICE_DETAILS, PORT_ENH_SKILL_DETAILS, PORT_ENH_CUTSCENE_SPEED,
+                                       PORT_ENH_NO_RETURN };
+// every row before the Graphics ones on exactly one page
+static constexpr bool OptionsPagesCoverRows() {
+    for (u8 row = 0; row < PORT_ENH_FIRST_GRAPHICS; row++) {
+        int seen = 0;
+        for (u8 r : kPageBattle) seen += r == row;
+        for (u8 r : kPageRules) seen += r == row;
+        for (u8 r : kPageHelpers) seen += r == row;
+        if (seen != 1) return false;
+    }
+    return std::size(kPageBattle) + std::size(kPageRules) + std::size(kPageHelpers) == PORT_ENH_FIRST_GRAPHICS;
 }
-static constexpr std::array<OptionsLineDef, PORT_ENH_FIRST_GRAPHICS> kEnhanceLines =   // (N1: the rows from PORT_ENH_FIRST_GRAPHICS on sit in the Graphics group)
-    OptionsEnhanceLines(std::make_index_sequence<PORT_ENH_FIRST_GRAPHICS>());
-static_assert(PORT_ENH_FIRST_GRAPHICS + 1 <= OPTIONS_MAX_LINES, "the ENHANCEMENTS group has more lines than a group may");
-// N10: the new-game page: the same rows (the new-game choices) and BEGIN
-template <size_t... I>
-static constexpr std::array<OptionsLineDef, sizeof...(I) + 1> OptionsNewGameLines(std::index_sequence<I...>) {
-    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, (u8)I, NULL }...,
-              { OptionsLine_Action, OptionsText_Begin, NULL, NULL, Options_BeginAction, "A OR START: BEGIN WITH THESE. B: THE NAME" } }};
+static_assert(OptionsPagesCoverRows(), "every enhancement row (before the Graphics ones) must be on exactly one page");
+static_assert(std::size(kPageHelpers) + 1 <= OPTIONS_ROWS, "a page (with BEGIN) must fit without scrolling");
+template <size_t N, size_t... I>
+static constexpr std::array<OptionsLineDef, N> OptionsPageLines(const u8 (&rows)[N], std::index_sequence<I...>) {
+    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, rows[I], NULL }... }};
 }
-static constexpr std::array<OptionsLineDef, PORT_ENH_FIRST_GRAPHICS + 1> kNewGameLines =
-    OptionsNewGameLines(std::make_index_sequence<PORT_ENH_FIRST_GRAPHICS>());
+template <size_t N, size_t... I>
+static constexpr std::array<OptionsLineDef, N + 1> OptionsPageLinesBegin(const u8 (&rows)[N], std::index_sequence<I...>) {
+    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, rows[I], NULL }...,
+              { OptionsLine_Action, OptionsText_Begin, NULL, NULL, Options_BeginAction, "A OR START: BEGIN. B: THE NAME" } }};
+}
+#define OPTIONS_PAGE(rows) OptionsPageLines(rows, std::make_index_sequence<std::size(rows)>())
+#define OPTIONS_PAGE_BEGIN(rows) OptionsPageLinesBegin(rows, std::make_index_sequence<std::size(rows)>())
+static constexpr auto kBattleLines = OPTIONS_PAGE(kPageBattle);
+static constexpr auto kRulesLines = OPTIONS_PAGE(kPageRules);
+static constexpr auto kHelpersLines = OPTIONS_PAGE(kPageHelpers);
+static constexpr auto kBattleLinesNew = OPTIONS_PAGE_BEGIN(kPageBattle);
+static constexpr auto kRulesLinesNew = OPTIONS_PAGE_BEGIN(kPageRules);
+static constexpr auto kHelpersLinesNew = OPTIONS_PAGE_BEGIN(kPageHelpers);
 // A line's text: a bind's or an enhancement's is made from its row, the others' by their function.
 static const char* OptionsLineText(const OptionsLineDef* line, bool listening, bool newGame) {
     if (line->kind == OptionsLine_Bind) return OptionsBindText(line, listening);
@@ -124,8 +150,12 @@ static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages s
     { OptionsText_Audio, kAudioLines, (u8)std::size(kAudioLines), OptionsWhere_Title | OptionsWhere_Pause },
     { OptionsText_Graphics, kGraphicsLines, (u8)std::size(kGraphicsLines), OptionsWhere_Title | OptionsWhere_Pause },
     { OptionsText_Controls, kControlsLines, (u8)std::size(kControlsLines), OptionsWhere_Title | OptionsWhere_Pause },
-    { OptionsText_Enhancements, kEnhanceLines.data(), PORT_ENH_FIRST_GRAPHICS, OptionsWhere_Pause },
-    { OptionsText_ForThisGame, kNewGameLines.data(), PORT_ENH_FIRST_GRAPHICS + 1, OptionsWhere_NewGame },
+    { OptionsText_PageBattle, kBattleLines.data(), (u8)kBattleLines.size(), OptionsWhere_Pause },
+    { OptionsText_PageRules, kRulesLines.data(), (u8)kRulesLines.size(), OptionsWhere_Pause },
+    { OptionsText_PageHelpers, kHelpersLines.data(), (u8)kHelpersLines.size(), OptionsWhere_Pause },
+    { OptionsText_PageBattle, kBattleLinesNew.data(), (u8)kBattleLinesNew.size(), OptionsWhere_NewGame },
+    { OptionsText_PageRules, kRulesLinesNew.data(), (u8)kRulesLinesNew.size(), OptionsWhere_NewGame },
+    { OptionsText_PageHelpers, kHelpersLinesNew.data(), (u8)kHelpersLinesNew.size(), OptionsWhere_NewGame },
     { OptionsText_Game, kGameLines, (u8)std::size(kGameLines), OptionsWhere_Pause },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))

@@ -1,4 +1,5 @@
-# L0: the ENHANCEMENTS group of the options page, from the pause menu: a screenshot of the group (POTION PRICES:
+# L0: the enhancements on the options page, from the pause menu (Q46: three pages, BATTLE, RULES and HELPERS; each
+# shot; POTION PRICES is the fourth line of RULES): a screenshot of the group (POTION PRICES:
 # ORIGINAL, its help line saying the original prices are a bug), then each setting in turn with Right (GENEROUS,
 # FAIR, STRICT, round to ORIGINAL) and back with Left, the setting checked after each press. A script starts with
 # every enhancement ORIGINAL and never saves a setting, so the config's gAmannEnhPotionPrices is not changed.
@@ -21,12 +22,27 @@ wait 20
 press A
 wait-until options 1 timeout 120
 wait 60
-press CRight                            # Audio -> Graphics -> Controls -> Enhancements
+press CRight                            # Audio -> Graphics -> Controls -> Battle -> Rules
 wait 20
 press CRight
 wait 20
 press CRight
 wait 60
+screenshot enhance-00-page-battle
+press CRight                            # RULES
+wait 60
+screenshot enhance-00-page-rules
+press CRight                            # HELPERS
+wait 60
+screenshot enhance-00-page-helpers
+press CLeft                             # back to RULES
+wait 60
+press DDown                             # Revival -> If Alaron Falls -> Sapphire Gem -> Potion Prices
+wait 20
+press DDown
+wait 20
+press DDown
+wait 30
 screenshot enhance-01-original
 press DRight
 wait 30

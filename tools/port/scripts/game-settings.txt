@@ -20,9 +20,18 @@ wait 180
 press Start                          # to the end of the name
 wait 60
 press A                              # done
-wait-until title 12 timeout 300      # FOR THIS GAME
+wait-until title 12 timeout 300      # the new game's pages (Q46: BATTLE, RULES, HELPERS, BEGIN on each)
 wait 120
-press A                              # POTION PRICES: ORIGINAL -> GENEROUS (the first row)
+screenshot game-settings-00-battle
+press CRight                         # RULES
+wait 60
+press DDown                          # Revival -> If Alaron Falls -> Sapphire Gem -> Potion Prices
+wait 30
+press DDown
+wait 30
+press DDown
+wait 30
+press A                              # POTION PRICES: ORIGINAL -> GENEROUS
 wait 60
 screenshot game-settings-01-page
 press Start                          # BEGIN
@@ -64,8 +73,16 @@ press CRight                         # Graphics
 wait 30
 press CRight                         # Controls
 wait 30
-press CRight                         # Enhancements: this game
+press CRight                         # BATTLE: this game
+wait 30
+press CRight                         # RULES: this game
 wait 60
+press DDown                          # to Potion Prices (the fourth line)
+wait 30
+press DDown
+wait 30
+press DDown
+wait 30
 press A                              # POTION PRICES: GENEROUS -> FAIR
 wait 60
 screenshot game-settings-02-pause

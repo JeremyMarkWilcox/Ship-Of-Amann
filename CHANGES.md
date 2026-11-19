@@ -130,8 +130,8 @@ These don't happen on PC, because they came from the N64's 4 MB of memory or its
 
 Twenty settings change how the game plays or what it shows; each starts at ORIGINAL, and each game keeps its own choices.
 
-- **Before a new game:** after you name the hero, the FOR THIS GAME page sets what the new game starts with. Press A on BEGIN, or Start, to begin. Your choices are remembered for the next new game.
-- **During a game:** the pause menu's Options, group ENHANCEMENTS: THIS GAME. Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
+- **Before a new game:** after you name the hero, three pages set what the new game starts with: BATTLE, RULES and HELPERS (C-left / C-right flips between them). Press A on BEGIN, which is on every page, or Start, to begin. Your choices are remembered for the next new game.
+- **During a game:** the pause menu's Options, the same three pages (BATTLE / RULES / HELPERS: THIS GAME). Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
 - **Loading a save** brings back that game's own choices. Saves made before this feature take your new-game choices.
 
 | Setting | Choices (first = default) | What the other choices do |
