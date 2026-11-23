@@ -66,6 +66,8 @@ bool Port_ToolsPartySetSkill(int member, int skill, int value);
 int Port_ToolsSkillByName(const char* name);   // -1 if none (Alchemist, Diplomat, Healer, Loremaster, Mechanic, Merchant, Ranger, Stealth, Thief, Troubadour, Warrior, Wizard)
 bool Port_ToolsPartyTeachSpell(int member, int spellIndex, int level);   // N5: `spell <member> <0-58> <level>`: into the spell book (the SpellInd order)
 const char* Port_ToolsCombatText();   // N5: `expect text <words>`: the battle text box's text ("" when there is none)
+const char* Port_ToolsPopupText();    // the test audit (B62): `expect popup-text <words>`: the walking message popup's
+                                      // text (a trap's damage, a lock, a sign; "" when none is shown)
 // N5: `roll <n>` / `roll off`: while set, every die the game rolls (RollD, Globals.cpp) shows n (a die with fewer sides
 // shows its highest), so a script can ask for a failed cast, a resisted spell or a weakened one by name.
 void Port_ToolsForceRoll(int value);   // 0: off

@@ -1,0 +1,47 @@
+# Check everything's quick list (the test audit, 2026-11-23; docs/CHECK_EVERYTHING.md): `ship-of-amann
+# --check-everything quick`, `check-everything.bat quick`. The data check, the six scripts that record their sound and
+# the bug scripts, with the sounds' SHA-1s: about 40 minutes on Windows, for a look after a change (everything.txt,
+# about two hours, before a build goes out). The format is everything.txt's, and so are the `sound` lines: a sound
+# changed on purpose changes in both.
+data
+
+# the six that record their sound (the `sound` lines at the end)
+script new-game
+script pause
+script late-skip
+script video-modes
+script fight
+script menus
+
+# the bug fixes (docs/BUGS.md)
+script bug-b01
+script bug-b03
+script bug-b04
+script bug-b07
+script bug-b10
+script bug-b11
+script bug-b13
+script bug-b14
+script bug-b17
+script bug-b21
+script bug-b22
+script bug-b23
+script bug-b24
+script bug-b25
+script bug-b26
+script bug-b27
+script bug-b59
+script bug-b61
+script bug-b62
+script bug-e05
+script bug-q21-fight-on
+script bug-q21
+script bug-q22
+
+sound new-game 6c1bc5754203de542a13a854e34dfab6b610620b
+sound pause 4b679e3e08c291bcf83969ecf141f5a43343274a
+sound late-skip 43a3d4020b03f5a29b8947ba1f1a19a7dade4725
+sound video-modes 3ba548298bd96bd2c89b78ce7caf2cdfe8a9fc2f
+sound fight 59ef4ee3bc7351ab727c429017094539faa6815e
+# (menus' sound isn't listed: it differs between Windows and Linux, since its Controls page waits for a press, which
+# times out on Linux. Linux gives 9157bd01ca61c92f3e6be5ed0221d15a12363119 on 2026-11-23.)

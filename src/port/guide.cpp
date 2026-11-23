@@ -91,6 +91,7 @@ const PortGuideStep kSteps[] = {
     {103, false, "Find Trahern's sword", {67}, {87}, 0, 4, 11, 5, -1.0f, -1.0f},   // O03 verified
     {104, false, "Look at the camp south of the castle", {67}, {58}, 8, 0, 13, 8, 50.0f, 76.0f},   // O04 verified
     {105, false, "Oriana's visitor", {98}, {101}, 8, 6, 5, 3, 4.0f, 6.0f},   // O05 verified
+    {119, false, "Tell Kendall's family what happened", {67}, {99}, 0, 6, 5, 7, 5.3f, 2.1f},   // O19 verified (2026-11-23, Jeremy: the King gives it with O05: dialogue 925 lines 51-52 "Find Kendall's family and tell them what has happened"; Meriona, talking NPC dialogue 947 in MiscInteriors (5,7), through the farm door J08Farminterior at Overworld (12,8); she shows by computed 5457 (67 set, 99 clear); every ending of 947 sets 99)
     {106, false, "Someone in Erromon may join you", {131}, {375}, 0, 6, 9, 7, 11.0f, 17.0f},   // O06 verified
     {108, false, "A traveller to the west may join you", {245}, {247}, 0, 0, 4, 14, 52.0f, 12.0f},   // O08 verified
     {109, false, "Someone in Port Saiid may join you", {250}, {265}, 0, 2, 1, 7, 11.0f, 9.0f},   // O09 verified

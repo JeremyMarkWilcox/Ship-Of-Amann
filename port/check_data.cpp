@@ -20,6 +20,8 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <set>
+#include <sstream>
 #include <vector>
 
 #include "typedefs.h"
@@ -40,6 +42,8 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/mods.h"
 #include "dialogue/cinematics.h"
 #include "gameclasses/entity.h"
+#include "gameclasses/party.h"
+#include "globals.h"
 #include "combat/CombatEntity.h"
 #include "ui/menuImages.h"
 #include "world/borgMaps.h"
@@ -1772,6 +1776,202 @@ void CheckCheatDeath() {
     });
 }
 
+// The test audit (2026-11-23, claude/SOA_TEST_AUDIT.md): fixes that had no test of their own, each run on made-up
+// characters and fights (only what the fixed function reads is filled in).
+void CheckAuditFixes() {
+    // B39 (U4, sweep S-07): the Shadow merge raises Alaron's Shield skill to the Shadow's (8), at least +2; the ROM's
+    // test was inverted, so he got nothing. ShadowMergeBoost on a party of Alaron and a fight whose fighter 0 is the
+    // Shadow.
+    Guarded("B39: the Shadow merge", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        CharSheet *alaron, *shadow;
+        ALLOC(alaron, 952);
+        ALLOC(shadow, 952);
+        Entity::Init(alaron, IDEnt(entityList[EntInd_Alaron]), 3);
+        Entity::Init(shadow, IDEnt(entityList[EntInd_Shadow]), 3);
+        s8 shield0 = alaron->Skills->capSheildBaseMax();
+        s8 shadowShield = shadow->Skills->getModdedSheild();
+        alignas(Party) static u8 partyStore[sizeof(Party)];
+        alignas(CombatStruct) static u8 combatStore[sizeof(CombatStruct)];
+        alignas(CombatEntity) static u8 shadowStore[sizeof(CombatEntity)];
+        memset(partyStore, 0, sizeof partyStore);
+        memset(combatStore, 0, sizeof combatStore);
+        memset(shadowStore, 0, sizeof shadowStore);
+        Party* fakeParty = (Party*)partyStore;
+        fakeParty->Members[0] = alaron;
+        CombatEntity* shadowFighter = (CombatEntity*)shadowStore;
+        shadowFighter->charSheetP = shadow;
+        CombatStruct* fakeCombat = (CombatStruct*)combatStore;
+        fakeCombat->combatEnts[0] = shadowFighter;
+        Party* party0 = PARTY;
+        CombatStruct* combat0 = gCombatP;
+        u8 merged0 = getEventFlag(FLAG_ShadowMerge);
+        PARTY = fakeParty;
+        gCombatP = fakeCombat;
+        ShadowMergeBoost(0);
+        PARTY = party0;
+        gCombatP = combat0;
+        s8 shield1 = alaron->Skills->capSheildBaseMax();
+        bool merged = getEventFlag(FLAG_ShadowMerge);
+        setEventFlag(FLAG_ShadowMerge, merged0);
+        Entity::Free(alaron);
+        Entity::Free(shadow);
+        HFREE(alaron, __LINE__);
+        HFREE(shadow, __LINE__);
+        Check(shadowShield > 0 && shield1 >= shield0 + 2 && shield1 >= shadowShield && merged && get_memUsed() == before,
+              "B39: the Shadow merge raises Alaron's Shield skill %d -> %d (the Shadow's %d; the ROM gave nothing)", shield0,
+              shield1, shadowShield);
+        clear_gamestatefunnel();
+    });
+
+    // B55 (U13, sweep 3 A-05): Fire and Inferno Flasks meet the target's fire resistance, as weapons and spells do (the
+    // ROM's flasks skipped it: the fire-immune Fire Elemental took the whole blast). FlaskAttack by a made-up thrower
+    // on a Fire Elemental standing where the flask burst (both at (0, 0)), with the resistances CombatEntity::Init
+    // takes from its entity row.
+    Guarded("B55: fire flasks", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        CharSheet *thrower, *elemental;
+        ALLOC(thrower, 952);
+        ALLOC(elemental, 952);
+        Entity::Init(thrower, IDEnt(entityList[EntInd_Alaron]), 3);
+        Entity::Init(elemental, IDEnt(entityList[EntInd_FireElemental]), 3);
+        alignas(CombatStruct) static u8 combatStore[sizeof(CombatStruct)];
+        alignas(CombatEntity) static u8 byStore[sizeof(CombatEntity)];
+        alignas(CombatEntity) static u8 targetStore[sizeof(CombatEntity)];
+        memset(combatStore, 0, sizeof combatStore);
+        memset(byStore, 0, sizeof byStore);
+        memset(targetStore, 0, sizeof targetStore);
+        CombatEntity* by = (CombatEntity*)byStore;
+        CombatEntity* target = (CombatEntity*)targetStore;
+        by->charSheetP = thrower;
+        target->charSheetP = elemental;
+        EntityRAM* row = &gEntityDB->entities[EntInd_FireElemental];
+        for (u32 i = 0; i < 2; i++) {
+            target->resists[i].element = row->Resist[i];
+            target->resists[i].percent = row->resistAmmount[i];
+        }
+        CombatStruct* fakeCombat = (CombatStruct*)combatStore;
+        fakeCombat->EntCount = 1;
+        fakeCombat->combatEnts[0] = target;
+        fakeCombat->textArray = RomString::Load(ROM_PTR(u8, combatstrings_ROM_START_OFFSET),   // the fight's messages
+                                                combatstrings_ROM_END_OFFSET - combatstrings_ROM_START_OFFSET);
+        CombatStruct* combat0 = gCombatP;
+        playerData* actor0 = COMBAT_BLOCK->combatActors[0];   // no actors to animate
+        playerData* actor1 = gGlobals.combatActors[0];
+        COMBAT_BLOCK->combatActors[0] = nullptr;
+        gGlobals.combatActors[0] = nullptr;
+        gCombatP = fakeCombat;
+        bool ok = true;
+        char line[160] = "";
+        for (u8 flask : {(u8)POTION_FIRE, (u8)POTION_INFERNO}) {
+            by->item = flask;
+            s16 want = by->CalcAttackResist(target, 10, ELEMENT_FIRE);
+            int hp0 = Entity::getHPCurrent(elemental);
+            by->FlaskAttack(target, 10);
+            int hp1 = Entity::getHPCurrent(elemental);
+            snprintf(line + strlen(line), sizeof line - strlen(line), "%s%s 10 -> %d, HP %d -> %d", line[0] ? "; " : "",
+                     flask == POTION_FIRE ? "Fire" : "Inferno", target->damage, hp0, hp1);
+            if (want >= 10 || target->damage != want || hp0 - hp1 != want) ok = false;
+        }
+        gCombatP = combat0;
+        COMBAT_BLOCK->combatActors[0] = actor0;
+        gGlobals.combatActors[0] = actor1;
+        RomString::Free(fakeCombat->textArray);
+        Entity::Free(thrower);
+        Entity::Free(elemental);
+        HFREE(thrower, __LINE__);
+        HFREE(elemental, __LINE__);
+        Check(ok && get_memUsed() == before, "B55: flasks on the Fire Elemental (fire x%.2f) meet its resistance: %s (the "
+              "ROM: the whole 10)", row->Resist[0] == ELEMENT_FIRE ? row->resistAmmount[0] : row->resistAmmount[1], line);
+        clear_gamestatefunnel();
+    });
+
+    // B56 (U13, sweep 3 A-06): with two holds on a fighter, the first to end leaves it held; the second frees it (the
+    // ROM freed it when the first ended). Wall of Bones and Web of Starlight on Alaron as a made-up fighter.
+    Guarded("B56: two holds", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        CharSheet* alaron;
+        ALLOC(alaron, 952);
+        Entity::Init(alaron, IDEnt(entityList[EntInd_Alaron]), 3);
+        alignas(CombatEntity) static u8 heldStore[sizeof(CombatEntity)];   // only the flags are used by holds
+        memset(heldStore, 0, sizeof heldStore);
+        CombatEntity* held = (CombatEntity*)heldStore;
+        held->SetFlag(COMBATENT_CANMOVE);
+        Entity::ApplySpellEffect(alaron, SpellInd_WallOfBones, 2, 30 * 60, 5, held);
+        Entity::ApplySpellEffect(alaron, SpellInd_WebOfStarlight, 2, 30 * 60, 5, held);
+        bool heldByBoth = !(held->flags & COMBATENT_CANMOVE);
+        auto clear = [&](u8 spell) {
+            for (u32 i = 0; i < MAGIC_FXMAX; i++)
+                if (alaron->effects[i] && alaron->effects[i]->index == spell) Entity::ClearSpellEffect(alaron, (u8)i, held);
+        };
+        clear(SpellInd_WallOfBones);
+        bool stillHeld = !(held->flags & COMBATENT_CANMOVE);
+        clear(SpellInd_WebOfStarlight);
+        bool freed = (held->flags & COMBATENT_CANMOVE) != 0;
+        for (u32 i = 0; i < MAGIC_FXMAX; i++)
+            if (alaron->effects[i]) Entity::ClearSpellEffect(alaron, (u8)i, nullptr);
+        Entity::Free(alaron);
+        HFREE(alaron, __LINE__);
+        Check(heldByBoth && stillHeld && freed && get_memUsed() == before, "B56: two holds (Wall of Bones, Web of "
+              "Starlight): the first ended leaves the fighter held (%s), the second frees it (%s); the ROM freed it at "
+              "the first", stillHeld ? "yes" : "no", freed ? "yes" : "no");
+        clear_gamestatefunnel();
+    });
+
+    // B69 (U15, sweep 4 C4-04): Heal With Herbs checks the healer's Stamina before the herb is taken: too tired, the
+    // herb stays (the ROM took it first); rested, it is used. HerbHeal on a party of Alaron, hurt, healing himself, in
+    // a made-up fight (out of one it updates the pause menu's pack). HealingFunc2 (a herb's stat restore) got the same
+    // fix; it always updates the pause menu, so it can't run here.
+    Guarded("B69: herbs", [] {
+        load_gamestateFunnel();
+        u32 before = get_memUsed();
+        alignas(Party) static u8 partyStore[sizeof(Party)];
+        alignas(CombatStruct) static u8 combatStore[sizeof(CombatStruct)];
+        memset(combatStore, 0, sizeof combatStore);
+        Party* party = (Party*)partyStore;
+        party->Init();
+        CharSheet* alaron;
+        ALLOC(alaron, 952);
+        Entity::Init(alaron, IDEnt(entityList[EntInd_Alaron]), 3);
+        party->Members[0] = alaron;
+        party->PartySize = 1;
+        ItemID herb = itemID_array[ItemInd_Herb];
+        party->Inventory->AddItem(herb, 2);
+        auto herbs = [&] {
+            s32 i = party->Inventory->GetItemIndex(herb);
+            return i < 0 ? 0 : (int)party->Inventory->GetItemQuantity(i);
+        };
+        CharStats_s* stats = alaron->Stats;
+        int stamina = CharStats::getModded(stats, STAT_STAM);
+        CharStats::addModdedHealth(stats, STAT_STAM, -stamina);   // no Stamina left (and so hurt)
+        bool hurt = Entity::getHPCurrent(alaron) < Entity::getHPMax(alaron);
+        CombatStruct* combat0 = gCombatP;
+        gCombatP = (CombatStruct*)combatStore;
+        char** strings0 = gGlobals.CommonStrings;   // its messages
+        gGlobals.CommonStrings = RomString::Load(ROM_PTR(u8, commonstrings_ROM_START_OFFSET),
+                                                 commonstrings_ROM_END_OFFSET - commonstrings_ROM_START_OFFSET);
+        int herbs0 = herbs();
+        party->HerbHeal(0, 0);
+        int tired = herbs();
+        CharStats::addModdedHealth(stats, STAT_STAM, stamina);
+        CharStats::addModdedHealth(stats, STAT_END, -3);   // rested, still hurt
+        hurt = hurt && Entity::getHPCurrent(alaron) < Entity::getHPMax(alaron);
+        party->HerbHeal(0, 0);
+        int rested = herbs();
+        gCombatP = combat0;
+        RomString::Free(gGlobals.CommonStrings);
+        gGlobals.CommonStrings = strings0;
+        party->Free();
+        Check(hurt && herbs0 == 2 && tired == 2 && rested == 1 && get_memUsed() == before, "B69: Heal With Herbs with no "
+              "Stamina keeps the herb (%d -> %d), rested it uses one (-> %d); the ROM took it either way", herbs0, tired,
+              rested);
+        clear_gamestatefunnel();
+    });
+}
+
 // K11n (B29, B32): spell effects end cleanly: the shields give back all the protection they added (the Spirit and
 // Starlight Shields gave back half in the ROM: a lasting bonus per cast), and Mirror's soak ends with it.
 void CheckSpellEnds() {
@@ -1952,6 +2152,7 @@ void CheckTables() {
     if (gEntityDB) CheckEntityLeak();                       // K11c (B24)
     if (gEntityDB) CheckCheatDeath();                       // K11i (B28)
     if (gEntityDB) CheckSpellEnds();                        // K11n (B29, B32)
+    if (gEntityDB) CheckAuditFixes();                       // the test audit (B39, B56)
     CheckJournal();
 }
 
@@ -2081,6 +2282,61 @@ static void CheckModOrder() {
           "nothing", after.c_str());
     Port_SetMods({}, "");
     fs::remove_all(dir, ec);
+}
+
+// The test audit (2026-11-23; docs/CHECK_EVERYTHING.md): check everything's lists, read where check everything finds
+// them (the working folder, beside the exe, two folders up). Every script in tools/port/scripts is on everything.txt
+// and every one it names is there (the dialogue tour's screenshot runs are tours: tools/port/tours); the quick list's
+// scripts are on the full list and its sound lines are the full list's. Not checked when the tools folder isn't found.
+void CheckEverythingLists() {
+    Section("M18 check everything's lists");
+    Guarded("check everything's lists", [] {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::path root;
+        for (const fs::path& r : {fs::path("."), fs::path(gCheckExeDir), fs::path(gCheckExeDir) / ".." / ".."})
+            if (root.empty() && fs::exists(r / "tools" / "port" / "check" / "everything.txt", ec)) root = r;
+        if (root.empty()) {
+            Line("  (no tools/port/check/everything.txt here, beside the exe or two folders up: not checked)");
+            return;
+        }
+        auto read = [&](const char* name, std::vector<std::string>* scripts, std::vector<std::string>* sounds) {
+            std::ifstream in(root / "tools" / "port" / "check" / name);
+            std::string l;
+            while (std::getline(in, l)) {
+                size_t hash = l.find('#');
+                if (hash != std::string::npos) l.erase(hash);
+                std::istringstream w(l);
+                std::string kind, name1, sha1;
+                if (!(w >> kind)) continue;
+                if (kind == "script" && (w >> name1)) scripts->push_back(name1);
+                else if (kind == "sound" && (w >> name1 >> sha1)) sounds->push_back(name1 + " " + sha1);
+            }
+        };
+        std::vector<std::string> all, allSounds, quick, quickSounds;
+        read("everything.txt", &all, &allSounds);
+        read("quick.txt", &quick, &quickSounds);
+        std::set<std::string> listed(all.begin(), all.end());
+        std::string missing, unlisted, notOnAll;
+        const fs::path scripts = root / "tools" / "port" / "scripts";
+        for (const std::string& n : all)
+            if (!fs::exists(scripts / (n + ".txt"), ec)) missing += " " + n;
+        int files = 0;
+        for (const fs::directory_entry& e : fs::directory_iterator(scripts, ec)) {
+            if (e.path().extension() != ".txt") continue;
+            files++;
+            if (!listed.count(e.path().stem().string())) unlisted += " " + e.path().stem().string();
+        }
+        for (const std::string& n : quick)
+            if (!listed.count(n)) notOnAll += " " + n;
+        Check(!all.empty() && missing.empty() && unlisted.empty(), "check everything's list: %d scripts in "
+              "tools/port/scripts, %d on the list%s%s%s%s", files, (int)all.size(), missing.empty() ? "" : "; no file:",
+              missing.c_str(), unlisted.empty() ? "" : "; not on it:", unlisted.c_str());
+        Check(!quick.empty() && notOnAll.empty() && !quickSounds.empty() && quickSounds == allSounds, "the quick list: %d "
+              "scripts, each on the full list%s%s; its %d sound lines the full list's (%s)", (int)quick.size(),
+              notOnAll.empty() ? "" : " (not:", notOnAll.empty() ? "" : (notOnAll + ")").c_str(), (int)quickSounds.size(),
+              quickSounds == allSounds ? "the same" : "they differ");
+    });
 }
 
 // M4: the mods list (port/mods.h) with a fake source: two mods sharing a map, a file loaded twice, the summary.
@@ -2300,6 +2556,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckBorgAssets();
         CheckGfxWithAssets();
         CheckScreenshotCompare();   // M25
+        CheckEverythingLists();     // the test audit (M18's lists)
         CheckModList();   // M4 (last: it sets a fake mod source for a moment)
     }
 

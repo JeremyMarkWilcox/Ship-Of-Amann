@@ -4659,3 +4659,27 @@ no-op on PC (measured on the A5 screenshots; written up there).
   at 123.7 s; with the state read each retrace, the run passes (221 s, the same flags). `port/main.cpp`: the turbo
   loop reads the state before each script step. Older than M17 (every turbo script ran so; the states they wait for
   last longer); Eternal Chaos has the same loop.
+
+## 2026-11-23: the test audit's items 1-3 (TA1-TA3)
+- TA1: `src/world/globals/ZoneEngine.cpp` (`static_assert`), `port/check_data.cpp` (`CheckAuditFixes`: B39, B55,
+  B56, B69; includes `gameclasses/party.h` and `globals.h`), `src/port/tools.cpp` / `include/port/tools.h`
+  (`Port_ToolsPopupText`), `src/port/script.cpp` / `include/port/script.h` (`expect popup-text`, sharing `expect
+  text`'s code), scripts `bug-b59`, `bug-b61`, `bug-b62`. The data checks put back what they borrow: `PARTY`,
+  `gCombatP`, the combat actors, `gGlobals.CommonStrings` (B69 loads the common strings for its messages; B55 loads
+  the combat strings into its made-up fight, as `Encounter.cpp` does), the Shadow merge's flag. The Fire Elemental's
+  row: physical x0, fire x0 (the entity table's resistances, listed once in a throwaway run).
+- TA2: the 35 `tools/port/scripts/dialogue-shots-*.txt` moved to `tools/port/tours/dialogue-shots/` (no other change;
+  nothing named their path); `CheckEverythingLists` (`port/check_data.cpp`). `tools/port/scripts/guide-o19.txt` (the
+  quest guide's O19, written alongside) is put on the list: the new check found it missing.
+- TA3: `tools/port/check/quick.txt`, `src/port/check_all.cpp` / `include/port/check_all.h` (the list's name),
+  `port/main.cpp` (`--check-everything [<list>]`), `tools/port/linux_check/main.cpp`, `check-everything.bat` (`quick`),
+  `docs/CHECK_EVERYTHING.md`.
+- Checked (Linux, objects in `/tmp/soa`): 423 checks (6 new); `--syntax` ok (main, debug window, draw, pad); all 97
+  scripts in `tools/port/scripts` pass; check everything with the quick list (35 rows: the data check, 29 scripts, the
+  five sounds, all ok in 65 s) and a throwaway list of three (its head "(the mini list)"); the lists' check with a
+  wrong name and a changed SHA-1 in copies of the lists (both FAILED and said what). Without the fixes (the fixes taken
+  back in copies of `ShadowMerge.cpp`, `CombatEntity.cpp`, `Entity.cpp`, `Barter.cpp`, `TrapMenu.cpp`, `Party.cpp`,
+  linked into a throwaway check): the four data checks FAILED (Shield 3 -> 3; the flasks took 10 each; freed at the
+  first hold's end; the herb used while too tired), `bug-b59` FAILED (no "is unharmed"), `bug-b61` FAILED (sold for
+  750: no sword, 1,750 gold), `bug-b62` FAILED ("Alaron took 8 damage!"); the ROM's 25-entry table stops the build at
+  the `static_assert`. The five standing sounds unchanged.

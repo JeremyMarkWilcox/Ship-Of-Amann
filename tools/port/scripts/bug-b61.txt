@@ -1,0 +1,30 @@
+# B61 (the tracker): "Trahern's Sword can be sold before it is returned (his quest can't finish)". U13 (sweep 3 C-05):
+# a shop refuses Trahern's Sword (073A), as it refuses what is worth too little, and a treasure won't take it; the ROM
+# bought it for 750 and his quest (dialogue 936) could no longer end. Becan's shop in Erromon, as shop-tour-tools.txt:
+# the sword given, then `sell item 073A` through the real menu: the merchant refuses (the log: "refused, popup ..."),
+# the sword and the gold stay. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b61.txt
+
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 1000
+give 073A 1                              # Trahern's Sword, in the pack
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # the answers
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+sell item 073A                           # A on it: the merchant refuses (the ROM: the sell confirm, then sold)
+wait-until menujob 0 timeout 1200
+expect menujob 0
+expect item 073A 1                       # still in the pack
+expect gold 1000                         # nothing paid for it
+press-until game 1 B every 60 timeout 1200   # out of the shop and the talk
+wait 60
+quit

@@ -2072,6 +2072,13 @@ const char* Port_ToolsCombatText() {
     const char* t = Utilities::GetWidgetText(gWidgetCombatTextboxP->textW);
     return t ? t : "";
 }
+// The test audit (B62) `expect popup-text <words>`: the walking message popup's text (gGlobals.playerCharStruct.
+// text_window, which its A / B button clears when it closes)
+const char* Port_ToolsPopupText() {
+    if (!Port_GameBooted() || !gGlobals.playerCharStruct.text_window) return "";
+    const char* t = PopupText(gGlobals.playerCharStruct.text_window);
+    return t ? t : "";
+}
 int Port_ToolsNpc(int entity) {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     if (!map || !map->voxelObjs) return -1;

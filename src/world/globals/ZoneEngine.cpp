@@ -48,6 +48,8 @@ u8 EnvPropBools[][2]={{0,0},{1,0},{1,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0
    {0,0}};   // PORT (U6, sweep S-03): the 26th entry. InitEnvProps sets up 26 properties (collision triangles use
              // property 25) and the ROM's table had 25: the 26th read the next two bytes, 00 00 in the ROM, whatever
              // the compiler put there on PC
+static_assert(sizeof(EnvPropBools) / sizeof(EnvPropBools[0]) == 26,
+              "EnvPropBools: an entry for each of InitEnvProps' 26 properties (U6, B38: the ROM's table had 25)");
 
 u16 voxel_index_number=0;
 

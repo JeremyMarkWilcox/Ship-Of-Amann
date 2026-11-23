@@ -45,7 +45,8 @@ enum class Op {
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
     Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink,
     StoryBegin, StoryStep, StoryCheck, StoryDone, StoryEnd, StoryReady, StoryAt,   // (M16, from Eternal Chaos)
-    RecordSteps   // (M20, from Eternal Chaos)
+    RecordSteps,   // (M20, from Eternal Chaos)
+    ExpectPopupText   // (the test audit, B62)
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
 
@@ -259,8 +260,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->name >> word) && (word == "on" || word == "off") && !(in >> a);
             c->value = word == "on";
             c->count = (int)strtol(c->name.c_str(), nullptr, 16);
-        } else if (ok && a == "text") {   // expect text <words...> [timeout <n>] (N5): the battle text box shows the words
-            c->op = Op::ExpectText;         // (any case) now, or within n retraces (0: now)
+        } else if (ok && (a == "text" || a == "popup-text")) {   // expect text <words...> [timeout <n>] (N5): the battle
+            // text box shows the words (any case) now, or within n retraces (0: now); expect popup-text (the test audit,
+            // B62): the walking message popup does (a trap's damage, a lock, a sign)
+            c->op = a == "text" ? Op::ExpectText : Op::ExpectPopupText;
             std::string word;
             c->name.clear();
             c->timeout = 0;
@@ -970,15 +973,17 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         }
-        case Op::ExpectText: {   // (N5)
-            std::string have = Port_ToolsCombatText(), want = c.name;
+        case Op::ExpectText:   // (N5)
+        case Op::ExpectPopupText: {   // (the test audit, B62)
+            const char* where = c.op == Op::ExpectText ? "the battle text" : "the popup";
+            std::string have = c.op == Op::ExpectText ? Port_ToolsCombatText() : Port_ToolsPopupText(), want = c.name;
             for (char& ch : have) ch = (char)tolower((unsigned char)ch);
             for (char& ch : want) ch = (char)tolower((unsigned char)ch);
             if (have.find(want) != std::string::npos) {
-                Port_Log("script line %d: the battle text has \"%s\" at retrace %u: %s", c.line, c.name.c_str(), retrace, have.c_str());
+                Port_Log("script line %d: %s has \"%s\" at retrace %u: %s", c.line, where, c.name.c_str(), retrace, have.c_str());
                 done = true;
             } else if ((int)elapsed >= c.timeout) {
-                Port_Log("script line %d FAILED: the battle text has no \"%s\" (it is \"%s\")", c.line, c.name.c_str(), have.c_str());
+                Port_Log("script line %d FAILED: %s has no \"%s\" (it is \"%s\")", c.line, where, c.name.c_str(), have.c_str());
                 gRun.failures++;
                 done = true;
             } else {

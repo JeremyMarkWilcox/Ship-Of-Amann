@@ -71,6 +71,9 @@
 //   where [<note>]                           (K11a) log the map, cell, position, velocity and the cells beside
 //   dismiss <name>                           (K11c) the member leaves (Party::removeAliveMemberByID, as dialogue)
 //   expect-standing                          (K11b) the player isn't falling (and is above y -50)
+//   expect popup-text <words> [timeout <n>]  (the test audit, B62) the walking message popup (a trap's damage, a lock,
+//                                            a sign) shows the words (any case) now or within n retraces; `expect
+//                                            text` the same for the battle text box (N5)
 //   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`

@@ -7,14 +7,18 @@ Chaos and brought over 2026-11-23 (the same code in both games; each has its own
 - **`check-everything.bat`** in the repo's root (a double click): runs it and shows the report at the end.
 - `ship-of-amann --check-everything` (the same; `start "" /wait build\dev44\ship-of-amann.exe --check-everything`
   from a terminal). Exit code 0: everything passed; 1: something failed; 2: it couldn't start (a box says why).
+- **`check-everything.bat quick`** / `ship-of-amann --check-everything quick`: **the quick list**
+  (`tools/port/check/quick.txt`, the test audit, 2026-11-23): the data check, the six scripts that record their sound
+  and the bug scripts (`bug-*`), with the sounds' SHA-1s: about 40 minutes, for a look after a change. The full list
+  before a build goes out. The report is the same file; its head says "(the quick list)" after the time.
 - The N64 Editor: **File > Check everything**: a button, and the report as a page that fills in while it runs (in its
   Eternal Chaos build; the Ship Of Amann build greys the window out for now).
 
 The exe starts itself again for each run and waits for it, so the game's window opens and closes by itself, once
 per script and once for the story run. Leave the windows alone while it runs (a script ignores the controller, but a
 closed window is a failed run). On Windows a script plays at the game's speed (its sound is recorded): Ship Of
-Amann's list has every repo script that passes (93), about two hours in all, so it suits a run while you're away;
-put a `#` before lines to run fewer. The story run is fast (M17).
+Amann's list has every script in `tools/port/scripts` (97 on 2026-11-23), about two hours in all, so it suits a run
+while you're away; put a `#` before lines to run fewer, or run the quick list. The story run is fast (M17).
 
 ## The list: `tools/port/check/everything.txt`
 One line per run, in the order they are run; `#` starts a comment.
@@ -30,7 +34,15 @@ One line per run, in the order they are run; `#` starts a comment.
   waits for a press, which times out on Linux). Should Windows give other values for the rest too, the list takes
   Windows' (it is the Windows run that the list is for) and the Linux check compares against a copy of HEAD.
 
-A new regression script: add a `script` line (and a `sound` line if it records one).
+A new regression script: add a `script` line (and a `sound` line if it records one; a bug's script goes on the quick
+list too). **Every script in `tools/port/scripts` is on the list and passes** (the test audit, 2026-11-23): the data
+check's section "M18 check everything's lists" fails for a script that isn't on it, a line naming no script, or a
+quick list whose scripts aren't all on the full list or whose `sound` lines differ from it (a sound changed on purpose
+changes in both). Runs that are tours, not tests, live elsewhere: the dialogue tour's screenshot runs are in
+`tools/port/tours/dialogue-shots` (Windows; they fail on Linux, which draws no frames).
+
+`tools/port/check/<name>.txt` is a list of its own: `--check-everything <name>` (`quick`, or one made for an
+afternoon's work: letters, digits, - and _).
 
 ## The report: `logs/check-everything.txt` (beside the exe)
 Written again as each run starts and ends, so it can be watched.
@@ -55,5 +67,5 @@ report (or wait 40 minutes) to start again.
 
 ## The code
 `src/port/check_all.cpp` (`include/port/check_all.h`): the list, the runs' results, the sounds, the report; plain
-C++, run on Linux too (`check --check-everything <exeDir>`). Starting the exe: `port/main.cpp` (`RunSelf`, SDL's
-processes). The editor: `src/editor/EditorCheckAll.cpp`, `CheckReport.cpp`.
+C++, run on Linux too (`check --check-everything <exeDir> [<list>]`). Starting the exe: `port/main.cpp` (`RunSelf`,
+SDL's processes). The editor: `src/editor/EditorCheckAll.cpp`, `CheckReport.cpp` (it runs the full list).

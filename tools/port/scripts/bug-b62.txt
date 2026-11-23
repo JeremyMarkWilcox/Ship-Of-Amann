@@ -1,0 +1,22 @@
+# B62 (the tracker): "A trap's message shows the rolled damage, not what was taken". U13 (sweep 3 C-05): a trap never
+# takes a member below 1 Endurance, but the ROM's message showed the roll anyway. GoblinCamp (5, 3)'s trapped chest (map
+# 13653 object 15, trap level 2): Alaron with Endurance 1 and no Mechanic skill (so the disarm fails), the trap goes off
+# and takes nothing: "Alaron took 0 damage!" (the ROM: the roll, 2-8). `expect popup-text` reads the message. About
+# 30 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b62.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+battles off
+warp 1 5 3
+wait 300
+stat 0 END 1                         # Endurance 1: a blow is cut to what leaves 1, here 0
+skill 0 Mechanic 0                   # no one can disarm it
+use 15                               # (K11k) the trapped chest: "There's a ... dangerous trap!", Disarm / Exit
+wait 60
+press A                              # Disarm: it fails and the trap goes off
+expect popup-text took 0 damage timeout 600
+press A                              # the message closed
+wait 60
+expect flag 4981 on                  # its own blown-up flag (C-02)
+quit

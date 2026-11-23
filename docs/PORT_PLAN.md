@@ -2652,3 +2652,35 @@ tasks (M6-M15, M19, M21, M22, M24: the editor's mod tools) and its T phases stay
   brought).
 - The N64 Editor has windows for these (File > Story points, Check everything, Screenshots); its Ship Of Amann build
   greys them out for now (they were Eternal Chaos's alone).
+
+## The test audit (2026-11-23)
+
+What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.md` (claude.ai project). Jeremy,
+2026-11-23: items 1-3 together, then item 8 (the story path to M43). The tasks take the audit's item numbers.
+
+- [x] **TA1. Tests for the nine fixed rows that had none** (finding 2). B38: a `static_assert` on `EnvPropBools`' 26
+  entries (`src/world/globals/ZoneEngine.cpp`: the ROM's 25 stop the build). Data checks (`CheckAuditFixes`, each on
+  made-up characters and fights, as `CheckSpellEnds`): B39 the Shadow merge raises Alaron's Shield skill
+  (`ShadowMergeBoost`: 3 -> 8, the Shadow's), B55 Fire and Inferno Flasks on the Fire Elemental (`FlaskAttack`; its
+  resistances from its entity row, as `CombatEntity::Init`: fire x0, nothing taken), B56 two holds (Wall of Bones and
+  Web of Starlight: held after the first ends, free after the second), B69 Heal With Herbs (`HerbHeal`: with no
+  Stamina the herb stays; rested, one is used; `HealingFunc2` has the same fix but always updates the pause menu's
+  pack, which the data check can't give it). Scripts: `bug-b59` (Alaron's sword on a Fire Elemental, immune to physical
+  blows: "Fire Elemental is unharmed."), `bug-b61` (Becan's shop refuses Trahern's Sword: "I do not want that item.";
+  the sword and the gold stay), `bug-b62` (Goblin Camp (5, 3)'s trapped chest, Endurance 1, no Mechanic: "Alaron took
+  0 damage!"). A tool for it: `expect popup-text <words> [timeout <n>]`, the walking message popup's text
+  (`Port_ToolsPopupText`: `gGlobals.playerCharStruct.text_window`), as `expect text` reads the battle box. B65 (the
+  throw marker's colour): `throw-target`'s shot, approved once on Windows (M25). Each new test fails without its fix
+  (Linux: a build with the fixes taken back in copies of the files: the four checks and the three scripts FAILED; the
+  `static_assert` stopped the build). `docs/BUGS.md`: the nine rows' script column.
+- [x] **TA2. The dialogue tour's screenshot runs apart** (finding 4): the 35 `dialogue-shots-*` moved to
+  `tools/port/tours/dialogue-shots/` (a README there). **Every script in `tools/port/scripts` is on check everything's
+  list and passes**: the data check's section "M18 check everything's lists" fails a script that isn't on the list or
+  a line naming no script, and a quick list whose scripts aren't all on the full list or whose `sound` lines differ (2
+  checks: 423; not checked when the tools folder isn't found).
+- [x] **TA3. A quick list for check everything** (finding 9): `tools/port/check/quick.txt` (the data check, the six
+  scripts that record their sound, the 23 bug scripts and the five sounds: about 40 minutes on Windows);
+  `--check-everything quick`, `check-everything.bat quick`, the Linux check's `check --check-everything <dir> quick`;
+  any `tools/port/check/<name>.txt` the same way (`Port_CheckEverything`'s `list`). The report is the same file; its
+  head says "(the quick list)" after the time (the editor's report reader takes the head's words after the comma, so
+  it shows it too).

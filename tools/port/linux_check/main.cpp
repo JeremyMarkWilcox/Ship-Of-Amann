@@ -1,6 +1,6 @@
 // Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
 //   check <exeDir> [rom]               the same RunCheckData as `ship-of-amann --check-data`
-//   check --check-everything <exeDir>  (M18) as ship-of-amann --check-everything (logs/check-everything.txt)
+//   check --check-everything <exeDir> [<list>]  (M18) as ship-of-amann --check-everything [quick] (logs/check-everything.txt)
 //   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each
 //                                      frame's display list is walked, port/gfx_walk.h, then dropped)
 //   check --script <file> <exeDir>     a scripted run (port/script.h), walking the display lists the same way
@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
             return WEXITSTATUS(r) == 124 ? -2 : WEXITSTATUS(r);
         };
         std::string why;
-        int r = Port_CheckEverything(dir, host, &why);
+        int r = Port_CheckEverything(dir, host, &why, argc > 3 ? argv[3] : "everything");
         if (r == 2) fprintf(stderr, "%s\n", why.c_str());
         return r;
     }

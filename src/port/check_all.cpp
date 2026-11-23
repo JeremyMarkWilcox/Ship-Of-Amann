@@ -48,12 +48,12 @@ std::string LastLine(const fs::path& file) {
     return last;
 }
 
-// The list: where the game runs from (the repo's root, or the Linux check's folder with its tools link), else beside
-// the exe, else the repo's root above build/dev44. *root: the folder its `tools` is in.
-bool FindList(const std::string& exeDir, fs::path* list, fs::path* root) {
+// The list (tools/port/check/<name>.txt): where the game runs from (the repo's root, or the Linux check's folder with
+// its tools link), else beside the exe, else the repo's root above build/dev44. *root: the folder its `tools` is in.
+bool FindList(const std::string& exeDir, const std::string& name, fs::path* list, fs::path* root) {
     std::error_code ec;
     for (const fs::path& r : {fs::path("."), fs::path(exeDir), fs::path(exeDir) / ".." / ".."}) {
-        fs::path p = r / "tools" / "port" / "check" / "everything.txt";
+        fs::path p = r / "tools" / "port" / "check" / (name + ".txt");
         if (fs::exists(p, ec)) {
             *list = p;
             *root = r;
@@ -162,10 +162,18 @@ std::string ExitWords(int code) {
 
 }   // namespace
 
-int Port_CheckEverything(const std::string& exeDir, const PortCheckAllHost& host, std::string* why) {
+int Port_CheckEverything(const std::string& exeDir, const PortCheckAllHost& host, std::string* why,
+                         const std::string& listName) {
     fs::path list, root;
-    if (!FindList(exeDir, &list, &root)) {
-        *why = "no tools/port/check/everything.txt in the working folder, beside the exe or two folders up";
+    bool nameOk = !listName.empty();
+    for (char c : listName)   // (it goes into a path)
+        if (!isalnum((unsigned char)c) && c != '-' && c != '_') nameOk = false;
+    if (!nameOk) {
+        *why = "the list's name \"" + listName + "\": letters, digits, - and _ (tools/port/check/<name>.txt)";
+        return 2;
+    }
+    if (!FindList(exeDir, listName, &list, &root)) {
+        *why = "no tools/port/check/" + listName + ".txt in the working folder, beside the exe or two folders up";
         return 2;
     }
     std::vector<Row> rows;
@@ -189,7 +197,8 @@ int Port_CheckEverything(const std::string& exeDir, const PortCheckAllHost& host
         }
     }
     fs::current_path(root, ec);
-    const std::string started = Now();
+    // (the quick list says so after the time: the editor's report reader takes the head's words after the comma)
+    const std::string started = Now() + (listName == "everything" ? "" : " (the " + listName + " list)");
     const auto fileStart = fs::file_time_type::clock::now();
     const auto t0 = std::chrono::steady_clock::now();
     auto since = [](std::chrono::steady_clock::time_point t) {

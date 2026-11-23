@@ -638,9 +638,9 @@ int main(int argc, char** argv) {
     // path tools/port/story/main.txt played step by step, fast unless slow; its report logs/story-run.txt; then out),
     // --story-point <step> [profile <name>] (M16: a new game at that story point; the player takes over),
     // --record-steps (M20, with --story-point: what the player then plays is written as a story step's lines; F4
-    // stops and starts it: port/record_steps.h), --check-everything (M18: the data check, the scripts, the story run
-    // and the sounds of tools/port/check/everything.txt, each a run of this exe; one report,
-    // logs/check-everything.txt), --approve-screens <name>... | all (M25: script screenshots become the approved
+    // stops and starts it: port/record_steps.h), --check-everything [quick] (M18: the data check, the scripts, the story
+    // run and the sounds of tools/port/check/everything.txt, or quick.txt (the test audit), each a run of this exe; one
+    // report, logs/check-everything.txt), --approve-screens <name>... | all (M25: script screenshots become the approved
     // copies they are compared with: port/screenshot.h), --try <file> (a set-up script, its `quit` lines left out,
     // then the player plays on; a throwaway Controller Pak).
     std::string romPath, scriptPath, playHere, loadSave;
@@ -650,6 +650,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> approveScreens;   // (M25) --approve-screens <name>... | all (port/screenshot.h)
     bool checkData = false, skipSplash = false;
     bool checkEverything = false;        // (M18) --check-everything: the list's runs one after another, one report
+    std::string checkList = "everything";   // --check-everything quick: tools/port/check/quick.txt (the test audit)
     bool recordSteps = false;            // (M20) --record-steps (with --story-point): recording once the player plays
     float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
@@ -680,6 +681,7 @@ int main(int argc, char** argv) {
             checkData = true;
         } else if (a == "--check-everything") {   // (M18) port/check_all.h, docs/CHECK_EVERYTHING.md
             checkEverything = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') checkList = argv[++i];   // [<list>]: quick
         } else if (a == "--record-steps") {   // (M20) port/record_steps.h
             recordSteps = true;
         } else if (a == "--try" && i + 1 < argc) {
@@ -721,7 +723,7 @@ int main(int argc, char** argv) {
             return RunSelf(exe, args, timeoutSeconds);
         };
         std::string why;
-        int r = Port_CheckEverything(exeDir, host, &why);
+        int r = Port_CheckEverything(exeDir, host, &why, checkList);
         std::string report = (std::filesystem::path(exeDir) / "logs" / "check-everything.txt").string();
         if (r == 2) StartupError("--check-everything: " + why, true);
         else printf("Ship Of Amann: check everything %s (%s)\n", r ? "FAILED" : "passed", report.c_str());
