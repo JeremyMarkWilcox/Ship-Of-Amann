@@ -2017,7 +2017,7 @@ static void CheckModOrder() {
 // (The data check runs without mods; the fake source and list are taken away again at the end.)
 void CheckModList() {
     Section("M4 mods list");
-    Port_Mod a, b;
+    Port_Mod a, b, c;   // (T0c: a says nothing (Ship Of Amann's), b says Ship Of Amann; c is made for Eternal Chaos)
     a.path = "mods/a.o2r";
     a.name = "A";
     a.romSha1 = Rom::Sha1();
@@ -2026,7 +2026,12 @@ void CheckModList() {
     b.name = "B";
     b.romSha1 = "0000000000000000000000000000000000000000";
     b.files = {{4059, 9, true}};
-    Port_SetMods({a, b}, "mods");
+    b.game = "Ship-Of-Amann";
+    c.path = "mods/c.o2r";
+    c.name = "C";
+    c.game = "eternal-chaos";
+    c.files = {{4059, 9, false}};
+    Port_SetMods({a, b, c}, "mods");
     Port_SetModFileSource([](const char* path, std::vector<u8>* bytes, std::string* archive) {
         bytes->assign(4, 1);
         *archive = std::string(path) == "borg/4059.b9" ? "mods/b.o2r" : "mods/a.o2r";
@@ -2040,15 +2045,26 @@ void CheckModList() {
     bool paths = Port_ModBorgPath("borg/4059.b9", &n, &t) && n == 4059 && t == 9 && !Port_ModBorgPath("borg/4059.b9x", &n, &t) &&
                  !Port_ModBorgPath("amann/mod.json", &n, &t);
     std::vector<std::string> summary = Port_ModSummary();
-    Check(got && mods.size() == 2 && mods[0].loaded == 1 && mods[1].loaded == 1,
-          "mods list: each file counted once for the mod it came from (A %u, B %u)", mods.size() == 2 ? mods[0].loaded : 0,
-          mods.size() == 2 ? mods[1].loaded : 0);
+    Check(got && mods.size() == 3 && mods[0].loaded == 1 && mods[1].loaded == 1 && mods[2].loaded == 0,
+          "mods list: each file counted once for the mod it came from (A %u, B %u)", mods.size() == 3 ? mods[0].loaded : 0,
+          mods.size() == 3 ? mods[1].loaded : 0);
     Check(conflicts.size() == 1 && conflicts[0].borg == 4059 && conflicts[0].mods.size() == 2 && conflicts[0].used == 1,
           "mods list: the map both mods replace is found, the later mod's copy used (%zu conflicts)", conflicts.size());
     Check(paths && Port_ModMatchesRom(mods[0]) && !Port_ModMatchesRom(mods[1]) && Port_ModFileKinds(mods[0]) == "1 texture, 1 map",
           "mods list: file names read, the ROM's SHA-1 compared, the kinds counted (\"%s\")", Port_ModFileKinds(mods[0]).c_str());
-    Check(summary.size() == 4 && summary[2].find("MADE FOR ANOTHER ROM") != std::string::npos,
+    Check(summary.size() == 5 && summary[2].find("MADE FOR ANOTHER ROM") != std::string::npos,
           "mods list: the summary for the log and reports (%zu lines)", summary.size());
+    // T0c (brought over from Eternal Chaos): each game loads only its own mods: C (made for Eternal Chaos) is listed as
+    // not loaded and is in no conflict; A says nothing (every mod made before the field): Ship Of Amann's
+    Port_Mod e;
+    e.game = "something-else";
+    bool games = Port_ModForThisGame(mods[0]) && Port_ModForThisGame(mods[1]) && !Port_ModForThisGame(mods[2]) &&
+                 Port_ModGameName(mods[0]) == "Ship Of Amann" && Port_ModGameName(mods[2]) == "Eternal Chaos" &&
+                 !Port_ModForThisGame(e) && Port_ModGameName(e) == "something-else" && std::string(kPortModGame) == "ship-of-amann";
+    Check(games && summary.size() == 5 && summary[3].find("MADE FOR Eternal Chaos, NOT LOADED") != std::string::npos &&
+              conflicts.size() == 1 && conflicts[0].mods.size() == 2,
+          "T0c mods kept apart: only Ship Of Amann's load (a mod without \"made_for\" is ours); Eternal Chaos's listed \"%s\"",
+          summary.size() == 5 ? summary[3].c_str() : "?");
     Port_SetModFileSource(nullptr);
     Port_SetMods({}, "");
     Check(!Port_ModsOn() && Port_ModSummary().size() == 1, "mods list: off again for the rest of the check");

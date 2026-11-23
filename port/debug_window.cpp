@@ -314,6 +314,12 @@ class DebugWindow : public Ship::GuiWindow {
                     ImGui::Text("%d. %s %s by %s", i + 1, m.name.c_str(), m.version.c_str(), m.author.c_str());
                     ImGui::TextDisabled("  %s", m.path.c_str());
                     if (!m.description.empty()) ImGui::TextWrapped("  %s", m.description.c_str());
+                    if (!Port_ModForThisGame(m)) {   // T0c: listed, not loaded
+                        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "  Made for %s, not loaded (%s)",
+                                           Port_ModGameName(m).c_str(), Port_ModFileKinds(m).c_str());
+                        ImGui::PopID();
+                        continue;
+                    }
                     if (!Port_ModMatchesRom(m))
                         ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.35f, 1.0f), "  Made for another ROM (%s)", m.romSha1.c_str());
                     ImGui::Text("  %s; the game has loaded %u so far", Port_ModFileKinds(m).c_str(), m.loaded);

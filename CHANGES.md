@@ -220,7 +220,7 @@ Every crash, every freeze and every F11 press writes a report folder next to the
 
 Each folder holds `report.txt` (what happened, where you were on the map, your party and their stats, your settings, the code's stack at that moment and the last lines of the log), plus a copy of the full log and your settings file. F11 is the way to name a spot: a hole in the floor, a wall you walk through, a floating object. Press it standing right there. F12 takes a plain screenshot into `screens/`.
 
-**Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. They load in order of their file names, or in the order `mods/load-order.txt` gives (one file name a line); when two mods replace the same file, the later one wins. The game's log and the debug panel (F2, Mods) list each mod with its name, version, author and files, and any file two mods both replace.
+**Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. They load in order of their file names, or in the order `mods/load-order.txt` gives (one file name a line); when two mods replace the same file, the later one wins. The game's log and the debug panel (F2, Mods) list each mod with its name, version, author and files, and any file two mods both replace. A mod made for another game (its `amann/mod.json` says which) is listed but not loaded.
 
 ## Left as the game shipped
 

@@ -88,9 +88,30 @@ bool Port_ModMatchesRom(const Port_Mod& mod) {
     return a == b;
 }
 
+// ── T0c: the two games' mods kept apart ─────────────────────────────────────
+
+const char* const kPortModGame = "ship-of-amann";
+
+std::string Port_ModGameId(const Port_Mod& mod) {
+    std::string id = Lower(mod.game);
+    return id.empty() ? "ship-of-amann" : id;
+}
+
+std::string Port_ModGameName(const Port_Mod& mod) {
+    std::string id = Port_ModGameId(mod);
+    if (id == "ship-of-amann") return "Ship Of Amann";
+    if (id == "eternal-chaos") return "Eternal Chaos";
+    return mod.game;
+}
+
+bool Port_ModForThisGame(const Port_Mod& mod) {
+    return Port_ModGameId(mod) == kPortModGame;
+}
+
 std::vector<Port_ModConflict> Port_ModConflicts() {
     std::map<std::pair<s32, s32>, Port_ModConflict> byFile;
     for (int i = 0; i < (int)gMods.size(); i++)
+        if (Port_ModForThisGame(gMods[i]))   // (T0c: another game's mod isn't loaded: it competes for nothing)
         for (const Port_ModFile& f : gMods[i].files) {
             Port_ModConflict& c = byFile[{f.borg, f.type}];
             c.borg = f.borg;
@@ -136,6 +157,12 @@ std::vector<std::string> Port_ModSummary() {
         const Port_Mod& m = gMods[i];
         if (!m.opened) {
             snprintf(line, sizeof line, "mods: %zu. %s: COULD NOT BE OPENED (not a readable .o2r)", i + 1, m.path.c_str());
+            out.push_back(line);
+            continue;
+        }
+        if (!Port_ModForThisGame(m)) {   // T0c
+            snprintf(line, sizeof line, "mods: %zu. %s (\"%s\" %s by %s): MADE FOR %s, NOT LOADED (%s)", i + 1, m.path.c_str(),
+                     m.name.c_str(), m.version.c_str(), m.author.c_str(), Port_ModGameName(m).c_str(), Port_ModFileKinds(m).c_str());
             out.push_back(line);
             continue;
         }

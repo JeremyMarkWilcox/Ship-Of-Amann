@@ -332,15 +332,35 @@ bool ModFileFromArchives(const char* path, std::vector<u8>* bytes, std::string* 
 // M5: `order` is the mods' files as handed to libultraship (Port_ModLoadOrder), so the list is in load order and
 // only those (M4 picked archives by "mods" in their path: an empty mods folder, opened as a folder archive, or any
 // archive under a folder named so, was listed). `missing`: names load-order.txt gives with no file.
+// T0c: the mounted archive for a mod file: the same path, else (case and slashes aside) the same full path, else the
+// same file name (the T0c test mods weren't matched on Windows though libultraship added them: logged to find why)
+static std::shared_ptr<Ship::Archive> FindModArchive(Ship::ArchiveManager& archives, const std::string& path) {
+    auto fold = [](std::string s) {
+        for (char& c : s) c = c == '\\' ? '/' : (char)tolower((unsigned char)c);
+        return s;
+    };
+    auto all = archives.GetArchives();
+    for (const auto& open : *all)
+        if (std::filesystem::path(open->GetPath()) == std::filesystem::path(path)) return open;
+    for (const auto& open : *all)
+        if (fold(open->GetPath()) == fold(path)) return open;
+    for (const auto& open : *all)
+        if (fold(std::filesystem::path(open->GetPath()).filename().string()) == fold(std::filesystem::path(path).filename().string())) {
+            Port_Log("mods: %s matched by its file name only (libultraship has \"%s\")", path.c_str(), open->GetPath().c_str());
+            return open;
+        }
+    Port_Log("mods: %s not among libultraship's %zu archives:", path.c_str(), all->size());
+    for (const auto& open : *all) Port_Log("mods:   \"%s\"", open->GetPath().c_str());
+    return nullptr;
+}
+
 void LogMods(Ship::ResourceManager& resources, const std::string& folder, const std::vector<std::string>& order,
              const std::vector<std::string>& missing) {
     auto archives = resources.GetArchiveManager();
     if (!archives) return;
     std::vector<Port_Mod> mods;
     for (const std::string& path : order) {
-        std::shared_ptr<Ship::Archive> a;
-        for (const auto& open : *archives->GetArchives())
-            if (std::filesystem::path(open->GetPath()) == std::filesystem::path(path)) a = open;
+        std::shared_ptr<Ship::Archive> a = FindModArchive(*archives, path);
         Port_Mod m;
         m.path = path;
         m.file = std::filesystem::path(path).filename().string();
@@ -371,10 +391,35 @@ void LogMods(Ship::ResourceManager& resources, const std::string& folder, const 
             if (j.is_object()) {
                 m.romSha1 = j.value("rom_sha1", "");
                 m.madeWith = j.value("made_with", "");
+                m.game = j.value("made_for", "");   // (T0c; "game" is the ROM's title, written by the editor since E4)
             }
         }
         mods.push_back(std::move(m));
     }
+    // T0c: a mod made for the other game (Ship Of Amann's when it doesn't say) is taken back out before the game reads
+    // a file (libultraship rebuilds its file table), so nothing from it reaches the game; then each kept mod's files
+    // are marked again by which archive now serves them
+    bool removed = false;
+    for (Port_Mod& m : mods)
+        if (m.opened && !Port_ModForThisGame(m)) {
+            auto open = FindModArchive(*archives, m.path);
+            std::string mounted = open ? open->GetPath() : "";   // (libultraship's own spelling: RemoveArchive compares strings)
+            if (!mounted.empty()) removed = archives->RemoveArchive(mounted) > 0 || removed;
+            Port_Log("mods: %s is made for %s: not loaded", m.file.c_str(), Port_ModGameName(m).c_str());
+            for (Port_ModFile& f : m.files) f.used = false;
+        }
+    if (removed)
+        for (Port_Mod& m : mods) {
+            if (!m.opened || !Port_ModForThisGame(m)) continue;
+            // (matched as above: plain path equality is what failed on Windows; Eternal Chaos still compares paths here)
+            auto mine = FindModArchive(*archives, m.path);
+            for (Port_ModFile& f : m.files) {
+                char file[32];
+                snprintf(file, sizeof file, "borg/%d.b%d", (int)f.borg, (int)f.type);
+                auto from = archives->GetArchiveFromFile(file);
+                f.used = from && mine && from->GetPath() == mine->GetPath();
+            }
+        }
     Port_SetMods(std::move(mods), folder);
     for (const std::string& line : Port_ModSummary()) Port_Log("%s", line.c_str());
     for (const std::string& name : missing)

@@ -2574,3 +2574,26 @@ port loads what it writes. Jeremy chose the format: **`.o2r` archives, as Ship o
   menus, conversations and combat; 11 rows on the options page; the Controls page's help lines. **Audio (Q28):**
   MASTER, MUSIC, SFX (was "SOUND"), AMBIENCE (`src/port/volume.cpp`, `audio_out.cpp`, `Sfx.cpp`); the double SFX
   volume on one-shot effects fixed. `menus.txt` walks the new order; its recording changed (`7948a5c8...`).
+
+## Brought over from Eternal Chaos (2026-11-23)
+
+Eternal Chaos (the reimagined game, its own private repo since `f5b449c`) kept this plan and went on with its own
+tasks. Jeremy, 2026-11-23: the useful features that aren't gameplay, the tools above all, should be in both games;
+its gameplay and story stay its own. These are its tasks brought here, by hand (no merge), under **their Eternal Chaos
+names**, so a task called M23 is the same thing in both repos (the N64 Editor's notes use those names). Its other M
+tasks (M6-M15, M19, M21, M22, M24: the editor's mod tools) and its T phases stay there. The list was agreed from
+`claude/SOA_BACKPORT_FINDINGS.md` (claude.ai project).
+
+### Tasks
+
+- [x] **T0c. Each game loads only its own mods, and mods are matched on Windows** (Eternal Chaos `42c0094`,
+  `0aefd92`, `2fc28a1`). A mod names its game in `amann/mod.json` `"made_for"` (`ship-of-amann` / `eternal-chaos`; the
+  editor's `"game"` key is the ROM's title); one that doesn't say is Ship Of Amann's (every mod so far). A mod made for
+  another game is taken back out of libultraship before the game reads a file (`LogMods`), listed as "MADE FOR <game>,
+  NOT LOADED" (the log, the reports, F2 > Mods in red) and in no conflict. `kPortModGame` is `"ship-of-amann"` here
+  (`src/port/mods.cpp`; Eternal Chaos has the same code with its id). **The Windows fix:** `LogMods` found a mod's
+  archive by `std::filesystem::path` equality, which failed on Windows for paths that look the same (Eternal Chaos's
+  test mods all read "COULD NOT BE OPENED", 2026-11-08); `FindModArchive` (`port/main.cpp`) tries the same path, then
+  the path with case and slashes folded, then the file name, and logs libultraship's list if none matches. Here it also
+  marks the kept mods' files after a removal (Eternal Chaos still compares paths there). `CheckModList`: 413 checks.
+

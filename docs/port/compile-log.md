@@ -4576,3 +4576,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `port/check_data.cpp`: the spell list prints each spell's special (1 true name, 2 heavy, 3 solar target, 4 lunar).
 - Linux: 393 checks; `spell-escape`, `spell-wraith-touch`, `spell-detect-phase`, `spell-tour-tools`, the five
   `spell-tour-<school>`, `battle-tour-tools`, `item-details`, `hold-spell` passed; the six recorded sounds unchanged.
+
+## 2026-11-23: T0c from Eternal Chaos, each game its own mods (and mods matched on Windows)
+- Brought over by hand from Eternal Chaos `42c0094`, `0aefd92`, `2fc28a1` (its patch applied with offsets, then turned
+  round: `kPortModGame` "ship-of-amann"; see `docs/PORT_PLAN.md`, "Brought over from Eternal Chaos").
+- `include/port/mods.h`, `src/port/mods.cpp`: `Port_Mod::game` (`amann/mod.json` "made_for"), `kPortModGame`,
+  `Port_ModGameId` / `Port_ModGameName` / `Port_ModForThisGame`; another game's mod is in no conflict and its summary
+  line reads "MADE FOR <game>, NOT LOADED (<kinds>)". A mod without the field is Ship Of Amann's.
+- `port/main.cpp` `LogMods`: `FindModArchive` (the same path, else case and slashes folded, else the file name; logs
+  libultraship's archives when none matches): M4's `std::filesystem::path` equality failed on Windows (Eternal Chaos,
+  2026-11-08). Another game's archive is taken back out (`ArchiveManager::RemoveArchive`, which rebuilds the file
+  table) before the game reads a file; the kept mods' files are marked again by which archive serves them, matched with
+  `FindModArchive` too (Eternal Chaos compares paths there: the same Windows slip, not yet seen).
+  `port/debug_window.cpp`: F2 > Mods lists another game's mod in red, "Made for Eternal Chaos, not loaded".
+- `port/check_data.cpp` `CheckModList`: three mods (one without "made_for", one "Ship-Of-Amann", one Eternal Chaos's):
+  the first two load and compete, the third is listed as not loaded (1 new check).
+- Linux (2026-11-23, objects in `/tmp/soa`: the session disk was full): 413 passed. The scripts run without mods
+  (unchanged). Windows: a mod made for Eternal Chaos in `build/dev44/mods` is listed as not loaded; Ship Of Amann's
+  load as before.
+

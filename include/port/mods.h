@@ -33,6 +33,9 @@ struct Port_Mod {
     bool opened = true;         // M5: false when libultraship couldn't open it (a broken zip): none of its files load
     std::string romSha1;        // the ROM it was made against (its amann/mod.json; empty: it doesn't say)
     std::string madeWith;       // (its amann/mod.json: "N64Editor")
+    std::string game;           // T0c: the game it was made for (amann/mod.json "made_for": "ship-of-amann" / "eternal-chaos";
+                                // empty: Ship Of Amann's, every mod made before the field. Its "game" key is the ROM's
+                                // title, "Aidyn Chronicles: The First Mage (US Rev 1)", written by the editor since E4)
     std::vector<Port_ModFile> files;
     u32 loaded = 0;             // of its files, how many the game has loaded so far this run
 };
@@ -44,6 +47,16 @@ bool Port_ModsOn();             // false in scripts and the data check (no sourc
 bool Port_ModBorgPath(const std::string& path, s32* borg, s32* type);
 // Did `mod` say it was made against the ROM loaded now? (No SHA-1 given: true.)
 bool Port_ModMatchesRom(const Port_Mod& mod);
+// ── T0c: the two games' mods kept apart (agreed 2026-11-07; Eternal Chaos's T0c, brought over 2026-11-23) ──
+// Each game loads only its own mods. A mod made for the other game (amann/mod.json "made_for": "eternal-chaos"; a mod
+// that doesn't say is Ship Of Amann's, as every mod made before the field) is listed (F2 > Mods, the log, the
+// reports) as "made for Eternal Chaos, not loaded": port/main.cpp takes its archive back out of libultraship before
+// the game reads a file, so nothing from it reaches the game, and it is in no conflict. The editor's "Save a copy
+// for ..." is the one deliberate way across. Eternal Chaos has the same code with its own id.
+extern const char* const kPortModGame;          // this game's id: "ship-of-amann"
+std::string Port_ModGameId(const Port_Mod& mod);   // its "made_for", lower case; "ship-of-amann" when it doesn't say
+std::string Port_ModGameName(const Port_Mod& mod); // "Ship Of Amann", "Eternal Chaos", or the id as given
+bool Port_ModForThisGame(const Port_Mod& mod);
 // A Borg file two or more mods replace: those mods (indexes into Port_Mods) and the one whose copy is used.
 struct Port_ModConflict {
     s32 borg = -1, type = -1;
