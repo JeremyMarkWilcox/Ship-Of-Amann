@@ -37,72 +37,74 @@ namespace {
 // story flag is set: M06 122 (Erromon reached), M24 308 (the island), M30 438 (the tower entered) and 448 (Niesen's
 // sacrifice), M43 588, O17 582 (Dougal turned enemy). None of these is cleared by a dialogue. Before the tower, a
 // Niesen who leaves brings M30 back on purpose (the tower's door wants him).
+// 2026-11-23: 24 hints reworded by Jeremy after playing the quest lines (the tracker's Quest Guide tab: under 50
+// characters as his rule, 57 the buffer's limit; no names the game hasn't given yet).
 // {id, main, hint, needs (all), clear (none), until, region, cellX, cellY, x, z}
 const PortGuideStep kSteps[] = {
-    {1, true, "Talk to the man on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
+    {1, true, "Someone is on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
     {2, true, "Follow the forest road", {45}, {47}, 0, 0, 8, 8, 61.0f, 5.0f},   // M02 verified
     {3, true, "Leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified
-    {4, true, "Go to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
+    {4, true, "Return to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
     {5, true, "See the King in the throne room", {63}, {67}, 0, 4, 9, 1, 8.0f, 8.0f},   // M05 verified
     {6, true, "Find two companions in the castle", {67}, {5004, 122}, 0, 4, 7, 1, 13.0f, 10.0f},   // M06 verified
     {7, true, "Go to Erromon, the Mirari city", {5004}, {122}, 0, 0, 3, 9, 79.0f, 87.0f},   // M07 verified
     {8, true, "Meet King Txomin", {122}, {140, 166}, 0, 7, 11, 9, 14.0f, 8.0f},   // M08 verified
-    {9, true, "Go to the goblin camp", {140}, {154}, 0, 1, 3, 1, 3.0f, 3.0f},   // M09 verified
+    {9, true, "End goblin raids by dispatching their leader", {140}, {154}, 0, 1, 3, 1, 3.0f, 3.0f},   // M09 verified
     {10, true, "Return to King Txomin", {140, 156}, {166}, 0, 7, 11, 9, 15.0f, 10.0f},   // M10 verified
     {107, false, "Have dinner with Yeraza", {156, 169}, {190}, 0, 7, 1, 11, 10.0f, 10.0f},   // O07 verified
-    {11, true, "Go to Talewok, south-east", {166}, {204}, 0, 0, 9, 13, 78.0f, 7.0f},   // M11 reasoned
-    {12, true, "Ask at the Talewok inn", {204}, {214}, 0, 11, 3, 5, 12.0f, 5.0f},   // M12 verified
-    {13, true, "Talk to the Wizard School's gate", {214}, {215}, 0, 0, 8, 13, 18.0f, 10.0f},   // M13 verified
-    {14, true, "Talk to Ardra in the Wizard School", {215}, {218}, 0, 11, 11, 1, 7.0f, 10.0f},   // M14 verified
+    {11, true, "Journey to Talewok", {166}, {204}, 0, 0, 9, 13, 78.0f, 7.0f},   // M11 reasoned
+    {12, true, "Gather information at the Talewok inn", {204}, {214}, 0, 11, 3, 5, 12.0f, 5.0f},   // M12 verified
+    {13, true, "Talk to the Wizard School's Door Warden", {214}, {215}, 0, 0, 8, 13, 18.0f, 10.0f},   // M13 verified
+    {14, true, "Talk to Ardra", {215}, {218}, 0, 11, 11, 1, 7.0f, 10.0f},   // M14 verified
     {15, true, "Find the Amaranth in the Dryad forest", {218}, {222}, 0, 0, 8, 12, 27.0f, 4.0f},   // M15 verified
     {16, false, "Find the Dryad Queen", {218}, {231}, 0, 0, 7, 12, 58.0f, 52.0f},   // M16 verified
-    {17, true, "Bring the Amaranth to Ardra", {222}, {240}, 0, 11, 11, 1, 6.0f, 6.0f},   // M17 verified
-    {18, true, "Go to Port Saiid, in the west", {240}, {250}, 0, 0, 3, 15, 49.0f, 15.0f},   // M18 verified
+    {17, true, "Return to Ardra with the Amaranth", {222}, {240}, 0, 11, 11, 1, 6.0f, 6.0f},   // M17 verified
+    {18, true, "Go to Port Saiid", {240}, {250}, 0, 0, 3, 15, 49.0f, 15.0f},   // M18 verified
     {19, true, "Find a ship's captain", {250}, {275, 277}, 0, 2, 1, 1, 4.0f, 9.0f},   // M19 verified
     {20, true, "Find the scroll under the city", {250}, {276}, 0, 2, 5, 1, 16.0f, 12.0f},   // M20 verified
     {21, true, "Get the lighthouse keeper's key", {250}, {285}, 0, 0, 5, 15, 12.0f, 48.0f},   // M21 verified
     {22, true, "Light the lighthouse", {276, 285}, {286}, 0, 3, 1, 5, 1.0f, 3.0f},   // M22 verified
     {23, true, "Tell the captain the lighthouse is lit", {277}, {278}, 0, 0, 3, 15, 72.0f, 84.0f},   // M23 verified
     {24, true, "Board the captain's ship", {278}, {3210, 308}, 0, 0, 3, 15, 77.0f, 84.0f},   // M24 verified
-    {25, true, "Explore the island the storm hit", {3210}, {308}, 0, 0, 4, 22, 94.0f, 94.0f},   // M25 reasoned
+    {25, true, "Explore the unsettling island", {3210}, {308}, 0, 0, 4, 22, 94.0f, 94.0f},   // M25 reasoned
     {26, true, "Find Cradawgh on his island", {308}, {320}, 0, 0, 1, 22, 46.0f, 29.0f},   // M26 verified
     {27, true, "Sail back with Captain Amann", {320}, {323}, 0, 0, 1, 22, 84.0f, 82.0f},   // M27 verified
     {28, true, "Return to Ardra in Talewok", {321, 327, 335}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified
     {29, true, "Find Tamberlain in Terminor", {343}, {372}, 0, 8, 7, 1, 60.0f, 108.0f},   // M29 verified
     {30, true, "Meet Niesen at the Terminor inn", {320}, {412, 438, 448}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
     {31, true, "Go to Shamsuk's tower", {403, 412}, {438}, 0, 0, 16, 17, 78.0f, 49.0f},   // M31 verified
-    {32, true, "Climb to the top of the tower", {438}, {2133}, 0, 12, 7, 17, 65.0f, 61.0f},   // M32 verified
+    {32, true, "Battle to the top of the tower", {438}, {2133}, 0, 12, 7, 17, 65.0f, 61.0f},   // M32 verified
     {33, true, "Defeat Shamsuk", {2133}, {458}, 0, 0, 9, 8, 2.0f, 38.0f},   // M33 verified
     {34, true, "Solve the riddle of the desert gate", {458, 477}, {480}, 0, 0, 16, 24, 4.0f, 78.0f},   // M34 verified
     {35, true, "Speak with Zaratas in Ugarit", {480}, {518}, 0, 13, 15, 3, 26.0f, 16.0f},   // M35 verified
-    {36, true, "Find the sword Fate", {518}, {548}, 0, 14, 3, 3, 12.0f, 12.0f},   // M36 verified
+    {36, true, "Find the Fated sword", {518}, {548}, 0, 14, 3, 3, 12.0f, 12.0f},   // M36 verified
     {37, true, "Defeat the Barrow's seven guardians", {518}, {4279}, 0, 9, 4, 1, 3.0f, 7.0f},   // M37 reasoned
-    {38, true, "Defeat Lugash under the Barrow", {548, 4279}, {533}, 0, 9, 7, 3, 21.0f, 13.0f},   // M38 verified
+    {38, true, "Defeat Lugash", {548, 4279}, {533}, 0, 9, 7, 3, 21.0f, 13.0f},   // M38 verified
     {39, true, "Take the Horn of Kynon", {533}, {552}, 0, 9, 8, 3, 18.0f, 21.0f},   // M39 verified
     {40, true, "Return to Zaratas", {551}, {560}, 0, 13, 15, 3, 36.0f, 11.0f},   // M40 verified
     {41, true, "Meet the Shadow", {560}, {563}, 0, 0, 16, 24, 4.3f, 64.7f},   // M41 verified (V2: the desert gate's spot, map 4387 object 10, one of eight; met elsewhere, the flag still ends it)
     {42, true, "Join with the Shadow", {563}, {566}, 0, 0, 16, 24, 4.3f, 64.7f},   // M42 reasoned (V2: as M41)
     {43, true, "Find the dragon Rooughah", {566}, {587, 588}, 0, 10, 1, 3, 7.0f, 19.0f},   // M43 verified
     {44, true, "Return to Gwernia Castle", {588}, {595}, 0, 0, 13, 6, 69.0f, 70.0f},   // M44 reasoned
-    {45, true, "Find Sheridan in the castle", {595}, {597}, 0, 4, 1, 1, 62.0f, 47.0f},   // M45 verified
+    {45, true, "Defend Gwernia Castle", {595}, {597}, 0, 4, 1, 1, 62.0f, 47.0f},   // M45 verified
     {46, true, "Face what waits in the castle", {597}, {598}, 0, 4, 1, 1, 66.0f, 14.0f},   // M46 verified
-    {101, false, "Look around the forest road", {5}, {9}, 6, 0, 8, 8, 89.0f, 3.0f},   // O01 verified
-    {102, false, "Talk to the traveller by the road", {51, 53}, {62, 67}, 7, 0, 9, 8, 79.0f, 52.0f},   // O02 verified
+    {101, false, "There is a strange presence nearby, investigate?", {5}, {9}, 6, 0, 8, 8, 89.0f, 3.0f},   // O01 verified
+    {102, false, "Speak to the traveller by the road", {51, 53}, {62, 67}, 7, 0, 9, 8, 79.0f, 52.0f},   // O02 verified
     {103, false, "Find Trahern's sword", {67}, {87}, 0, 4, 11, 5, -1.0f, -1.0f},   // O03 verified
-    {104, false, "Look at the camp south of the castle", {67}, {58}, 8, 0, 13, 8, 50.0f, 76.0f},   // O04 verified
-    {105, false, "Oriana's visitor", {98}, {101}, 8, 6, 5, 3, 4.0f, 6.0f},   // O05 verified
-    {119, false, "Tell Kendall's family what happened", {67}, {99}, 0, 6, 5, 7, 5.3f, 2.1f},   // O19 verified (2026-11-23, Jeremy: the King gives it with O05: dialogue 925 lines 51-52 "Find Kendall's family and tell them what has happened"; Meriona, talking NPC dialogue 947 in MiscInteriors (5,7), through the farm door J08Farminterior at Overworld (12,8); she shows by computed 5457 (67 set, 99 clear); every ending of 947 sets 99)
+    {104, false, "Locate mysterious camp", {67}, {58}, 8, 0, 13, 8, 50.0f, 76.0f},   // O04 verified
+    {105, false, "Check on Oriana at her hut", {98}, {101}, 8, 6, 5, 3, 4.0f, 6.0f},   // O05 verified
+    {119, false, "Break the news to Kendall's widow", {67}, {99}, 0, 6, 5, 7, 5.3f, 2.1f},   // O19 verified (2026-11-23, Jeremy: the King gives it with O05: dialogue 925 lines 51-52 "Find Kendall's family and tell them what has happened"; Meriona, talking NPC dialogue 947 in MiscInteriors (5,7), through the farm door J08Farminterior at Overworld (12,8); she shows by computed 5457 (67 set, 99 clear); every ending of 947 sets 99)
     {106, false, "Someone in Erromon may join you", {131}, {375}, 0, 6, 9, 7, 11.0f, 17.0f},   // O06 verified
-    {108, false, "A traveller to the west may join you", {245}, {247}, 0, 0, 4, 14, 52.0f, 12.0f},   // O08 verified
-    {109, false, "Someone in Port Saiid may join you", {250}, {265}, 0, 2, 1, 7, 11.0f, 9.0f},   // O09 verified
-    {110, false, "The cave letter", {292}, {295}, 24, 2, 5, 1, 23.0f, 10.0f},   // O10 verified
+    {108, false, "Something large blocks the bridge", {245}, {247}, 0, 0, 4, 14, 52.0f, 12.0f},   // O08 verified
+    {109, false, "Someone at the inn may join you", {250}, {265}, 0, 2, 1, 7, 11.0f, 9.0f},   // O09 verified
+    {110, false, "Search the cave under the city", {292}, {295}, 24, 2, 5, 1, 23.0f, 10.0f},   // O10 verified
     {111, false, "Defeat the trolls on the road", {400}, {399}, 0, 0, 13, 21, 62.0f, 16.0f},   // O11 verified
     {112, false, "Find the zombies in the bog", {391}, {392}, 0, 0, 12, 17, 36.0f, 62.0f},   // O12 verified
     {113, false, "Find Elisheva's tomb", {398}, {429}, 0, 6, 11, 5, 24.0f, 12.0f},   // O13 verified
     {114, false, "Meet the stranger to the south", {351}, {360}, 0, 0, 9, 19, 67.0f, 15.0f},   // O14 reasoned
-    {115, false, "Two in Terminor may join you", {458}, {380, 382}, 0, 8, 3, 5, 16.0f, 11.0f},   // O15 verified
+    {115, false, "Two new companions in Terminor may join you", {458}, {380, 382}, 0, 8, 3, 5, 16.0f, 11.0f},   // O15 verified
     {116, false, "Someone in Ugarit may join you", {458}, {523}, 0, 13, 5, 9, 29.0f, 18.0f},   // O16 verified (V1: needs 458, Shamsuk defeated, so it waits for the desert; the draft had none)
-    {117, false, "Someone in Terminor may join you", {551}, {574, 582}, 0, 8, 3, 5, 10.0f, 5.0f},   // O17 verified
+    {117, false, "A companion in Terminor may join you", {551}, {574, 582}, 0, 8, 3, 5, 10.0f, 5.0f},   // O17 verified
     {118, false, "Visit Gotzone", {566}, {567}, 44, 0, 3, 9, 73.0f, 78.0f},   // O18 verified
 };
 const int kStepCount = (int)(sizeof kSteps / sizeof kSteps[0]);

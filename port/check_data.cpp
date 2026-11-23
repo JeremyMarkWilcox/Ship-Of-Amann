@@ -912,7 +912,11 @@ void CheckGuide() {
         for (int k = 0; k < steps; k++) {
             const PortGuideStep* s = Port_GuideStep(k);
             size_t len = strlen(s->hint);
-            if (len == 0 || len > 38 || strchr(s->hint, '%') || strchr(s->hint, ';')) hints = false;
+            // (2026-11-23) the buffers hold 57 after "Next: " / "NEXT: " (guide.cpp, Journal.cpp: char[64]), and the map line
+            // splits at most 16 words with its "NEXT:" (was 38, the first draft's rule; measured: 57 normal characters fit)
+            int words = 0;
+            for (const char* c = s->hint; *c; c++) words += (*c != ' ' && (c == s->hint || c[-1] == ' '));
+            if (len == 0 || len > 57 || words > 15 || strchr(s->hint, '%') || strchr(s->hint, ';')) hints = false;
             if (!s->main) continue;
             if (s->id <= lastId) order = false;   // (ascending; M16 Pandara is optional since V1, so 45 main steps)
             lastId = s->id;
