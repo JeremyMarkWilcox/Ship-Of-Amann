@@ -20,6 +20,7 @@
 #include "port/sprint.h"
 #include "port/enhance.h"
 #include "port/report.h"
+#include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/tools.h"
 #include "port/mods.h"
 #include <sstream>
@@ -132,6 +133,8 @@ class DebugWindow : public Ship::GuiWindow {
         // F9 / F10: quick save / quick load (port/tools.h, stage T5)
         if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) Port_ToolsRequestSave("quick");
         if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) Port_ToolsRequestLoad("quick");
+        // F4: record a story step by playing: start, and stop (port/record_steps.h, M20)
+        if (ImGui::IsKeyPressed(ImGuiKey_F4, false)) Port_RecordStepsToggle();
         // F7: win the battle; Shift+F7: lose it (port/tools.h, stage T3)
         if (ImGui::IsKeyPressed(ImGuiKey_F7, false))
             Port_ToolsRequestBattle(!(ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)));
@@ -553,7 +556,7 @@ class DebugWindow : public Ship::GuiWindow {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));
             ImGui::TreePop();
         }
-        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report   F5 (hold): turbo x4   F6 (hold): skip   F7: win the battle (Shift: lose)   F9/F10: quick save/load");
+        ImGui::TextDisabled("F2: hide   F12: screenshot   F11: bug report   F4: record a story step   F5 (hold): turbo x4   F6 (hold): skip   F7: win the battle (Shift: lose)   F9/F10: quick save/load");
     }
 };
 

@@ -32,6 +32,7 @@
 #include "port/script.h"    // PORT: scripted input (A4 M8)
 #include "port/dialog_skip.h"   // PORT (L9): the conversation skip
 #include "port/autosave.h"      // PORT (O2): the autosave
+#include "port/record_steps.h"  // PORT (M20, from Eternal Chaos): story steps recorded by playing
 #include "port/guide.h"         // PORT (V1): the quest guide
 
 #define FILENAME "./src/controller.cpp"
@@ -164,6 +165,7 @@ void Controller::ReadInput() {
     Port_ToolsBattleStick(&pads[0].stick_x, &pads[0].stick_y);   // PORT (the spell tour): `walk` in a battle
     Port_DialogSkipPad(&pads[0].button);     // PORT (L9): hold Start 3 s to skip a conversation to its next question
     Port_ToolsSaveTick();                    // PORT (stage T5): quick save / load
+    Port_RecordStepsTick();                  // PORT (M20): a story step being recorded (port/record_steps.h)
     Port_AutosaveTick(pads[0].button);       // PORT (O2): the autosave (a battle, a door, ten minutes)
     Port_GuideTick(pads[0].button);          // PORT (V1): the quest guide's line (a new step, D-pad Up)
     Port_ToolsWarpTick();                    // PORT (stage T4): the warp

@@ -1,0 +1,7 @@
+# Story point profiles (M16, docs/STORY_RUN.md): lines run after a story point loads, for a level of progression or
+# a choice: `story-point <step> profile <name>`. This one is an example of the form.
+
+profile example                            # Alaron a little ahead of the story: level 5, some gold, a potion
+    stat 0 LV 5
+    gold 500
+    give 1009 1

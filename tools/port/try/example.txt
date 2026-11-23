@@ -1,0 +1,14 @@
+# --try (from Eternal Chaos, brought over 2026-11-23): a set-up script, then you have the controls. Run from the repo
+# root:
+#   build\dev44\ship-of-amann.exe --try tools\port\try\example.txt
+# A new game starts fast, the lines below run, and then you play on (a throwaway save file: your own saves are not
+# touched; `quit` lines are left out). Any script line works (include/port/script.h): copy this file and change it
+# to set up whatever you want to try by hand.
+
+skip-splash
+start-game
+battles off                 # no random battles while you look around
+recruit Godric              # a second party member
+gold 5000
+give 1009 2                 # two Strength Potions
+give 100F 1                 # a Defence Potion

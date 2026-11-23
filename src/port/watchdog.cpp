@@ -222,3 +222,10 @@ void Port_WatchdogTestFreeze(int seconds) {
     volatile unsigned long long spin = 0;
     while (std::chrono::steady_clock::now() < until) spin++;
 }
+
+void Port_ProblemBox(const std::string& text) {   // (from Eternal Chaos's E9g)
+    Port_Log("%s", text.c_str());
+#ifdef _WIN32
+    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+#endif
+}

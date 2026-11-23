@@ -31,6 +31,7 @@
 #include "dialogue/dialoug.h"
 #include "borg/freeQueue.h"
 #include "port/no_return.h"   // PORT (N2)
+#include "port/record_steps.h"   // PORT (M20, from Eternal Chaos)
 #include "port/cart_travel.h"   // PORT (U33, Q36)
 
 // Event flag read after every flag change; its value is never used.
@@ -107,6 +108,7 @@ void NOOP_tp(voxelObject *v) {
 
 // Use a map object (its type's "use" function).
 void run_voxelFuncs0(voxelObject *v, u16 A, u32 B) {
+    Port_RecordUse(v, A);   // PORT (M20): a story step being recorded keeps it (`use <object>` / `talk <entity>`)
     // (the original's table type took a 32-bit second argument: B isn't masked)
     ((void (*)(voxelObject *, u32, u16))gVoxelUseFuncs[v->header.type])(v, B, A);
 }

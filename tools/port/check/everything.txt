@@ -1,0 +1,122 @@
+# Check everything (M18, from Eternal Chaos; docs/CHECK_EVERYTHING.md): what `ship-of-amann --check-everything` runs,
+# in this order, one after another, and the standing list of the recorded sounds. The report: logs/check-everything.txt
+# beside the exe.
+#   data                  the data check (--check-data)
+#   script <name>         tools/port/scripts/<name>.txt (--script)
+#   story                 the story run (--story-run: every step, fast; it makes the story points again)
+#   sound <name> <SHA-1>  audio/<name>.wav (a script's `audio-dump <name>`) must have this SHA-1 (as `sha1sum` and
+#                         `certutil -hashfile <file> SHA1` give it). A sound changed on purpose: the report shows
+#                         the new SHA-1; put it here.
+# Every repo script that passes on Linux is here (93 on 2026-11-23). On Windows each plays at the game's speed: about
+# two hours in all. To run fewer, put a # before a line. Not here: the dialogue-shots-* scripts (Windows screenshot
+# runs; they fail on Linux, which draws no frames).
+data
+
+# the six that record their sound (the `sound` lines at the end)
+script new-game
+script pause
+script late-skip
+script video-modes
+script fight
+script menus
+
+# the bug fixes (docs/BUGS.md)
+script bug-b01
+script bug-b03
+script bug-b04
+script bug-b07
+script bug-b10
+script bug-b11
+script bug-b13
+script bug-b14
+script bug-b17
+script bug-b21
+script bug-b22
+script bug-b23
+script bug-b24
+script bug-b25
+script bug-b26
+script bug-b27
+script bug-e05
+script bug-q21-fight-on
+script bug-q21
+script bug-q22
+
+# the rest, by name
+script autosave
+script battle-info
+script battle-stick
+script battle-text
+script battle-tour-tools
+script big-spawns
+script camera
+script cart-travel
+script chaos-tower
+script chest-lock
+script combat-speed
+script continue
+script controls
+script conversation-skip
+script cutscene-speed
+script dialogue-tour-tools
+script dismiss-potion
+script door-arrivals
+script draw-distance
+script enhance-options
+script filter-2d-quick
+script freeze
+script game-settings
+script gear-compare
+script gear-slots
+script hold-spell
+script hunt
+script item-details
+script lugash-scene
+script move-edge
+script no-return
+script pause-frames
+script pause-hd
+script pause-timing
+script picture-wide
+script price-details
+script quest-guide
+script quit-game
+script record-steps
+script report-save
+script room-camera
+script save-fixes
+script save-slots
+script save-tour-keep-1
+script save-tour-keep-2
+script save-tour-tools
+script shop-tour-tools
+script spell-details
+script spell-detect-phase
+script spell-escape
+script spell-movement
+script spell-tour-elemental
+script spell-tour-mirror
+script spell-tour-naming
+script spell-tour-necromancy
+script spell-tour-star
+script spell-tour-tools
+script spell-wraith-touch
+script sprint
+script terminor-shop
+script throw-target
+script tools-encounter
+script tools-fight
+script tools-save-warp
+script tools-world
+script trainer-close
+script trek-popup
+
+story
+
+sound new-game 6c1bc5754203de542a13a854e34dfab6b610620b
+sound pause 4b679e3e08c291bcf83969ecf141f5a43343274a
+sound late-skip 43a3d4020b03f5a29b8947ba1f1a19a7dade4725
+sound video-modes 3ba548298bd96bd2c89b78ce7caf2cdfe8a9fc2f
+sound fight 59ef4ee3bc7351ab727c429017094539faa6815e
+# (menus' sound isn't listed: it differs between Windows and Linux, since its Controls page waits for a press, which
+# times out on Linux. Linux gives 9157bd01ca61c92f3e6be5ed0221d15a12363119 on 2026-11-23.)

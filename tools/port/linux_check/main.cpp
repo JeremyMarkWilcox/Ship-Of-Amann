@@ -1,5 +1,6 @@
 // Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
 //   check <exeDir> [rom]               the same RunCheckData as `ship-of-amann --check-data`
+//   check --check-everything <exeDir>  (M18) as ship-of-amann --check-everything (logs/check-everything.txt)
 //   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each
 //                                      frame's display list is walked, port/gfx_walk.h, then dropped)
 //   check --script <file> <exeDir>     a scripted run (port/script.h), walking the display lists the same way
@@ -30,6 +31,12 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sched.h"
+#include "port/story.h"   // (M16)
+#include "port/check_all.h"   // (M18)
+#include "port/record_steps.h"   // (M20)
+#include <filesystem>
+#include <fstream>
+#include <sys/wait.h>
 
 // A crash prints where it happened (linked with -rdynamic, so the frames have function names; c++filt reads them).
 static void OnCrash(int sig) {
@@ -46,6 +53,9 @@ static int Boot(int frames, const std::string& exeDir, const char* script) {
     Port_OpenLog((exeDir + "/logs/ship-of-amann-port.txt").c_str());
     Port_ReportSetPaths(exeDir, exeDir + "/logs/ship-of-amann-port.txt", "", "", "linux-check");   // (stage J)
     Port_ToolsSetSaveFolder((exeDir + "/saves/library").c_str());   // (stage T5)
+    Port_StorySetDir(exeDir);   // (M16: logs/story-run.txt)
+    Port_RecordStepsSetDir(exeDir);   // (M20: logs/recorded-step.txt)
+    Port_AudioDumpSetFolder(exeDir + "/audio");   // (M18: as port/main.cpp; the working folder may be another)
     std::string error;
     if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
         Port_Log("%s", error.c_str());
@@ -157,6 +167,25 @@ int main(int argc, char** argv) {
         int r = Boot(60 * 60 * 60, argv[3], argv[2]);
         if (r == 0 && (Port_ScriptActive() || Port_ScriptFailures())) r = 1;
         Port_Log("script %s", r ? "FAILED" : "passed");
+        return r;
+    }
+    if (argc > 2 && std::string(argv[1]) == "--check-everything") {   // (M18) as ship-of-amann --check-everything
+        std::error_code ec;
+        std::string self = std::filesystem::read_symlink("/proc/self/exe", ec).string();
+        std::string dir = std::filesystem::absolute(argv[2], ec).string();
+        PortCheckAllHost host;
+        host.run = [&](const std::string& kind, const std::string& what, int timeoutSeconds) {
+            std::string story = dir + "/logs/story-run-script.txt";
+            if (kind == "story") std::ofstream(story) << "skip-splash\nstory-run\n";
+            std::string cmd = "timeout " + std::to_string(timeoutSeconds) + " '" + self + "' ";
+            cmd += kind == "data" ? "'" + dir + "'" : "--script '" + (kind == "story" ? story : what) + "' '" + dir + "'";
+            int r = std::system((cmd + " > /dev/null 2>&1").c_str());
+            if (r == -1 || !WIFEXITED(r)) return -1;
+            return WEXITSTATUS(r) == 124 ? -2 : WEXITSTATUS(r);
+        };
+        std::string why;
+        int r = Port_CheckEverything(dir, host, &why);
+        if (r == 2) fprintf(stderr, "%s\n", why.c_str());
         return r;
     }
     std::string exeDir = argc > 1 ? argv[1] : ".";

@@ -4621,3 +4621,41 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `bug-b17`, `bug-b23`, `bug-b24`, `save-tour-tools`, `tools-encounter`, `tools-save-warp` (the scripts using `load`,
   `save-as` or `report`) passed.
 
+## 2026-11-23: the test tools from Eternal Chaos (M16, M17, M18, M20, M25, --try)
+- Brought over by hand (`docs/PORT_PLAN.md`, "Brought over from Eternal Chaos"). Copied whole, with this game's exe
+  name and title in their texts: `include/port/story.h`, `src/port/story.cpp`, `include/port/check_all.h`,
+  `src/port/check_all.cpp`, `include/port/record_steps.h`, `src/port/record_steps.cpp` (as at `58463ff`: Eternal
+  Chaos's M24 later marked its texts for its text table, which isn't here), `tools/port/story/main.txt` and
+  `profiles.txt`, `tools/port/scripts/record-steps.txt`, `check-everything.bat`; M25's patch to
+  `include/port/screenshot.h` and `src/port/screenshot.cpp` applied whole. Put in by hand: `src/port/script.cpp` (the
+  `story-*` lines and their expansion, `record-steps`, a failed lead-in told in a box, the changed shots counted at a
+  script's end), `port/main.cpp` (`--story-run`, `--story-point`, `--record-steps`, `--check-everything` with
+  `RunSelf` and `ExePath`, `--approve-screens`, `--try`), `src/port/tools.cpp` (`Port_ToolsSavePath`, the recorder's
+  warp, `Port_ToolsDialogueHighlight`), `src/port/watchdog.cpp` (`Port_ProblemBox`), `port/debug_window.cpp` (F4),
+  M20's hooks (`Controller.cpp`, `GameTrek.cpp`, `ObjectJumpTables.cpp`), `port/check_data.cpp`
+  (`CheckScreenshotCompare`), `tools/port/linux_check/main.cpp` (the folders, `--check-everything`), `.gitattributes`.
+- Ship Of Amann's own: `tools/port/check/everything.txt` (every repo script that passes on Linux, 93; the five
+  sounds below), `tools/port/try/example.txt` (Eternal Chaos's `merge.txt` tries its own gameplay), the three docs.
+  Q46b's crash box (and the report's folder opened) is left out of a `--script` run (`sScriptRun`, `port/main.cpp`):
+  nobody may be there to press OK, and check everything's run would wait for its timeout (half an hour); the report,
+  the log and the exit code still say it, as the freeze watchdog's box already does in scripts.
+- The sounds (`sha1sum`, Linux, this session): new-game `6c1bc575...`, pause `4b679e3e...`, late-skip `43a3d402...`,
+  video-modes `3ba54829...`, fight `59ef4ee3...` (the standing ones), menus `9157bd01...` (the build before these
+  changes gives the same; the last value in this log, `966767d6...`, is older). menus isn't on the check's list: it
+  differs between Windows and Linux.
+- Checked (Linux, objects in `/tmp/soa2`: the session disk was full): 417 checks (4 new); `--syntax` ok (main,
+  debug window, draw, pad); all 93 repo scripts pass (the 91 older ones also pass on the build before these changes;
+  the seven recorded sounds the same on both); the story run (M01-M03: 221 s of game time, 294 s `slow`, 4 s on the
+  clock); a story point with the example profile (its gold and flags); `record-steps` (its step written);
+  `tools/port/try/example.txt` run as a script; check everything with a throwaway list (all rows; the data check
+  from another working folder; a missing script, a sound from an earlier run and a wrong SHA-1 each FAILED and said
+  why) and the real list read (100 rows). Not tried on Windows yet: the runs started by the exe (SDL's processes),
+  F4, `--try`, `--approve-screens`.
+- Windows (Jeremy, 2026-11-23): the fast story run failed at M02 (`press-until game 1 A`: "game never became 1 (it is
+  12)", 123.7 s). Between the goblin battle and Oriana's talk the game is on the map (state 1) for 5 retraces; the
+  program's turbo loop (T1) stepped the script after each retrace but with the state read at the frame's start, so
+  at turbo 16 a state that short was never seen; the Linux check reads the state each retrace, so it passed. Shown
+  on Linux with a throwaway copy of the check stepping as the program does (`/tmp/soa2/k1/turbo`): the same failure
+  at 123.7 s; with the state read each retrace, the run passes (221 s, the same flags). `port/main.cpp`: the turbo
+  loop reads the state before each script step. Older than M17 (every turbo script ran so; the states they wait for
+  last longer); Eternal Chaos has the same loop.

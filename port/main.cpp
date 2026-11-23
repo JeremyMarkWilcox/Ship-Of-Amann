@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <exception>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -81,6 +82,11 @@
 #include "port/pad.h"
 #include "port/volume.h"
 #include "port/watchdog.h"   // PORT (P5, J4): the freeze watchdog
+#include "port/story.h"   // (M16, from Eternal Chaos)
+#include "port/check_all.h"   // (M18, from Eternal Chaos)
+#include "port/record_steps.h"   // (M20, from Eternal Chaos)
+#include <SDL3/SDL_process.h>
+#include <SDL3/SDL_timer.h>
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -238,6 +244,7 @@ void SetWindowDefaults(Ship::Config& config) {
 }
 
 void CrashMessage(const std::string& folder);
+bool sScriptRun = false;   // a --script run (check everything's runs too): no box after a crash, nobody may close it
 
 // An exception nothing caught ends the program with "abort() has been called" and nothing in the logs: libultraship's
 // DirectX code throws on a failed call or a shader that doesn't compile. Log it first, with what was going on.
@@ -275,6 +282,10 @@ void CrashMessage(const std::string& folder) {
     text += "    Email: " PORT_REPORT_EMAIL "\n    Discord: " PORT_REPORT_DISCORD "\n\n";
     text += folder.empty() ? "Thank you!" : "The folder opens when you press OK. Thank you!";
 #ifdef _WIN32
+    if (sScriptRun) {   // (the report, the log and the exit code say it; a box would hold the run until its timeout)
+        std::cerr << text << std::endl;
+        return;
+    }
     if (HWND game = GetActiveWindow()) ShowWindow(game, SW_MINIMIZE);   // (a full-screen window hid the box)
     MessageBoxA(nullptr, text.c_str(), "Ship Of Amann crashed", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
     if (!folder.empty()) ShellExecuteA(nullptr, "open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -571,6 +582,45 @@ std::string ExeDir(const char* argv0) {
     return std::filesystem::absolute(argv0).parent_path().string();
 }
 
+// (M18) --check-everything: this exe started again for one run of the list (port/check_all.h), from the working
+// folder as it is then, and waited for. The exit code; -1 not started; -2 stopped after the timeout.
+int RunSelf(const std::string& exe, const std::vector<std::string>& args, int timeoutSeconds) {
+    std::vector<const char*> argv = {exe.c_str()};
+    for (const std::string& a : args) argv.push_back(a.c_str());
+    argv.push_back(nullptr);
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*)argv.data());
+    // (not SDL's "background": that gives no exit code. The exe is a windowed program: no console opens.)
+    SDL_Process* p = SDL_CreateProcessWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (!p) return -1;
+    int code = 0;
+    Uint64 end = SDL_GetTicks() + (Uint64)timeoutSeconds * 1000;
+    while (!SDL_WaitProcess(p, false, &code)) {
+        if (SDL_GetTicks() > end) {
+            SDL_KillProcess(p, true);
+            SDL_WaitProcess(p, true, &code);
+            code = -2;
+            break;
+        }
+        SDL_Delay(100);
+    }
+    SDL_DestroyProcess(p);
+    return code;
+}
+std::string ExePath(const char* argv0) {
+#ifdef _WIN32
+    wchar_t buf[MAX_PATH];
+    DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    if (n > 0 && n < MAX_PATH) return std::filesystem::path(buf).string();
+#else
+    std::error_code ec;
+    auto p = std::filesystem::read_symlink("/proc/self/exe", ec);
+    if (!ec) return p.string();
+#endif
+    return std::filesystem::absolute(argv0).string();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -584,8 +634,23 @@ int main(int argc, char** argv) {
     // (E5, the editor's "Play here": a new game started fast, then a warp there; mods on; a throwaway Controller Pak),
     // --load-save <name | path.sav> (M23, from Eternal Chaos: a new game, then that save from the save library or a
     // report's save.sav loaded; the player takes over).
+    // From Eternal Chaos's test tools (2026-11-23): --story-run [from <step>] [to <step>] [slow] (M16, M17: the story
+    // path tools/port/story/main.txt played step by step, fast unless slow; its report logs/story-run.txt; then out),
+    // --story-point <step> [profile <name>] (M16: a new game at that story point; the player takes over),
+    // --record-steps (M20, with --story-point: what the player then plays is written as a story step's lines; F4
+    // stops and starts it: port/record_steps.h), --check-everything (M18: the data check, the scripts, the story run
+    // and the sounds of tools/port/check/everything.txt, each a run of this exe; one report,
+    // logs/check-everything.txt), --approve-screens <name>... | all (M25: script screenshots become the approved
+    // copies they are compared with: port/screenshot.h), --try <file> (a set-up script, its `quit` lines left out,
+    // then the player plays on; a throwaway Controller Pak).
     std::string romPath, scriptPath, playHere, loadSave;
+    std::string tryPath;                 // --try <file>: a script file run as a lead-in (a throwaway Controller Pak), then the player plays on
+    std::string storyRun, storyPoint;    // (M16) --story-run [from <step>] [to <step>] [slow]; --story-point <step> [profile <name>]
+    bool storyRunSet = false;
+    std::vector<std::string> approveScreens;   // (M25) --approve-screens <name>... | all (port/screenshot.h)
     bool checkData = false, skipSplash = false;
+    bool checkEverything = false;        // (M18) --check-everything: the list's runs one after another, one report
+    bool recordSteps = false;            // (M20) --record-steps (with --story-point): recording once the player plays
     float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -593,8 +658,32 @@ int main(int argc, char** argv) {
             romPath = argv[++i];
         } else if (a == "--script" && i + 1 < argc) {
             scriptPath = argv[++i];
+        } else if (a == "--story-run") {   // (M16) the story path played; its report in logs/story-run.txt; then out
+            storyRunSet = true;
+            while (i + 2 < argc && (std::string(argv[i + 1]) == "from" || std::string(argv[i + 1]) == "to")) {
+                storyRun += std::string(" ") + argv[i + 1] + " " + argv[i + 2];
+                i += 2;
+            }
+            if (i + 1 < argc && std::string(argv[i + 1]) == "slow") {   // (M17) at the game's speed, to watch (fast otherwise)
+                storyRun += " slow";
+                i++;
+            }
+        } else if (a == "--story-point" && i + 1 < argc) {   // (M16) a new game at that story point; the player takes over
+            storyPoint = argv[++i];
+            if (i + 2 < argc && std::string(argv[i + 1]) == "profile") {
+                storyPoint += std::string(" profile ") + argv[i + 2];
+                i += 2;
+            }
+        } else if (a == "--approve-screens" && i + 1 < argc) {   // (M25) <name>... | all: the shots become the approved copies
+            while (i + 1 < argc && argv[i + 1][0] != '-') approveScreens.push_back(argv[++i]);
         } else if (a == "--check-data") {
             checkData = true;
+        } else if (a == "--check-everything") {   // (M18) port/check_all.h, docs/CHECK_EVERYTHING.md
+            checkEverything = true;
+        } else if (a == "--record-steps") {   // (M20) port/record_steps.h
+            recordSteps = true;
+        } else if (a == "--try" && i + 1 < argc) {
+            tryPath = argv[++i];
         } else if (a == "--skip-splash") {
             skipSplash = true;
         } else if (a == "--play-here" && i + 3 < argc) {
@@ -619,6 +708,24 @@ int main(int argc, char** argv) {
     std::string exeDir = ExeDir(argv[0]);
     if (checkData) {
         return RunCheckData(romPath, exeDir);
+    }
+    if (checkEverything) {   // (M18) this exe again for each run; the report: logs/check-everything.txt
+        const std::string exe = ExePath(argv[0]);
+        PortCheckAllHost host;
+        host.run = [&](const std::string& kind, const std::string& what, int timeoutSeconds) {
+            std::vector<std::string> args;
+            if (kind == "data") args = {"--check-data"};
+            else if (kind == "script") args = {"--script", what};
+            else args = {"--story-run"};
+            if (!romPath.empty()) args.insert(args.end(), {"--rom", std::filesystem::absolute(romPath).string()});
+            return RunSelf(exe, args, timeoutSeconds);
+        };
+        std::string why;
+        int r = Port_CheckEverything(exeDir, host, &why);
+        std::string report = (std::filesystem::path(exeDir) / "logs" / "check-everything.txt").string();
+        if (r == 2) StartupError("--check-everything: " + why, true);
+        else printf("Ship Of Amann: check everything %s (%s)\n", r ? "FAILED" : "passed", report.c_str());
+        return r;
     }
 
     // The port's own log (stub calls, CRASH, progress): logs/ship-of-amann-port.txt next to the exe.
@@ -646,7 +753,14 @@ int main(int argc, char** argv) {
 
     // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;
-    bool box = scriptPath.empty() && playHere.empty();   // a player is there to read a box
+    if (storyRunSet) {   // (M16) the run as a script of its own (story-run's lines: port/story.h)
+        std::error_code ec;
+        std::filesystem::create_directories(exeDir + "/logs", ec);
+        scriptPath = exeDir + "/logs/story-run-script.txt";
+        std::ofstream(scriptPath) << "skip-splash\nstory-run" << storyRun << "\n";
+    }
+    bool box = scriptPath.empty() && playHere.empty() && storyPoint.empty() && tryPath.empty();   // a player is there to read a box
+    sScriptRun = !scriptPath.empty();
     if (!Rom::Load(romPath, exeDir, &romError)) {
         StartupError(romError, box);
         return 1;
@@ -654,6 +768,14 @@ int main(int argc, char** argv) {
     if (Port_FillData(&romError) < 0) {   // the game's global tables, from the ROM
         StartupError("The ROM's data couldn't be read: " + romError, box);
         return 1;
+    }
+    if (!approveScreens.empty()) {   // (M25: no game: the files copied, then out)
+        Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
+        std::string why;
+        int n = Port_ScreenshotApprove(approveScreens, &why);
+        Port_Log("approve-screens: %d approved%s%s", n, why.empty() ? "" : "; ", why.c_str());
+        std::cout << "Ship Of Amann: " << n << " screenshot(s) approved" << (why.empty() ? "" : "; " + why) << std::endl;
+        return why.empty() ? 0 : 1;
     }
 
     std::shared_ptr<Ship::Context> context;
@@ -673,19 +795,22 @@ int main(int argc, char** argv) {
     // an empty pak of its own (saves/script-pak-1.mpk, port/contpak.h)
     // (play-here: the script's pak too: a warp skips the story's flags, so its saves must not reach the player's pak;
     // --load-save too (M23): the save may be another player's, and start-game needs the empty pak's title, without
-    // CONTINUE: with the player's pak its presses took CONTINUE and loaded the newest autosave)
-    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty());
+    // CONTINUE: with the player's pak its presses took CONTINUE and loaded the newest autosave; and the story points
+    // and --try, whose lead-ins start with start-game too)
+    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty() || !storyPoint.empty() || !tryPath.empty());
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
     // O2: the autosaves' own pak (saves/autosave-pak.mpk): the autosave never touches the player's file
-    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty());
+    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty() || !storyPoint.empty() || !tryPath.empty());
     if (Port_ContPakOpenAuto(autoPath, &pakWhy)) Port_Log("Autosave Pak: %s", autoPath.c_str());
     else Port_Log("Autosave Pak: %s", pakWhy.c_str());
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
     Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
     Port_AudioDumpSetFolder((std::filesystem::path(exeDir) / "audio").string());   // WAV dumps (A6 S4)
     Port_ToolsSetSaveFolder((std::filesystem::path(exeDir) / "saves" / "library").string().c_str());   // T5
+    Port_StorySetDir(exeDir);   // (M16: logs/story-run.txt)
+    Port_RecordStepsSetDir(exeDir);   // (M20: logs/recorded-step.txt)
 
     if (!scriptPath.empty()) {
         std::string why;
@@ -694,6 +819,32 @@ int main(int argc, char** argv) {
             std::cerr << "Ship Of Amann: " << why << std::endl;
             return 1;
         }
+    } else if (!storyPoint.empty()) {   // (M16) the story point loaded, its profile; the player takes over
+        std::string why;
+        std::vector<std::string> lead = {"story-point " + storyPoint};
+        if (recordSteps) lead.push_back("record-steps start");   // (M20: from the moment the player has the controls)
+        if (!Port_ScriptLoadLeadIn(lead, ("story point " + storyPoint).c_str(), &why)) {
+            Port_Log("%s", why.c_str());
+            std::cerr << "Ship Of Amann: --story-point: " << why << std::endl;
+            return 1;
+        }
+        skipSplash = true;
+    } else if (!tryPath.empty()) {
+        // --try: a set-up script (give, recruit, stat ...; its `quit` lines left out), then the player has the controls
+        std::string why;
+        std::vector<std::string> lines;
+        std::ifstream tf(tryPath);
+        for (std::string line; std::getline(tf, line);) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.rfind("quit", 0) != 0) lines.push_back(line);
+        }
+        if (!tf.eof() || lines.empty() || !Port_ScriptLoadLeadIn(lines, ("try " + tryPath).c_str(), &why)) {
+            if (why.empty()) why = "can't read " + tryPath;
+            Port_Log("%s", why.c_str());
+            std::cerr << "Ship Of Amann: --try: " << why << std::endl;
+            return 1;
+        }
+        skipSplash = true;
     } else if (!playHere.empty()) {
         // (E5) the editor's "Play here": New Game as `start-game` does, then the warp (port/tools.h T4); the player
         // takes over after it (port/script.h's lead-in)
@@ -919,7 +1070,13 @@ int main(int argc, char** argv) {
             Port_DrawSetSkip(true);
             Port_SchedRetrace(sched);
             Port_DrawEndRetrace(sched->retraceCount);
-            if (Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1)) scriptEnded = true;
+            if (Port_ScriptActive()) {
+                // (the script sees each retrace's own state, as in the Linux check: given the frame's first state, it
+                // missed a state shorter than the turbo, e.g. the 5 retraces on the map between M02's battle and
+                // Oriana's talk, and the fast story run stopped there on Windows)
+                Port_GetGameStatus(&status);
+                if (!Port_ScriptStep(status, sched->retraceCount + 1)) scriptEnded = true;
+            }
         }
         Port_DrawSetSkip(false);
         auto retraceStart = std::chrono::steady_clock::now();

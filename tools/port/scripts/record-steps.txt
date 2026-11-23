@@ -1,0 +1,23 @@
+# M20 (docs/STORY_RUN.md, "Recording a step"): a story step recorded by playing. The script plays as a player would
+# (the stick, A): a few steps on the first map into the first talk, through it; the recorder writes it as a step's lines
+# (logs/recorded-step.txt beside the exe: a warp to the start, the walk as walk-to points, the talk's waits and
+# presses, `expect flag 45 on`). The check here is that recording runs and writes; a recorded step played back as a
+# story path gives the same flags (checked by hand: docs/port/compile-log.md, M20).
+# (From Eternal Chaos, brought over 2026-11-23.)
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\record-steps.txt
+skip-splash
+start-game
+god on
+wait 30
+warp 0 9 8 15 71                            # near the man on the road
+wait 20                                     # (the warp takes place: the recording begins where the player stands)
+record-steps start
+walk-to 15 76 within 1 timeout 600          # towards him: his talk starts on the way
+wait-until box 1 timeout 900
+press-until box -1 A every 30 timeout 6000
+wait 60
+press-until popup 0 B every 20 timeout 600
+wait 30
+record-steps stop
+expect flag 45 on
+quit

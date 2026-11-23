@@ -132,6 +132,7 @@ bool Port_ToolsDialogueAt(int borg13, int object, int line = -1);   // the dialo
 // list after A, which is pressed too) once the node shows; `wait-until answer 0` waits for the press (-1: refused: fewer
 // options, no node in 30 s, no list in 40 presses). The log names the line picked.
 int Port_ToolsDialogueAnswers();
+int Port_ToolsDialogueHighlight();   // (M20) the option under the highlight at an answer node shown (-1: none shown)
 int Port_ToolsDialogueBox();   // condition `box`: the text box is up (the step D shots wait for it)
 bool Port_ToolsRequestAnswer(int k);
 int Port_ToolsAnswerState();   // 1 pending, 0 picked (or none asked), -1 the last one failed

@@ -33,6 +33,8 @@
 #include "port/watchdog.h"  // PORT (P5)
 #include "port/state_dump.h"   // PORT (U28)
 #include "port/contpak.h"      // PORT (U28: pak keep)
+#include "port/story.h"        // PORT (M16, from Eternal Chaos)
+#include "port/record_steps.h" // PORT (M20, from Eternal Chaos)
 
 void selectResMode(u8 mode);   // src/ui/menus/options/OptionsConfigControl.cpp (A5 G7)
 
@@ -41,7 +43,9 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink,
+    StoryBegin, StoryStep, StoryCheck, StoryDone, StoryEnd, StoryReady, StoryAt,   // (M16, from Eternal Chaos)
+    RecordSteps   // (M20, from Eternal Chaos)
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
 
@@ -82,6 +86,7 @@ struct Run {
     s8 camX = 0, camY = 0;   // the camera stick (stage I2)
     s8 camHeldX = 0, camHeldY = 0;   // (P1) camera <x> <y> held: pushed on every read until the next camera line
     int failures = 0;
+    std::string problem;       // (from Eternal Chaos) a lead-in that failed (a story point): told in a box when it ends
 } gRun;
 
 bool ParseButtons(const std::string& s, u16* out) {
@@ -701,6 +706,21 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Skip;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "story-begin" || op == "story-end") {   // (M16, made by story-run: port/story.h)
+        c->op = op == "story-begin" ? Op::StoryBegin : Op::StoryEnd;
+        std::string speed;   // (M17) `story-begin fast`
+        c->value = (in >> speed) && speed == "fast" ? 1 : 0;
+    } else if (op == "story-step" || op == "story-check" || op == "story-done" || op == "story-ready" || op == "story-at") {
+        c->op = op == "story-step" ? Op::StoryStep : op == "story-check" ? Op::StoryCheck : op == "story-done" ? Op::StoryDone
+              : op == "story-ready" ? Op::StoryReady : Op::StoryAt;
+        ok = (bool)(in >> c->name);
+        std::string rest;
+        if (ok && c->op == Op::StoryAt && (in >> rest)) c->words.push_back(rest);
+    } else if (op == "record-steps") {   // record-steps start|stop (M20): a story step recorded (port/record_steps.h)
+        c->op = Op::RecordSteps;
+        std::string word;
+        ok = (bool)(in >> word) && (word == "start" || word == "stop") && !(in >> a);
+        c->value = word == "start";
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -769,6 +789,16 @@ bool AddLine(std::string raw, int line, std::string* why) {
     }
     if (raw == "pak keep" || raw == "pak keep new") {   // U28: the script paks kept between runs (read at load)
         gRun.pakKeep = raw == "pak keep new" ? 2 : 1;
+        return true;
+    }
+    if (Port_StoryIsLine(raw)) {   // (M16) story-run / story-point: the lines they stand for
+        std::vector<std::string> lines;
+        if (!Port_StoryExpand(raw, &lines, why)) {
+            *why = "line " + std::to_string(line) + ": " + *why;
+            return false;
+        }
+        for (const std::string& l : lines)
+            if (!AddLine(l, line, why)) return false;
         return true;
     }
     if (raw == "start-game") {   // K11g: the new game, as every bug script started, fast
@@ -1451,6 +1481,59 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_Log("script line %d: frame height %s", c.line, c.value ? std::to_string(c.value).c_str() : "the window's");
             done = true;
             break;
+        case Op::StoryBegin:   // (M16, M17)
+            Port_StoryBegin(retrace, c.value != 0);
+            done = true;
+            break;
+        case Op::StoryStep:
+            Port_StoryStepStart(c.name, retrace, gRun.failures);
+            done = true;
+            break;
+        case Op::StoryCheck: {
+            std::string why;
+            if (!Port_StoryCheck(c.name, &why)) {
+                Port_Log("script line %d FAILED: %s", c.line, why.c_str());
+                gRun.failures++;
+            }
+            if (Port_StoryStepFailing(gRun.failures)) {   // stop before the step's save: its point stays as it was
+                Port_StoryStepDone(c.name, retrace, gRun.failures, false);
+                if (gRun.problem.empty()) gRun.problem = "The story run stopped at step " + c.name + " (logs/story-run.txt says why).";
+                gRun.next = gRun.commands.size();
+            }
+            done = true;
+            break;
+        }
+        case Op::StoryDone:
+            if (!Port_StoryStepDone(c.name, retrace, gRun.failures)) {   // (the run stops at the step that failed)
+                if (gRun.problem.empty()) gRun.problem = "The story run stopped at step " + c.name + " (logs/story-run.txt says why).";
+                gRun.next = gRun.commands.size();
+            }
+            done = true;
+            break;
+        case Op::StoryEnd:
+            Port_StoryEnd(retrace, gRun.failures);
+            done = true;
+            break;
+        case Op::StoryReady: {
+            std::string why;
+            if (!Port_StoryPointReady(c.name, &why)) {
+                Port_Log("script line %d FAILED: %s", c.line, why.c_str());
+                gRun.failures++;
+                if (gRun.problem.empty()) gRun.problem = why;
+                gRun.next = gRun.commands.size();
+            }
+            done = true;
+            break;
+        }
+        case Op::StoryAt:
+            Port_StoryPointAt(c.name + (c.words.empty() ? "" : " (profile " + c.words[0] + ")"));
+            done = true;
+            break;
+        case Op::RecordSteps:   // (M20)
+            if (c.value) Port_RecordStepsStart();
+            else if (!Port_RecordStepsStop()) Fail(c, "%sno recording to stop, or its file couldn't be written", "", 0, 0);
+            done = true;
+            break;
         case Op::Quit:
             gRun.next = gRun.commands.size();
             done = true;
@@ -1464,6 +1547,7 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
     gRun.active = false;
     if (gRun.leadIn) {   // (E5 play-here) the player takes over; the window stays open
         Port_Log("lead-in: ended at retrace %u, %d failure(s); the player has the controls", retrace, gRun.failures);
+        if (!gRun.problem.empty()) Port_ProblemBox(gRun.problem);   // (a story point that couldn't be loaded: told)
         return true;
     }
     Port_AudioDumpStop();   // a dump still open ends with the script (A6 S4)
@@ -1477,6 +1561,8 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         gRun.failures++;
     }
     Port_Log("script: ended at retrace %u, %d failure(s)", retrace, gRun.failures);
+    if (Port_ScreenshotChanged())   // (M25: flagged, not a failure: a picture changes when the art does)
+        Port_Log("script: %d screenshot(s) CHANGED from their approved copies (screens/compare.txt, screens/changed/)", Port_ScreenshotChanged());
     return false;
 }
 

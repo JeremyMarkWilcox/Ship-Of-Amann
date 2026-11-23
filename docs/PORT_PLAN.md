@@ -2613,4 +2613,42 @@ tasks (M6-M15, M19, M21, M22, M24: the editor's mod tools) and its T phases stay
   it runs on the scripts' throwaway paks now, as `--play-here` (Eternal Chaos has the same slip). A save that isn't
   there is said in a box before the game starts. Script `report-save` (the report's save loaded back: the gold and
   flag of that moment): 413 checks.
-
+- [x] **M16. The story run and story points** (Eternal Chaos `8f2ffa0`; `docs/STORY_RUN.md`). The story as steps
+  (`tools/port/story/main.txt`: `setup`, then `step <id>` blocks of script lines; an id is a quest guide step).
+  `--story-run [from <step>] [to <step>]` (a script's `story-run`) plays them from a new game and checks each (its
+  `expect` lines; nothing left open, the player standing; the guide's step done and the next main step current; a save
+  and load giving the same state), then saves its story point (`saves/library/story-<step>.sav`); the report:
+  `logs/story-run.txt`. `--story-point <step> [profile <name>]` (a script's `story-point`) starts a game there, with a
+  profile's lines on top (`tools/port/story/profiles.txt`). `src/port/story.cpp`, `src/port/script.cpp` (the
+  `story-*` lines), `port/main.cpp`, `Port_ProblemBox` (`src/port/watchdog.cpp`: a story point that can't be loaded
+  says so). The path so far: M01-M03 (Edur's talk; the road, the ambush and the dream; Oriana's hut), the steps
+  Eternal Chaos wrote for the game's opening (they pass here unchanged).
+- [x] **M17. Fast story runs** (`ee8480d`): each step at turbo 16 with the skip tool, its checks at turbo 16; `slow`
+  at the game's speed, to watch. Linux: M01-M03 pass in 221 s of game time (294 s slow), about 4 s on the clock.
+  **Found on Windows (Jeremy):** M02 failed: the program's turbo loop stepped the script with the frame's first
+  state, so the 5 retraces on the map between the battle and Oriana's talk were never seen at turbo 16. The loop now
+  gives the script each retrace's state (`port/main.cpp`), as the Linux check always did (Eternal Chaos has it too).
+- [x] **M18. Check everything** (`0ba29c8`; `docs/CHECK_EVERYTHING.md`). `--check-everything`, `check-everything.bat`
+  (the repo's root) or the N64 Editor's File > Check everything: the data check, the list's scripts, the story run and
+  the recorded sounds' SHA-1s, one after another, each a run of the exe; one report (`logs/check-everything.txt`).
+  `src/port/check_all.cpp`, `port/main.cpp` (`RunSelf`, `ExePath`: SDL's processes), `tools/port/linux_check/main.cpp`
+  (`check --check-everything <exeDir>`), `.gitattributes` (`*.bat` CRLF). Ship Of Amann's list
+  (`tools/port/check/everything.txt`): every repo script that passes on Linux (93; not the `dialogue-shots-*`), about
+  two hours on Windows; five sounds (`menus`' differs between Windows and Linux: not listed). Q46b's crash box isn't
+  shown in a `--script` run (the run would wait for it): the report, the log and the exit code say it.
+- [x] **M20. Story steps recorded by playing** (`58463ff`; `docs/STORY_RUN.md`). F4 (or `--story-point <step>
+  --record-steps`, the editor's Record, a script's `record-steps start|stop`) writes what is then played as a step's
+  lines (`logs/recorded-step.txt`): the walk as `walk-to` points, talks, answers, doors, fights, region changes, the
+  story flags set. `src/port/record_steps.cpp`; hooks in `src/engine/Controller.cpp` (each read), `GameTrek.cpp` (the
+  note on the map), `ObjectJumpTables.cpp` (`run_voxelFuncs0`: uses and talks), `src/port/tools.cpp` (warps,
+  `Port_ToolsDialogueHighlight`). Script `record-steps`. (Taken from before its M24: no text-table marks.)
+- [x] **M25. Screenshots compared with approved copies** (`dc632a7`; `docs/SCREENSHOTS.md`). A script's named shot
+  against `screens/approved/<name>.png`: same / CHANGED / size / new in `screens/compare.txt`, a difference picture in
+  `screens/changed/`; flagged, not a failure. `--approve-screens <name>... | all` (the editor's File > Screenshots).
+  Nothing else in `screens/` is touched. `src/port/screenshot.cpp`; the data check's section (4 checks, made-up
+  pictures): 417.
+- [x] **`--try <file>`** (`c08b142`): a set-up script (its `quit` lines left out), then the player plays on, on the
+  scripts' throwaway pak. `tools/port/try/example.txt` (Eternal Chaos's `merge.txt` tries its own gameplay: not
+  brought).
+- The N64 Editor has windows for these (File > Story points, Check everything, Screenshots); its Ship Of Amann build
+  greys them out for now (they were Eternal Chaos's alone).

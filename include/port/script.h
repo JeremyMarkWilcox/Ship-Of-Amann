@@ -78,6 +78,10 @@
 //   start-game                               (K11g) from the start to walking on the first map: New Game, the
 //                                            default name, the cinematic skipped, the first conversation pressed
 //                                            through, at turbo 8 with the skip tool (the same game state, fast)
+//   story-run [from <step>] [to <step>] [slow]  (M16, M17) the story path played, checked and saved step by step
+//   story-point <step> [profile <name>]      (M16) a game at that step's story point (port/story.h, docs/STORY_RUN.md)
+//   record-steps start|stop                  (M20) what is played from here written as a story step's lines
+//                                            (port/record_steps.h; logs/recorded-step.txt), as F4 does
 //   quit                                     end the run (the end of the file does too)
 // <what>: app (gGlobals.appstate), game (gameStateA), title (the title menu's state), pause (the pause menu's page:
 // 0 options, 1 party, 2 calendar; -1 closed), options (the options page's sub-page: 0 list, 1 settings, 2 theatre,

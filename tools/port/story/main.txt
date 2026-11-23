@@ -1,0 +1,49 @@
+# The story path (M16, docs/STORY_RUN.md): the story as steps the game plays by itself. `story-run` plays them in
+# order from a new game; after each step it checks the step's own `expect` lines and the checks every step gets (a
+# quest guide step: no longer current, the next main step current; nothing left open, the player standing; a save and
+# load giving the same state), then saves that step's story point. `story-point <step> [profile <name>]` starts a
+# game there. Each step: `step <id> [<variant>]` (the guide's M01-M46 / O01-O18, or a name of its own),
+# then its script lines, indented (tools/port/scripts/ and include/port/script.h have every command). Script lines and
+# flag numbers only: no game text.
+# The run is fast (M17): each step starts with `turbo 16` and `skip on` (the skip tool presses through scenes); a step
+# that needs the game's speed or its own answers writes `turbo 1` / `skip off`. `story-run ... slow` runs it all slowly.
+
+setup                                      # once, after the new game
+    god on                                 # (the run tests the story, not the fights)
+    wait 60
+
+step M01                                   # talk to the man on the forest road (Edur's spot starts it)
+    warp 0 9 8 15 76
+    wait-until box 1 timeout 900
+    press-until box -1 A every 40 timeout 4000
+    expect flag 45 on
+
+step M02                                   # follow the road east: the ambush, the goblins, Oriana's hut
+    warp 0 8 8 61 5
+    wait-until game 12 timeout 900
+    press-until game 1 A every 40 timeout 6000
+    wait-until box 1 timeout 900           # (Oriana, in the hut; then the dream, a scene of its own)
+    press-until box -1 A every 40 timeout 20000
+    wait 300
+    press-until box -1 A every 40 timeout 20000
+    wait 120
+    expect flag 47 on
+
+step M03                                   # leave Oriana's hut: talk to her (dialogue 916 sets 50), walk to the door, out
+    warp 6 5 3 3.5 3.5
+    wait 60
+    talk 0236
+    wait-until box 1 timeout 600
+    press-until box -1 A every 40 timeout 8000
+    wait 60
+    press-until game 1 B every 30 timeout 600      # her training screen
+    wait 60
+    press-until popup 0 B every 20 timeout 600
+    wait 60
+    press-until popup 0 B every 20 timeout 600
+    walk-to 4.6 9.2 within 1 timeout 900          # to the door (flag 51 comes on on the way)
+    wait 60
+    use 2                                          # the door
+    wait-until region 0 timeout 900
+    wait 120
+    expect flag 51 on

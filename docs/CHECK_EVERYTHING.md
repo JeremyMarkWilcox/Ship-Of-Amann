@@ -1,0 +1,59 @@
+# Check everything (M18, from Eternal Chaos)
+
+One command that runs every standing check, one after another, and gives one pass / fail report. Built in Eternal
+Chaos and brought over 2026-11-23 (the same code in both games; each has its own list).
+
+## Running it
+- **`check-everything.bat`** in the repo's root (a double click): runs it and shows the report at the end.
+- `ship-of-amann --check-everything` (the same; `start "" /wait build\dev44\ship-of-amann.exe --check-everything`
+  from a terminal). Exit code 0: everything passed; 1: something failed; 2: it couldn't start (a box says why).
+- The N64 Editor: **File > Check everything**: a button, and the report as a page that fills in while it runs (in its
+  Eternal Chaos build; the Ship Of Amann build greys the window out for now).
+
+The exe starts itself again for each run and waits for it, so the game's window opens and closes by itself, once
+per script and once for the story run. Leave the windows alone while it runs (a script ignores the controller, but a
+closed window is a failed run). On Windows a script plays at the game's speed (its sound is recorded): Ship Of
+Amann's list has every repo script that passes (93), about two hours in all, so it suits a run while you're away;
+put a `#` before lines to run fewer. The story run is fast (M17).
+
+## The list: `tools/port/check/everything.txt`
+One line per run, in the order they are run; `#` starts a comment.
+- `data`: the data check (`--check-data`).
+- `script <name>`: `tools/port/scripts/<name>.txt` (`--script`).
+- `story`: the story run (`--story-run`, `docs/STORY_RUN.md`). It makes the story points again.
+- `sound <name> <SHA-1>`: the standing list of the recorded sounds. After the runs, `audio/<name>.wav` (beside the
+  exe; a script's `audio-dump <name>`) must have been written by this check and have that SHA-1 (the file's, as
+  `sha1sum` or `certutil -hashfile <file> SHA1` give it; the SHA-1 a script logs is of the samples alone, another
+  number). The game runs on a fixed clock, so a sound is the same run after run until the game changes.
+  **A sound changed on purpose:** the report shows the new SHA-1; put it in the list. Ship Of Amann's values are
+  Linux's (2026-11-23); `menus`' sound isn't listed, since it differs between Windows and Linux (its Controls page
+  waits for a press, which times out on Linux). Should Windows give other values for the rest too, the list takes
+  Windows' (it is the Windows run that the list is for) and the Linux check compares against a copy of HEAD.
+
+A new regression script: add a `script` line (and a `sound` line if it records one).
+
+## The report: `logs/check-everything.txt` (beside the exe)
+Written again as each run starts and ends, so it can be watched.
+
+    Check everything, 2026-11-12 16:50:01
+    state: done in 77 s                      (while it runs: "state: running script fight (13 of 21)")
+    result: PASSED (21)                      (or "FAILED (2 of 21)"; only once done)
+    ok      data            30.5 s  478 passed, 0 failed (30.5 s)
+    FAILED  script fight    4.5 s   2 FAILED line(s)
+        script line 12 FAILED: ...
+    -       story                            (not run yet)
+    FAILED  sound fight             is <SHA-1>, the list has <SHA-1>
+
+A row is `status <tab> what <tab> time <tab> summary`; its details (the run's `FAILED` log lines, the data check's
+`[FAIL]` lines, a failed story step) are the lines under it, four spaces in. Each game run's whole log is kept as
+`logs/check-everything/<name>.txt` (`story.txt` for the story run); the data check's is `logs/check-data.txt`, the
+story's report `logs/story-run.txt`.
+
+A run that never ends is stopped (the data check after 20 minutes, a script after 30, the story after 60) and fails.
+A second check started while one runs is refused; a check that died leaves its report saying "running": delete the
+report (or wait 40 minutes) to start again.
+
+## The code
+`src/port/check_all.cpp` (`include/port/check_all.h`): the list, the runs' results, the sounds, the report; plain
+C++, run on Linux too (`check --check-everything <exeDir>`). Starting the exe: `port/main.cpp` (`RunSelf`, SDL's
+processes). The editor: `src/editor/EditorCheckAll.cpp`, `CheckReport.cpp`.

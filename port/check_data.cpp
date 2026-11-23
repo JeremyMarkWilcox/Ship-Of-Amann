@@ -4,6 +4,7 @@
 #include "combat/CombatStruct.h"
 #include <functional>
 #include "check_data.h"
+#include "port/screenshot.h"
 #include "port/controls_help.h"
 #include "port/flag_patch.h"
 #include "check_report.h"
@@ -1954,6 +1955,75 @@ void CheckTables() {
     CheckJournal();
 }
 
+// M25 (docs/SCREENSHOTS.md; from Eternal Chaos): a script's shot against its approved copy. Made-up pictures, through
+// the same save a real shot goes through.
+std::string gCheckExeDir;
+void CheckScreenshotCompare() {
+    Section("M25 screenshots compared with approved copies");
+    Guarded("screenshot compare", [] {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::path dir = fs::path(gCheckExeDir) / "logs" / "screens-test";
+        fs::remove_all(dir, ec);
+        const u32 w = 64, h = 48;
+        std::vector<u16> frame(w * h);
+        for (u32 i = 0; i < w * h; i++) frame[i] = (u16)((((i % w) / 2) << 11) | (((i / w) / 2) << 6) | (10 << 1) | 1);
+        auto shot = [&](const char* name) {
+            Port_ScreenshotRequest(name);
+            return Port_ScreenshotSave(frame.data(), w, h);
+        };
+        auto line = [&](const std::string& name) {
+            std::ifstream in(dir / "compare.txt");
+            std::string row;
+            while (std::getline(in, row))
+                if (row.find(" " + name + " ") != std::string::npos) return row;
+            return std::string();
+        };
+        Port_ScreenshotSetFolder(dir.string());
+        Port_ScreenshotSetAvailable(true);
+        int before = Port_ScreenshotChanged();
+
+        // a PNG the port wrote reads back the same
+        bool ok = shot("made-up");
+        std::vector<u8> back;
+        u32 bw = 0, bh = 0;
+        ok = ok && Port_ReadPng((dir / "made-up.png").string(), &back, &bw, &bh) && bw == w && bh == h && back.size() == (size_t)w * h * 3 &&
+             back[0] == 0 && back[2] == 82 && back[(w - 1) * 3] == 255;
+        Check(ok && line("made-up").rfind("new ", 0) == 0, "a shot's PNG reads back pixel for pixel; with no approved copy its line says new");
+
+        std::string why;
+        int n = Port_ScreenshotApprove({"made-up"}, &why);
+        ok = n == 1 && why.empty() && fs::exists(dir / "approved" / "made-up.png") && shot("made-up") && line("made-up").rfind("same ", 0) == 0 &&
+             Port_ScreenshotChanged() == before;
+        Check(ok, "approved, the same picture again is the same");
+
+        frame[5] ^= 1 << 11;   // one colour step on one pixel: within the tolerance
+        ok = shot("made-up") && line("made-up").rfind("same ", 0) == 0;
+        for (u32 y = 10; y < 20; y++)
+            for (u32 x = 10; x < 30; x++) frame[y * w + x] = 0xFFFF;   // a white block: 200 of 3,072 pixels
+        ok = ok && shot("made-up") && line("made-up").rfind("CHANGED made-up 6.", 0) == 0 && Port_ScreenshotChanged() == before + 1;
+        std::vector<u8> diff;
+        ok = ok && Port_ReadPng((dir / "changed" / "made-up.png").string(), &diff, &bw, &bh) && diff[(10 * w + 10) * 3] == 255 &&
+             diff[(10 * w + 10) * 3 + 1] == 0 && diff[0] == 0 && diff[2] == 82 / 3;
+        Check(ok, "one colour step on a pixel is still the same; a changed block is CHANGED (%s), its difference picture red there",
+              line("made-up").c_str());
+
+        std::vector<u16> small(32 * 24, 0x0001);
+        Port_ScreenshotRequest("made-up");
+        ok = Port_ScreenshotSave(small.data(), 32, 24) && line("made-up").rfind("size ", 0) == 0;
+        n = Port_ScreenshotApprove({"all"}, &why);
+        ok = ok && n == 1 && line("made-up").rfind("same ", 0) == 0 && !fs::exists(dir / "changed" / "made-up.png");
+        Port_ScreenshotRequest("");   // (F12's: its own name, never compared)
+        ok = ok && Port_ScreenshotSave(small.data(), 32, 24) && line("shot-").empty();
+        n = Port_ScreenshotApprove({"no-such-shot"}, &why);
+        Check(ok && n == 0 && !why.empty(), "another size is said so; approving all takes it; F12's shots aren't compared; a missing shot is refused");
+
+        Port_ScreenshotSetAvailable(false);
+        Port_ScreenshotSetFolder((fs::path(gCheckExeDir) / "screens").string());
+        fs::remove_all(dir, ec);
+    });
+}
+
 void FreeDatabases(u32 usedBefore) {
     Guarded("freeing the databases", [&] {
 #define FREEDB(db) if (db) { db->Free(); HFREE(db, __LINE__); db = nullptr; }
@@ -2202,6 +2272,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
     Port_SetCrashHandler(ThrowingCrashHandler);
 
     Line("Ship Of Amann data check");
+    gCheckExeDir = exeDir;
     auto start = std::chrono::steady_clock::now();
 
     CheckSchedAndThreads();   // A4: doesn't need the ROM
@@ -2228,6 +2299,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         FreeDatabases(heapBeforeDatabases);
         CheckBorgAssets();
         CheckGfxWithAssets();
+        CheckScreenshotCompare();   // M25
         CheckModList();   // M4 (last: it sets a fake mod source for a moment)
     }
 

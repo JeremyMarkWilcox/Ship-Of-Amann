@@ -1,4 +1,6 @@
 // PORT: test tools (stage T): see port/tools.h.
+#include "port/story.h"   // (M16, from Eternal Chaos: Port_ToolsSavePath)
+#include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/tools.h"
 #include "port/state_dump.h"   // U28
 #include "port/port_log.h"
@@ -844,6 +846,9 @@ void Port_ToolsSetSaveFolder(const char* folder) {
     sSaveFolder = folder;
     Port_StateSetFolder((std::filesystem::path(folder).parent_path() / "dumps").string());   // U28
 }
+std::string Port_ToolsSavePath(const char* file) {   // (M16)
+    return (std::filesystem::path(sSaveFolder) / file).string();
+}
 static std::string sSaveCopyTo;   // (M23) the written save also copied there
 void Port_ToolsRequestSave(const char* name) {
     sSaveRequest = name && *name ? name : "quick";
@@ -962,6 +967,7 @@ void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z, floa
             cellY = fy;
         }
     }
+    Port_RecordWarp(map, cellX, cellY, x, z);   // (M20: a recording keeps the story's moves)
     sWarp = true;
     sWarpMap = map;
     sWarpCellX = cellX;
@@ -1878,6 +1884,12 @@ int Port_ToolsDialogueAnswers() {   // the dialogue tour: `answers` (-1 no conve
     for (int i = 1; i < 9; i++)
         if (in.diags[i].next != 0xFF && in.diags[i].txt) n++;
     return n;
+}
+int Port_ToolsDialogueHighlight() {   // (M20: the recorder reads the answer the player is on)
+    if (Port_ToolsDialogueAnswers() <= 0 || !gGlobals.scene.diaClass || !gGlobals.scene.diaClass->menu || !gGlobals.scene.diaClass->menuShown) return -1;
+    WidgetScrollMenu* sm = ((DiaMenuSub*)gGlobals.scene.diaClass->menu->substruct)->scrollMenu;
+    WSMSub* ms = sm ? (WSMSub*)sm->substruct : nullptr;
+    return ms && ms->numChoices > 0 ? (int)ms->highlight : -1;
 }
 int Port_ToolsDialogueBox() {   // the dialogue tour: `box` (-1 no conversation, 1 once its text box is on screen, else 0)
     if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
