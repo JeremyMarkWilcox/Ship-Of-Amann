@@ -4595,3 +4595,29 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (unchanged). Windows: a mod made for Eternal Chaos in `build/dev44/mods` is listed as not loaded; Ship Of Amann's
   load as before.
 
+## 2026-11-23: M23 from Eternal Chaos, F11's report keeps the moment
+- Brought over by hand from Eternal Chaos `670c152` (`docs/PORT_PLAN.md`, "Brought over from Eternal Chaos"): its patch
+  applied with offsets where the files matched; `src/port/report.cpp`'s `Port_ReportTakePending` merged by hand with
+  Q46b's on-screen note (the flags and the save are written after the screenshot is asked for, only when the folder was
+  made); `port/main.cpp` (`--load-save`) and `port/debug_window.cpp` (the note box, Report) by hand.
+- Left out: Eternal Chaos's move of libultraship's full-screen key to F3 (Q46a: Alt+Enter here, F11 never switched
+  the window); `flags.txt` names `include/game/Flagindecies.h` (Eternal Chaos's `docs/FLAGS.md` is its own).
+- `include/port/tools.h` includes `<string>` (Eternal Chaos's has it; `Port_ToolsSetFlagsText` returns one, and
+  `src/world/Wander.cpp` didn't compile without it).
+- Fixed on the way: `load <name>` read one word, so `--load-save <a save.sav path with spaces>` (the lead-in line
+  `load <path>`) failed; `load` now takes the rest of the line (`src/port/script.cpp`). Eternal Chaos has the slip.
+- Ship Of Amann's own: Q46b opens the reports folder at the quit when a report was written; a script's `report` line
+  (new here) doesn't count for that (`port/main.cpp`: not after a `--script` run).
+- Windows (Jeremy, 2026-11-23): `--load-save` went to the newest autosave. The log: `continue: loaded the autosaves'
+  note 3`, then `start-game`'s waits failed one by one (title 2, 12, 6; game 14, 12) while its presses went on at
+  turbo 8. The lead-in ran on the player's own paks, and with saves on them the title's first choice is CONTINUE;
+  `start-game` presses through the empty pak's title (every script runs on an empty pak). Now `--load-save` uses the
+  scripts' throwaway paks, as `--play-here` does (`port/main.cpp`); its saves don't reach the player's pak, which
+  suits a save from another player's game too. Eternal Chaos has the same slip. The same run was given a report's
+  `flags.txt` for its save (`no such save (...flags.txt.sav)` in the log only): a missing save is now a box before
+  the game starts.
+- Linux: 413 checks; `report-save` passed (the report's folder: `flags.txt` 113 lines, `report.txt`'s note and "the
+  save" section, `save.sav`); a throwaway script loading a `save.sav` from a folder with spaces passed; `bug-b01`,
+  `bug-b17`, `bug-b23`, `bug-b24`, `save-tour-tools`, `tools-encounter`, `tools-save-warp` (the scripts using `load`,
+  `save-as` or `report`) passed.
+

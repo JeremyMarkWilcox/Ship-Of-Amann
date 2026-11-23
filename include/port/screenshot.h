@@ -15,6 +15,7 @@
 
 void Port_ScreenshotSetFolder(const std::string& folder);   // the exe's screens/ (made on the first shot)
 void Port_ScreenshotSetAvailable(bool available);           // the program can read frames back
+bool Port_ScreenshotAvailable();
 // Ask for a shot of the next frame drawn. An empty name: shot-<date>-<time>. Names keep A-Z a-z 0-9 - _.
 void Port_ScreenshotRequest(const std::string& name);
 void Port_ScreenshotRequestPath(const std::string& path);   // (stage J): saved at this path instead of screens/

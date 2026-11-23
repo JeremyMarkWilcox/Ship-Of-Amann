@@ -533,6 +533,21 @@ class DebugWindow : public Ship::GuiWindow {
             volatile int* nowhere = nullptr;
             *nowhere = 1;
         }
+        // (M23, from Eternal Chaos) a bug report with a note (port/report.h): F11 takes the note typed here too
+        {
+            static char note[160] = "";
+            ImGui::SetNextItemWidth(360);
+            if (ImGui::InputTextWithHint("##reportnote", "a note for the next bug report", note, sizeof(note))) Port_ReportSetNote(note);
+            ImGui::SameLine();
+            if (ImGui::Button("Report (F11)")) {
+                Port_ReportSetNote(note);
+                Port_ReportRequest();
+                note[0] = 0;
+            }
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("reports/<date-time>/: a screenshot, the game's state, the set flags, and a save of this moment\n"
+                                  "(also in the Save library as report-<date-time>).");
+        }
         int stubs = Port_StubCount();
         if (ImGui::TreeNode("stubs", "Stubs reached: %d", stubs)) {
             for (int i = 0; i < stubs; i++) ImGui::BulletText("%s", Port_StubName(i));

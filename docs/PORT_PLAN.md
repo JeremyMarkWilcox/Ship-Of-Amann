@@ -2596,4 +2596,21 @@ tasks (M6-M15, M19, M21, M22, M24: the editor's mod tools) and its T phases stay
   test mods all read "COULD NOT BE OPENED", 2026-11-08); `FindModArchive` (`port/main.cpp`) tries the same path, then
   the path with case and slashes folded, then the file name, and logs libultraship's list if none matches. Here it also
   marks the kept mods' files after a removal (Eternal Chaos still compares paths there). `CheckModList`: 413 checks.
+  Committed in `b142fe4`, together with the art audit's tracker rows (its title names only those). Windows
+  (2026-11-23): 413; the Eternal Chaos test mod listed as not loaded, Ship Of Amann's loaded.
+- [x] **M23. F11's report keeps the moment: the set flags, a save, a note** (Eternal Chaos `670c152`). A report
+  folder (`reports/<date-time>/`) also holds `flags.txt` (every set event flag, with its name; computed ones marked),
+  the note typed in the F2 panel's new box (its Report button; F11 takes it too), and `save.sav`: the moment saved,
+  when the game can save (walking on a map, no conversation; else `report.txt` says none). The save is also in the
+  save library as `report-<date-time>` (F2 loads it). `--load-save <name | path.sav>` starts a new game and loads it
+  (a report sent from another PC: its path). Scripts: `report [note]`, `load last-report`, `load <path.sav>`.
+  `src/port/report.cpp` (Q46b's on-screen note kept), `src/port/tools.cpp` (`Port_ToolsCanSave`,
+  `Port_ToolsRequestSaveCopy`, `Port_ToolsSetFlagsText`), `port/main.cpp`, `port/debug_window.cpp`. Not brought: its
+  full-screen key on F3 (Q46a already put full screen on Alt+Enter here). **Fixed on the way:** `load` takes the rest
+  of its line, so a `save.sav` path with spaces (every path on Jeremy's PC) loads; Eternal Chaos's `--load-save <path>`
+  read only up to the first space. **Found on Windows (Jeremy):** `--load-save` ran on the player's own paks, whose
+  title has CONTINUE: `start-game`'s presses took it (the newest autosave loaded, the lead-in's waits failed);
+  it runs on the scripts' throwaway paks now, as `--play-here` (Eternal Chaos has the same slip). A save that isn't
+  there is said in a box before the game starts. Script `report-save` (the report's save loaded back: the gold and
+  flag of that moment): 413 checks.
 

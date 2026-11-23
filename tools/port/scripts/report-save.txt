@@ -1,0 +1,21 @@
+# M23: F11's bug report keeps the moment: the set flags (flags.txt), the note, and a save (save.sav in the report's
+# folder, and in the save library as report-<date-time>). The save loaded back gives that moment again.
+# (From Eternal Chaos, brought over 2026-11-23.)
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\report-save.txt
+skip-splash
+start-game
+wait 30
+gold 4321
+flag 4760 on
+report a made-up note: the floor here looks wrong
+wait 60                                  # (the save is made at the next controller read)
+
+# the game moves on, then the report's save is loaded
+gold 7
+flag 4760 off
+load last-report
+wait 120
+wait-until game 1 timeout 1200
+wait 60
+expect gold 4321
+expect flag 4760 on

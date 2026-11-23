@@ -24,6 +24,7 @@ constexpr int kRing = 120;
 char sRing[kRing][256];
 int sRingNext = 0, sRingCount = 0;
 bool sPending = false;
+std::string sNote;   // (M23) the next F11 report's note
 
 std::string TimeName() {
     time_t t = time(nullptr);
@@ -150,10 +151,16 @@ std::string sNotice;
 std::chrono::steady_clock::time_point sNoticeUntil;
 int sReportsThisRun = 0;
 } // namespace
+void Port_ReportSetNote(const char* note) {   // (M23, from Eternal Chaos)
+    sNote = note ? note : "";
+}
 void Port_ReportTakePending() {
     if (!sPending) return;
     sPending = false;
-    std::string folder = Port_ReportWrite("report", "F11: a report asked for while playing", nullptr);
+    std::string what = "F11: a report asked for while playing";
+    if (!sNote.empty()) what += "\nnote: " + sNote;   // (M23)
+    sNote.clear();
+    std::string folder = Port_ReportWrite("report", what.c_str(), nullptr);
     if (folder.empty()) {
         sNotice = "THE BUG REPORT COULDN'T BE SAVED\n(is the game's folder read-only? Put it in Documents or on the Desktop)";
     } else {
@@ -162,6 +169,26 @@ void Port_ReportTakePending() {
         sNotice = "BUG REPORT SAVED: reports\\" + std::filesystem::path(folder).filename().string() +
                   "\nZip that folder and send it to " PORT_REPORT_EMAIL " or Discord " PORT_REPORT_DISCORD
                   "\nThe reports folder opens when you quit the game.";
+        // M23 (from Eternal Chaos): the set flags, and a save of this moment (made at the game's next controller
+        // read, port/tools.h), so whoever reads the report can stand where the player stood
+        std::filesystem::path dir = folder;
+        std::string flags = Port_ToolsSetFlagsText();
+        if (!flags.empty()) {
+            std::ofstream f(dir / "flags.txt");
+            f << "# The event flags set at this moment (names: include/game/Flagindecies.h): flag <number> <name>; "
+                 "computed ones are worked out from others.\n" << flags;
+        }
+        std::ofstream more(dir / "report.txt", std::ios::app);
+        more << "\n== the save ==\n";
+        if (Port_ToolsCanSave()) {
+            std::string name = "report-" + dir.filename().string();
+            Port_ToolsRequestSaveCopy(name.c_str(), (dir / "save.sav").string().c_str());
+            more << "save.sav in this folder: the game at this moment. It is also in the save library as " << name
+                 << ": the F2 panel's Save library loads it, and `ship-of-amann --load-save " << name << "` starts there.\n"
+                 << "(From another PC: `--load-save <the path of save.sav>`.)\n";
+        } else {
+            more << "none: the game saves only while walking on a map, with no conversation.\n";
+        }
     }
     sNoticeUntil = std::chrono::steady_clock::now() + std::chrono::seconds(10);
 }

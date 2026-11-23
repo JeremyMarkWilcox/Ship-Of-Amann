@@ -3,6 +3,7 @@
 // game's input); this is the shared state.
 #pragma once
 
+#include <string>
 #include "typedefs.h"
 
 // T1 Turbo: game retraces per drawn frame (1 normal; F5 held: 4; `turbo <n>`). The main loop runs that many
@@ -169,6 +170,12 @@ void Port_ToolsBattleStick(s8* stickX, s8* stickY);   // (Controller.cpp, after 
 // keys, done at the next controller read.
 void Port_ToolsSetSaveFolder(const char* folder);
 void Port_ToolsRequestSave(const char* name);
+// M23 (F11's report, port/report.h): can a save be made at this moment (walking on a map, no conversation)? And a
+// save asked for as above whose file is also copied to `copyTo` once written (the report's folder).
+bool Port_ToolsCanSave();
+void Port_ToolsRequestSaveCopy(const char* name, const char* copyTo);
+// The set event flags as text, a line each: `flag <n> <name>` (computed ones `computed <n> <name>`); "" before a game.
+std::string Port_ToolsSetFlagsText();
 void Port_ToolsRequestLoad(const char* name);
 void Port_ToolsSaveTick();                 // (Controller.cpp)
 int Port_ToolsSaveCount();                 // the library's files, for the panel (read once per call: cheap enough)

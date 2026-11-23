@@ -7,6 +7,8 @@
 #include "port/script.h"
 #include "port/gfx_walk.h"
 
+#include <filesystem>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -324,6 +326,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
     } else if (op == "autosave") {   // U28: `autosave due`: the ten minutes counted as gone (the game still decides)
         c->op = Op::AutosaveDue;
         ok = (in >> a) && a == "due" && !(in >> b);
+    } else if (op == "report") {   // report [note words] (stage J; the note: M23)
+        c->op = Op::Report;
+        std::getline(in >> std::ws, c->name);
     } else if (op == "screenshot") {
         c->op = Op::Screenshot;
         ok = (bool)(in >> c->name) && !(in >> a);   // one name
@@ -681,7 +686,13 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = ok && !(in >> a);
     } else if (op == "save-as" || op == "load") {   // save-as <name> | load <name> (stage T5)
         c->op = op == "load" ? Op::Load : Op::SaveAs;
-        ok = (bool)(in >> c->name) && !(in >> a);
+        if (op == "load") {   // (M23) the rest of the line: a report's save.sav path may hold spaces (--load-save)
+            std::getline(in >> std::ws, c->name);
+            while (!c->name.empty() && isspace((unsigned char)c->name.back())) c->name.pop_back();
+            ok = !c->name.empty();
+        } else {
+            ok = (bool)(in >> c->name) && !(in >> a);
+        }
     } else if (op == "win-battle" || op == "lose-battle") {   // (stage T3)
         c->op = Op::Battle;
         c->value = op == "win-battle";
@@ -690,8 +701,6 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Skip;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
-    } else if (op == "report") {   // report (stage J): a bug report, as F11
-        c->op = Op::Report;
     } else if (op == "quit") {
         c->op = Op::Quit;
     } else {
@@ -1087,6 +1096,13 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_AutosaveDue();
             done = true;
             break;
+        case Op::Report:   // (stage J) as F11: written at the next frame, with its screenshot; (M23) with a note; where nothing is drawn
+                           // (Linux) the report is written here
+            Port_ReportSetNote(c.name.c_str());
+            Port_ReportRequest();
+            if (!Port_ScreenshotAvailable()) Port_ReportTakePending();
+            done = true;
+            break;
         case Op::Screenshot:
             // taken from the frame drawn this retrace. PORT (2026-11-02): the next line waits for it: run in the
             // same retrace, a line that closed a box (`press B`) closed it before the frame was drawn, and the shot
@@ -1398,7 +1414,10 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Load:
-            Port_ToolsRequestLoad(c.name.c_str());
+            if (c.name == "last-report") {   // (M23) the save of the report written last in this run
+                std::string name = "report-" + std::filesystem::path(Port_ReportLastFolder()).filename().string();
+                Port_ToolsRequestLoad(name.c_str());
+            } else Port_ToolsRequestLoad(c.name.c_str());
             done = true;
             break;
         case Op::Battle:   // (stage T3)
@@ -1411,10 +1430,6 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::Turbo:   // (stage T1)
             Port_ToolsSetTurbo(c.value);
-            done = true;
-            break;
-        case Op::Report:   // (stage J): as F11; written at the next frame, with its screenshot
-            Port_ReportRequest();
             done = true;
             break;
         case Op::Enhance:   // (stage L0)

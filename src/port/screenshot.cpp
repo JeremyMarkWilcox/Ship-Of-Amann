@@ -154,6 +154,7 @@ Port_ImageStats Port_ImageStatsOf(const u8* rgb, u32 width, u32 height, std::str
 
 void Port_ScreenshotSetFolder(const std::string& folder) { sFolder = folder; }
 void Port_ScreenshotSetAvailable(bool available) { sAvailable = available; }
+bool Port_ScreenshotAvailable() { return sAvailable; }
 
 void Port_ScreenshotRequest(const std::string& name) {
     std::string clean = CleanName(name);

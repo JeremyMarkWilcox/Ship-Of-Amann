@@ -50,10 +50,12 @@
 //                                            if left out); only while walking; verification only (story flags skipped)
 //   save-as <name> | load <name>             the save library (stage T5): the game's save record as a file, loaded as
 //                                            the pause menu's Load Game does; only while walking on a map
+//                                            (M23: load also takes last-report, or a .sav path, spaces and all)
 //   win-battle | lose-battle                 the other side dies, the battle ends the game's way (stage T3)
 //   skip on|off                              presses through cinematics, dialogue and the after-battle screens (stage T2)
 //   turbo <n>                                n game retraces per drawn frame, silent (port/tools.h, stage T1); 1 normal
-//   report                                   a bug report with a screenshot, as F11 (port/report.h, stage J)
+//   report [note words]                      a bug report with a screenshot, as F11 (port/report.h, stage J; M23: the
+//                                            set flags, a save of the moment, the note)
 //   sprint on|off                            sprinting (port/sprint.h, stage I0), as the Sprint button toggles it
 //   camera <x> <y> [for N]                   hold the camera stick (the gamepad's right stick, port/pad.h, stage I2)
 //   camera <x> <y> held                      (P1) push it and leave it pushed until the next camera line

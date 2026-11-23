@@ -1,7 +1,11 @@
 // PORT: bug and crash reports (stage J). One folder per report, next to the exe:
 //     crashes/<date-time>/   a crash: the game's CRASH, an uncaught exception, or an access violation; or a freeze
 //                            (P5, port/watchdog.h: no frame for 10 seconds; kind "freeze")
-//     reports/<date-time>/   F11 while playing (port/debug_window.cpp): the same, with a screenshot
+//     reports/<date-time>/   F11 while playing (port/debug_window.cpp): the same, with a screenshot, and (M23) the
+//                            set event flags (flags.txt), a note typed in the F2 panel, and a save of the moment
+//                            (save.sav; also in the save library as report-<date-time>: F2's Save library loads it,
+//                            `ship-of-amann --load-save report-<date-time>` starts there) when the game can save
+//                            (walking on a map, no conversation)
 // In it: report.txt (what happened, the stack when there is one, the game's state: app and game state, map and
 // player, combat, the pause page, the script line, retrace and phase, the settings, the build; then the last lines
 // of the port log), copies of the port log, the tail of libultraship's log and the config. Code: src/port/report.cpp.
@@ -20,6 +24,8 @@ void Port_ReportNote(const char* line);
 std::string Port_ReportWrite(const char* kind, const char* what, const char* stack);
 // F11: a report with a screenshot, taken at the next frame.
 void Port_ReportRequest();
+// (M23) a line to go in the next F11 report (the F2 panel's box; used once)
+void Port_ReportSetNote(const char* note);
 bool Port_ReportPending();
 void Port_ReportTakePending();   // (the draw side, once the frame is there: writes the report and asks the screenshot)
 const std::string& Port_ReportLastFolder();

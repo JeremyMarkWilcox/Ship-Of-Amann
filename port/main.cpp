@@ -581,8 +581,10 @@ int main(int argc, char** argv) {
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
     // --script <file> (a scripted run: port/script.h; the exit code says whether it passed), --skip-splash (straight
     // to the title; also the CVar gAmannSkipSplash and the F2 panel), --play-here <region> <cellX> <cellY> [<x> <z> [<y>]]
-    // (E5, the editor's "Play here": a new game started fast, then a warp there; mods on; a throwaway Controller Pak).
-    std::string romPath, scriptPath, playHere;
+    // (E5, the editor's "Play here": a new game started fast, then a warp there; mods on; a throwaway Controller Pak),
+    // --load-save <name | path.sav> (M23, from Eternal Chaos: a new game, then that save from the save library or a
+    // report's save.sav loaded; the player takes over).
+    std::string romPath, scriptPath, playHere, loadSave;
     bool checkData = false, skipSplash = false;
     float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
@@ -608,6 +610,8 @@ int main(int argc, char** argv) {
                     i += 1;
                 }
             }
+        } else if (a == "--load-save" && i + 1 < argc) {   // (M23) a new game, then that save loaded; the player takes over
+            loadSave = argv[++i];
         } else if (a == "--wide-camera" && i + 1 < argc) {
             wideCamera = (float)atof(argv[++i]);
         }
@@ -628,6 +632,17 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     _CrtSetReportHook(OnCrtReport);
 #endif
+    if (!loadSave.empty()) {   // (M23) the save looked for first, where the tools' load will (a path ending in .sav,
+                               // else saves/library/<name>.sav): a wrong file is said before the game starts
+        bool asPath = loadSave.size() > 4 && loadSave.compare(loadSave.size() - 4, 4, ".sav") == 0;
+        std::filesystem::path saveFile = asPath ? std::filesystem::path(loadSave)
+                                                : std::filesystem::path(exeDir) / "saves" / "library" / (loadSave + ".sav");
+        if (!std::filesystem::is_regular_file(saveFile, ec)) {
+            StartupError("--load-save: there is no save " + saveFile.string() +
+                         "\n\n(Give it a report's save.sav, or the name of a save in saves\\library.)", true);
+            return 1;
+        }
+    }
 
     // The game needs the ROM: everything it shows and plays comes from it.
     std::string romError;
@@ -656,13 +671,15 @@ int main(int argc, char** argv) {
 
     // The Controller Pak (port 1): saves/controller-pak-1.mpk next to the exe, made on the first save; a script gets
     // an empty pak of its own (saves/script-pak-1.mpk, port/contpak.h)
-    // (play-here: the script's pak too: a warp skips the story's flags, so its saves must not reach the player's pak)
-    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty());
+    // (play-here: the script's pak too: a warp skips the story's flags, so its saves must not reach the player's pak;
+    // --load-save too (M23): the save may be another player's, and start-game needs the empty pak's title, without
+    // CONTINUE: with the player's pak its presses took CONTINUE and loaded the newest autosave)
+    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty());
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
     // O2: the autosaves' own pak (saves/autosave-pak.mpk): the autosave never touches the player's file
-    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty());
+    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty());
     if (Port_ContPakOpenAuto(autoPath, &pakWhy)) Port_Log("Autosave Pak: %s", autoPath.c_str());
     else Port_Log("Autosave Pak: %s", pakWhy.c_str());
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
@@ -685,6 +702,14 @@ int main(int argc, char** argv) {
         if (!Port_ScriptLoadLeadIn(lines, ("play here: warp " + playHere).c_str(), &why)) {
             Port_Log("%s", why.c_str());
             std::cerr << "Ship Of Amann: --play-here: " << why << std::endl;
+            return 1;
+        }
+        skipSplash = true;
+    } else if (!loadSave.empty()) {   // (M23) a report's save (or any of the library's) as the place to start
+        std::string why;
+        if (!Port_ScriptLoadLeadIn({"start-game", "load " + loadSave}, ("load save " + loadSave).c_str(), &why)) {
+            Port_Log("%s", why.c_str());
+            std::cerr << "Ship Of Amann: --load-save: " << why << std::endl;
             return 1;
         }
         skipSplash = true;
@@ -969,8 +994,9 @@ int main(int argc, char** argv) {
     }
     Port_WatchdogStop();
 #ifdef _WIN32
-    // F11 reports written this run: their folder opens now, so the player sees what to send (Q46b)
-    if (Port_ReportsThisRun() > 0)
+    // F11 reports written this run: their folder opens now, so the player sees what to send (Q46b; not after a script,
+    // whose `report` lines (M23) are a test's, with nobody there to send them)
+    if (Port_ReportsThisRun() > 0 && scriptPath.empty())
         ShellExecuteA(nullptr, "open", (std::filesystem::path(exeDir) / "reports").string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #endif
     Port_DrawCounts draws = Port_GetDrawCounts();

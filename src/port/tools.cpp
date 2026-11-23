@@ -42,6 +42,7 @@
 #include "dialogue/dialoug.h"
 #include "ui/widgets/WidgetScrollMenu.h"   // (the dialogue tour: the answer list)
 #include "ui/widgets/PauseWidget.h"
+#include <map>
 #include <cstdio>
 #include <cstring>
 #include <cctype>
@@ -832,6 +833,8 @@ std::string sSaveFolder;
 std::string sSaveRequest, sLoadRequest;
 std::vector<std::string> sSaveNames;
 std::string SavePath(const std::string& name) {
+    // (M23) a load may name a file anywhere: a report folder's save.sav (--load-save <path>)
+    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".sav") == 0) return name;
     return (std::filesystem::path(sSaveFolder) / (name + ".sav")).string();
 }
 const char kSaveMagic[8] = { 'A', 'M', 'A', 'N', 'N', 'S', 'V', '1' };
@@ -841,8 +844,31 @@ void Port_ToolsSetSaveFolder(const char* folder) {
     sSaveFolder = folder;
     Port_StateSetFolder((std::filesystem::path(folder).parent_path() / "dumps").string());   // U28
 }
+static std::string sSaveCopyTo;   // (M23) the written save also copied there
 void Port_ToolsRequestSave(const char* name) {
     sSaveRequest = name && *name ? name : "quick";
+    sSaveCopyTo.clear();
+}
+bool Port_ToolsCanSave() {
+    return Port_GameBooted() && gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_1 && PARTY && gPlayer &&
+           TerrainPointer && !dialougemode_pointer;
+}
+void Port_ToolsRequestSaveCopy(const char* name, const char* copyTo) {
+    Port_ToolsRequestSave(name);
+    sSaveCopyTo = copyTo ? copyTo : "";
+}
+std::string Port_ToolsSetFlagsText() {
+    std::string out;
+    if (!Port_GameBooted() || !gameStates) return out;
+    std::map<int, const char*> names;
+    for (int i = 0; i < Port_ToolsFlagCount(); i++) names[Port_ToolsFlagNumber(i)] = Port_ToolsFlagName(i);
+    for (int f = 0; f < gameStates->flagTotal; f++) {
+        if (!getEventFlag((u16)f)) continue;
+        auto it = names.find(f);
+        out += std::string(f < gameStates->bitFlags ? "flag " : "computed ") + std::to_string(f) +
+               (it == names.end() ? "" : std::string(" ") + it->second) + "\n";
+    }
+    return out;
 }
 void Port_ToolsRequestLoad(const char* name) {
     sLoadRequest = name && *name ? name : "quick";
@@ -877,8 +903,14 @@ void Port_ToolsSaveTick() {
         }
         out.write(kSaveMagic, sizeof(kSaveMagic));
         out.write((const char*)&save, sizeof(save));
+        out.close();
         Port_Log("tools: saved '%s' (%s, play time %d, at (%.1f, %.1f))", name.c_str(), save.headerDat.name,
                  save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
+        if (!sSaveCopyTo.empty()) {   // (M23: the report's own copy)
+            std::filesystem::copy_file(SavePath(name), sSaveCopyTo, std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec) Port_Log("tools: save '%s': couldn't copy it to %s", name.c_str(), sSaveCopyTo.c_str());
+            sSaveCopyTo.clear();
+        }
         return;
     }
     std::string name = sLoadRequest;
