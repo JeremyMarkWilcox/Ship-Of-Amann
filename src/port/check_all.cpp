@@ -21,6 +21,8 @@ struct Row {
     double seconds = -1;
     std::string summary;
     std::vector<std::string> details;   // the log's FAILED lines, a story report's line...
+    int failedLines = 0;                // the run's FAILED lines
+    int changedShots = 0;               // its screenshots CHANGED from their approved copies (M25)
 };
 
 std::string Now() {
@@ -140,14 +142,20 @@ void WriteReport(const fs::path& file, const std::string& started, const std::ve
     }
 }
 
-// A finished game run's log: kept under the run's name; its FAILED lines (the script's own last line apart)
+// A finished game run's log: kept under the run's name; its FAILED lines (the script's own last line apart), and its
+// screenshots CHANGED from their approved copies (M25: flagged, not a failure; listed since the test audit, so a
+// changed shot is seen: B65's test is `throw-target`'s shot)
 void KeepLog(const fs::path& logs, const std::string& name, Row* r) {
     fs::path log = logs / "ship-of-amann-port.txt";
     std::error_code ec;
     fs::copy_file(log, logs / "check-everything" / (name + ".txt"), fs::copy_options::overwrite_existing, ec);
     int more = 0;
     for (const std::string& l : Lines(log)) {
-        if (l.find("FAILED") == std::string::npos || l == "script FAILED") continue;
+        bool failed = l.find("FAILED") != std::string::npos && l != "script FAILED";
+        bool changed = l.rfind("screenshot ", 0) == 0 && l.find(": CHANGED from its approved copy") != std::string::npos;
+        if (!failed && !changed) continue;
+        if (failed) r->failedLines++;
+        else r->changedShots++;
         if (r->details.size() < 12) r->details.push_back(l.size() > 300 ? l.substr(0, 300) + "..." : l);
         else more++;
     }
@@ -227,8 +235,10 @@ int Port_CheckEverything(const std::string& exeDir, const PortCheckAllHost& host
                 fs::remove(logs / "ship-of-amann-port.txt", ec);
                 code = host.run("script", script.generic_string(), 30 * 60);
                 KeepLog(logs, r.name, &r);
-                r.summary = code == 0 ? "passed" : r.details.empty() ? ExitWords(code)
-                          : std::to_string(r.details.size()) + " FAILED line(s)" + (code == 1 ? "" : "; " + ExitWords(code));
+                r.summary = code == 0 ? "passed" : r.failedLines == 0 ? ExitWords(code)
+                          : std::to_string(r.failedLines) + " FAILED line(s)" + (code == 1 ? "" : "; " + ExitWords(code));
+                if (r.changedShots)   // (still ok when it passed: flagged, not a failure)
+                    r.summary += "; " + std::to_string(r.changedShots) + " screenshot(s) CHANGED from the approved copies";
             }
         } else {   // the story run
             fs::remove(logs / "story-run.txt", ec);

@@ -1,8 +1,8 @@
 # Check everything's quick list (the test audit, 2026-11-23; docs/CHECK_EVERYTHING.md): `ship-of-amann
-# --check-everything quick`, `check-everything.bat quick`. The data check, the six scripts that record their sound and
-# the bug scripts, with the sounds' SHA-1s: about 40 minutes on Windows, for a look after a change (everything.txt,
-# about two hours, before a build goes out). The format is everything.txt's, and so are the `sound` lines: a sound
-# changed on purpose changes in both.
+# --check-everything quick`, `check-everything.bat quick`. The data check, the six scripts that record their sound, the
+# bug scripts and `throw-target` (B65's shot), with the sounds' SHA-1s: about 40 minutes on Windows, for a look after a
+# change (everything.txt, about two hours, before a build goes out). The format is everything.txt's, and so are the
+# `sound` lines: a sound changed on purpose changes in both.
 data
 
 # the six that record their sound (the `sound` lines at the end)
@@ -37,11 +37,14 @@ script bug-e05
 script bug-q21-fight-on
 script bug-q21
 script bug-q22
+script throw-target                      # B65's test: its shot, approved 2026-11-23 (a CHANGED shot shows in the report)
 
-sound new-game 6c1bc5754203de542a13a854e34dfab6b610620b
-sound pause 4b679e3e08c291bcf83969ecf141f5a43343274a
-sound late-skip 43a3d4020b03f5a29b8947ba1f1a19a7dade4725
-sound video-modes 3ba548298bd96bd2c89b78ce7caf2cdfe8a9fc2f
-sound fight 59ef4ee3bc7351ab727c429017094539faa6815e
-# (menus' sound isn't listed: it differs between Windows and Linux, since its Controls page waits for a press, which
-# times out on Linux. Linux gives 9157bd01ca61c92f3e6be5ed0221d15a12363119 on 2026-11-23.)
+sound new-game ab4615d4c383f3d82a1d3e87dc816fa3398f7cdb
+sound pause db278d83fa3ac14838856dc07677a2f266bea949
+sound late-skip f7a1c2c03d477daa5fd26871cb4ebfbdbef30ede
+sound video-modes 0819cb246504c85c6867ba4cefea2fc3c3c143f0
+sound fight 5811209d648c3d2323c43c09ce9d9aaf748e0b1b
+# (The values are Windows' and Linux's alike since 2026-11-23: the Linux check waits a retrace for each screenshot, as
+# Windows does. menus' sound isn't listed: it differs between the two, since its Controls page waits for a press,
+# which times out on Linux: Windows gave fd0ed0a782cfe2634d8f701bf4357edb24a95d69, Linux
+# 25c970a19182d06f0500b3df83c292925ec6b706, on 2026-11-23.)

@@ -4683,3 +4683,27 @@ no-op on PC (measured on the A5 screenshots; written up there).
   first hold's end; the herb used while too tired), `bug-b59` FAILED (no "is unharmed"), `bug-b61` FAILED (sold for
   750: no sword, 1,750 gold), `bug-b62` FAILED ("Alaron took 8 damage!"); the ROM's 25-entry table stops the build at
   the `static_assert`. The five standing sounds unchanged.
+- Committed in `15a570d` (its title the quest guide O19's: the same working tree).
+
+## 2026-11-23: one set of sound SHA-1s for Windows and Linux
+- Windows (Jeremy): `check-everything.bat quick` FAILED 5 of 35, the five sounds, all with other SHA-1s; the data
+  check and the 29 scripts passed (1,435 s). The Windows dumps were longer (new-game by 3,680 samples, 5 retraces;
+  pause 2, late-skip 3, video-modes 6, menus 23: each script's number of screenshots), `fight` 332 retraces shorter
+  (its battle went another way). The scripts' logs: each `wait-until` reached a retrace or more later on Windows,
+  from the first `screenshot` on: on Windows a shot waits a retrace for its frame (2026-11-02); the Linux check took
+  none ("not taken (nothing is drawn here)") and went on in the same retrace.
+- `src/port/script.cpp` (`Op::Screenshot`): the next line waits a retrace where nothing is drawn too;
+  `include/port/script.h`'s note. Linux then: new-game `ab4615d4...`, pause `db278d83...`, late-skip `f7a1c2c0...`,
+  video-modes `0819cb24...`, fight `5811209d...`: each WAV equal to Windows' byte for byte (sizes too). menus:
+  Windows `fd0ed0a7...`, Linux `25c970a1...` (the same length; its Controls page). `everything.txt` and `quick.txt`
+  take the five; `docs/CHECK_EVERYTHING.md`.
+- Checked (Linux): 423 checks; all 97 scripts pass; check everything's quick list PASSED (35, 64 s).
+- B65: Jeremy ran `throw-target` and approved its shot (`screens/approved/throw-target-01-aim.png`); in it the
+  marker round the middle rat is a see-through cylinder that darkens the grass evenly (inside / outside: R, G, B
+  about 0.73-0.93 alike; magenta at the same alpha would raise red and blue). `src/port/check_all.cpp`: `KeepLog`
+  also keeps a script's `screenshot <name>: CHANGED from its approved copy` lines; the summary counts them ("passed;
+  1 screenshot(s) CHANGED from the approved copies") and a failed run's "N FAILED line(s)" counts FAILED lines only
+  (`Row::failedLines`, `changedShots`). Checked with a throwaway host (`/tmp/soa/k1/ca_test.cpp`, not in the repo): a
+  passing run with a changed shot stays ok with the line under it; a failed one lists both; FAILED lines alone as
+  before. `quick.txt`: `script throw-target` (36 rows; Linux: PASSED, 66 s); `docs/CHECK_EVERYTHING.md`,
+  `docs/SCREENSHOTS.md`.

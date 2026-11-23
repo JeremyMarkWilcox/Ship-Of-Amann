@@ -59,7 +59,8 @@
 //   sprint on|off                            sprinting (port/sprint.h, stage I0), as the Sprint button toggles it
 //   camera <x> <y> [for N]                   hold the camera stick (the gamepad's right stick, port/pad.h, stage I2)
 //   camera <x> <y> held                      (P1) push it and leave it pushed until the next camera line
-// (`screenshot <name>` waits for the frame it is taken from before the next line runs: 2026-11-02)
+// (`screenshot <name>` waits for the frame it is taken from before the next line runs: 2026-11-02; where nothing is
+// drawn, as in the Linux check, the next line waits the same retrace, so a script runs alike everywhere: 2026-11-23)
 //   controls [pad|keyboard]                  (S11) a press of View / Tab (the controls pop-up), that device's labels
 //                                            there for N retraces (30), as `stick`
 //   picture 4:3|wide                         the picture's shape (port/picture.h, stage H), as the options line

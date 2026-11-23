@@ -1141,13 +1141,14 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::Screenshot:
             // taken from the frame drawn this retrace. PORT (2026-11-02): the next line waits for it: run in the
             // same retrace, a line that closed a box (`press B`) closed it before the frame was drawn, and the shot
-            // missed it (the pause menu's quit box, S9; the controls panel, S11). Where nothing is drawn (Linux)
-            // no shot is pending and the script goes on at once, as before (the recorded sounds keep their timing).
+            // missed it (the pause menu's quit box, S9; the controls panel, S11). Where nothing is drawn (Linux) the
+            // next line waits the same retrace (2026-11-23, the test audit: it went on at once there, so every shot
+            // put Windows a retrace behind Linux and the recorded sounds differed; now a script runs the same
+            // retraces on both, and check everything's sound SHA-1s are the same on both).
             if (gRun.phase == 0) {
                 Port_ScreenshotRequest(c.name);
                 gRun.phase = 1;
-                if (Port_ScreenshotPending()) return true;
-                done = true;
+                return true;
             } else if (!Port_ScreenshotPending()) {
                 done = true;
             } else if ((int)elapsed >= 120) {

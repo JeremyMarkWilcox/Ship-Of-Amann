@@ -19,6 +19,7 @@ approved copy yet. F12's shots and a bug report's aren't compared.
 
 A changed shot is flagged, not a failure: a picture changes when the art does. The log says
 `screenshot <name>: CHANGED from its approved copy: 2.31% of the picture ...`, and the script's last lines count them.
+Check everything lists them under the script's row (still ok) and counts them in its summary (2026-11-23).
 
 ## Using it
 1. Run scripts that take shots (`--script tools\port\scripts\menus.txt`, the tours, `check-everything.bat`).

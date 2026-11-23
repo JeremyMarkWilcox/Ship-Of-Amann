@@ -2684,3 +2684,14 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   any `tools/port/check/<name>.txt` the same way (`Port_CheckEverything`'s `list`). The report is the same file; its
   head says "(the quick list)" after the time (the editor's report reader takes the head's words after the comma, so
   it shows it too).
+- TA1-TA3 were committed in `15a570d`, under the quest guide O19's title (the same working tree). **Windows (Jeremy,
+  2026-11-23): the quick list passed but for the five sounds**, each with another SHA-1: the first Windows run of the
+  list. Cause: a script's `screenshot` waits a retrace for its frame (2026-11-02), and in the Linux check, which draws
+  nothing, it went on at once (kept so then for the recorded sounds' sake), so each shot put Windows a retrace behind
+  Linux (new-game 5 shots, 5 retraces; `fight`'s battle then went another way). `src/port/script.cpp`: the next line
+  waits the same retrace where nothing is drawn. With it the Linux check's five sounds equal Windows' byte for byte;
+  the lists take those values (one set for both). `menus` still differs (its Controls page waits for a press).
+  **B65:** `throw-target`'s shot approved on Windows (2026-11-23: the marker a dark green see-through cylinder, as the
+  N64's; magenta would tint it pink). Check everything's report lists a script's screenshots CHANGED from their
+  approved copies under its row and counts them in the summary (the row stays ok: flagged, not a failure), so a
+  changed shot is seen (`src/port/check_all.cpp` `KeepLog`); `throw-target` is on the quick list too.

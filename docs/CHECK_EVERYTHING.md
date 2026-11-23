@@ -9,8 +9,9 @@ Chaos and brought over 2026-11-23 (the same code in both games; each has its own
   from a terminal). Exit code 0: everything passed; 1: something failed; 2: it couldn't start (a box says why).
 - **`check-everything.bat quick`** / `ship-of-amann --check-everything quick`: **the quick list**
   (`tools/port/check/quick.txt`, the test audit, 2026-11-23): the data check, the six scripts that record their sound
-  and the bug scripts (`bug-*`), with the sounds' SHA-1s: about 40 minutes, for a look after a change. The full list
-  before a build goes out. The report is the same file; its head says "(the quick list)" after the time.
+  and the bug scripts (`bug-*`), `throw-target` (B65's shot), with the sounds' SHA-1s: about 40 minutes, for a look
+  after a change. The full list before a build goes out. The report is the same file; its head says "(the quick
+  list)" after the time.
 - The N64 Editor: **File > Check everything**: a button, and the report as a page that fills in while it runs (in its
   Eternal Chaos build; the Ship Of Amann build greys the window out for now).
 
@@ -29,10 +30,12 @@ One line per run, in the order they are run; `#` starts a comment.
   exe; a script's `audio-dump <name>`) must have been written by this check and have that SHA-1 (the file's, as
   `sha1sum` or `certutil -hashfile <file> SHA1` give it; the SHA-1 a script logs is of the samples alone, another
   number). The game runs on a fixed clock, so a sound is the same run after run until the game changes.
-  **A sound changed on purpose:** the report shows the new SHA-1; put it in the list. Ship Of Amann's values are
-  Linux's (2026-11-23); `menus`' sound isn't listed, since it differs between Windows and Linux (its Controls page
-  waits for a press, which times out on Linux). Should Windows give other values for the rest too, the list takes
-  Windows' (it is the Windows run that the list is for) and the Linux check compares against a copy of HEAD.
+  **A sound changed on purpose:** the report shows the new SHA-1; put it in the list (and in `quick.txt`). The values
+  are the same on Windows and Linux. The first Windows run (2026-11-23) gave other values for all five: a script's
+  `screenshot` waits a retrace for its frame on Windows, and on Linux, where nothing is drawn, it went on at once, so
+  each shot put Windows a retrace behind (and `fight`'s battle went another way). The Linux check waits the same
+  retrace now, and its five sounds equal Windows' byte for byte. `menus`' sound isn't listed: it still differs (its
+  Controls page waits for a press, which times out on Linux).
 
 A new regression script: add a `script` line (and a `sound` line if it records one; a bug's script goes on the quick
 list too). **Every script in `tools/port/scripts` is on the list and passes** (the test audit, 2026-11-23): the data
@@ -57,7 +60,10 @@ Written again as each run starts and ends, so it can be watched.
     FAILED  sound fight             is <SHA-1>, the list has <SHA-1>
 
 A row is `status <tab> what <tab> time <tab> summary`; its details (the run's `FAILED` log lines, the data check's
-`[FAIL]` lines, a failed story step) are the lines under it, four spaces in. Each game run's whole log is kept as
+`[FAIL]` lines, a failed story step) are the lines under it, four spaces in. A script's screenshots CHANGED from
+their approved copies (`docs/SCREENSHOTS.md`) are listed under its row too, and its summary counts them ("passed; 1
+screenshot(s) CHANGED from the approved copies"); the row stays ok (a picture changes when the art does: look, then
+approve again or fix). Since 2026-11-23 (the test audit: B65's test is `throw-target`'s approved shot). Each game run's whole log is kept as
 `logs/check-everything/<name>.txt` (`story.txt` for the story run); the data check's is `logs/check-data.txt`, the
 story's report `logs/story-run.txt`.
 
