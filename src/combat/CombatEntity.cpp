@@ -1339,16 +1339,10 @@ u16 CombatEntity::UseWeaponEnchantment(CombatEntity* target) {
 
 // A weapon attack on `target`: roll to hit, print the result and return the
 // damage.
-// PORT (U13, sweep 3 A-07): a hit on a target immune to the weapon's element does 0 damage; the ROM printed the
-// dodge text for it. "<target> is unharmed" instead (after the game's own "<attacker> attacks <target>").
-static void PortPrintUnharmed(CombatEntity* target) {
-    Gsprintf("%s is unharmed.", target->charSheetP->name);
-    Port_BattleTextHit(target, 0, gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT
-    print_combat_textbox(gCombatP, gGlobals.text, 0);
-}
-
-// PORT (U40, the test audit's finding, 2026-11-24): a fire flask on a target immune to fire does 0 damage, and the ROM
-// printed its 1-HP line for it ("<target> loses 1 hit point"). "<target> is immune: no damage." instead (Jeremy).
+// PORT: a blow or a flask on a target immune to it does 0 damage. "<target> is immune: no damage." (Jeremy, 2026-11-24:
+// one wording for both). U13 (sweep 3 A-07): for a weapon the ROM printed the dodge text (the port's first line, after
+// the game's own "<attacker> attacks <target>", was "<target> is unharmed."); U40: for a fire flask its 1-HP line
+// ("<target> loses 1 hit point").
 static void PortPrintImmune(CombatEntity* target) {
     Gsprintf("%s is immune: no damage.", target->charSheetP->name);
     Port_BattleTextHit(target, 0, gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT
@@ -1385,7 +1379,7 @@ u16 CombatEntity::CalculateWeaponAttack(CombatEntity* target) {
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
     if (damage) PrintDamage(target, damage);
-    else PortPrintUnharmed(target);   // PORT (U13, A-07): only an immunity gives 0 here (else at least 1)
+    else PortPrintImmune(target);   // PORT (U13, A-07): only an immunity gives 0 here (else at least 1)
     return damage;
 }
 
@@ -1538,7 +1532,7 @@ u16 CombatEntity::WeaponAttack(CombatEntity* target) {
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     print_combat_textbox(gCombatP, gGlobals.text, 0);
     if (damage) PrintDamage(target, damage);
-    else PortPrintUnharmed(target);   // PORT (U13, A-07): only an immunity gives 0 here
+    else PortPrintImmune(target);   // PORT (U13, A-07): only an immunity gives 0 here
     WeaponSkillUpChance(practice, weaponType);
     return damage;
 }

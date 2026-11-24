@@ -27,6 +27,7 @@
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
 #include "port/tools.h"     // PORT (stage T)
+#include "port/game_heap.h"   // `heap-poison` (the test audit, B83)
 #include "port/guide.h"     // PORT (V1): the quest guide
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/autosave.h"  // PORT (O2)
@@ -46,7 +47,8 @@ enum class Op {
     Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink,
     StoryBegin, StoryStep, StoryCheck, StoryDone, StoryEnd, StoryReady, StoryAt,   // (M16, from Eternal Chaos)
     RecordSteps,   // (M20, from Eternal Chaos)
-    ExpectPopupText   // (the test audit, B62)
+    ExpectPopupText,   // (the test audit, B62)
+    HeapPoison   // (the test audit, B83)
 };
 enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
 
@@ -464,6 +466,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         ok = ok && !(in >> a);
     } else if (op == "god" || op == "noclip") {   // god on|off, noclip on|off (stages T9, T11)
         c->op = op == "god" ? Op::God : Op::Noclip;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on";
+    } else if (op == "heap-poison") {   // heap-poison on|off (the test audit, B83): freed game memory filled with 0xA5
+        c->op = Op::HeapPoison;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
     } else if (op == "battles") {   // battles on|off (the cell tour): off, no random battles
@@ -1248,6 +1254,11 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::God:   // (stage T9)
             Port_ToolsSetGod(c.value != 0);
+            done = true;
+            break;
+        case Op::HeapPoison:   // (the test audit, B83)
+            Port_SetHeapPoison(c.value != 0);
+            Port_Log("tools: heap poison %s", c.value ? "on: the game's freed memory is filled with 0xA5" : "off");
             done = true;
             break;
         case Op::Place:   // (K11a)

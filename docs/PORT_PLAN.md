@@ -2462,9 +2462,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   fire-immune Fire Elemental the splash is 0; `PrintDamage` prints its 1-HP line for anything below 2, so the battle
   text said "<target> loses 1 hit point" though nothing was taken. `src/combat/CombatEntity.cpp` (`PortPrintImmune`,
   in `FlaskAttack`): a splash of 0 (only an immunity gives it: `CalcAttackResist` keeps at least 1 otherwise) prints
-  "<target> is immune: no damage." (with BATTLE TEXT's hook, as `PortPrintUnharmed` does for B59). Data check: B55's
-  section reads the line (`port/check_data.cpp` `CheckAuditFixes`, "U40", 443). `CHANGES.md`'s B55 row. A weapon
-  blow on an immune target still says "<target> is unharmed." (B59): the two could share one wording.
+  "<target> is immune: no damage." (with BATTLE TEXT's hook). Data check: B55's section reads the line
+  (`port/check_data.cpp` `CheckAuditFixes`, "U40", 443). `CHANGES.md`'s B55 row. **A weapon blow on an immune target
+  says the same since** (Jeremy, 2026-11-24: one wording; it was "<target> is unharmed.", B59's
+  `PortPrintUnharmed`): one function, `PortPrintImmune`, for both; `bug-b59` expects the new words; `CHANGES.md`'s
+  B59 row.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
@@ -2508,6 +2510,17 @@ riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, fl
   blinks; children of the map). A step on the Overworld at its own place; elsewhere at the Overworld door its way
   leaves by (`Port_GuideMapPlace`: the same search), or any Overworld door into its region. Check 387 (every step with
   a place gets one on the world map from Overworld (9, 8)). Script `quest-guide.txt` step 6 (screenshot 07).
+- [x] **V4. Two gaps the story run found** (2026-11-24, TA8's finding; Jeremy: fix them where the change is certain).
+  **M10** "Return to King Txomin" needed 140 and 156 (the goblin camp's exit trigger): between Kitarak's death (154,
+  M09's done flag) and leaving the camp no main step showed. It needs 154 now; the journal's entry 13 has sent the
+  player to fight the goblins for Txomin (his talk 984 itself still wants 156: rule 5059, 140 and 156 set, 166 clear).
+  **M28** "Return to Ardra in Talewok" needed 321, 327 and 335 (her scene's own rule 5026, with 327 set on leaving Port
+  Saiid and 335 on reaching Talewok): after the voyage back only M30 showed (Niesen at the inn, which needs only 320),
+  so the guide sent the player to Terminor first. It needs 323 (M27's done flag, the voyage back) now; the journal's
+  entry 39 says to take Cradawgh's body to Ardra. `src/port/guide.cpp` (the rows' comments say why); the data check's
+  guide sections pass as before (445). Left for Jeremy (`docs/STORY_RUN.md`, "Found by the run"): M31 (needs 403, the
+  trigger on the way to the tower; after Niesen the story wants Tamberlain's scene 1138 in Terminor, 413, first) and
+  M34 (needs 477, set by the desert gate as its riddle starts): each needs a step or a hint of its own.
 
 ## Stage M: mods
 
@@ -2674,7 +2687,7 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   Web of Starlight: held after the first ends, free after the second), B69 Heal With Herbs (`HerbHeal`: with no
   Stamina the herb stays; rested, one is used; `HealingFunc2` has the same fix but always updates the pause menu's
   pack, which the data check can't give it). Scripts: `bug-b59` (Alaron's sword on a Fire Elemental, immune to physical
-  blows: "Fire Elemental is unharmed."), `bug-b61` (Becan's shop refuses Trahern's Sword: "I do not want that item.";
+  blows: "Fire Elemental is unharmed.", since U40 "is immune: no damage."), `bug-b61` (Becan's shop refuses Trahern's Sword: "I do not want that item.";
   the sword and the gold stay), `bug-b62` (Goblin Camp (5, 3)'s trapped chest, Endurance 1, no Mechanic: "Alaron took
   0 damage!"). A tool for it: `expect popup-text <words> [timeout <n>]`, the walking message popup's text
   (`Port_ToolsPopupText`: `gGlobals.playerCharStruct.text_window`), as `expect text` reads the battle box. B65 (the
@@ -2729,6 +2742,25 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   same six sounds and the same story flags; a `-O2 -Wall -Wextra` build: nothing to fix (the decompiled code's
   patterns: `g = RSPFUNC6(g)`'s double assignment, unreachable 64-bit casts marked A3, lzo's self-check, a switch with
   no default whose callers pass 0 or 1).
+- [x] **TA10. Tests for the last four fixed rows** (2026-11-24, TA5's list; Jeremy: "more work is a good thing").
+  **B57** `bug-b57`: a new game's Alaron (barter 0.40 at both keepers: the price x1.4) buys STTE04's Bow of Accuracy
+  (Terminor (3, 3), marked 100,000) and Tamberlain's Boots of Speed (Terminor (7, 1), 125,000) with 100,000 gold each
+  and keeps 34,465 (65,535 paid). **B74** a data check (`CheckAuditFixes`, "B74"): a wanderer list of four made and
+  freed (`FreeWanderHead`), the same room taken again and filled as an active wanderer of cell 7 with no actor, then
+  cell 7's wanderers freed as a battle's end does (`FreeWandererFromZone`): the new owner's data left alone, no list
+  kept. **B83** `bug-b83`: Ugarit (9, 9)'s book (dialogue 1208, object 2), "Return this Book" (its contents' last
+  answer), back on the map with its flag 503 set; under **`heap-poison on|off`**, a new script line
+  (`include/port/game_heap.h` `Port_SetHeapPoison`, `src/engine/Heap.cpp` `N64HeapFree`; `AMANN_HEAP_POISON=1` from
+  the start): every block the game frees is filled with 0xA5, so code that reads freed memory crashes every run, not
+  only when the heap happens to reuse the block (TA9's poisoned frees as a switch; its own data check in "A4 M5 heap
+  guard"). **B84** `bug-b84`: Baird's scene (Overworld (18, 26), dialogue 1194 at its object 2) twice, the second and
+  the third first answers, each pressed through to the map. **Each fails without its fix** (Linux, builds with the
+  fix taken back in copies of the files): `bug-b57` paid 48,249 and 17,713 (26,213 for both with only `GetGoldPrice`'s
+  hold taken back); B74 "THE OLD POINTER KEPT, count 4; the room was taken again, FREED AS A WANDERER"; `bug-b83` a
+  segfault in `get_map_referencepoint` from `DialogCallbackC` (without `heap-poison` the old code got through: the
+  freed map was still intact); `bug-b84` "AllocScriptCamera: No Free Cameras!". `docs/BUGS.md`: the four rows' Test
+  column (no fixed row is left without a test); the three scripts on both lists. 445 checks (two new). Found on the
+  way: "Return this Book" sets 503 (the dialogue tour's DL-03 and `DialogueActors.cpp`'s comment said unsets).
 
 ## HD pictures (2026-11-23)
 

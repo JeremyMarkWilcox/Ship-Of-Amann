@@ -1,0 +1,36 @@
+# B83 (the tracker): "Returning a library book ("Return this Book") can crash the game". U26 (the dialogue tour DL-03):
+# a book is a background scene, read with its map freed, and "Return this Book" sets a flag (503 for this book). The
+# ROM looked up a reference point for every command with a number, here "reference point 503" in the freed map: on the
+# N64 the old map was still there; on PC that memory can hold anything by then (a crash). The port looks one up only
+# for the two walk commands. `heap-poison on` fills freed memory with garbage, so the old lookup crashes every run.
+# Ugarit (9,9)'s book (dialogue 1208, object 2), its contents' last answer, then back on the map with 503 set (the
+# command ran). Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b83.txt
+# It closes by itself.
+
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+god on
+battles off
+press-until popup 0 B every 20 timeout 300
+warp 13 9 9 34.6 35.4 6.9                # Ugarit (9,9), by the books
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+flag 503 off                             # (the book sets it)
+heap-poison on
+dialogue 1208 at 2                       # "A Strange Old Journal"
+wait-until box 1 timeout 2400
+answer last                              # the contents' last answer, "Return this Book"
+wait-until answer 0 timeout 1200
+press-until game 1 B every 30 timeout 900
+wait 120
+heap-poison off
+expect game 1
+expect flag 503 on
+quit

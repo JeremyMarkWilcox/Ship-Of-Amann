@@ -4727,3 +4727,28 @@ no-op on PC (measured on the A5 screenshots; written up there).
   B55 row; `docs/PORT_PLAN.md`: TA5, TA8, TA9, U40.
 - Checked (Linux, objects in `/tmp/soa`): 443 checks; the story run, 45 steps from a new game, fast and `slow`; the
   quick list (36 rows, its five sounds unchanged) and the other 67 scripts: all 97 pass. The sweep's builds as TA9 says.
+
+## 2026-11-24: one wording for an immune target, two guide gaps (V4), the last four tests (TA10)
+- Why: Jeremy on the story run's findings: one wording for a target immune to the blow ("3 sounds good"), the guide's
+  gaps where the change is certain ("If you know #2 is the correct change then yes"), tests for the four fixed rows
+  that had none ("more work is a good thing"). Eternal Chaos took the story run's compare and `heap-poison` in its own
+  repo the same day.
+- `src/combat/CombatEntity.cpp`: B59's `PortPrintUnharmed` folded into U40's `PortPrintImmune` ("<target> is immune:
+  no damage."), for the two weapon cases and the flask; `include/port/battle_text.h`'s comment; `bug-b59` expects the
+  new words; `CHANGES.md`'s B59 row, `docs/BUGS.md`'s B59 note, `docs/PORT_PLAN.md` U40.
+- `src/port/guide.cpp` (V4): M10 needs 140 and 154 (was 156), M28 needs 323 (was 321, 327, 335); the rows' comments
+  say why. `tools/port/story/main.txt`: M09's and M27's comments name the talks that want the flags they go on for.
+  Seen with the `guide` line after Kitarak's death (M10 now, nothing before) and after the voyage back (M28 before M30).
+- TA10: `tools/port/scripts/bug-b57.txt`, `bug-b83.txt`, `bug-b84.txt` (on both check lists); `port/check_data.cpp`
+  B74 (`CheckAuditFixes`) and `heap-poison`'s own check (`CheckHeapGuard`); the `heap-poison on|off` line
+  (`include/port/game_heap.h`, `src/port/game_heap.cpp`, `src/engine/Heap.cpp` `N64HeapFree`, `src/port/script.cpp`,
+  `include/port/script.h`); `src/dialogue/DialogueActors.cpp`'s comment (the book sets 503: `expect flag 503 on`
+  after it, from off). `docs/BUGS.md`'s Test column for B57, B74, B83, B84.
+- Shown first: each test against a build with its fix taken back in a copy of the file (a throwaway
+  `/tmp/soa/link_nofix.sh` links the copy's object in place of the repo's): `bug-b57` FAILED (gold 51,751 and 82,287:
+  paid 48,249 and 17,713; with only `GetGoldPrice`'s hold taken back 73,787 twice); B74 FAIL ("THE OLD POINTER KEPT,
+  count 4; the room was taken again, FREED AS A WANDERER"); `bug-b83` signal 11 in `get_map_referencepoint` from
+  `DialogCallbackC` (without `heap-poison` the old code passed: the freed map was still intact); `bug-b84` "the game
+  stopped: AllocScriptCamera: No Free Cameras!".
+- Checked (Linux, objects in `/tmp/soa`): 445 checks; the 100 scripts of the list pass (299 s in all), the five
+  recorded sounds equal the lists; the story run's 45 steps pass (2,136 s of game time, the same flags).

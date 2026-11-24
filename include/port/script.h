@@ -40,6 +40,8 @@
 //   cheat <name> [<n>]                       one of the game's cheats (stage T8: balloon bigw flea slashing darkside
 //                                            crawdaddy fatboy tweety version exp gold; n the exp or gold amount)
 //   god on|off                               the party takes no damage (stage T9)
+//   heap-poison on|off                       (the test audit, B83) every block the game frees is filled with 0xA5, so a
+//                                            read of freed memory crashes every run (port/game_heap.h)
 //   time <hour>[:<minute>]                   the world's clock (stage T10; 0-23); weather clear|fog|rain|snow [<scale>]
 //   noclip on|off                            the player walks through walls, height kept (stage T11)
 //   encounter <name> [<name>...]             a battle here with those enemies (stage T7; up to 12; GiantRat, Wolf...)

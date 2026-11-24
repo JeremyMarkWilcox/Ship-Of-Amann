@@ -1,0 +1,45 @@
+# B84 (the tracker): "Baird's rhyming scene stops the game on two of its three first answers ("No Free Cameras!")".
+# U26 (the dialogue tour DL-04): the scene's second and third first answers ("Ah ha!", "More battle, less prattle")
+# lead through a line of two camera commands straight into a node whose three options carry two each: eight script
+# cameras in one frame, and the game has seven ("AllocScriptCamera: No Free Cameras!", the game's own stop). The port
+# retires the camera nearest its end (the log: "script camera: all 7 in use: camera 0 (1 frames left) retired").
+# Overworld (18,26), dialogue 1194 at its object 2, played twice: each of the two answers, the rest pressed through,
+# back on the map. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b84.txt
+# It closes by itself.
+
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+god on
+battles off
+press-until popup 0 B every 20 timeout 300
+warp 0 18 26                             # Baird's cell (its centre)
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1194 at 2                       # Baird's scene
+wait-until box 1 timeout 2400
+press-until answers 3 A every 60 timeout 2400   # "How much want I to scold thee?" (line 11)
+answer 1                                 # "Ah ha!"
+wait-until answer 0 timeout 1200
+skip on
+wait-until game 1 timeout 6000
+skip off
+wait 60
+expect game 1
+dialogue 1194 at 2                       # again
+wait-until box 1 timeout 2400
+press-until answers 3 A every 60 timeout 2400
+answer 2                                 # "More battle, less prattle."
+wait-until answer 0 timeout 1200
+skip on
+wait-until game 1 timeout 6000
+skip off
+wait 60
+expect game 1
+quit

@@ -17,3 +17,9 @@ bool Port_InitGameHeap(size_t bytes = kGameHeapBytes);
 void* Port_AllocAligned(size_t bytes, size_t alignment);
 void* Port_GameHeapStart();
 size_t Port_GameHeapSize();
+// The test audit (B83): poisoned frees. While on, every block the game frees (N64HeapFree) is filled with 0xA5, so code
+// that reads freed memory reads garbage at once (a pointer from it crashes) instead of the old contents, which usually
+// still look right: a read after free shows up every run, not only when the heap happens to reuse the block. The
+// script line `heap-poison on|off`; AMANN_HEAP_POISON=1 (any value) turns it on from the start.
+void Port_SetHeapPoison(bool on);
+bool Port_HeapPoison();

@@ -7,8 +7,8 @@
 # flag numbers only: no game text.
 # M04-M43 came from the story tour's six scripts (2026-11-04), made into steps on 2026-11-24 (test audit item 8): the
 # player is warped next to each talker and trigger (the story is tested, not the walking), wandering monsters are off
-# (`battles off` in the setup) and the story's own fights are won with `win-battle`. Where the guide's next main step
-# needs a flag that a later place sets, that place's lines end the step before it (M09, M27, M30); a step that can't
+# (`battles off` in the setup) and the story's own fights are won with `win-battle`. Where the next step needs a flag
+# that a place on the way sets, that place's lines end the step before it (M09, M27, M30); a step that can't
 # pass the guide's check has a name of its own (M33-shamsuk); two guide steps that one talk runs together are one step
 # (M24, M42). M16 (optional, the Dryad Queen) and the O steps are not on the path yet.
 # The run is fast (M17): each step starts with `turbo 16` and `skip on` (the skip tool presses through scenes); a step
@@ -231,7 +231,7 @@ step M08                                   # King Txomin (140)
     where m08
     expect flag 140 on
 
-step M09                                   # the goblin chief (154), then out of the camp (156: M10 needs it)
+step M09                                   # the goblin chief (154), then out of the camp (156: Txomin's next talk needs it)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M09: the goblin camp: the chief (021D, talk 975)
     warp 1 3 1 4.5 5.0
@@ -1297,7 +1297,7 @@ step M26                                   # Cradawgh (321, 320)
     expect flag 320 on
     where m26
 
-step M27                                   # sail back (323), then out of Port Saiid (327) and into Talewok (335): M28 needs both
+step M27                                   # sail back (323), then out of Port Saiid (327) and into Talewok (335): Ardra's scene needs both
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M27: back at the dock the scene 1070 starts on its own after the warp and sails the party
     # home (322, then 1071 and 1072 in Port Saiid: 323). Captain Amann (a talking NPC at (83.8, 82.0), dialogue 1071) does

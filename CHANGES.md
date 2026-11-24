@@ -84,7 +84,7 @@ If you played the first test build, start here. Each change is described in full
 | port | With two holding spells on one target (Wall of Bones, Frozen Doom, Web of Starlight), the first to end frees it | It stays held until the last ends |
 | port | Items priced above 65,535 gold cost almost nothing (Boots of Speed at Tamberlain: as little as 2,847) | They cost 65,535, the most a price holds |
 | port | The Acid Flask's description promises continuous damage; it lowers Protection instead | The description says what it does |
-| port | A hit on a target immune to the weapon reads as a dodge | "... is unharmed" |
+| port | A hit on a target immune to the weapon reads as a dodge | "... is immune: no damage" |
 | port | Experience above 16,777,215 wraps around when saved and lowers the level | It stops there, so a save keeps it |
 | port | Trahern's Sword can be sold before you return it, and then his quest can't finish | Shops won't take it |
 | port | The desert party of Skeleton Archers and Wights south of the desert gate is often a single Skeleton, and beating it removes the real party for good | The whole party is always there |

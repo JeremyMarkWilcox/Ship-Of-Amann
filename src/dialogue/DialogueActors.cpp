@@ -247,8 +247,8 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
     ActorAndID *actor = DialougGetActorAndID(inst, dat, inst->Entid);
     if (actor) player = actor->pPlayer;
     // PORT (U26, the dialogue tour DL-03): the point is looked up only for the two commands that walk to one. A
-    // background scene (a library book) runs after its map is freed: "Return this Book" unsets a flag, and the lookup
-    // of "reference point 503" read the freed map (the ROM got away with it; on PC a crash).
+    // background scene (a library book) runs after its map is freed: "Return this Book" sets a flag (503), and the
+    // lookup of "reference point 503" read the freed map (the ROM got away with it; on PC a crash). bug-b83.txt
     if (val && (cmd == B13Com_ActorWalk || cmd == B13Com_ActorRun))
         refpoint = get_map_referencepoint(gGlobals.gameVars.borg9DatPointer, val);
     Party *party = PARTY;

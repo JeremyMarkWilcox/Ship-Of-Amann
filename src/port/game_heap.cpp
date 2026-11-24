@@ -45,3 +45,15 @@ void* Port_GameHeapStart() {
 size_t Port_GameHeapSize() {
     return gArenaSize;
 }
+
+namespace {
+int gPoison = -1;   // -1: AMANN_HEAP_POISON not read yet
+} // namespace
+
+void Port_SetHeapPoison(bool on) {
+    gPoison = on ? 1 : 0;
+}
+bool Port_HeapPoison() {
+    if (gPoison < 0) gPoison = getenv("AMANN_HEAP_POISON") ? 1 : 0;
+    return gPoison == 1;
+}

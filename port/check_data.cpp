@@ -72,6 +72,7 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "port/cart_travel.h"   // U33 (Q36)
 #include "port/hunt.h"   // U34 (Q37)
 #include "world/world.h"
+#include "world/wander.h"   // the test audit (B74)
 #include "gameclasses/PartyInventory.h"
 float Port_BarterFloor(float b);   // src/gameclasses/Party.cpp (K5)
 class Party; struct StatMod;
@@ -1981,6 +1982,34 @@ void CheckAuditFixes() {
               rested);
         clear_gamestatefunnel();
     });
+
+    // B74 (U22, the battle tour BT-02): leaving the map for a battle frees the wanderer list (FreeWanderHead); the
+    // battle's end then frees the battlefield cell's wanderers (Zonedat_clear -> FreeWandererFromZone). The ROM kept
+    // the freed list's pointer and count, so that walk went through the freed list: where the heap had put the
+    // battle's own data, whatever looked like an active wanderer of the cell was freed ("FreePlayer: Invalid Free").
+    // A list of four made and freed, the same room taken again and filled as an active wanderer of cell 7 (no actor),
+    // then cell 7's wanderers freed: the new owner's data must be left alone.
+    Guarded("B74: the freed wanderer list", [] {
+        u32 before = get_memUsed();
+        WanderManager wm;
+        memset(&wm, 0, sizeof wm);
+        WanderHead(&wm, 4);
+        Wanderer* old = wm.wanderSubstructs;
+        FreeWanderHead(&wm);
+        Wanderer* room;
+        ALLOCS(room, 4 * sizeof(Wanderer), __LINE__);
+        bool reused = room == old;
+        memset(room, 0, 4 * sizeof(Wanderer));
+        room[0].isActive = 1;
+        room[0].MapTally = 7;
+        FreeWandererFromZone(&wm, 7);
+        bool untouched = room[0].isActive == 1 && wm.wanderers == 0;
+        HFREE(room, __LINE__);
+        Check(wm.wanderSubstructs == nullptr && wm.wanderersmax == 0 && untouched && get_memUsed() == before,
+              "B74: a battle's end leaves the freed wanderer list alone (%s, count %d; the room %s taken again, %s); "
+              "the ROM walked it", wm.wanderSubstructs ? "THE OLD POINTER KEPT" : "no pointer", (int)wm.wanderersmax,
+              reused ? "was" : "wasn't", untouched ? "untouched" : "FREED AS A WANDERER");
+    });
 }
 
 // K11n (B29, B32): spell effects end cleanly: the shields give back all the protection they added (the Spirit and
@@ -2512,6 +2541,20 @@ void CheckHeapGuard() {
     void* p = HALLOC(64, 0);
     HFREE(p, 0);
     Check(crashes(p, "already freed"), "freeing a game-heap block twice CRASHes, naming the caller");
+    // The test audit (B83): `heap-poison` fills a freed block with 0xA5 (bug-b83.txt counts on it to crash the old
+    // code). The bytes read are past the free list's two pointers, which the heap then writes at the block's start.
+    Port_SetHeapPoison(true);
+    u8* q = (u8*)HALLOC(64, 0);
+    memset(q, 0x11, 64);
+    HFREE(q, 0);
+    bool poisoned = q[24] == 0xA5 && q[40] == 0xA5 && q[59] == 0xA5;
+    Port_SetHeapPoison(false);
+    u8* r = (u8*)HALLOC(64, 0);
+    memset(r, 0x11, 64);
+    HFREE(r, 0);
+    bool kept = r[24] == 0x11 && r[40] == 0x11;
+    Check(poisoned && kept, "heap-poison on: a freed block reads 0xA5 (%s); off: it keeps its bytes (%s)",
+          poisoned ? "yes" : "no", kept ? "yes" : "no");
 }
 
 // ---- D3: CRASH ----

@@ -21,7 +21,7 @@ void Port_BattleTextAttack(CombatEntity* attacker, CombatEntity* target, int kin
 // and the enchantment's damage.
 void Port_BattleTextDamage(s16 beforeArmor, s16 protection, s16 beforeResist, s16 afterResist, u16 enchantment);
 // The second line: a miss (PrintEvade, PrintSwingAndMiss, PrintFlaskMiss) or the damage on `target` (PrintDamage, the
-// immunity's "unharmed"). With BATTLE TEXT on and this attack's record waiting, writes the line into `text` (256
+// immunity's "is immune: no damage"). With BATTLE TEXT on and this attack's record waiting, writes the line into `text` (256
 // bytes: the description, on a hit "N damage.", WITH NUMBERS "(62 vs 48)") and returns true. A line is used only if it
 // fits the box's three lines with these names (another variant if not; if none fits, the game's own line, with the
 // numbers): false then.

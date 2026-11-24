@@ -1,0 +1,57 @@
+# B57 (the tracker): "Items priced above 65,535 gold cost almost nothing". U13 (sweep 3 C-03): a shop marks an item's
+# price up by its multiplier (x0.5 to x5) and the barter adds its share; the ROM kept both in 16 bits, so a price past
+# 65,535 wrapped round. The port holds both at 65,535. The game has two such items: STTE04's Bow of Accuracy in
+# Terminor (3,3) (marked 100,000) and Tamberlain's Boots of Speed in Terminor (7,1) (125,000). A new game's Alaron
+# (barter 0.40 at both: the price x1.4) buys each with 100,000 gold and keeps 34,465: 65,535 paid (the ROM's prices
+# 48,249 and 17,713). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b57.txt
+# It closes by itself.
+
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+god on
+battles off
+press-until popup 0 B every 20 timeout 300
+time 12                                  # by day (STTE04 keeps his shop then)
+warp 8 3 3 6.2 15.9 0.0                  # STTE04's shop
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1128 at 2 line 10               # his shop
+wait-until game 7 timeout 1500
+wait 60
+shop-log                                 # line 0, the Bow of Accuracy: "costs 65535"
+gold 100000
+buy 0
+wait-until menujob 0 timeout 1200
+expect menujob 0
+expect gold 34465
+press-until game 1 B every 30 timeout 900   # out of the shop and the talk
+wait 60
+press-until popup 0 B every 20 timeout 300
+warp 8 7 1 60.3 108.5 0.0                # Tamberlain's
+wait 120
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+press-until popup 0 B every 20 timeout 300
+press-until game 1 B every 30 timeout 900
+wait 60
+dialogue 1113 at 31 line 75              # his shop
+wait-until game 7 timeout 1500
+wait 60
+shop-log                                 # line 10, the Boots of Speed: "costs 65535"
+gold 100000
+buy 10
+wait-until menujob 0 timeout 1200
+expect menujob 0
+expect gold 34465
+press-until game 1 B every 30 timeout 900
+wait 60
+quit

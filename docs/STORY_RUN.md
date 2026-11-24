@@ -53,7 +53,7 @@ Of Amann plays the original story, so its path can grow step by step to the whol
 - A dialogue spot (`use <object>` on a type 9 map object) starts its dialogue whether the story is there or not;
   test from the spot the story uses.
 - **The guide's check:** after a guide step, its next main step must be current. Where that next step needs a flag a
-  later place sets (M10 needs 156, leaving the goblin camp), the step's lines go on to that place (M09 does). A step
+  later place sets (M31 needs 403, a trigger on the way to the tower), the step's lines go on to that place (M30 does). A step
   that still can't pass it takes a name of its own (`M33-shamsuk`); two guide steps one talk runs together are one
   step under the second's id (M24, M42).
 - **`compare-ignore <prefix>...`** (2026-11-24): a known difference this step's save and load make, left out of the
@@ -102,8 +102,13 @@ not the buttons pressed, but the words a step is written in.
   - **The Shadow merge's +5 protection is lost at the next load** (`ShadowMergeBoost` adds it to the sheet's
     protection, which the save doesn't keep: the load rebuilds it from the gear): the original's own bug. M42's
     `compare-ignore member0.exp` until it is decided.
-  - **The quest guide shows no main step** between the goblin chief and leaving his camp (M10 needs 156), between
-    Niesen's talk at the inn and the trigger on the way to the tower (M31 needs 403), and between Shamsuk and the
-    desert gate (M34 needs 477); after sailing back from Cradawgh it shows M30 (Niesen at the inn) before M28
-    (M28 needs 327 and 335, set on leaving Port Saiid and reaching Talewok; M30 needs only 320). Seen with the
-    `guide` script line at those moments.
+  - **The quest guide showed no main step** between the goblin chief and leaving his camp (M10 needed 156), and after
+    sailing back from Cradawgh it showed M30 (Niesen at the inn) before M28 (M28 needed 327 and 335, set on leaving
+    Port Saiid and reaching Talewok; M30 needs only 320). Seen with the `guide` script line at those moments. **Fixed
+    the same day** (`src/port/guide.cpp`, `docs/PORT_PLAN.md` V4): M10 needs Kitarak's death (154), M28 the voyage
+    back (323). M09 and M27 still go on to the camp's exit and to Talewok: Txomin's talk wants 156, Ardra's scene 327
+    and 335.
+  - **Still open, for Jeremy:** no main step between Niesen's talk at the inn and the trigger on the way to the tower
+    (M31 needs 403; after Niesen the story wants Tamberlain's scene in Terminor, 413, before leaving the town, and the
+    guide has no step for it), and between Shamsuk and the desert gate (M34 needs 477, which the gate sets as its
+    riddle starts). Each needs a step or a hint of its own, worded without spoilers.

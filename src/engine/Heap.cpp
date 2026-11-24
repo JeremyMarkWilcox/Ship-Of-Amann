@@ -19,6 +19,8 @@
 
 #include "engine/heapN64.h"
 #include "port/tex_cache.h"   // PORT: frees reported to the texture cache (A5 G5)
+#include "port/game_heap.h"   // PORT: poisoned frees (the test audit, B83)
+#include <cstring>
 #include "engine/crash.h"
 
 #define FILENAME "./src/heap.cpp"
@@ -166,6 +168,7 @@ void N64HeapFree(void *X, const char *file, u32 line) {
         HEAP_FREE_CRASH(485, "bad end tag")
     if ((get_heap_size(block) & HEAP_USED) == 0)
         HEAP_FREE_CRASH(502, "already freed")
+    if (Port_HeapPoison()) memset(X, 0xA5, size - 8);   // PORT: the data between the tags (port/game_heap.h, B83)
     Port_TexMemFreed(X, size);   // PORT: Fast3D drops textures it cached from this memory (port/tex_cache.h)
     free_update_mem_mon(block);
     gMemMonitor.flag = true;

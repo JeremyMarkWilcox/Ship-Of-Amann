@@ -50,7 +50,7 @@ const PortGuideStep kSteps[] = {
     {7, true, "Go to Erromon, the Mirari city", {5004}, {122}, 0, 0, 3, 9, 79.0f, 87.0f},   // M07 verified
     {8, true, "Meet King Txomin", {122}, {140, 166}, 0, 7, 11, 9, 14.0f, 8.0f},   // M08 verified
     {9, true, "End goblin raids by dispatching their leader", {140}, {154}, 0, 1, 3, 1, 3.0f, 3.0f},   // M09 verified
-    {10, true, "Return to King Txomin", {140, 156}, {166}, 0, 7, 11, 9, 15.0f, 10.0f},   // M10 verified
+    {10, true, "Return to King Txomin", {140, 154}, {166}, 0, 7, 11, 9, 15.0f, 10.0f},   // M10 verified (2026-11-24: needs Kitarak dead, 154, not 156, the camp's exit trigger: with 156 no main step showed between his death and leaving the camp (the story run); the journal's entry 13 has told the player to fight the goblins for Txomin; his talk 984 itself still wants 156, computed 5059)
     {107, false, "Have dinner with Yeraza", {156, 169}, {190}, 0, 7, 1, 11, 10.0f, 10.0f},   // O07 verified
     {11, true, "Journey to Talewok", {166}, {204}, 0, 0, 9, 13, 78.0f, 7.0f},   // M11 reasoned
     {12, true, "Gather information at the Talewok inn", {204}, {214}, 0, 11, 3, 5, 12.0f, 5.0f},   // M12 verified
@@ -69,7 +69,7 @@ const PortGuideStep kSteps[] = {
     {25, true, "Explore the unsettling island", {3210}, {308}, 0, 0, 4, 22, 94.0f, 94.0f},   // M25 reasoned
     {26, true, "Find Cradawgh on his island", {308}, {320}, 0, 0, 1, 22, 46.0f, 29.0f},   // M26 verified
     {27, true, "Sail back with Captain Amann", {320}, {323}, 0, 0, 1, 22, 84.0f, 82.0f},   // M27 verified
-    {28, true, "Return to Ardra in Talewok", {321, 327, 335}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified
+    {28, true, "Return to Ardra in Talewok", {323}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified (2026-11-24: needs 323, back in Port Saiid (M27's done flag), not her scene's own rule, computed 5026: 321, 327 leaving Port Saiid, 335 reaching Talewok, both on the way: until both, no main step showed but M30, Niesen at the inn, which needs only 320 (the story run); the journal's entry 39 tells the player to take Cradawgh's body to Ardra)
     {29, true, "Find Tamberlain in Terminor", {343}, {372}, 0, 8, 7, 1, 60.0f, 108.0f},   // M29 verified
     {30, true, "Meet Niesen at the Terminor inn", {320}, {412, 438, 448}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
     {31, true, "Go to Shamsuk's tower", {403, 412}, {438}, 0, 0, 16, 17, 78.0f, 49.0f},   // M31 verified
