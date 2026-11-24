@@ -80,7 +80,7 @@ If you played the first test build, start here. Each change is described in full
 | port | Saving while wounded with +Endurance gear on loads at full health with hidden extra hit points | You load as hurt as you saved |
 | port | Gear spells that last for ever (Boots of Speed's Haste) get an 87-hour timer after a load | They last as long as the gear is worn |
 | port | Two Goblin Camp chests share one trap mark: when one explodes, the other vanishes untouched | Each chest has its own |
-| port | Fire and Inferno Flasks ignore resistances (they hurt the fire-immune Fire Elemental in full) | Fire resistances and weaknesses count, as for weapons and spells |
+| port | Fire and Inferno Flasks ignore resistances (they hurt the fire-immune Fire Elemental in full) | Fire resistances and weaknesses count, as for weapons and spells; a target immune to fire is "... immune: no damage" |
 | port | With two holding spells on one target (Wall of Bones, Frozen Doom, Web of Starlight), the first to end frees it | It stays held until the last ends |
 | port | Items priced above 65,535 gold cost almost nothing (Boots of Speed at Tamberlain: as little as 2,847) | They cost 65,535, the most a price holds |
 | port | The Acid Flask's description promises continuous damage; it lowers Protection instead | The description says what it does |

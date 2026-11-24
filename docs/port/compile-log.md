@@ -4707,3 +4707,23 @@ no-op on PC (measured on the A5 screenshots; written up there).
   passing run with a changed shot stays ok with the line under it; a failed one lists both; FAILED lines alone as
   before. `quick.txt`: `script throw-target` (36 rows; Linux: PASSED, 66 s); `docs/CHECK_EVERYTHING.md`,
   `docs/SCREENSHOTS.md`.
+
+## 2026-11-24: the story path to M43 (TA8), the Test column (TA5), U40, the sweep's tools (TA9)
+- Why: Jeremy, while away: the test audit's item 8 (warps; "test the story not the fights"), then items 5 and 9, the
+  editor's CLAUDE.md line, and the flask's line on an immune target ("change the language that they are immune no dmg").
+- `tools/port/story/main.txt`: 42 steps from the story tour's scripts (converted by a throwaway, then fixed where the
+  run failed; each fix commented in its step), `battles off` in the setup, a note on how the steps were made.
+- `src/port/story.cpp`: a step's `compare-ignore <prefix>...` lines become `ignore` words on the run's
+  `state-compare` (not run as script lines).
+- `src/port/state_dump.cpp`: `FollowsClock` (a flag that only follows the calendar and the weather, down a computed
+  flag's rule); the calendar allowance also takes the weather (`weather.*`, flags 2319-2320 and what follows them) when
+  the part of the day moved; an empty bench slot filled by a party member's mirror is allowed; `where.x` / `where.z`
+  0.1. Each was a step's compare: M15 (09:00 came during the 121 frames: rain), M06 (Abrecan and Rheda joined since
+  the last load), M20 (0.05 on the sewer's floor).
+- `src/combat/CombatEntity.cpp` (U40): `PortPrintImmune` in `FlaskAttack` for a splash of 0. Shown first: B55's
+  section with the line read gave "Fire Elemental loses 1 hit point" twice (FAIL, 442 / 1); with the fix 443 passed.
+- `port/check_data.cpp`: B55's section reads the battle text's line (the "U40" check).
+- `docs/BUGS.md`: the Test column; `docs/STORY_RUN.md`: writing steps, the path, what the run found; `CHANGES.md`: the
+  B55 row; `docs/PORT_PLAN.md`: TA5, TA8, TA9, U40.
+- Checked (Linux, objects in `/tmp/soa`): 443 checks; the story run, 45 steps from a new game, fast and `slow`; the
+  quick list (36 rows, its five sounds unchanged) and the other 67 scripts: all 97 pass. The sweep's builds as TA9 says.

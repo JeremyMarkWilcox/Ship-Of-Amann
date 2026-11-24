@@ -52,6 +52,14 @@ Of Amann plays the original story, so its path can grow step by step to the whol
   moment after a screen closes (`wait 60` before `press-until popup 0 B`). `use` and saves work only while walking.
 - A dialogue spot (`use <object>` on a type 9 map object) starts its dialogue whether the story is there or not;
   test from the spot the story uses.
+- **The guide's check:** after a guide step, its next main step must be current. Where that next step needs a flag a
+  later place sets (M10 needs 156, leaving the goblin camp), the step's lines go on to that place (M09 does). A step
+  that still can't pass it takes a name of its own (`M33-shamsuk`); two guide steps one talk runs together are one
+  step under the second's id (M24, M42).
+- **`compare-ignore <prefix>...`** (2026-11-24): a known difference this step's save and load make, left out of the
+  run's compare (the dump's key names: `member0.exp`); with a comment saying why. M42 has the one so far.
+- **Wandering monsters stay off** (`battles off` in the setup): a step that turns them on for its own fights turns
+  them off again (M21-keeper), or a party catching the player at a later warp ends the run.
 
 ## Recording a step (M20)
 A step can be written by playing it. While the recorder is on, the game writes what happens as a step's script lines:
@@ -81,5 +89,21 @@ not the buttons pressed, but the words a step is written in.
 ## The path so far
 - M01: Edur's talk at the start (flag 45). M02: the forest road, the goblin ambush and the dream (47).
   M03: Oriana's hut: her talk (50), walking to the door (51 comes on on the way), the door out to Gwernia's map.
-- Linux (2026-11-23, Ship Of Amann): the three steps pass in 221 s of game time (294 s with `slow`); `./check
-  --script` with `story-run` takes about 4 s there (the Linux check draws nothing, so it never waits for a frame).
+- **M04-M43 (2026-11-24, the test audit's item 8):** made from the story tour's six scripts (2026-11-04; they live
+  beside their saves in `build/dev44/saves/library`, git-ignored), one step per section: 45 steps from a new game to
+  the dragon Rooughah. Each warps next to its talker or trigger (the story is tested, not the walking: Jeremy) and
+  wins the story's fights with `win-battle`; each starts with `skip on`, as the tour played them, so a `slow` run
+  works too. Steps of their own beside the guide's: `leave-castle` (98), `yeraza-invite` (169), `yeraza-dinner`
+  (190, 192: O07's flag), `school-hall` (217), `M21-keeper` (the keeper's talk and the three parties on his rock),
+  `M33-shamsuk` (458). Not on it yet: M16 (optional) and the O steps.
+- Linux (2026-11-24): the 45 steps pass in 2,136 s of game time (2,225 s `slow`, the same story flags); `./check
+  --script` with `story-run` takes about 63 s there. The first three alone: 221 s of game time, about 4 s.
+- **Found by the run (2026-11-24):**
+  - **The Shadow merge's +5 protection is lost at the next load** (`ShadowMergeBoost` adds it to the sheet's
+    protection, which the save doesn't keep: the load rebuilds it from the gear): the original's own bug. M42's
+    `compare-ignore member0.exp` until it is decided.
+  - **The quest guide shows no main step** between the goblin chief and leaving his camp (M10 needs 156), between
+    Niesen's talk at the inn and the trigger on the way to the tower (M31 needs 403), and between Shamsuk and the
+    desert gate (M34 needs 477); after sailing back from Cradawgh it shows M30 (Niesen at the inn) before M28
+    (M28 needs 327 and 335, set on leaving Port Saiid and reaching Talewok; M30 needs only 320). Seen with the
+    `guide` script line at those moments.

@@ -5,11 +5,18 @@
 # game there. Each step: `step <id> [<variant>]` (the guide's M01-M46 / O01-O18, or a name of its own),
 # then its script lines, indented (tools/port/scripts/ and include/port/script.h have every command). Script lines and
 # flag numbers only: no game text.
+# M04-M43 came from the story tour's six scripts (2026-11-04), made into steps on 2026-11-24 (test audit item 8): the
+# player is warped next to each talker and trigger (the story is tested, not the walking), wandering monsters are off
+# (`battles off` in the setup) and the story's own fights are won with `win-battle`. Where the guide's next main step
+# needs a flag that a later place sets, that place's lines end the step before it (M09, M27, M30); a step that can't
+# pass the guide's check has a name of its own (M33-shamsuk); two guide steps that one talk runs together are one step
+# (M24, M42). M16 (optional, the Dryad Queen) and the O steps are not on the path yet.
 # The run is fast (M17): each step starts with `turbo 16` and `skip on` (the skip tool presses through scenes); a step
 # that needs the game's speed or its own answers writes `turbo 1` / `skip off`. `story-run ... slow` runs it all slowly.
 
 setup                                      # once, after the new game
     god on                                 # (the run tests the story, not the fights)
+    battles off                            # (no wandering monsters: the story's own battles are won by `win-battle`)
     wait 60
 
 step M01                                   # talk to the man on the forest road (Edur's spot starts it)
@@ -47,3 +54,2726 @@ step M03                                   # leave Oriana's hut: talk to her (di
     wait-until region 0 timeout 900
     wait 120
     expect flag 51 on
+
+step M04                                   # to Gwernia Castle: the gate's talk (63)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M04: go to Gwernia Castle (the gate's talk 923)
+    warp 0 13 6 68.7 77.2
+    wait 60
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 120
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 120
+    expect flag 63 on
+
+step M05                                   # see the King in the throne room (67)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M05: see the King (talk 925 in the throne room)
+    warp 4 9 1 7.8 8.3
+    wait-until box 1 timeout 900           # (the talk starts once he lands: the warp's fall rescue comes first)
+    press-until box -1 A every 40 timeout 8000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 120
+    expect flag 67 on
+
+step M06                                   # two companions in the castle (89, 91; computed 5004)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M06: the companions' hall
+    # M06: the companions
+    warp 4 7 1 13 10
+    wait 120
+    warp 4 7 1 13.5 7.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 023E
+    wait 30
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 120
+    expect flag 89 on
+    warp 4 5 5 5.8 10.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 024C
+    press-until line 2 A every 30 timeout 1200
+    wait 30
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 8 A every 30 timeout 1200
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 14 A every 30 timeout 1200
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 22 A every 30 timeout 1200
+    wait 30
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line -1 A every 30 timeout 3000
+    wait-until game 1 timeout 3000
+    wait 60
+    expect flag 91 on
+    expect party 3
+    expect flag 5004 on
+    wait 60
+
+step leave-castle                          # the party meets outside the castle (98)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # leaving the castle: the party meets outside (talk 946 sets 98)
+    warp 0 13 7 38.8 46.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 60
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 60
+    expect flag 98 on
+
+step M07                                   # Erromon's gate (122)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M07: Erromon's gate (trigger sets 122)
+    warp 0 3 9 79.1 86.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 60
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 60
+    expect flag 122 on
+
+step M08                                   # King Txomin (140)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M08: King Txomin (talk 970 in Erromon (11, 9))
+    warp 7 11 9 13.6 2.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 60
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 60
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 60
+    where m08
+    expect flag 140 on
+
+step M09                                   # the goblin chief (154), then out of the camp (156: M10 needs it)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M09: the goblin camp: the chief (021D, talk 975)
+    warp 1 3 1 4.5 5.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 021D
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m09
+    expect flag 154 on
+    # leaving the camp (trigger in Overworld (1, 5) sets 156)
+    warp 0 1 5 38.2 85.9
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 156 on
+
+step M10                                   # back to King Txomin (166)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M10: back to King Txomin (talk 984)
+    warp 7 11 9 13.1 2.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m10
+    expect flag 166 on
+    expect party 3
+    wait 60
+
+step M11                                   # Talewok (204)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M11: Talewok (trigger (9, 13) sets 204)
+    warp 0 9 13 78.0 6.9
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 204 on
+    warp 0 9 13 78.0 12.0                  # (onto firm ground: at the trigger's spot the player keeps falling and being caught)
+    wait 120
+
+step M12                                   # the Talewok inn (214)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M12: the inn (Gavinn)
+    warp 11 3 5 12 5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 140E
+    press-until line 2 A every 30 timeout 1200
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 214 on
+
+step M13                                   # the Wizard School's Door Warden (215)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M13: the Wizard School's gate (talk 1010 in (8, 13))
+    warp 0 8 13 17.9 12.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 215 on
+
+step yeraza-invite                         # Yeraza's invitation in Erromon (169)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # Yeraza's invitation (talk 987 in Erromon (1, 1); sets 169)
+    warp 7 1 1 9.5 9.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 169 on
+
+step yeraza-dinner                         # Yeraza's dinner (192)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # Yeraza's dinner (talk 993 in Erromon (1, 11); sets 192, the Mirari stick)
+    warp 7 1 11 10.45 10.53
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 192 on
+
+step school-hall                           # the Wizard School's hall (217)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # the school's hall: 0206 (talk 1011 sets 217)
+    warp 11 1 1 25.0 9.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 0206
+    press-until line 4 A every 30 timeout 1200
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    where c1
+    press A
+    wait 40
+    where c2
+    press-until line 14 A every 30 timeout 1200
+    wait 30
+    where c3
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 217 on
+
+step M14                                   # Ardra (218)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M14: Ardra (talk 1012 in Jundar (11, 1))
+    warp 11 11 1 7.0 9.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 218 on
+    where m14
+    expect flag 218 on
+    warp 0 7 12 57.6 49.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    talk 0237
+    press-until line 66 A every 30 timeout 2000
+    wait 30
+    where q66
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3356 on
+
+step M15                                   # the Amaranth in the Dryad forest (222)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M15: the Amaranth (container 62 in (8, 12), opened flag 222)
+    warp 0 8 12 26.6 6.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 62
+    wait 90
+    press A
+    wait 40
+    press A
+    wait 40
+    press A
+    wait 40
+    press-until game 1 B every 40 timeout 900
+    wait 180
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 222 on
+
+step M17                                   # back to Ardra with the Amaranth (240)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M17: back to Ardra (talks 1023, 1024 in Jundar (11, 1))
+    warp 11 11 1 6.2 7.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 239 on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 240 on
+    where m17
+    expect party 3
+    wait 120
+    warp 11 11 1 6.3 7.4
+    wait 300
+    where ground
+    wait 60
+
+step M18                                   # Port Saiid (250)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M18: Port Saiid's trigger (Overworld (3, 15) (49.3, 14.8) sets 250)
+    warp 0 3 15 49.3 14.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 250 on
+    walk-to 49.3 20.0 within 1 timeout 600   # (off the trigger's spot: a load put the player 0.4 away from it, so the save and load differed)
+    wait 60
+    where m18
+
+step M19                                   # a ship's captain (275)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M19: the sailor in Port Saiid (1, 1) (talk 1049): answers 3, 3, 3, 1
+    warp 2 1 1 3.8 7.8
+    wait 90
+    where m19a
+    press-until popup 0 B every 20 timeout 300
+    talk 1400
+    press-until line 4 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 17 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 23 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 29 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 275 on
+    where m19
+    wait 60
+    skip on
+    wait 120
+
+step M21-keeper                            # the lighthouse keeper and the three parties on his rock (M21's first half)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M21: the lighthouse keeper on his rock (Overworld (5, 15)): talk 889 (answer 3 at line 12), then the three monster parties
+    # (flags 1442, 1443 and 1294: walking into each party starts its battle)
+    warp 0 5 15 12.2 46.0
+    wait 120
+    where m21a
+    press-until popup 0 B every 20 timeout 300
+    talk 0205
+    press-until line 12 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where k1
+    warp 0 5 15 30.0 17.1
+    wait 120
+    battles on
+    press-until popup 0 B every 20 timeout 300
+    stick 60 0 for 30
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    walk-to 36.6 17.1 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    # (a second try: the party gone, this just walks there)
+    press-until popup 0 B every 20 timeout 300
+    walk-to 36.6 17.1 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where k2
+    expect flag 1442 on
+    warp 0 5 15 79.9 27.5
+    wait 120
+    battles on
+    press-until popup 0 B every 20 timeout 300
+    stick 60 0 for 30
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    walk-to 86.5 27.5 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    # (a second try: the party gone, this just walks there)
+    press-until popup 0 B every 20 timeout 300
+    walk-to 86.5 27.5 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where k3
+    expect flag 1443 on
+    warp 0 4 15 67.2 17.8
+    wait 120
+    battles on
+    press-until popup 0 B every 20 timeout 300
+    stick 60 0 for 30
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    walk-to 73.8 17.8 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    # (a second try: the party gone, this just walks there)
+    press-until popup 0 B every 20 timeout 300
+    walk-to 73.8 17.8 timeout 900
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where k4
+    expect flag 1294 on
+    battles off                            # (the three parties are fought with battles on; off again for the rest of the path)
+
+step M20                                   # the scroll under the city (276)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M20: the scroll in Port Saiid's sewer (5, 1): chest 7 (opened flag 276)
+    warp 2 5 1 16 12
+    wait 120
+    where m20a
+    press-until popup 0 B every 20 timeout 300
+    use 7
+    wait 90
+    press A
+    wait 40
+    press A
+    wait 40
+    press A
+    wait 40
+    where l1
+    press-until game 1 B every 40 timeout 900
+    wait 180
+    where l2
+    expect flag 276 on
+    press-until popup 0 B every 20 timeout 300
+
+step M21                                   # the keeper's key (285)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M21 (end): the keeper again (talk 890): answer 2 at line 8 (the key, item 19) sets 285
+    warp 0 5 15 12.2 46.0
+    wait 150
+    press-until popup 0 B every 20 timeout 300
+    talk 0205
+    press-until line 8 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press A
+    wait 40
+    # (A one at a time: the settle's press-until stops at the key's window)
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 285 on
+    where m21
+    expect party 3
+    wait 60
+    skip on
+    wait 120
+
+step M22                                   # light the lighthouse (286, 277)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M22: light the lighthouse (Lighthouse (1, 5): dialogue object 1265 at (1.1, 3.0) sets 286; then trigger (5.9, 7.6) sets 277)
+    warp 3 1 5 3.0 5.0
+    wait 60
+    where m22a
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m22b
+    press-until popup 0 B every 20 timeout 300
+    use 4
+    wait 60
+    where m22c
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 286 on
+    where m22d
+    warp 3 1 5 5.9 7.6
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 277 on
+    where m22
+    expect party 3
+    wait 60
+    skip on
+    wait 120
+
+step M24                                   # tell the captain (278): his talk leads straight into the voyage (3210, 301), so M23 and M24 are one step
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M23: tell the captain (Overworld (3, 15), talk 1050 at (71.5, 84.0)); answers 3, 3; his price is 400 gold (line 32 needs 450 or more)
+    gold 1000
+    warp 0 3 15 71.5 82.0
+    wait 150
+    press-until popup 0 B every 20 timeout 300
+    talk 1400
+    press-until line 7 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 21 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 278 on
+    where m23
+
+    # M24: the voyage (scene 1056 sets 3210 and 301): a battle at sea on the way
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 2 timeout 3000
+    wait 60
+    win-battle
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m24a
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m24b
+    expect flag 3210 on
+    expect flag 301 on
+    expect party 3
+    wait 60
+    skip on
+    wait 120
+
+step M25                                   # the island the storm hit (308)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M25: the island the storm hit: its top (Overworld (4, 22), trigger (93.0, 95.1) sets 305); back at the ship (5, 22): scene 1060 (58.0, 50.3) sets 300, 1061 sets 3213 (sailing), 1065 sets 308
+    warp 0 4 22 93.0 95.1
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 60
+    expect flag 305 on
+    warp 0 5 22 58.0 52.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m25a
+    expect flag 300 on
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m25b
+    expect flag 3213 on
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m25c
+    expect flag 308 on
+    expect party 3
+    wait 60
+    skip on
+    wait 120
+
+step M26                                   # Cradawgh (321, 320)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M26: Cradawgh (Overworld (1, 22)): scene 1068 at (48.3, 26.9) sets 319; 1069 at (45.6, 28.9) sets 321 and 320
+    warp 0 1 22 48.3 27.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    press-until line -1 A every 20 timeout 6000
+    wait 120
+    win-battle
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m26a
+    expect flag 319 on
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 321 on
+    expect flag 320 on
+    where m26
+
+step M27                                   # sail back (323), then out of Port Saiid (327) and into Talewok (335): M28 needs both
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M27: back at the dock the scene 1070 starts on its own after the warp and sails the party
+    # home (322, then 1071 and 1072 in Port Saiid: 323). Captain Amann (a talking NPC at (83.8, 82.0), dialogue 1071) does
+    # the same when talked to; the first story-4 save went that way because `talk` ran in the warp's own frame, before the
+    # scene's trigger. Walk up to him and press A: if the scene runs, the walk stops and A goes to the scene.
+    warp 0 1 22 83.8 84.0
+    wait 150
+    where m27a
+    press-until popup 0 B every 20 timeout 300
+    walk-to 83.8 83.0 within 1 timeout 300
+    press A
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m27
+    expect flag 323 on
+    expect party 3
+    # stand on the ground before saving (a save made in the air falls forever after loading)
+    wait 120
+    warp 0 3 15 78.0 77.3
+    wait 300
+    expect-standing
+    where ground
+    wait 60
+    # M28: leaving Port Saiid (trigger (3, 15) (48.6, 15.2) sets 327), Talewok (trigger (9, 13) (26.4, 84.3) sets 335), Ardra (scene 1086 in JundarInteriors (11, 1) at (7.8, 5.3) sets 343)
+    warp 0 3 15 48.6 15.2
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 327 on
+    warp 0 9 13 26.4 84.3
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 335 on
+
+step M28                                   # Ardra (343)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    warp 11 11 1 7.8 6.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 343 on
+    where m28
+
+step M29                                   # Tamberlain in Terminor (372)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M29: Tamberlain in Terminor (7, 1) (0214, talk 1113: the first meeting is line 17; answer 2 at line 19 sets 372 at line 32)
+    warp 8 7 1 60.3 106.5
+    wait 150
+    press-until popup 0 B every 20 timeout 300
+    where m29a
+    press-until popup 0 B every 20 timeout 300
+    talk 0214
+    press-until line 19 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m29b
+    expect flag 372 on
+
+step M30                                   # Niesen at the inn (412), Tamberlain's scene (413), the way to the tower (403): M31 needs 403
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M30: the Terminor inn (Terminor (3, 5)): scene 1137 at (12.2, 9.5) (wants 320 set, 411 clear), then Niesen's talk 1114 at (10.6, 11.2)
+    # (answer 2 at line 51; sets 412 and, at its end, 373)
+    warp 8 3 5 12.2 7.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    where m30a
+    press-until line 51 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m30b
+    expect flag 411 on
+    expect flag 412 on
+    expect flag 373 on
+    # M29 (end): the scene 1138 beside him (Terminor (7, 1) (60.0, 104.8), wants 372) sets 413
+    warp 8 7 1 60.0 104.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 413 on
+    where m29
+    # M31: the way to Shamsuk's tower: trigger Overworld (9, 19) (49.8, 11.3) (wants 413) sets 403; the tower's scene 1159 at (16, 17) (78.3, 49.4) sets 438
+    warp 0 9 19 49.8 11.3
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 403 on
+
+step M31                                   # Shamsuk's tower (438)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    warp 0 16 17 77.1 52.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m31
+    expect flag 438 on
+
+step M32                                   # to the top of Shamsuk's tower (448, 2133)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M32: Niesen in the tower (EhudTower (7, 13): scene 1167 at (19.0, 54.2) sets 448), the top (trigger (7, 17) (65.2, 61.2) sets 2133)
+    warp 12 7 13 19.0 52.2
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    # (Niesen's scene 1167 is long: about 11,000 frames)
+    wait-until game 1 timeout 20000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m32a
+    expect flag 448 on
+    warp 12 7 17 65.2 61.2
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m32
+    expect flag 2133 on
+    expect party 3
+    wait 60
+
+step M33-shamsuk                           # Shamsuk (458); not M33: M34 needs 477 too, which the desert gate sets as its riddle starts, so the guide check after Shamsuk can't pass
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M33: Shamsuk (Overworld (9, 8): the battle 1172 at (1.5, 37.7), 20 round; winning sets 458 (BossFlag.cpp)).
+    # Its opening scene runs first: wait for the battle (game 2), then win it.
+    warp 0 9 8 1.5 37.7
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    press-until game 2 A every 20 timeout 6000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m33
+    expect flag 458 on
+    expect party 3
+    # stand on the ground before saving
+    wait 120
+    warp 0 9 8 3.1 37.0
+    wait 300
+    expect-standing
+    where ground
+    wait 60
+
+step M34                                   # the desert gate and its riddle (477, 480)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M34: the desert gate (Overworld (16, 24)): trigger (5.1, 75.9) sets 477; the Jundar spirits' riddle 1187 at (4.3, 77.5) (computed 5157: 477, 458 set):
+    # (a scene, game state 12: `skip on` would answer each choice with A, so skip is off for it)
+    # answers 2 at line 60, 1 at 71, 3 at 83, 2 at 92, 3 at 98 set 480 at line 116
+    skip off
+    warp 0 16 24 5.1 79.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    where m34a
+    press-until line 60 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 71 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 30
+    press-until line 83 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 92 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 98 A every 30 timeout 1500
+    wait 30
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    skip on
+    where m34
+    expect flag 477 on
+    expect flag 480 on
+
+step M35                                   # Zaratas in Ugarit (518)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M35: Zaratas (Ugarit (15, 3): scene 1217 at (26.4, 15.8) sets 518)
+    warp 13 15 3 26.4 17.8 -3.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m35
+    expect flag 518 on
+
+step M36                                   # the sword Fate (548)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M36: the sword Fate (Ugarit2 (3, 3): scene 1237 at (11.5, 11.5) sets 548)
+    warp 14 3 3 11.5 11.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m36
+    expect flag 548 on
+    expect party 3
+    wait 60
+
+step M37                                   # the Barrow's seven guardians and their seven altars (4279)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # (the stones and the Barrow's triggers here are A-button objects: their bits lack 0x2000, the walk-in bit; three triggers
+    # stand within A's reach of their guardian, so Alaron stands on the far side of them)
+    # the Barrow's stones (Overworld (15, 25)): arriving starts the scene 1223
+    warp 0 15 25 7.6 37.0
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where stones
+    # guardian 1, Behrooz: the stone at Overworld (15, 25) (7.6, 34.5) (A) sets 4248; the Barrow (1, 1) trigger at (8.0, 13.1) (A) sets 4255;
+    # his battle (dialogue 1225, object 8 at (8.8, 12.0), A beside it); his death sets 3733
+    warp 0 15 25 7.6 34.5 5.4
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4248 on
+    warp 9 1 1 6.8 14.6
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4255 on
+    warp 9 1 1 8.8 12.8
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3733 on
+    expect flag 4262 on
+    # guardian 2, Nasim: the stone at Overworld (15, 25) (13.1, 43.2) (A) sets 4249; the Barrow (1, 1) trigger at (22.3, 9.1) (A) sets 4256;
+    # his battle (dialogue 1226, object 9 at (20.7, 11.8), A beside it); his death sets 3734
+    warp 0 15 25 13.1 43.2 10.3
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4249 on
+    warp 9 1 1 22.3 9.1
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4256 on
+    warp 9 1 1 20.7 12.6
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3734 on
+    expect flag 4263 on
+    # guardian 3, Golnar: the stone at Overworld (15, 25) (29.0, 41.5) (A) sets 4250; the Barrow (2, 1) trigger at (14.1, 6.1) (A) sets 4257;
+    # his battle (dialogue 1227, object 3 at (15.3, 4.6), A beside it); his death sets 3735
+    warp 0 15 25 29.0 41.5 6.6
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4250 on
+    warp 9 2 1 13.1 7.4
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4257 on
+    warp 9 2 1 15.3 5.4
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3735 on
+    expect flag 4264 on
+    # guardian 4, Mehrdad: the stone at Overworld (15, 25) (24.8, 75.3) (A) sets 4251; the Barrow (1, 2) trigger at (10.1, 4.7) (A) sets 4258;
+    # his battle (dialogue 1228, object 6 at (9.9, 2.4), A beside it); his death sets 3736
+    warp 0 15 25 24.8 75.3 7.1
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4251 on
+    warp 9 1 2 10.1 4.7
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4258 on
+    warp 9 1 2 9.9 3.2
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3736 on
+    expect flag 4265 on
+    # guardian 5, Shatrevar: the stone at Overworld (15, 25) (21.5, 59.8) (A) sets 4252; the Barrow (1, 2) trigger at (24.0, 10.5) (A) sets 4259;
+    # his battle (dialogue 1229, object 5 at (22.0, 10.0), A beside it); his death sets 3737
+    warp 0 15 25 21.5 59.8 9.8
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4252 on
+    warp 9 1 2 24.0 10.5
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4259 on
+    warp 9 1 2 22.0 10.8
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3737 on
+    expect flag 4266 on
+    # guardian 6, Ksathra: the stone at Overworld (15, 25) (5.6, 60.8) (A) sets 4253; the Barrow (2, 2) trigger at (8.3, 9.5) (A) sets 4260;
+    # his battle (dialogue 1230, object 7 at (8.2, 11.0), A beside it); his death sets 3738
+    warp 0 15 25 5.6 60.8 7.3
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4253 on
+    warp 9 2 2 8.4 7.6
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4260 on
+    warp 9 2 2 8.2 11.8
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3738 on
+    expect flag 4267 on
+    # guardian 7, Assim: the stone at Overworld (15, 25) (17.2, 51.8) (A) sets 4254; the Barrow (2, 2) trigger at (10.1, 19.3) (A) sets 4261;
+    # his battle (dialogue 1231, object 6 at (11.4, 18.2), A beside it); his death sets 3739
+    warp 0 15 25 17.2 51.8 15.6
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4254 on
+    warp 9 2 2 10.1 19.3
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4261 on
+    warp 9 2 2 11.4 19.0
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    press-until game 2 A every 20 timeout 3000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 3739 on
+    expect flag 4268 on
+    # the seven altars (Barrow (4, 2) and (4, 1), dialogues 6390-6396, A-button objects): each takes its guardian's token and sets 4273-4279
+    warp 9 4 2 4.6 6.1
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4273 on
+    warp 9 4 2 4.6 2.0
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4274 on
+    warp 9 4 1 4.6 22.9
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4275 on
+    warp 9 4 1 4.5 19.1
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4276 on
+    warp 9 4 1 4.4 15.4
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4277 on
+    warp 9 4 1 4.4 11.3
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4278 on
+    warp 9 4 1 4.2 7.2
+    wait 90
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    expect flag 4279 on
+    where m37
+    expect party 3
+    wait 60
+
+step M38                                   # Lugash (533)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M38: Lugash under the Barrow (Barrow (7, 3)): with the sword (548) and the altars done (4279) arriving starts his talk 1238
+    # (computed 5178) and then his battle; his death sets 533
+    warp 9 7 3 21.0 15.0
+    wait 60
+    press-until game 2 A every 20 timeout 6000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m38
+    expect flag 533 on
+
+step M39                                   # the Horn of Kynon (551, 552)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M39: the Horn of Kynon (Barrow (8, 3): scene 1239 at (18.4, 21.0) (computed 5179: 533 set, 552 clear) sets 551 and 552)
+    warp 9 8 3 18.4 19.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    stick 0 60 for 20
+    wait 30
+    press-until popup 0 B every 20 timeout 300
+    stick 0 -60 for 20
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m39
+    expect flag 551 on
+    expect flag 552 on
+
+step M40                                   # back to Zaratas (560)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M40: back to Zaratas (Ugarit (15, 3), 023C, talk 1246: answers 3 at lines 1, 17 and 59; sets 560 at line 73)
+    warp 13 15 3 34.5 11.2 -3.0
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    where m40a
+    press-until popup 0 B every 20 timeout 300
+    talk 023C
+    press-until line 1 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 17 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    press-until line 59 A every 30 timeout 1500
+    wait 30
+    press A
+    wait 40
+    press DDown
+    wait 20
+    press DDown
+    wait 20
+    press A
+    wait 30
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m40
+    expect flag 560 on
+
+step M42                                   # the Shadow: the talk (563) leads straight into the battle that ends in the merge (566), so M41 and M42 are one step
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M41-M42: the Shadow (Overworld (16, 24) at (4.3, 64.7), 0226, talk 1249: answer 1 sets 563, then the battle that ends in the merge (566))
+    warp 0 16 24 4.3 66.7
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    where m41a
+    press-until popup 0 B every 20 timeout 300
+    talk 0226
+    # (544 clear: the line-16 branch; its first answer, which the A presses pick, sets 563 at line 23)
+    press-until game 2 A every 20 timeout 6000
+    wait 240
+    # (not `win-battle`: killing the Shadow is a plain victory; with the Horn of Kynon (552) he runs to Alaron on his turn and
+    # touching him starts the merge cinematic (`alaron_shadow_merge_attempt`), so Z ends each of the party's turns)
+    press-until game 1 Z every 60 timeout 12000
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m42
+    expect flag 563 on
+    expect flag 566 on
+    compare-ignore member0.exp             # the original's bug: the merge's +5 protection (ShadowMergeBoost) isn't saved, so a load drops it
+
+step M43                                   # the dragon Rooughah (588, 587)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
+    # M43: the dragon Rooughah (Roog's Cave (1, 3): his scene 1268 at (6.7, 18.6), an A-button object usable while 3442 is clear;
+    # it sets 588 at line 13, 3442 at line 59 and 587 at its end; the trigger in (1, 1) at (65.7, 27.1) also sets 587)
+    warp 10 1 3 6.7 20.0
+    wait 120
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m43a
+    press-until popup 0 B every 20 timeout 300
+    press A
+    wait 60
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    wait 90
+    win-battle
+    press-until line -1 A every 20 timeout 6000
+    wait-until game 1 timeout 6000
+    press-until popup 0 B every 20 timeout 300
+    where m43
+    expect flag 588 on
+    expect flag 587 on
+    expect party 3
+    # stand on the ground before saving
+    wait 120
+    warp 10 1 3 5.9 13.2
+    wait 300
+    expect-standing
+    where ground
+    wait 60

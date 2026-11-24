@@ -1347,6 +1347,14 @@ static void PortPrintUnharmed(CombatEntity* target) {
     print_combat_textbox(gCombatP, gGlobals.text, 0);
 }
 
+// PORT (U40, the test audit's finding, 2026-11-24): a fire flask on a target immune to fire does 0 damage, and the ROM
+// printed its 1-HP line for it ("<target> loses 1 hit point"). "<target> is immune: no damage." instead (Jeremy).
+static void PortPrintImmune(CombatEntity* target) {
+    Gsprintf("%s is immune: no damage.", target->charSheetP->name);
+    Port_BattleTextHit(target, 0, gGlobals.text);   // PORT (U36, Q38): BATTLE TEXT
+    print_combat_textbox(gCombatP, gGlobals.text, 0);
+}
+
 u16 CombatEntity::CalculateWeaponAttack(CombatEntity* target) {
     WeaponInstance* weapon = charSheetP->weapons;
     if (!weapon) return 0;
@@ -2095,7 +2103,10 @@ void CombatEntity::FlaskAttack(CombatEntity* target, s16 damage) {
         // PORT (U13, sweep 3 A-05): fire flasks meet fire resistances, as weapons and spells do (the ROM skipped
         // them: the fire-immune Fire Elemental took full damage, Trolls no extra)
         if (item == POTION_FIRE || item == POTION_INFERNO) splash = CalcAttackResist(ent, splash, ELEMENT_FIRE);
-        if (ent == target) PrintDamage(ent, splash);
+        if (ent == target) {
+            if (splash > 0) PrintDamage(ent, splash);
+            else PortPrintImmune(ent);   // PORT (U40): 0 only from an immunity (CalcAttackResist), never "loses 1"
+        }
         // only the target itself can be killed by the splash
         if (item == POTION_SLEEP) {
             if (ent != target && CharStats::getModded(ent->charSheetP->Stats, STAT_STAM) <= splash)

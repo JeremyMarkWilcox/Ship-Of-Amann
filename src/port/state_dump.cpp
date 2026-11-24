@@ -264,6 +264,8 @@ const Allowance kAllowed[] = {
     {"party.timers", -1, "the walking / running timers run on"},
     {"where.camera", -1, "the camera is placed anew by the load"},
     {"where.y", 0.6, "the ground snap of the load"},
+    {"where.x", 0.1, "the load's settle on the ground (seen: 0.05 on the sewer's sloped floor, the story run's M20)"},
+    {"where.z", 0.1, "the load's settle on the ground (seen: 0.05 on the sewer's sloped floor, the story run's M20)"},
     {"weather.precip", 0.0015, "saved as thousandths"},
     {"weather.fog", 0.0015, "saved as thousandths"},
     {"weather.thunder", 0.0015, "saved as thousandths"},
@@ -275,6 +277,22 @@ const Allowance kAllowed[] = {
     {"bench7.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
     {"bench8.spellorder", -1, "a benched character's spell list: a load rebuilds it school by school (U29 keeps the party's)"},
 };
+
+// A flag that follows the clock and the weather only (the story run, M15, 2026-11-24): the calendar's and the
+// weather's bit flags (2299-2320: the game rolls the weather again when the part of the day changes,
+// World::SeveralTimeFuncs), or a computed flag whose rule reads only such flags, down to the bit flags.
+bool FollowsClock(u16 flag, int depth) {
+    if (!gameStates || flag >= gameStates->flagTotal || depth > 8) return false;
+    if (flag <= FLAG_True) return true;   // (the constants)
+    const Struct_State* st = &gameStates->States_pointer[flag];
+    if (st->type >= FLAG_BIT) return flag >= 2299 && flag <= 2320;
+    int n = st->length > 16 ? 16 : st->length;
+    if (n == 0) return false;
+    const u16* inputs = gameStates->other_pointer + st->shortB;
+    for (int i = 0; i < n; i++)
+        if (inputs[i] != 0xFFFF && !FollowsClock(inputs[i], depth + 1)) return false;
+    return true;
+}
 
 bool Numbers(const std::string& a, const std::string& b, double tol) {
     char* ea;
@@ -348,12 +366,13 @@ bool Port_StateCompare(const std::string& name, const std::vector<std::string>& 
     // The calendar flags (moon, part of day, weekday, day, week, season: 2299-2318, and their computed ones 5275-5284,
     // 5726) and the moon follow the clock: they may change only where the date or the part of the day did.
     bool dayMoved = before["clock.date"] != after["clock.date"] || before["clock.partofday"] != after["clock.partofday"];
+    // The weather too: the game rolls it again when the part of the day changes (the story run's M15, 2026-11-24).
     auto calendarKey = [](const std::string& k) {
         int n = -1;
         if (k.compare(0, 5, "flag.") == 0) n = atoi(k.c_str() + 5);
         else if (k.compare(0, 6, "cflag.") == 0) n = atoi(k.c_str() + 6);
-        else return k == "clock.moon";
-        return (n >= 2299 && n <= 2318) || (n >= 5275 && n <= 5284) || n == 5726;
+        else return k == "clock.moon" || k.compare(0, 8, "weather.") == 0;
+        return (n >= 2299 && n <= 2318) || (n >= 5275 && n <= 5284) || n == 5726 || (n >= 0 && FollowsClock((u16)n, 0));
     };
     for (const std::string& k : order) {
         auto a = before.find(k);
@@ -368,8 +387,12 @@ bool Port_StateCompare(const std::string& name, const std::vector<std::string>& 
             reason = note;
         } else if (TimerOnly(va, vb, frames)) {
             reason = "an effect's timer: saved in steps of two in-game minutes, then running on";
+        } else if (k.compare(0, 5, "bench") == 0 && va == "empty" && vb.size() > 35 &&
+                   vb.compare(vb.size() - 35, 35, "in the party (the slot mirrors him)") == 0) {
+            // (a companion who joined since the last load: the save writes his mirror into his slot; story run, M06)
+            reason = "a party member's slot: the save writes his mirror into it";
         } else if (dayMoved && calendarKey(k)) {
-            reason = "a calendar flag: the clock passed into another day or part of the day";
+            reason = "the calendar or the weather: the clock passed into another day or part of the day";
         } else if (k == "clock.raw" && frames >= 0) {
             // (no more than the frames allow: the clock stops in the pause menu, where play time runs on)
             double run = atof(vb.c_str()) - atof(va.c_str()), most = frames * 72.0 + 720.0;

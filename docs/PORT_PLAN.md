@@ -2457,6 +2457,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
 - Also checked from the leftovers list (2026-11-07), nothing to change: CUTSCENE SPEED already covers talks on the
   map (O4); the 18 cells without ground can't be walked into (the cell tour); L0's sale price shows only in the
   shop's value line (`GetGoldPrice`), and the party's appraisal (C-up) rates only the shop's goods (buying).
+- [x] **U40. A fire flask on a target immune to fire says so (2026-11-24; the test audit's finding; Jeremy: "change
+  the language that they are immune no dmg").** Since U13 (B55) Fire and Inferno Flasks meet resistances, and on the
+  fire-immune Fire Elemental the splash is 0; `PrintDamage` prints its 1-HP line for anything below 2, so the battle
+  text said "<target> loses 1 hit point" though nothing was taken. `src/combat/CombatEntity.cpp` (`PortPrintImmune`,
+  in `FlaskAttack`): a splash of 0 (only an immunity gives it: `CalcAttackResist` keeps at least 1 otherwise) prints
+  "<target> is immune: no damage." (with BATTLE TEXT's hook, as `PortPrintUnharmed` does for B59). Data check: B55's
+  section reads the line (`port/check_data.cpp` `CheckAuditFixes`, "U40", 443). `CHANGES.md`'s B55 row. A weapon
+  blow on an immune target still says "<target> is unharmed." (B59): the two could share one wording.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
@@ -2695,6 +2703,32 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   N64's; magenta would tint it pink). Check everything's report lists a script's screenshots CHANGED from their
   approved copies under its row and counts them in the summary (the row stays ok: flagged, not a failure), so a
   changed shot is seen (`src/port/check_all.cpp` `KeepLog`); `throw-target` is on the quick list too.
+
+- [x] **TA8. The story path to M43** (finding 5; 2026-11-24, Jeremy: warps, "test the story not the fights"). The
+  story tour's six scripts made into 42 steps of `tools/port/story/main.txt` (45 with M01-M03), from a new game to
+  M43; the run passes them all on Linux (2,136 s of game time, about 63 s on the clock; `slow` 2,225 s, the same story
+  flags). The setup adds `battles off`. What the steps needed beyond the tour's lines (in the steps' comments): M05
+  waits for its talk (the warp's fall rescue comes first); M11 ends on firm ground; M18 walks off its trigger's spot
+  (a load put the player 0.4 away); M21-keeper turns wandering battles off again after its three parties; M23's talk
+  runs straight into M24's voyage (one step, M24); M41's talk into M42's battle (one step, M42); M09, M27 and M30 go on
+  to the place that sets the flag their next guide step needs; Shamsuk is `M33-shamsuk` (M34 needs the desert gate's
+  477). Tools: a step's `compare-ignore <prefix>...` (`src/port/story.cpp`); the state compare (`src/port/state_dump.cpp`)
+  allows the weather when the part of the day changed (the game rolls it again then: `World::SeveralTimeFuncs`; a
+  computed flag counts when its rule reads only the calendar's and the weather's flags, `FollowsClock`), an empty
+  bench slot filled by a party member's mirror (a companion who joined since the last load), and 0.1 of drift in x and
+  z (a load's settle on a slope: 0.05 in the sewer). **Found:** the Shadow merge's +5 protection isn't saved (the
+  original's; M42 ignores `member0.exp` until decided); the quest guide has no main step after the goblin chief, after
+  Niesen's inn talk and after Shamsuk, and shows M30 before M28 after the voyage back (`docs/STORY_RUN.md`).
+- [x] **TA5. The tracker mirror's Test column** (finding 3; 2026-11-24): `docs/BUGS.md`'s "Script" column is "Test":
+  the script or data check for every closed row, a dash and the reason where there is nothing to test (moved, not a
+  bug, left as shipped, moot on PC, open, future, idea). Four fixed rows have no test found: B57 (prices held at
+  65,535), B74 (the freed wanderer list), B83 (a library book's callback), B84 (the eighth script camera).
+- [x] **TA9. The sweep's tools over the scripts** (2026-11-24, no repo change): an AddressSanitizer build (the 97
+  scripts, the 45-step story run, the data check): only S-06's harmless sized delete (`GuiAnimationManager`, as
+  before); poisoned frees (a freed game-heap block filled with 0xA5): the 97 scripts and the story run pass, with the
+  same six sounds and the same story flags; a `-O2 -Wall -Wextra` build: nothing to fix (the decompiled code's
+  patterns: `g = RSPFUNC6(g)`'s double assignment, unreachable 64-bit casts marked A3, lzo's self-check, a switch with
+  no default whose callers pass 0 or 1).
 
 ## HD pictures (2026-11-23)
 

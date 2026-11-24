@@ -229,7 +229,17 @@ bool Port_StoryExpand(const std::string& line, std::vector<std::string>* out, st
                 out->push_back(turbo);
                 out->push_back("skip on");
             }
-            for (const std::string& l : s.lines) out->push_back(l);
+            std::string ignores;   // (a step's `compare-ignore <prefix>...`: a known difference its save and load make)
+            for (const std::string& l : s.lines) {
+                std::istringstream w(l);
+                std::string first;
+                w >> first;
+                if (first == "compare-ignore") {
+                    for (std::string p; w >> p && p[0] != '#';) ignores += " " + p;
+                    continue;
+                }
+                out->push_back(l);
+            }
             if (fast) {   // the checks: fast too, but with no presses of the skip tool's
                 out->push_back(turbo);
                 out->push_back("skip off");
@@ -246,7 +256,7 @@ bool Port_StoryExpand(const std::string& line, std::vector<std::string>* out, st
             out->push_back("load " + name);
             out->push_back("wait-until game 1 timeout 1200");
             out->push_back("wait 120");
-            out->push_back("state-compare " + name);
+            out->push_back("state-compare " + name + (ignores.empty() ? "" : " ignore" + ignores));
             out->push_back("story-done " + s.id);
         }
         out->push_back("story-end");

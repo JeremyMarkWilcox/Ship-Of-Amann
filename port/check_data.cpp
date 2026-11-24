@@ -1869,11 +1869,14 @@ void CheckAuditFixes() {
         gCombatP = fakeCombat;
         bool ok = true;
         char line[160] = "";
+        std::string said;   // (U40) the battle text's line for each flask
         for (u8 flask : {(u8)POTION_FIRE, (u8)POTION_INFERNO}) {
             by->item = flask;
             s16 want = by->CalcAttackResist(target, 10, ELEMENT_FIRE);
             int hp0 = Entity::getHPCurrent(elemental);
+            gGlobals.text[0] = 0;
             by->FlaskAttack(target, 10);
+            said += std::string(said.empty() ? "" : " / ") + gGlobals.text;
             int hp1 = Entity::getHPCurrent(elemental);
             snprintf(line + strlen(line), sizeof line - strlen(line), "%s%s 10 -> %d, HP %d -> %d", line[0] ? "; " : "",
                      flask == POTION_FIRE ? "Fire" : "Inferno", target->damage, hp0, hp1);
@@ -1889,6 +1892,10 @@ void CheckAuditFixes() {
         HFREE(elemental, __LINE__);
         Check(ok && get_memUsed() == before, "B55: flasks on the Fire Elemental (fire x%.2f) meet its resistance: %s (the "
               "ROM: the whole 10)", row->Resist[0] == ELEMENT_FIRE ? row->resistAmmount[0] : row->resistAmmount[1], line);
+        // U40 (the test audit's finding, 2026-11-24): an immune target took nothing and the line said it lost 1 HP
+        // (PrintDamage's 1-HP line for anything below 2); now it says the target is immune and takes no damage
+        Check(said.find("is immune: no damage") != std::string::npos && said.find("hit point") == std::string::npos,
+              "U40: the flasks' line on the immune Fire Elemental: \"%s\" (the ROM: it loses 1 hit point)", said.c_str());
         clear_gamestatefunnel();
     });
 
