@@ -2,7 +2,7 @@
 // flags. Neutral texts (no story of its own, Jeremy 2026-11-02), off by default (ORIGINAL); per game, like every
 // enhancement row. V1: NEXT STEP (a "Next:" line in the journal; a short line on the map when the step changes and
 // on D-pad Up). Later: + COMPASS (a mark on the compass ring), + MAPS (markers on the world map).
-// The steps: 64 from the new game to the end (45 main, 19 optional: M16 Pandara is optional; research in claude/GUIDE_PLAN.md). A step is
+// The steps: 68 from the new game to the end (48 main with M30a, M30b, M33a since 2026-11-24; 20 optional: M16 Pandara is optional; research in claude/GUIDE_PLAN.md). A step is
 // current while every flag it needs is set and none of its "clear" flags (its done flag among them) is. Main steps are
 // gold, optional ones blue. Code: src/port/guide.cpp.
 #pragma once
@@ -19,7 +19,11 @@ struct PortGuideStep {
     s8 region;           // the target (V2, V3): the map region, its cell, the position in the cell; -1 unknown
     s8 cellX, cellY;
     float x, z;
+    char sub;            // 'a', 'b': a main step put between main step `id` and the next (M30a; 2026-11-24, the story
+                         // run's gaps), after `id` in the table; 0 for the rest
 };
+// A step's name as the docs and the story path write it: "M30", "M30a", "O07".
+void Port_GuideLabel(const PortGuideStep* s, char out[8]);
 
 bool Port_GuideOn();                        // the setting is on (NEXT STEP or more) in a game
 int Port_GuideStepCount();

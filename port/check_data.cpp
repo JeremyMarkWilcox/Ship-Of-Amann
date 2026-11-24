@@ -903,10 +903,10 @@ void CheckSweep3Fixes() {
 
 // V1 (Q34): the quest guide's table walks the story. For each main step, with its own flags set and every earlier
 // main step done (its first clear flag set), it is current; a flag that can't be set (a computed one) is noted.
-// Every hint fits (<= 38 characters, no % or ;); the main ids rise (1-46; 45 main steps, M16 optional).
+// Every hint fits (<= 38 characters, no % or ;); the main ids rise (1-46; 48 main steps with M30a, M30b, M33a; M16 optional).
 void CheckGuide() {
     Guarded("quest guide", [] {
-        int steps = Port_GuideStepCount(), mains = 0, walked = 0, lastId = 0;
+        int steps = Port_GuideStepCount(), mains = 0, walked = 0, lastId = 0, lastSub = 0;
         bool order = true, hints = true;
         std::string bad, computed;
         u32 used = get_memUsed();
@@ -919,8 +919,11 @@ void CheckGuide() {
             for (const char* c = s->hint; *c; c++) words += (*c != ' ' && (c == s->hint || c[-1] == ' '));
             if (len == 0 || len > 57 || words > 15 || strchr(s->hint, '%') || strchr(s->hint, ';')) hints = false;
             if (!s->main) continue;
-            if (s->id <= lastId) order = false;   // (ascending; M16 Pandara is optional since V1, so 45 main steps)
-            lastId = s->id;
+            if (s->id * 256 + s->sub <= lastId * 256 + lastSub) order = false;   // (ascending, a sub-step after its id; M16
+            lastId = s->id;                                                    // Pandara is optional since V1: 45 main steps,
+            lastSub = s->sub;                                                  // 48 with M30a, M30b, M33a since 2026-11-24)
+            char label[8];
+            Port_GuideLabel(s, label);
             mains++;
             load_gamestateFunnel();
             for (int j = 0; j < k; j++) {
@@ -932,15 +935,15 @@ void CheckGuide() {
                 setEventFlag(s->needs[n], true);
                 if (!getEventFlag(s->needs[n])) {
                     settable = false;
-                    computed += " M" + std::to_string(s->id) + ":" + std::to_string(s->needs[n]);
+                    computed += std::string(" ") + label + ":" + std::to_string(s->needs[n]);
                 }
             }
             if (Port_GuideStepCurrent(k)) walked++;
-            else if (settable && bad.size() < 60) bad += " M" + std::to_string(s->id);
+            else if (settable && bad.size() < 60) bad += std::string(" ") + label;
             else if (!settable) walked++;   // (a computed need: its inputs are the game's, not the table's)
             clear_gamestatefunnel();
         }
-        Check(order && hints && mains == 45 && walked == mains && bad.empty() && get_memUsed() == used,
+        Check(order && hints && mains == 48 && walked == mains && bad.empty() && get_memUsed() == used,
               "quest guide: %d steps (%d main, ids in order); each main step is current with its flags set and the ones "
               "before done (%d of %d%s%s); computed needs not set by the check:%s; hints fit",
               steps, mains, walked, mains, bad.empty() ? "" : ", not current:", bad.c_str(), computed.empty() ? " none" : computed.c_str());

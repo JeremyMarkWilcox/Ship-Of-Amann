@@ -126,16 +126,18 @@ std::string Now() {
     return b;
 }
 // the guide's step for an id (M01-M46, O01-O18), or -1
-int GuideIndex(const std::string& id) {
-    if (id.size() != 3 || (id[0] != 'M' && id[0] != 'O') || !isdigit((unsigned char)id[1]) || !isdigit((unsigned char)id[2])) return -1;
-    int n = atoi(id.c_str() + 1) + (id[0] == 'O' ? 100 : 0);
-    for (int i = 0; i < Port_GuideStepCount(); i++)
-        if (Port_GuideStep(i)->id == n) return i;
+int GuideIndex(const std::string& id) {   // "M30", "O07", "M30a" (a sub-step: guide.h)
+    if (id.size() < 3 || id.size() > 4) return -1;
+    for (int i = 0; i < Port_GuideStepCount(); i++) {
+        char b[8];
+        Port_GuideLabel(Port_GuideStep(i), b);
+        if (id == b) return i;
+    }
     return -1;
 }
 std::string GuideLabel(const PortGuideStep* s) {
     char b[8];
-    snprintf(b, sizeof b, "%c%02d", s->main ? 'M' : 'O', s->main ? s->id : s->id - 100);
+    Port_GuideLabel(s, b);
     return b;
 }
 std::string FlagWords(int f) {
@@ -321,9 +323,12 @@ bool Port_StoryCheck(const std::string& id, std::string* why) {
     }
     const PortGuideStep* s = Port_GuideStep(g);
     if (!s->main) return true;
-    for (int i = 0; i < Port_GuideStepCount(); i++) {   // the next main step: current now
-        const PortGuideStep* n = Port_GuideStep(i);
-        if (n->main && n->id == s->id + 1) {
+    for (int i = g + 1; i < Port_GuideStepCount(); i++) {   // the next main step in the table that isn't done: current now
+        const PortGuideStep* n = Port_GuideStep(i);   // (2026-11-24: by the table's order, for the sub-steps M30a...;
+        if (n->main) {                                 // one already done is passed over, as M30a after a step that ran on)
+            bool done = false;
+            for (int c = 0; c < 3 && n->clear[c]; c++) done = done || Port_ToolsFlagGet(n->clear[c]);
+            if (done) continue;
             if (!Port_GuideStepCurrent(i)) {
                 *why = "the next main step " + GuideLabel(n) + " isn't current after " + id;
                 return false;

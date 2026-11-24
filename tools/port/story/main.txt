@@ -8,8 +8,8 @@
 # M04-M43 came from the story tour's six scripts (2026-11-04), made into steps on 2026-11-24 (test audit item 8): the
 # player is warped next to each talker and trigger (the story is tested, not the walking), wandering monsters are off
 # (`battles off` in the setup) and the story's own fights are won with `win-battle`. Where the next step needs a flag
-# that a place on the way sets, that place's lines end the step before it (M09, M27, M30); a step that can't
-# pass the guide's check has a name of its own (M33-shamsuk); two guide steps that one talk runs together are one step
+# that a place on the way sets, that place's lines end the step before it (M09, M27); a step that can't
+# pass the guide's check has a name of its own (none since the guide's M30a, M30b, M33a); two guide steps that one talk runs together are one step
 # (M24, M42). M16 (optional, the Dryad Queen) and the O steps are not on the path yet.
 # The run is fast (M17): each step starts with `turbo 16` and `skip on` (the skip tool presses through scenes); a step
 # that needs the game's speed or its own answers writes `turbo 1` / `skip off`. `story-run ... slow` runs it all slowly.
@@ -1459,7 +1459,7 @@ step M29                                   # Tamberlain in Terminor (372)
     where m29b
     expect flag 372 on
 
-step M30                                   # Niesen at the inn (412), Tamberlain's scene (413), the way to the tower (403): M31 needs 403
+step M30                                   # Niesen at the inn (412)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M30: the Terminor inn (Terminor (3, 5)): scene 1137 at (12.2, 9.5) (wants 320 set, 411 clear), then Niesen's talk 1114 at (10.6, 11.2)
     # (answer 2 at line 51; sets 412 and, at its end, 373)
@@ -1514,6 +1514,9 @@ step M30                                   # Niesen at the inn (412), Tamberlain
     expect flag 411 on
     expect flag 412 on
     expect flag 373 on
+
+step M30a                                  # Tamberlain's scene (413)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M29 (end): the scene 1138 beside him (Terminor (7, 1) (60.0, 104.8), wants 372) sets 413
     warp 8 7 1 60.0 104.8
     wait 60
@@ -1539,6 +1542,9 @@ step M30                                   # Niesen at the inn (412), Tamberlain
     press-until popup 0 B every 20 timeout 300
     expect flag 413 on
     where m29
+
+step M30b                                  # the road south (403)
+    skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M31: the way to Shamsuk's tower: trigger Overworld (9, 19) (49.8, 11.3) (wants 413) sets 403; the tower's scene 1159 at (16, 17) (78.3, 49.4) sets 438
     warp 0 9 19 49.8 11.3
     wait 60
@@ -1691,7 +1697,7 @@ step M32                                   # to the top of Shamsuk's tower (448,
     expect party 3
     wait 60
 
-step M33-shamsuk                           # Shamsuk (458); not M33: M34 needs 477 too, which the desert gate sets as its riddle starts, so the guide check after Shamsuk can't pass
+step M33                                   # Shamsuk (458); then M33a, the way to the desert gate (M34 needs 477, set as its riddle starts)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M33: Shamsuk (Overworld (9, 8): the battle 1172 at (1.5, 37.7), 20 round; winning sets 458 (BossFlag.cpp)).
     # Its opening scene runs first: wait for the battle (game 2), then win it.

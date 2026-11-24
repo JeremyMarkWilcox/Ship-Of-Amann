@@ -72,9 +72,15 @@ const PortGuideStep kSteps[] = {
     {28, true, "Return to Ardra in Talewok", {323}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified (2026-11-24: needs 323, back in Port Saiid (M27's done flag), not her scene's own rule, computed 5026: 321, 327 leaving Port Saiid, 335 reaching Talewok, both on the way: until both, no main step showed but M30, Niesen at the inn, which needs only 320 (the story run); the journal's entry 39 tells the player to take Cradawgh's body to Ardra)
     {29, true, "Find Tamberlain in Terminor", {343}, {372}, 0, 8, 7, 1, 60.0f, 108.0f},   // M29 verified
     {30, true, "Meet Niesen at the Terminor inn", {320}, {412, 438, 448}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
+    // M30a, M30b, M33a (2026-11-24, Jeremy: "I rather have too many than annoying gaps"): the story run found no main
+    // step between Niesen's talk and the trigger on the way to the tower, and between Shamsuk and the desert gate (a
+    // walking check over the whole path: only these two). The hints are drafts: Jeremy writes them.
+    {30, true, "Speak with Tamberlain again", {412}, {413}, 0, 8, 7, 1, 60.0f, 104.8f, 'a'},   // M30a verified (scene 1138 beside him: rule 5405, 373 set at the end of Niesen's talk, 413 clear; it sets 413)
+    {30, true, "Leave Terminor on the road south", {413}, {403}, 0, 0, 9, 19, 49.8f, 11.3f, 'b'},   // M30b verified (the trigger at Overworld (9, 19) wants 413 and sets 403)
     {31, true, "Go to Shamsuk's tower", {403, 412}, {438}, 0, 0, 16, 17, 78.0f, 49.0f},   // M31 verified
     {32, true, "Battle to the top of the tower", {438}, {2133}, 0, 12, 7, 17, 65.0f, 61.0f},   // M32 verified
     {33, true, "Defeat Shamsuk", {2133}, {458}, 0, 0, 9, 8, 2.0f, 38.0f},   // M33 verified
+    {33, true, "Seek the way into the desert", {458}, {477}, 0, 0, 16, 24, 5.1f, 75.9f, 'a'},   // M33a verified (the desert gate's trigger at Overworld (16, 24) sets 477 as the riddle starts)
     {34, true, "Solve the riddle of the desert gate", {458, 477}, {480}, 0, 0, 16, 24, 4.0f, 78.0f},   // M34 verified
     {35, true, "Speak with Zaratas in Ugarit", {480}, {518}, 0, 13, 15, 3, 26.0f, 16.0f},   // M35 verified
     {36, true, "Find the Fated sword", {518}, {548}, 0, 14, 3, 3, 12.0f, 12.0f},   // M36 verified
@@ -146,10 +152,10 @@ bool Current(const PortGuideStep& s) {
     if (!s.main && s.until && MainReached(s.until)) return false;
     return true;
 }
-u64 MainSignature() {
+u64 MainSignature() {   // (by table index: a sub-step shares its id, 2026-11-24)
     u64 sig = 0;
     for (int i = 0; i < kStepCount; i++)
-        if (kSteps[i].main && Current(kSteps[i])) sig |= 1ull << kSteps[i].id;
+        if (kSteps[i].main && Current(kSteps[i])) sig = sig * 131 + (u64)i + 1;
     return sig;
 }
 } // namespace
@@ -157,6 +163,11 @@ u64 MainSignature() {
 bool Port_GuideOn() { return InGame() && Port_Enhanced(PORT_ENH_QUEST_GUIDE); }
 int Port_GuideStepCount() { return kStepCount; }
 const PortGuideStep* Port_GuideStep(int i) { return i >= 0 && i < kStepCount ? &kSteps[i] : nullptr; }
+
+void Port_GuideLabel(const PortGuideStep* s, char out[8]) {
+    if (s->sub) snprintf(out, 8, "%c%02d%c", s->main ? 'M' : 'O', s->main ? s->id : s->id - 100, s->sub);
+    else snprintf(out, 8, "%c%02d", s->main ? 'M' : 'O', s->main ? s->id : s->id - 100);
+}
 
 bool Port_GuideStepCurrent(int i) { return gameStates && i >= 0 && i < kStepCount && Current(kSteps[i]); }
 
@@ -182,13 +193,15 @@ void Port_GuideLog() {
     Port_Log("guide: %s, %d current step(s)", Port_GuideOn() ? "on" : "off", n);
     for (int i = 0; i < n; i++) {
         const PortGuideStep& s = kSteps[cur[i]];
+        char label[8];
+        Port_GuideLabel(&s, label);
         float dx = 0, dz = 0;
         bool door = false;
         if (Port_GuideCompassOn() && Port_GuidePoint(cur[i], &dx, &dz, &door))
-            Port_Log("guide:   %c%02d %s: %s (points %s: %.1f east, %.1f south)", s.id < 100 ? 'M' : 'O', s.id < 100 ? s.id : s.id - 100,
+            Port_Log("guide:   %s %s: %s (points %s: %.1f east, %.1f south)", label,
                      s.main ? "main" : "optional", s.hint, door ? "at a door on the way" : "at the target", dx, dz);
         else
-            Port_Log("guide:   %c%02d %s: %s", s.id < 100 ? 'M' : 'O', s.id < 100 ? s.id : s.id - 100, s.main ? "main" : "optional", s.hint);
+            Port_Log("guide:   %s %s: %s", label, s.main ? "main" : "optional", s.hint);
     }
     if (Port_GuideCompassOn()) Port_GuideLogMinimap();
 }
@@ -615,7 +628,9 @@ void Port_GuideLogMinimap() {
         if (!kSteps[i].main || !Current(kSteps[i])) continue;
         int x = 0, y = 0, sec = -1;
         bool on = MinimapDot(i, &x, &y, &sec);
-        Port_Log("guide: corner map (floor %u, shown %u): M%02d %s (section %d, at %d, %d)", m.floor, m.ShowMinimap,
-                 kSteps[i].id, on ? "dot drawn" : "no dot", sec, x, y);
+        char label[8];
+        Port_GuideLabel(&kSteps[i], label);
+        Port_Log("guide: corner map (floor %u, shown %u): %s %s (section %d, at %d, %d)", m.floor, m.ShowMinimap,
+                 label, on ? "dot drawn" : "no dot", sec, x, y);
     }
 }

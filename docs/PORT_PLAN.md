@@ -2521,6 +2521,17 @@ riddle needs no amulet: dialogue 1187 only offers "consult a friend" with it, fl
   guide sections pass as before (445). Left for Jeremy (`docs/STORY_RUN.md`, "Found by the run"): M31 (needs 403, the
   trigger on the way to the tower; after Niesen the story wants Tamberlain's scene 1138 in Terminor, 413, first) and
   M34 (needs 477, set by the desert gate as its riddle starts): each needs a step or a hint of its own.
+- [x] **V5. Steps for the other two gaps** (2026-11-24; Jeremy: "Add the steps in the sequence and I'll write them",
+  "I rather have too many than annoying gaps"). A main step can be a sub-step (`PortGuideStep::sub`, 'a', 'b': after
+  main step `id` in the table, named M30a; `Port_GuideLabel`): **M30a** (needs 412, done 413: Tamberlain's scene
+  1138, Terminor (7, 1)), **M30b** (needs 413, done 403: the trigger at Overworld (9, 19)), **M33a** (needs 458, done
+  477: the desert gate's trigger, Overworld (16, 24)). Draft hints "Speak with Tamberlain again", "Leave Terminor on
+  the road south", "Seek the way into the desert": Jeremy's to write. The story check takes the next main step in the
+  table that isn't done (`src/port/story.cpp`; was id + 1); the guide's change signature goes by table index; the
+  data check's guide section counts 48 main steps in order. `tools/port/story/main.txt`: M30 split into M30, M30a,
+  M30b; M33-shamsuk is M33 (47 steps, each new guide step checked). Found by a throwaway build that logs every moment
+  the player walks with no main step current: over the whole story path only these two gaps, none after. 445 checks;
+  the 100 scripts and the story run pass, the five sounds unchanged.
 
 ## Stage M: mods
 

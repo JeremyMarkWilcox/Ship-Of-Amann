@@ -4752,3 +4752,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   stopped: AllocScriptCamera: No Free Cameras!".
 - Checked (Linux, objects in `/tmp/soa`): 445 checks; the 100 scripts of the list pass (299 s in all), the five
   recorded sounds equal the lists; the story run's 45 steps pass (2,136 s of game time, the same flags).
+
+## 2026-11-24: the quest guide's sub-steps M30a, M30b, M33a (V5)
+- Why: Jeremy, on the two gaps left: "Add the steps in the sequence and I'll write them"; "I rather have too many than
+  annoying gaps".
+- `include/port/guide.h`: `PortGuideStep::sub` (a trailing field, 0 for the old rows) and `Port_GuideLabel`;
+  `src/port/guide.cpp`: the three rows (draft hints), the logs' labels, `MainSignature` by table index (a sub-step
+  shares its id); `src/port/story.cpp`: `GuideIndex` and `GuideLabel` by the label, the check's next main step by the
+  table (the first not done); `port/check_data.cpp` `CheckGuide`: order by id and sub, 48 main steps.
+- `tools/port/story/main.txt`: M30 split into M30 (Niesen, 412), M30a (Tamberlain's scene, 413), M30b (the road
+  south, 403); M33-shamsuk renamed M33.
+- Checked (Linux): a throwaway `script.cpp` logging each moment the player walks with no main step current, over
+  the story run: before, two gaps (M30's 892 retraces, M33's 932); after, none. 445 checks (the guide's section: 68
+  steps, 48 main); the 100 scripts pass, the five sounds unchanged; the story run's 47 steps pass (2,156 s of game
+  time); `--syntax` ok. The files that include `guide.h` built again (the struct grew).

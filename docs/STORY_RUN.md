@@ -52,10 +52,10 @@ Of Amann plays the original story, so its path can grow step by step to the whol
   moment after a screen closes (`wait 60` before `press-until popup 0 B`). `use` and saves work only while walking.
 - A dialogue spot (`use <object>` on a type 9 map object) starts its dialogue whether the story is there or not;
   test from the spot the story uses.
-- **The guide's check:** after a guide step, its next main step must be current. Where that next step needs a flag a
-  later place sets (M31 needs 403, a trigger on the way to the tower), the step's lines go on to that place (M30 does). A step
-  that still can't pass it takes a name of its own (`M33-shamsuk`); two guide steps one talk runs together are one
-  step under the second's id (M24, M42).
+- **The guide's check:** after a guide step, the next main step in the guide's table that isn't done must be current
+  (a sub-step such as M30a counts: its name is the step's id). Where that step needs a flag a later place sets, the
+  step's lines go on to that place. A step that still can't pass it takes a name of its own (none since M30a, M30b
+  and M33a, 2026-11-24); two guide steps one talk runs together are one step under the second's id (M24, M42).
 - **`compare-ignore <prefix>...`** (2026-11-24): a known difference this step's save and load make, left out of the
   run's compare (the dump's key names: `member0.exp`); with a comment saying why. M42 has the one so far.
 - **Wandering monsters stay off** (`battles off` in the setup): a step that turns them on for its own fights turns
@@ -95,7 +95,8 @@ not the buttons pressed, but the words a step is written in.
   wins the story's fights with `win-battle`; each starts with `skip on`, as the tour played them, so a `slow` run
   works too. Steps of their own beside the guide's: `leave-castle` (98), `yeraza-invite` (169), `yeraza-dinner`
   (190, 192: O07's flag), `school-hall` (217), `M21-keeper` (the keeper's talk and the three parties on his rock),
-  `M33-shamsuk` (458). Not on it yet: M16 (optional) and the O steps.
+  `M33-shamsuk` (458; since 2026-11-24 `M33`, and M30 is split into M30, M30a and M30b: 47 steps, each new guide step
+  checked). Not on it yet: M16 (optional) and the O steps.
 - Linux (2026-11-24): the 45 steps pass in 2,136 s of game time (2,225 s `slow`, the same story flags); `./check
   --script` with `story-run` takes about 63 s there. The first three alone: 221 s of game time, about 4 s.
 - **Found by the run (2026-11-24):**
@@ -108,7 +109,8 @@ not the buttons pressed, but the words a step is written in.
     the same day** (`src/port/guide.cpp`, `docs/PORT_PLAN.md` V4): M10 needs Kitarak's death (154), M28 the voyage
     back (323). M09 and M27 still go on to the camp's exit and to Talewok: Txomin's talk wants 156, Ardra's scene 327
     and 335.
-  - **Still open, for Jeremy:** no main step between Niesen's talk at the inn and the trigger on the way to the tower
-    (M31 needs 403; after Niesen the story wants Tamberlain's scene in Terminor, 413, before leaving the town, and the
-    guide has no step for it), and between Shamsuk and the desert gate (M34 needs 477, which the gate sets as its
-    riddle starts). Each needs a step or a hint of its own, worded without spoilers.
+  - **The other two gaps, filled the same day** (Jeremy: "I rather have too many than annoying gaps"; V5 in
+    `docs/PORT_PLAN.md`): between Niesen's talk and the trigger on the way to the tower (M31 needs 403) two new main
+    steps, M30a (Tamberlain's scene in Terminor, 413) and M30b (the road south to the trigger, 403); between Shamsuk
+    and the desert gate (M34 needs 477) M33a. Their hints are drafts for Jeremy to write. A throwaway build that logged
+    every moment the player walks with no main step current found these two gaps on the whole path, and none after.
