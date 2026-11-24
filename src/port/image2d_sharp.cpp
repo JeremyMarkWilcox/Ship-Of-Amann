@@ -4,6 +4,7 @@
 #include "port/image2d.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 #include "borg/borg8.h"
@@ -32,6 +33,8 @@ std::vector<Copy*> sCopies;
 float sFrameScaleX = 4.5f, sFrameScaleY = 4.5f;   // 1080p-like until the program says (the Linux harness)
 u32 sRetrace = 0;
 Port_Image2DSharpStats sStats = {};
+u32 sHDDraws = 0;            // HD pictures drawn (Port_Image2DDrawHD), since the start
+int sHDFilterOverride = -1;   // Port_Image2DSetHDFilter (the checks and scripts); -1: none
 bool sDropping = false;   // reentry guard: dropping a copy reports its memory to the texture cache, which calls us
 
 constexpr u32 kIdleRetraces = 600;   // a copy unused this long is dropped
@@ -191,14 +194,12 @@ const Port_Image2DCopy* Port_Image2DGetCopy(Borg8Header* borg8, u8 kx, u8 ky) {
     return &c->out;
 }
 
-Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
-                           float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha) {
-    float sx = xScale * sImageHScale, sy = yScale * sImageVScale;   // game-screen pixels per source texel
-    if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff) return nullptr;
-    int kx = ChooseK(sx * sFrameScaleX, borg8->dat.Width), ky = ChooseK(sy * sFrameScaleY, borg8->dat.Height);
-    if (kx == 1 && ky == 1) return nullptr;   // the copy would be the image itself: the vanilla path
-    const Port_Image2DCopy* c = Port_Image2DGetCopy(borg8, (u8)kx, (u8)ky);
-    if (!c) return nullptr;
+// The draw both ways share: the part (xOff, yOff)-(h, v) of the picture, given in the picture's own pixels, drawn at
+// (x, y) from `c`, whose texels are 1/kx by 1/ky of one (sx, sy: game-screen pixels per picture pixel, sImageHScale
+// in). `wide`: the rectangles are the wide kind, as Image.cpp's (a left edge past 0 is kept, not clamped).
+static Gfx* DrawBlocks(Gfx* g, const Port_Image2DCopy* c, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v, float sx,
+                       float sy, u8 red, u8 green, u8 blue, u8 alpha, bool wide) {
+    int kx = c->kx, ky = c->ky;
     int bytes = c->siz == G_IM_SIZ_32b ? 4 : c->siz == G_IM_SIZ_16b ? 2 : 1;
     gDPPipeSync(g++);
     gDPSetPrimColor(g++, 0, 0, red, green, blue, alpha);
@@ -211,7 +212,8 @@ Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOf
     }
     // the screen rectangle, as the vanilla path places it (10.2, truncated at the top left; the far edges rounded
     // up to whole pixels); the copy's texels are sx/kx screen pixels wide
-    float left = (float)(s16)(x * sImageHScale * 4.0f), top = (float)(s32)(y * sImageVScale * 4.0f);
+    s32 leftFixed = (s32)(x * sImageHScale * 4.0f);
+    float left = wide ? (float)leftFixed : (float)(s16)leftFixed, top = (float)(s32)(y * sImageVScale * 4.0f);
     float pxX = sx / kx, pxY = sy / ky;
     s32 dsdx = (s32)(1024.0f / pxX + 0.5f), dtdy = (s32)(1024.0f / pxY + 0.5f);
     if (dsdx > 0x7FFF) dsdx = 0x7FFF;
@@ -244,11 +246,76 @@ Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOf
             }
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (bx1 - bx - 1) << G_TEXTURE_IMAGE_FRAC,
                            (by1 - by - 1) << G_TEXTURE_IMAGE_FRAC);
-            gSPScisTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+            if (wide) {
+                gSPWideTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+            } else {
+                gSPScisTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+            }
             sStats.blocks++;
         }
     }
     return g;
+}
+
+Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
+                           float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha) {
+    float sx = xScale * sImageHScale, sy = yScale * sImageVScale;   // game-screen pixels per source texel
+    if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff) return nullptr;
+    if (Borg8_PortScale(&borg8->dat) > 1) return nullptr;   // an HD picture has its own draw (Port_Image2DDrawHD)
+    int kx = ChooseK(sx * sFrameScaleX, borg8->dat.Width), ky = ChooseK(sy * sFrameScaleY, borg8->dat.Height);
+    if (kx == 1 && ky == 1) return nullptr;   // the copy would be the image itself: the vanilla path
+    const Port_Image2DCopy* c = Port_Image2DGetCopy(borg8, (u8)kx, (u8)ky);
+    if (!c) return nullptr;
+    return DrawBlocks(g, c, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, false);
+}
+
+// ---- HD pictures (borg8.h Borg8_PortScale; docs/formats/borg8-image.md) ----
+// The picture's own pixels are the k-times picture: the draw above with them in the copy's place.
+bool Port_Image2DDescribeHD(const Borg8Header* borg8, Port_Image2DCopy* out) {
+    int k = Borg8_PortScale(&borg8->dat);
+    int bytes;
+    if (k < 2 || !borg8->dat.offset || borg8->dat.Width == 0 || borg8->dat.Height == 0) return false;
+    switch (borg8->dat.format) {   // (no 4-bit HD pictures: the converter refuses them)
+        case BORG8_CI4: case BORG8_IA4: case BORG8_I4: return false;
+    }
+    if (!CopyFormat(borg8->dat.format, &out->fmt, &out->siz, &bytes)) return false;
+    if (out->fmt == G_IM_FMT_CI && !borg8->dat.palette) return false;
+    if ((u32)borg8->dat.Width * k > (u32)kMaxWidth) return false;
+    out->width = (u16)(borg8->dat.Width * k);
+    out->height = (u16)(borg8->dat.Height * k);
+    out->kx = out->ky = (u8)k;
+    out->pixels = (const u8*)borg8->dat.offset;
+    out->palette = out->fmt == G_IM_FMT_CI ? borg8->dat.palette : nullptr;
+    return true;
+}
+
+Gfx* Port_Image2DDrawHD(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v, float xScale,
+                        float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide) {
+    float sx = xScale * sImageHScale, sy = yScale * sImageVScale;
+    Port_Image2DCopy hd;
+    if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff || !Port_Image2DDescribeHD(borg8, &hd)) return nullptr;
+    sHDDraws++;
+    return DrawBlocks(g, &hd, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, wide);
+}
+
+u32 Port_Image2DHDDrawCount() {
+    return sHDDraws;
+}
+
+// The filter an HD picture is drawn with: smooth unless AMANN_HD_FILTER=crisp (to compare the two by eye). A painted
+// picture's pixels are about a frame pixel wide at 4x and 1080p, where point sampling would give its lines uneven
+// widths; the sky and photos stay smooth as ever.
+Port_Image2DFilter Port_Image2DHDFilterFor(Port_Image2DKind kind) {
+    static const bool crisp = [] {
+        const char* e = getenv("AMANN_HD_FILTER");
+        return e && strcmp(e, "crisp") == 0;
+    }();
+    if (sHDFilterOverride >= 0 && kind != PORT_2D_OTHER && kind != PORT_2D_PHOTO)
+        return (Port_Image2DFilter)sHDFilterOverride;
+    return crisp && kind != PORT_2D_OTHER && kind != PORT_2D_PHOTO ? PORT_2D_CRISP : PORT_2D_SMOOTH;
+}
+void Port_Image2DSetHDFilter(int filter) {
+    sHDFilterOverride = filter == PORT_2D_CRISP || filter == PORT_2D_SMOOTH ? filter : -1;
 }
 
 void Port_Image2DTexMemChanged(const void* p, size_t bytes) {

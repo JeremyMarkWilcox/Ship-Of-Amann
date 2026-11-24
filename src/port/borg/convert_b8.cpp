@@ -8,6 +8,10 @@
 // palettes and pixels in N64 byte order, and the game's own reads of the pixels (font widths, sky colours)
 // compare whole pixels or read bytes, so they don't depend on the byte order either. The two offsets move
 // by 8 (the bigger header).
+//
+// HD pictures (Borg8_PortScale, borg8.h): the word at 0x06 is k (2-8) and the pixels are Width x k by Height x k.
+// The ROM's pictures all have 0 there. An HD picture is 8, 16 or 32 bits a pixel (no 4-bit ones: a pixel must have
+// its own bytes) and at most 4096 pixels wide (the texture image command's width).
 
 #include <cstdio>
 #include <cstring>
@@ -51,7 +55,21 @@ size_t PcSize(const u8* n64, size_t n64Size, char* why, size_t whyLen) {
         snprintf(why, whyLen, "a %ux%u picture", w, h);
         return 0;
     }
-    u64 pixels = ((u64)w * h * bits + 7) / 8;
+    u16 k = Port_ReadBe16(n64 + 6);
+    if (k > kBorg8MaxPortScale) {
+        snprintf(why, whyLen, "an HD factor of %u (2 to %d, or 0 for an ordinary picture)", k, kBorg8MaxPortScale);
+        return 0;
+    }
+    if (k < 2) k = 1;
+    if (k > 1 && bits == 4) {
+        snprintf(why, whyLen, "an HD picture (factor %u) in a 4-bit format (%u): 8, 16 or 32 bits a pixel only", k, format);
+        return 0;
+    }
+    if (k > 1 && (u32)w * k > 4096) {
+        snprintf(why, whyLen, "an HD picture %u pixels wide (%u x %u): 4096 at most", (u32)w * k, w, k);
+        return 0;
+    }
+    u64 pixels = ((u64)w * k * h * k * bits + 7) / 8;
     if (off < kN64Header || off + pixels > n64Size) {
         snprintf(why, whyLen, "its %llu bytes of pixels at 0x%X don't fit in the file's %zu bytes",
                  (unsigned long long)pixels, off, n64Size);

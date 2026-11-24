@@ -126,8 +126,9 @@ void Port_Image2DReport() {
     }
     Port_Image2DSharpStats sh = Port_Image2DSharpGetStats();
     if (total)
-        Port_Log("%.*s; sharp copies %u (%llu KB), made %u, dropped %u, blocks %u", n - 1, line, sh.copies,
-                 (unsigned long long)(sh.bytes / 1024), sh.made, sh.dropped, sh.blocks);
+        Port_Log("%.*s; sharp copies %u (%llu KB), made %u, dropped %u, blocks %u; HD picture draws %u", n - 1, line,
+                 sh.copies, (unsigned long long)(sh.bytes / 1024), sh.made, sh.dropped, sh.blocks,
+                 Port_Image2DHDDrawCount());
 }
 
 void Port_Image2DRequestRenderHeight(int height) {

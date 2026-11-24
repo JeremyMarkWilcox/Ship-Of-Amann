@@ -146,6 +146,10 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
     Port_Image2DKind portKind = (Port_Image2DIsPhoto(borg8) || Port_PictureIsSnapshot(borg8)) ? PORT_2D_PHOTO
                                                                                                : Port_Image2DCurrentKind();
     Port_Image2DFilter portFilter = Port_Image2DFilterFor(portKind);
+    // PORT (HD pictures, borg8.h): a picture redrawn at k times the size has its own filter choice (smooth) and its
+    // own draw, after the wide-window step below
+    int portHD = Borg8_PortScale(&borg8->dat);
+    if (portHD > 1) portFilter = Port_Image2DHDFilterFor(portKind);
     Port_Image2DCountDraw(portKind, portFilter);
     if (portFilter == PORT_2D_SHARP) {   // F2: drawn from a k-times copy (nullptr: this way after all)
         Gfx* sharp = Port_Image2DDrawSharp(g, borg8, x, y, xOff, yOff, h, v, xScale, yScale, red, green, blue, alpha);
@@ -169,6 +173,16 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
         xScale *= (drawn + 2.0f * Port_PictureWideExtra()) / drawn;
     } else if (portWide) {
         x += Port_PictureSideShift();
+    }
+    if (portHD > 1) {   // PORT (HD pictures): from the picture's own k-times pixels, into the same rectangle
+        Gfx* hd = Port_Image2DDrawHD(g, borg8, x, y, xOff, yOff, h, v, xScale, yScale, red, green, blue, alpha, portWide);
+        if (hd) {
+            if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(hd++, G_TF_BILERP);
+            return hd;
+        }
+        // (nullptr: a header the converter would have refused; the strips below would read k times too little of it)
+        if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_BILERP);
+        return g;
     }
     // (the strips' rectangles: the wide kind takes a left edge past 0, which the ordinary one clamps away)
 #define PORT_TEXRECT(pkt, xl, yl, xh, yh, dsdx, dtdy)                                                              \

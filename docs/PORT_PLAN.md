@@ -2695,3 +2695,24 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   N64's; magenta would tint it pink). Check everything's report lists a script's screenshots CHANGED from their
   approved copies under its row and counts them in the summary (the row stays ok: flagged, not a failure), so a
   changed shot is seen (`src/port/check_all.cpp` `KeepLog`); `throw-target` is on the quick list too.
+
+## HD pictures (2026-11-23)
+
+Jeremy is redrawing the UI and the fonts himself at 4 times the size, in the same look (the plan:
+`claude/UI_HD_PLAN.md` in the claude.ai project). The port's part: a mod's picture can be k times the original's size
+and is drawn into the original's place. The format and the rules: `docs/formats/borg8-image.md`, "HD pictures".
+
+### Tasks
+- [x] **HD1. The factor, the draw, the font measure** (built 2026-11-23, Linux: 430 checks, was 421). The header's
+  unused word at 0x06 is the factor (`Borg8_PortScale`, `include/borg/borg8.h`); `convert_b8.cpp` sizes the pixels by
+  it; `N64BorgImageDraw` (`src/borg/Image.cpp`) gives an HD picture to `Port_Image2DDrawHD`
+  (`src/port/image2d_sharp.cpp`: the sharp draw's blocks, now `DrawBlocks`, shared); smooth by default
+  (`Port_Image2DHDFilterFor`; `AMANN_HD_FILTER=crisp`); `Font::SetupBorg8` measures an HD sheet by its non-zero
+  pixels (`PortMeasureHDSheet`). Data check section "HD pictures" (`port/check_gfx.cpp`, 9 checks).
+  **Checked on Linux with throwaways:** every picture of the ROM but the sky's gradients and the one 4-bit one (551)
+  as an HD file at factor 4, loaded as a mod's: all 97 scripts pass, the walker finds nothing, the six recorded
+  sounds equal a build of HEAD's; again with the pictures enlarged by a filter (RGBA32 and IA8), ten scripts.
+  **For Windows:** `build/dev44/mods-test/hd-test.o2r` (git-ignored; that second set): copied into `mods`, the game
+  should look the same but smoother (letters, portraits, pages), nothing moved or missing.
+- [ ] **HD2.** The same in Eternal Chaos.
+- [ ] The editor's export and import of pictures (its own repo).

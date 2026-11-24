@@ -103,6 +103,21 @@ struct Port_Image2DSharpStats {
 };
 Port_Image2DSharpStats Port_Image2DSharpGetStats();
 
+// ---- HD pictures (include/borg/borg8.h Borg8_PortScale; docs/formats/borg8-image.md) ----
+// A picture a mod redrew at k times the size (k in its header, its Width and Height the original's) is drawn from
+// its own pixels into the rectangle the original would fill: the sharp mode's draw with the picture in the copy's
+// place. Smooth (bilinear) unless AMANN_HD_FILTER=crisp or Port_Image2DSetHDFilter says otherwise; the 2D filter
+// setting is for the original's pictures.
+// The picture as the draw sees it; false for an ordinary picture or one that can't be drawn this way.
+bool Port_Image2DDescribeHD(const Borg8Header* borg8, Port_Image2DCopy* out);
+// The whole draw (N64BorgImageDraw's arguments after its wide-window step; `wide`: the wide kind of rectangle).
+// nullptr, nothing written, if it can't be.
+Gfx* Port_Image2DDrawHD(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v, float xScale,
+                        float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide);
+Port_Image2DFilter Port_Image2DHDFilterFor(Port_Image2DKind kind);
+void Port_Image2DSetHDFilter(int filter);   // PORT_2D_SMOOTH or PORT_2D_CRISP; anything else: back to the default
+u32 Port_Image2DHDDrawCount();              // HD draws since the start (the checks, the log)
+
 // `render <height>` (port/script.h): the frame height a script asked for, for screenshots at several sizes (0: the
 // window's own); the program takes it before the next frame and sets libultraship's "advanced resolution" CVars.
 void Port_Image2DRequestRenderHeight(int height);

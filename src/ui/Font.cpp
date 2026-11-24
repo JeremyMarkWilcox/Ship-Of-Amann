@@ -448,9 +448,48 @@ static void PortWidenBlankCells(const T* pixels, u16* sizes, int count, int rows
     }
 }
 
+// PORT (HD pictures, borg8.h): an HD font sheet, k times the size in the same grid. A character is as wide as the
+// last column of its cell with a pixel that isn't all zero bytes, on any row, rounded up to a whole pixel of the
+// original's size (the text code counts in those). So the sheet's maker marks a character's width with pixels that
+// are transparent but not zero (white with no alpha, as the ROM's own sheets do) and leaves the rest of the cell
+// zero; a cell that is all zero is 0 wide. False for a 4-bit sheet (the converter refuses those).
+static bool PortMeasureHDSheet(const Borg8Header* b8, u16* sizes, int rows, int cols, int k) {
+    int bytes;
+    switch (b8->dat.format) {
+        case BORG8_RBGA32: bytes = 4; break;
+        case BORG8_RGBA16: case BORG8_IA16: bytes = 2; break;
+        case BORG8_CI8: case BORG8_IA8: case BORG8_I8: bytes = 1; break;
+        default: return false;
+    }
+    int cellW = (b8->dat.Width / cols) * k, cellH = (b8->dat.Height / rows) * k;
+    size_t stride = (size_t)b8->dat.Width * k * bytes;
+    const u8* pixels = (const u8*)b8->dat.offset;
+    for (int i = 0; i < rows * cols; i++) {
+        const u8* cell = pixels + (size_t)(i % rows) * cellH * stride + (size_t)(i / rows) * cellW * bytes;
+        int widest = 0;
+        for (int y = 0; y < cellH; y++) {
+            const u8* row = cell + (size_t)y * stride;
+            for (int x = cellW; x > widest; x--) {
+                const u8* px = row + (size_t)(x - 1) * bytes;
+                bool set = false;
+                for (int b = 0; b < bytes; b++) set = set || px[b] != 0;
+                if (set) {
+                    widest = x;
+                    break;
+                }
+            }
+        }
+        sizes[i] = (u16)((widest + k - 1) / k);
+    }
+    return true;
+}
+
 // Measure how wide each character of a font sheet really is: from the right
 // edge of its cell, columns in the background colour (the key pixel) are cut off.
 u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16 cols) {
+    // PORT (HD pictures): an HD sheet is measured its own way (the original's reads below take the picture's
+    // pixels as Width wide)
+    if (Borg8_PortScale(&b8->dat) > 1) return PortMeasureHDSheet(b8, sizes, rows, cols, Borg8_PortScale(&b8->dat));
     u16 charW = b8->dat.Width / cols;
     u16 charH = b8->dat.Height / rows;
     int width = b8->dat.Width;

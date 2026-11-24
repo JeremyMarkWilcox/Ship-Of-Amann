@@ -8,6 +8,9 @@
 //       And (found in G6, the first fight) the combat radar blips: set up free, as their fields say.
 //   F2: the sharp 2D copies (port/image2d.h): every format replicated k times, 4-bit widened, k from the scale, the
 //       draw's blocks and edges against the vanilla draw's, the copies dropped with their source and when idle.
+//   HD: pictures redrawn at k times the size (borg8.h Borg8_PortScale): the converter's rules, the draw's rectangle
+//       against an ordinary picture's (4:3 and wide), a part of one (a font's cell), the filter, an HD font sheet's
+//       widths.
 
 #include "check_gfx.h"
 #include "check_report.h"
@@ -20,6 +23,9 @@
 #include "port/tex_cache.h"
 #include "port/gfx_readback.h"
 #include "port/image2d.h"
+#include "port/picture.h"
+#include "port/borg/converters.h"
+#include "ui/font.h"
 #include "borg/borg8.h"
 #include "globals.h"
 #include "combat/CombatGui.h"
@@ -726,6 +732,228 @@ void CheckSharpCopies() {
     sImageVScale = vs;
 }
 
+// ---- HD pictures ----
+
+// The rectangles of a list, ordinary and wide: how many, the outer edges (10.2), the first one's dsdx/dtdy.
+Rects ScanAnyRects(const Gfx* g, const Gfx* end) {
+    Rects r;
+    for (; g < end; g++) {
+        u32 w0 = (u32)g->words.w0, w1 = (u32)g->words.w1;
+        s32 xh, yh, xl, yl;
+        if ((w0 >> 24) == G_TEXRECT) {
+            xh = (w0 >> 12) & 0xFFF, yh = w0 & 0xFFF, xl = (w1 >> 12) & 0xFFF, yl = w1 & 0xFFF;
+        } else if ((w0 >> 24) == G_TEXRECT_WIDE) {
+            auto s24 = [](u32 v) { return (s32)(v << 8) >> 8; };
+            xh = s24(w0 & 0xFFFFFF), yh = s24(w1 & 0xFFFFFF);
+            xl = s24((u32)g[1].words.w0 & 0xFFFFFF), yl = s24((u32)g[1].words.w1 & 0xFFFFFF);
+        } else {
+            continue;
+        }
+        if (xl < r.minX) r.minX = xl;
+        if (yl < r.minY) r.minY = yl;
+        if (xh > r.maxX) r.maxX = xh;
+        if (yh > r.maxY) r.maxY = yh;
+        if (r.count == 0) {
+            u32 half2 = (u32)g[2].words.w1;
+            r.dsdx = half2 >> 16;
+            r.dtdy = half2 & 0xFFFF;
+        }
+        r.count++;
+        g += 2;
+    }
+    return r;
+}
+bool SameEdges(const Rects& a, const Rects& b) {
+    return a.count > 0 && b.count > 0 && a.minX == b.minX && a.minY == b.minY && a.maxX == b.maxX && a.maxY == b.maxY;
+}
+int CountFilterCommands(const Gfx* g, const Gfx* end) {   // gDPSetTextureFilter(G_TF_POINT) commands
+    Gfx point[1];
+    Gfx* p = point;
+    gDPSetTextureFilter(p++, G_TF_POINT);
+    int n = 0;
+    for (; g < end; g++)
+        if ((u32)g->words.w0 == (u32)point[0].words.w0 && (u32)g->words.w1 == (u32)point[0].words.w1) n++;
+    return n;
+}
+
+// A picture in the game heap (as a loaded one is): `w` x `h` of the original's pixels, k times that in memory.
+struct HeapPicture {
+    Borg8Header header;
+    u8* pixels;
+    size_t bytes;
+    HeapPicture(u16 format, u16 w, u16 h, u16 k) {
+        int bpp = format == BORG8_RBGA32 ? 4 : (format == BORG8_RGBA16 || format == BORG8_IA16) ? 2 : 1;
+        int scale = k >= 2 ? k : 1;
+        bytes = (size_t)w * scale * h * scale * bpp;
+        pixels = (u8*)HALLOC(bytes, 1);
+        memset(pixels, 0, bytes);
+        memset(&header, 0, sizeof header);
+        header.head.index = -1;
+        header.dat.format = format;
+        header.dat.Width = w;
+        header.dat.Height = h;
+        header.dat.unk06 = k;
+        header.dat.offset = pixels;
+    }
+    ~HeapPicture() { HFREE(pixels, 2); }
+};
+
+void CheckHDPictures() {
+    // the converter: the factor at 0x06 sizes the pixels; 4-bit, too big a factor and too wide a picture are refused
+    {
+        auto file = [](u16 format, u16 w, u16 h, u16 k, size_t pixelBytes) {
+            std::vector<u8> f(16 + pixelBytes, 0);
+            f[0] = (u8)(format >> 8), f[1] = (u8)format, f[2] = (u8)(w >> 8), f[3] = (u8)w, f[4] = (u8)(h >> 8), f[5] = (u8)h;
+            f[6] = (u8)(k >> 8), f[7] = (u8)k;
+            f[11] = 16, f[15] = 16;
+            return f;
+        };
+        char why[160];
+        auto size = [&](const std::vector<u8>& f) { why[0] = 0; return kBorg8Converter.pcSize(f.data(), f.size(), why, sizeof why); };
+        std::vector<u8> good = file(BORG8_IA8, 8, 4, 4, 32 * 16), plain = file(BORG8_IA8, 8, 4, 0, 32), one = file(BORG8_IA8, 8, 4, 1, 32);
+        size_t goodSize = size(good), plainSize = size(plain), oneSize = size(one);
+        bool converted = false;
+        if (goodSize) {
+            std::vector<u8> out(goodSize);
+            good[16 + 32 * 16 - 1] = 0x5A;
+            converted = kBorg8Converter.convert(out.data(), out.size(), good.data(), good.size(), why, sizeof why);
+            const Borg8Data* d = (const Borg8Data*)out.data();
+            converted = converted && d->Width == 8 && d->Height == 4 && d->unk06 == 4 && Borg8_PortScale(d) == 4 &&
+                        out.back() == 0x5A;
+        }
+        bool shortRefused = size(file(BORG8_IA8, 8, 4, 4, 32 * 16 - 1)) == 0;
+        bool fourBit = size(file(BORG8_I4, 16, 4, 2, 16 * 2 * 4 * 2)) == 0;
+        bool factor9 = size(file(BORG8_IA8, 8, 4, 9, 72 * 36)) == 0;
+        bool tooWide = size(file(BORG8_IA8, 2000, 1, 4, 8000 * 4)) == 0;
+        Check(goodSize == sizeof(Borg8Data) + 512 && plainSize == sizeof(Borg8Data) + 32 && oneSize == plainSize &&
+              converted && shortRefused && fourBit && factor9 && tooWide,
+              "HD pictures, the converter: an 8x4 IA8 picture with factor 4 is 32x16 pixels and keeps its 8x4 size "
+              "(%s); factors 0 and 1 are ordinary; refused: a byte short (%s), a 4-bit format (%s), factor 9 (%s), "
+              "8000 pixels wide (%s)", converted ? "yes" : "no", shortRefused ? "yes" : "no", fourBit ? "yes" : "no",
+              factor9 ? "yes" : "no", tooWide ? "yes" : "no");
+    }
+    float hs = sImageHScale, vs = sImageVScale;
+    sImageHScale = sImageVScale = 1.0f;
+    Port_PictureShape shape0 = Port_PictureGetSetting();
+    Port_PictureSetSetting(PORT_PICTURE_4_3);
+    static Gfx hdList[400], plainList[4000];   // (an ordinary RGBA32 page: 120 strips of 11 commands)
+    u32 draws0 = Port_Image2DHDDrawCount();
+    // the whole picture: one rectangle where the original's strips would be, k texels to a pixel
+    {
+        HeapPicture hd(BORG8_IA8, 42, 17, 4), plain(BORG8_IA8, 42, 17, 0);
+        Gfx* end = N64BorgImageDraw(hdList, &hd.header, 100.25f, 50.5f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        Gfx* pend = N64BorgImageDraw(plainList, &plain.header, 100.25f, 50.5f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        Rects a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
+        gSPEndDisplayList(end);
+        Walk(hdList, (u32)((end + 1 - hdList) * sizeof(Gfx)));
+        u32 findings = Port_GfxWalkFindingCount();
+        Check(a.count == 1 && SameEdges(a, b) && a.dsdx == 4096 && a.dtdy == 4096 && b.dsdx == 1024 && findings == 0,
+              "HD pictures: a 42x17 picture at factor 4 (168x68 pixels) is one rectangle with the ordinary picture's "
+              "edges (%d,%d-%d,%d vs %d,%d-%d,%d), 4 texels a pixel (dsdx %u, dtdy %u); the list walks clean (%u)",
+              a.minX, a.minY, a.maxX, a.maxY, b.minX, b.minY, b.maxX, b.maxY, a.dsdx, a.dtdy, findings);
+        // scaled, as a widget stretches a picture
+        end = N64BorgImageDraw(hdList, &hd.header, 10.0f, 20.0f, 0, 0, 42, 17, 2.0f, 1.5f, 255, 255, 255, 255);
+        pend = N64BorgImageDraw(plainList, &plain.header, 10.0f, 20.0f, 0, 0, 42, 17, 2.0f, 1.5f, 255, 255, 255, 255);
+        a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
+        Check(SameEdges(a, b) && a.dsdx == 2048 && a.dtdy == 2731, "HD pictures: stretched 2 by 1.5 it fills the same "
+              "rectangle (%d,%d-%d,%d vs %d,%d-%d,%d; dsdx %u, dtdy %u)", a.minX, a.minY, a.maxX, a.maxY, b.minX,
+              b.minY, b.maxX, b.maxY, a.dsdx, a.dtdy);
+    }
+    // a part of one (a font's cell, the third column and second row of a 36x18 sheet of 12x9 cells), from its texels
+    {
+        HeapPicture hd(BORG8_IA8, 36, 18, 4), plain(BORG8_IA8, 36, 18, 0);
+        Gfx* end = N64BorgImageDraw(hdList, &hd.header, 30.0f, 40.0f, 24, 9, 31, 18, 1.0f, 1.0f, 255, 255, 255, 255);
+        Gfx* pend = N64BorgImageDraw(plainList, &plain.header, 30.0f, 40.0f, 24, 9, 31, 18, 1.0f, 1.0f, 255, 255, 255, 255);
+        Rects a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
+        // the load starts at the cell's first texel: row 9 x 4, column 24 x 4 (on an 8-texel boundary), 144 a row
+        const u8* want = hd.pixels + (size_t)36 * 144 + 96;
+        bool from = false;
+        for (const Gfx* g = hdList; g < end; g++)
+            if (((u32)g->words.w0 >> 24) == G_SETTIMG) from = (const u8*)g->words.w1 == want;
+        Check(SameEdges(a, b) && a.count == 1 && from, "HD pictures: a part (24,9)-(31,18) fills the ordinary part's "
+              "rectangle (%d,%d-%d,%d vs %d,%d-%d,%d) from the picture's texel (96, 36) (%s)", a.minX, a.minY, a.maxX,
+              a.maxY, b.minX, b.minY, b.maxX, b.maxY, from ? "yes" : "no");
+    }
+    // a full page in full colour: 1280x960, loaded in blocks of at most 1016 texels
+    {
+        HeapPicture hd(BORG8_RBGA32, 320, 240, 4), plain(BORG8_RBGA32, 320, 240, 0);
+        Gfx* end = N64BorgImageDraw(hdList, &hd.header, 0, 0, 0, 0, 320, 240, 1.0f, 1.0f, 255, 255, 255, 255);
+        Gfx* pend = N64BorgImageDraw(plainList, &plain.header, 0, 0, 0, 0, 320, 240, 1.0f, 1.0f, 255, 255, 255, 255);
+        Rects a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
+        gSPEndDisplayList(end);
+        Walk(hdList, (u32)((end + 1 - hdList) * sizeof(Gfx)));
+        u32 findings = Port_GfxWalkFindingCount();
+        Check(a.count == 2 && SameEdges(a, b) && b.count > 2 && findings == 0, "HD pictures: a 320x240 RGBA32 page at "
+              "factor 4 (1280x960, %zu bytes) is 2 blocks (%d) for the ordinary one's %d strips, the same edges; the "
+              "list walks clean (%u)", hd.bytes, a.count, b.count, findings);
+        // in a wide window: the same shift and the wide kind of rectangle as the ordinary picture
+        Port_PictureSetSetting(PORT_PICTURE_WIDE);
+        float aspect0 = Port_PictureFrameAspect();
+        Port_PictureSetFrame(1920, 1080);
+        float extra = Port_PictureWideExtra();
+        HeapPicture small(BORG8_IA8, 42, 17, 4), smallPlain(BORG8_IA8, 42, 17, 0);
+        end = N64BorgImageDraw(hdList, &small.header, 2.0f, 200.0f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        pend = N64BorgImageDraw(plainList, &smallPlain.header, 2.0f, 200.0f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
+        bool wideKind = false;
+        for (const Gfx* g = hdList; g < end; g++) wideKind = wideKind || ((u32)g->words.w0 >> 24) == G_TEXRECT_WIDE;
+        Check(extra > 0.0f && wideKind && SameEdges(a, b), "HD pictures: in a wide window (%.1f px a side) the wide "
+              "kind of rectangle, at the ordinary picture's place (%d,%d-%d,%d vs %d,%d-%d,%d)", extra, a.minX, a.minY,
+              a.maxX, a.maxY, b.minX, b.minY, b.maxX, b.maxY);
+        Port_PictureSetFrame((u32)(aspect0 * 240.0f + 0.5f), 240);
+        Port_PictureSetSetting(PORT_PICTURE_4_3);
+    }
+    // the filter: smooth whatever the 2D setting says; crisp when asked; the sky's kind always smooth
+    {
+        HeapPicture hd(BORG8_IA8, 16, 16, 2);
+        Port_Image2DFilter setting0 = Port_Image2DGetSetting();
+        Port_Image2DSetSetting(PORT_2D_CRISP);
+        int smoothPoints, crispPoints, skyPoints;
+        {
+            Port_Image2DScope scope(PORT_2D_MENU);
+            Gfx* end = N64BorgImageDraw(hdList, &hd.header, 0, 0, 0, 0, 16, 16, 1.0f, 1.0f, 255, 255, 255, 255);
+            smoothPoints = CountFilterCommands(hdList, end);
+            Port_Image2DSetHDFilter(PORT_2D_CRISP);
+            end = N64BorgImageDraw(hdList, &hd.header, 0, 0, 0, 0, 16, 16, 1.0f, 1.0f, 255, 255, 255, 255);
+            crispPoints = CountFilterCommands(hdList, end);
+        }
+        Gfx* end = N64BorgImageDraw(hdList, &hd.header, 0, 0, 0, 0, 16, 16, 1.0f, 1.0f, 255, 255, 255, 255);
+        skyPoints = CountFilterCommands(hdList, end);
+        Port_Image2DSetHDFilter(-1);
+        Port_Image2DSetSetting(setting0);
+        Check(smoothPoints == 0 && crispPoints == 1 && skyPoints == 0, "HD pictures: drawn smooth with the 2D filter "
+              "set to crisp (%d point-filter commands), crisp when asked (%d), an untagged draw smooth either way (%d)",
+              smoothPoints, crispPoints, skyPoints);
+    }
+    Check(Port_Image2DHDDrawCount() - draws0 == 8, "HD pictures: %u HD draws counted (8)",
+          Port_Image2DHDDrawCount() - draws0);
+    // an HD font sheet: 3 columns x 2 rows of 12x9 cells at factor 4 (144x72 pixels). A character is as wide as its
+    // last column with a pixel that isn't zero, on any row, rounded up to the original's pixels.
+    {
+        HeapPicture sheet(BORG8_IA8, 36, 18, 4);
+        auto mark = [&](int cell, int x, int y, u8 value) {   // cells go down a column first, as the game counts them
+            sheet.pixels[(size_t)((cell % 2) * 36 + y) * 144 + (cell / 2) * 48 + x] = value;
+        };
+        for (int x = 0; x < 20; x++) mark(0, x, 0, 0xF0);   // transparent white on the top row: 20 -> 5
+        mark(1, 20, 17, 0xFF);                              // one visible pixel in column 21, mid cell: 21 -> 6
+        /* cell 2: nothing -> 0 */
+        mark(3, 47, 35, 0xF0);                              // the cell's last pixel: 48 -> 12
+        mark(4, 0, 0, 0x01);                                // 1 -> 1
+        mark(5, 3, 5, 0xF0);                                // 4 -> 1
+        mark(5, 4, 30, 0xF0);                               // 5 -> 2 (the widest row counts)
+        u16 sizes[6] = {99, 99, 99, 99, 99, 99};
+        FontStruct font{};
+        bool ok = Font::SetupBorg8(&font, &sheet.header, sizes, 2, 3);
+        Check(ok && sizes[0] == 5 && sizes[1] == 6 && sizes[2] == 0 && sizes[3] == 12 && sizes[4] == 1 && sizes[5] == 2,
+              "HD pictures: an HD font sheet's characters measured %u %u %u %u %u %u (5 6 0 12 1 2: the last column "
+              "with a pixel that isn't zero, in the original's pixels)", sizes[0], sizes[1], sizes[2], sizes[3],
+              sizes[4], sizes[5]);
+    }
+    Port_PictureSetSetting(shape0);
+    sImageHScale = hs;
+    sImageVScale = vs;
+}
+
 } // namespace
 
 void CheckGfxWithAssets() {
@@ -751,4 +979,6 @@ void CheckGfx(const std::string& dir) {
     Guarded("the video modes", CheckVideoModes);
     Section("F2 sharp 2D copies");
     Guarded("the sharp copies", CheckSharpCopies);
+    Section("HD pictures");
+    Guarded("HD pictures", CheckHDPictures);
 }

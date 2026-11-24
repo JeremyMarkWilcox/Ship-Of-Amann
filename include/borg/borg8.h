@@ -21,7 +21,7 @@ struct Borg8Data {
     u16 format; //uses "Borg8Format"
     u16 Width;
     u16 Height;
-    u16 unk06;
+    u16 unk06; // PORT: the HD factor (0 in every picture of the ROM): see Borg8_PortScale
     u16* palette; //for CI8/4
     void* offset; //offset to bitmap
 };
@@ -30,6 +30,14 @@ typedef struct Borg8Header {
     borgHeader head;
     Borg8Data dat;
 }Borg8Header;
+
+// PORT (HD pictures; docs/formats/borg8-image.md): a picture a mod redrew at k times the size keeps the original's
+// Width and Height (everything that lays out by them stays as it is) and carries k (2-8) in the header's word at
+// 0x06, which is 0 in all 560 pictures of the ROM; its pixels are Width x k by Height x k. 1: an ordinary picture.
+constexpr int kBorg8MaxPortScale = 8;
+static inline int Borg8_PortScale(const Borg8Data* dat) {
+    return dat->unk06 >= 2 && dat->unk06 <= kBorg8MaxPortScale ? dat->unk06 : 1;
+}
 
 
 //n64borg/image.cpp
