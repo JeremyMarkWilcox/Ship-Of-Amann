@@ -4766,3 +4766,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   the story run: before, two gaps (M30's 892 retraces, M33's 932); after, none. 445 checks (the guide's section: 68
   steps, 48 main); the 100 scripts pass, the five sounds unchanged; the story run's 47 steps pass (2,156 s of game
   time); `--syntax` ok. The files that include `guide.h` built again (the struct grew).
+
+## 2026-11-24: U41, the Shadow merge's protection kept by a load (B93)
+- Why: the story run's M42 compare found the merge's +5 protection lost at a load; Jeremy: "yes please".
+- `src/save/QuestData.cpp` `QuestData::Load`: +5 to Alaron's `EXP->protection` after his sheet while flag 566 is set.
+  `tools/port/story/main.txt`: M42's `compare-ignore member0.exp` removed. `CHANGES.md`, `docs/BUGS.md` (B93),
+  `docs/STORY_RUN.md`, `docs/PORT_PLAN.md` U41. Tracker row B93 (row 94).
+- Checked (Linux): 445 checks; the story run's 47 steps pass with M42's compare whole; with `QuestData.cpp` from HEAD
+  (a throwaway link) M42 fails on member0.exp, protection 5 -> 0. `save-fixes`, `bug-b07`, `new-game` pass.

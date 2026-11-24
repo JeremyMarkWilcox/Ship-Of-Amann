@@ -2467,6 +2467,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   says the same since** (Jeremy, 2026-11-24: one wording; it was "<target> is unharmed.", B59's
   `PortPrintUnharmed`): one function, `PortPrintImmune`, for both; `bug-b59` expects the new words; `CHANGES.md`'s
   B59 row.
+- [x] **U41. The Shadow merge's +5 protection kept by a load** (2026-11-24; the story run's finding; tracker B93,
+  Jeremy: "yes please"). `ShadowMergeBoost` (`src/combat/ShadowMerge.cpp`) adds 5 to Alaron's `EXP->protection`; the
+  save doesn't keep that value (`SaveParty::LoadCharSheet` builds it from the entity row, then the gear), so after the
+  first load the merge's 5 was gone for the rest of the game. `src/save/QuestData.cpp` `QuestData::Load`: after
+  Alaron's sheet, +5 while flag 566 (ShadowMerge) is set (the flags are loaded before the party). Test: the story run's
+  M42 compare (its `compare-ignore member0.exp` removed): passes; with the fix taken back it fails ("member0.exp: ...
+  protection 5 -> ... protection 0"). `CHANGES.md` (83 bugs), `docs/BUGS.md` B93.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

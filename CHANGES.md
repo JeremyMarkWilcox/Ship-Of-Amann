@@ -28,11 +28,11 @@ If you played the first test build, start here. Each change is described in full
 - **The right stick in battle** turns the camera; press it in for the C buttons.
 - **Aiming** a bow, a thrown weapon or a flask steps from target to target.
 
-**51 more bug fixes** (82 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+**52 more bug fixes** (83 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes
 
-82 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+83 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -95,6 +95,7 @@ If you played the first test build, start here. Each change is described in full
 | port | A potion drunk on the map (Strength, Dexterity, Defence, Clarity, Charisma, Stealth) is lost by saving and loading | A save keeps it, with its time left |
 | port | A save made in a storm or in fog loads with a calm wind, so ranged attacks lose the weather's penalty | A save keeps the wind |
 | port | Loading a save reorders each character's spell list | The list keeps the order you learned the spells in |
+| port | Merging with the Shadow gives Alaron +5 protection that is gone after the next load | A load keeps it |
 | port | A companion who leaves while a Strength or Dexterity Potion is on him comes back with its +10 for good (until a load) | His potions end as he leaves |
 | port | A stick pushed on the Controls page could be bound to a button, which it then pressed while walking or turning the camera (in battle the spells menu opened) | A stick can't be bound to a button; one bound before is removed and the button's default comes back |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |

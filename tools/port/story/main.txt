@@ -2715,7 +2715,6 @@ step M42                                   # the Shadow: the talk (563) leads st
     where m42
     expect flag 563 on
     expect flag 566 on
-    compare-ignore member0.exp             # the original's bug: the merge's +5 protection (ShadowMergeBoost) isn't saved, so a load drops it
 
 step M43                                   # the dragon Rooughah (588, 587)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)

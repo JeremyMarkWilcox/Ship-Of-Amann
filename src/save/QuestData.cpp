@@ -99,6 +99,10 @@ void QuestData::Load(u8* data) {
     party->timeSneaking = SaveParty::LoadTimer(&sav);
     party->Members[0] = SaveParty::LoadCharSheetEffects(&sav);
     SaveParty::LoadAlaron(&sav, party->Members[0]);
+    // PORT (U41, B93; the story run's M42, 2026-11-24): the Shadow merge adds 5 to Alaron's protection
+    // (ShadowMergeBoost), a value the save doesn't keep: a load builds it again from his entity row and his gear, and the
+    // merge's 5 was lost for the rest of the game. Given back while the merge's flag is set (the flags are loaded first).
+    if (party->Members[0] && getEventFlag(FLAG_ShadowMerge)) party->Members[0]->EXP->protection += 5;
     party->PartySize++;
     for (i = 1; i < MAXPARTY; i++) {
         party->Members[i] = SaveParty::LoadCharSheetEffects(&sav);

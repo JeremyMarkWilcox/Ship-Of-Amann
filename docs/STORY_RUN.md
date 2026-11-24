@@ -101,8 +101,9 @@ not the buttons pressed, but the words a step is written in.
   --script` with `story-run` takes about 63 s there. The first three alone: 221 s of game time, about 4 s.
 - **Found by the run (2026-11-24):**
   - **The Shadow merge's +5 protection is lost at the next load** (`ShadowMergeBoost` adds it to the sheet's
-    protection, which the save doesn't keep: the load rebuilds it from the gear): the original's own bug. M42's
-    `compare-ignore member0.exp` until it is decided.
+    protection, which the save doesn't keep: the load rebuilds it from the gear): the original's own bug. **Fixed the
+    same day** (U41, tracker B93: a load gives it back while flag 566 is set); M42's `compare-ignore member0.exp` gone,
+    so its compare is the test.
   - **The quest guide showed no main step** between the goblin chief and leaving his camp (M10 needed 156), and after
     sailing back from Cradawgh it showed M30 (Niesen at the inn) before M28 (M28 needed 327 and 335, set on leaving
     Port Saiid and reaching Talewok; M30 needs only 320). Seen with the `guide` script line at those moments. **Fixed
