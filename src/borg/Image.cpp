@@ -184,6 +184,10 @@ Gfx* N64BorgImageDraw(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u1
         if (portFilter == PORT_2D_CRISP) gDPSetTextureFilter(g++, G_TF_BILERP);
         return g;
     }
+    if (portFilter == PORT_2D_UPSCALED) {   // PORT: from a copy enlarged 4 times by the filter (nullptr: smooth, below)
+        Gfx* up = Port_Image2DDrawUpscaled(g, borg8, x, y, xOff, yOff, h, v, xScale, yScale, red, green, blue, alpha, portWide);
+        if (up) return up;
+    }
     // (the strips' rectangles: the wide kind takes a left edge past 0, which the ordinary one clamps away)
 #define PORT_TEXRECT(pkt, xl, yl, xh, yh, dsdx, dtdy)                                                              \
     _DW({                                                                                                          \

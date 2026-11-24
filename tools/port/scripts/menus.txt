@@ -106,14 +106,20 @@ wait 30
 screenshot menus-05a-graphics
 wait 1                               # (Q46: the Picture line is gone, the 2D Filter is first; the press it took kept as time)
 wait 30
-expect filter2d 2                    # crisp by default (a script starts with the setting's default)
-press DRight                         # flips to smooth
+expect filter2d 3                    # upscaled by default (a script starts with the setting's default)
+press DRight                         # to crisp
+wait 30
+expect filter2d 2
+press DRight                         # to smooth
 wait 30
 expect filter2d 0
 screenshot menus-05b-filter-smooth
-press DLeft                          # and back
+press DLeft                          # and back the same way
 wait 30
 expect filter2d 2
+press DLeft
+wait 30
+expect filter2d 3
 press CRight                         # the Controls group (Sprint, the bindings, Defaults; stage I4)
 wait 30
 screenshot menus-05c-controls

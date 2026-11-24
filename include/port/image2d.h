@@ -4,7 +4,10 @@
 // (src/borg/Image.cpp) as bilinear texture rectangles of small textures; at window resolution they look soft beside
 // the 3D: on the N64 the filter's blur was one pixel wide (a texel was a screen pixel); stretched to a window it is
 // a smear. One setting (CVar gAmann2DFilter, read by port/main.cpp; docs/PORT_PLAN.md, stage F):
-//   crisp    nearest-neighbour (G_TF_POINT for the image's rectangles): THE DEFAULT, the look Jeremy chose;
+//   upscaled each picture enlarged 4 times by a filter when it is first drawn (port/upscale.h: bicubic, hard edges
+//            cleaned), then drawn smooth: THE DEFAULT since 2026-11-23 (Jeremy: "it will look the best"). What a mod's
+//            HD picture replaces one at a time (below);
+//   crisp    nearest-neighbour (G_TF_POINT for the image's rectangles): the default until then;
 //   smooth   the game's bilinear as Fast3D stretches it (three-point, or whatever the CVar gTextureFilter makes of it);
 //   sharp    (CVar and scripts only, not in the panel) sharp bilinear: nearest in a texel's body with a one-pixel soft
 //            edge (F2: a k-times nearest copy of the image, drawn bilinear; even texels at a fractional scale).
@@ -29,7 +32,8 @@ enum Port_Image2DKind : u8 {
     PORT_2D_PHOTO,       // a captured frame shown small and stretched (the save slot's 64x32 picture): always smooth
     PORT_2D_KINDS
 };
-enum Port_Image2DFilter : u8 { PORT_2D_SMOOTH = 0, PORT_2D_SHARP, PORT_2D_CRISP, PORT_2D_FILTERS };
+enum Port_Image2DFilter : u8 { PORT_2D_SMOOTH = 0, PORT_2D_SHARP, PORT_2D_CRISP, PORT_2D_UPSCALED, PORT_2D_FILTERS };
+constexpr Port_Image2DFilter kPortImage2DDefault = PORT_2D_UPSCALED;   // (also the CVar's default, port/main.cpp)
 
 // The kind of the 2D draws inside a scope (nested scopes restore the outer kind when they end).
 struct Port_Image2DScope {
@@ -39,14 +43,15 @@ struct Port_Image2DScope {
 };
 Port_Image2DKind Port_Image2DCurrentKind();
 
-// The setting (gAmann2DFilter; crisp until set).
+// The setting (gAmann2DFilter; kPortImage2DDefault until set).
 void Port_Image2DSetSetting(Port_Image2DFilter filter);
 Port_Image2DFilter Port_Image2DGetSetting();
-// The options menu's line (stage G): "2D FILTER: CRISP" / "2D FILTER: SMOOTH"; Left/Right flip between the two
-// (sharp, CVar-only, shows as "Sharp" and flips to crisp). The game can't see the config, so the program gives a
+// The options menu's line (stage G): "2D FILTER: UPSCALED" / "CRISP" / "SMOOTH"; Left/Right go round the three
+// (sharp, CVar-only, shows as "Sharp" and goes to upscaled). The game can't see the config, so the program gives a
 // saver (port/main.cpp) that writes the CVar; none in the harness.
 const char* Port_Image2DOptionText();
 void Port_Image2DOptionFlip();
+void Port_Image2DOptionDir(int dir);   // the way the next flip goes: 1 Right (the default), -1 Left (the options page)
 void Port_Image2DSetSaver(void (*saver)(Port_Image2DFilter filter));
 // The debug window's per-kind override: a filter, or -1 for none (the setting decides).
 void Port_Image2DSetOverride(Port_Image2DKind kind, int filter);
@@ -102,6 +107,21 @@ struct Port_Image2DSharpStats {
     u32 made, dropped, blocks;   // copies made and dropped, tile blocks drawn, since the start
 };
 Port_Image2DSharpStats Port_Image2DSharpGetStats();
+
+// ---- Upscaled (src/port/image2d_sharp.cpp, port/upscale.h) ----
+// The original's picture enlarged 4 times by the filter, kept like a sharp copy (by source; dropped when the source
+// is freed or rewritten, and when unused for 1800 retraces) and drawn by the same blocks. White pictures the game
+// tints (IA and I formats) become IA16, the others RGBA32. A font sheet's cells are enlarged one by one
+// (Port_Image2DSetGrid, told by Font::LoadFace). nullptr, nothing written, when the smooth path should draw it
+// instead: an HD picture (its own draw), one over 1024 pixels wide, an unknown format.
+Gfx* Port_Image2DDrawUpscaled(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
+                              float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide);
+const Port_Image2DCopy* Port_Image2DGetUpscaled(Borg8Header* borg8);   // made if needed (the checks)
+void Port_Image2DSetGrid(const void* pixels, u16 cellW, u16 cellH);    // the picture at `pixels` is a grid of cells
+// The filter's kind: 1 clean (the default), 0 soft; -1: back to the default (AMANN_UPSCALER=soft makes that soft, to
+// compare by eye). A change drops the copies.
+void Port_Image2DSetUpscaleMode(int mode);
+int Port_Image2DUpscaleMode();
 
 // ---- HD pictures (include/borg/borg8.h Borg8_PortScale; docs/formats/borg8-image.md) ----
 // A picture a mod redrew at k times the size (k in its header, its Width and Height the original's) is drawn from

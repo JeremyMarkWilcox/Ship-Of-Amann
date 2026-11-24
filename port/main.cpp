@@ -899,11 +899,11 @@ int main(int argc, char** argv) {
                  player && player->IsInitialized() ? "libultraship's player, ready" : "not ready (paced by the clock)",
                  player ? player->GetSampleRate() : 0, latency);
     }
-    // The 2D texture filter (stage F; port/image2d.h): the setting from the config (0 smooth, 1 sharp, 2 crisp: the
-    // default).
+    // The 2D texture filter (stage F; port/image2d.h): the setting from the config (0 smooth, 1 sharp, 2 crisp,
+    // 3 upscaled: the default since 2026-11-23; a config that has the line keeps its own).
     auto cvars2d = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
     if (cvars2d) {
-        Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", PORT_2D_CRISP));
+        Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", kPortImage2DDefault));
         // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others
         static std::shared_ptr<Ship::ConsoleVariable> sCvars2d = cvars2d;
         // (libultraship writes the CVars to the config only when asked: Save() after each change, so a setting

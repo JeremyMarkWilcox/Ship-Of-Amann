@@ -7,15 +7,15 @@
 namespace {
 
 Port_Image2DKind sKind = PORT_2D_OTHER;
-Port_Image2DFilter sSetting = PORT_2D_CRISP;
+Port_Image2DFilter sSetting = kPortImage2DDefault;
 int sOverride[PORT_2D_KINDS] = {-1, -1, -1, -1, -1, -1, -1, -1};
 const void* sPhotos[8];   // marked picture headers (a few at most: the pak menus' panels)
 u32 sCounts[PORT_2D_KINDS][PORT_2D_FILTERS];
 int sRenderHeight = -1;   // -1: nothing asked
 
 const char* const kKindNames[PORT_2D_KINDS] = {"other", "text", "menu", "hud", "combat", "logo", "picture", "photo"};
-const char* const kFilterNames[PORT_2D_FILTERS] = {"smooth", "sharp", "crisp"};
-const char* const kOldFilterNames[PORT_2D_FILTERS] = {"vanilla", "sharp", "pixel"};   // F1/F2's words
+const char* const kFilterNames[PORT_2D_FILTERS] = {"smooth", "sharp", "crisp", "upscaled"};
+const char* const kOldFilterNames[PORT_2D_FILTERS] = {"vanilla", "sharp", "pixel", "upscaled"};   // F1/F2's words
 
 } // namespace
 
@@ -30,18 +30,26 @@ Port_Image2DKind Port_Image2DCurrentKind() {
 }
 
 void Port_Image2DSetSetting(Port_Image2DFilter filter) {
-    sSetting = filter < PORT_2D_FILTERS ? filter : PORT_2D_CRISP;
+    sSetting = filter < PORT_2D_FILTERS ? filter : kPortImage2DDefault;
 }
 Port_Image2DFilter Port_Image2DGetSetting() {
     return sSetting;
 }
 void (*sSaver)(Port_Image2DFilter) = nullptr;
 const char* Port_Image2DOptionText() {
-    static const char* const kTexts[PORT_2D_FILTERS] = {"2D FILTER: SMOOTH", "2D FILTER: SHARP", "2D FILTER: CRISP"};
+    static const char* const kTexts[PORT_2D_FILTERS] = {"2D FILTER: SMOOTH", "2D FILTER: SHARP", "2D FILTER: CRISP",
+                                                        "2D FILTER: UPSCALED"};
     return kTexts[sSetting];
 }
+int sOptionDir = 1;
+void Port_Image2DOptionDir(int dir) {
+    sOptionDir = dir < 0 ? -1 : 1;
+}
 void Port_Image2DOptionFlip() {
-    sSetting = sSetting == PORT_2D_CRISP ? PORT_2D_SMOOTH : PORT_2D_CRISP;
+    // Right: upscaled -> crisp -> smooth -> upscaled; Left the other way (sharp, the CVar's own, goes to upscaled)
+    static const Port_Image2DFilter kRound[3] = {PORT_2D_UPSCALED, PORT_2D_CRISP, PORT_2D_SMOOTH};
+    int at = sSetting == PORT_2D_CRISP ? 1 : sSetting == PORT_2D_SMOOTH ? 2 : 0;
+    sSetting = sSetting == PORT_2D_SHARP ? PORT_2D_UPSCALED : kRound[(at + sOptionDir + 3) % 3];
     if (sSaver) sSaver(sSetting);
     Port_Log("options: 2D filter %s", kFilterNames[sSetting]);
 }

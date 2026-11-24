@@ -53,7 +53,7 @@ static const OptionsLineDef kAudioLines[] = {
 };
 static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {
-    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "CRISP PIXELS, OR THE N64'S BLUR" },
+    { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "UPSCALED 4X, CRISP PIXELS, N64 BLUR" },
     { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, PORT_ENH_DRAW_DISTANCE, NULL },   // PORT (N1): a table row shown here (its text and help from the table)
 };
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }

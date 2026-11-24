@@ -221,15 +221,16 @@ class DebugWindow : public Ship::GuiWindow {
             selectResMode((u8)mode);
             Port_Log("debug window: video mode %d, %s", mode, res_mode_string[mode]);
         }
-        // the 2D texture filter (stage F; port/image2d.h): the saved setting (crisp or smooth; sharp only shows while
+        // the 2D texture filter (stage F; port/image2d.h): the saved setting (upscaled, crisp or smooth; sharp only shows while
         // the config has it), and a per-kind override (not saved) for judging each kind by eye
         {
-            static const char* const kChoices[] = {"Crisp (pixel art)", "Smooth (the N64 filter stretched)", "Sharp (CVar only)"};
-            static const Port_Image2DFilter kChoiceFilters[] = {PORT_2D_CRISP, PORT_2D_SMOOTH, PORT_2D_SHARP};
-            static const char* const kOverrides[] = {"(the setting)", "smooth", "sharp", "crisp"};
+            static const char* const kChoices[] = {"Upscaled (4x by a filter)", "Crisp (pixel art)",
+                                                   "Smooth (the N64 filter stretched)", "Sharp (CVar only)"};
+            static const Port_Image2DFilter kChoiceFilters[] = {PORT_2D_UPSCALED, PORT_2D_CRISP, PORT_2D_SMOOTH, PORT_2D_SHARP};
+            static const char* const kOverrides[] = {"(the setting)", "smooth", "sharp", "crisp", "upscaled"};
             Port_Image2DFilter cur = Port_Image2DGetSetting();
-            int choice = cur == PORT_2D_CRISP ? 0 : cur == PORT_2D_SMOOTH ? 1 : 2;
-            if (ImGui::Combo("2D filter", &choice, kChoices, cur == PORT_2D_SHARP ? 3 : 2)) {
+            int choice = cur == PORT_2D_UPSCALED ? 0 : cur == PORT_2D_CRISP ? 1 : cur == PORT_2D_SMOOTH ? 2 : 3;
+            if (ImGui::Combo("2D filter", &choice, kChoices, cur == PORT_2D_SHARP ? 4 : 3)) {
                 Port_Image2DSetSetting(kChoiceFilters[choice]);
                 if (gCvars) { gCvars->SetInteger("gAmann2DFilter", kChoiceFilters[choice]); gCvars->Save(); }
                 Port_Log("debug window: 2D filter %s", Port_Image2DFilterName(kChoiceFilters[choice]));
@@ -247,7 +248,7 @@ class DebugWindow : public Ship::GuiWindow {
                         draws += Port_Image2DDrawCount((Port_Image2DKind)k, (Port_Image2DFilter)i);
                     ImGui::PushID(k);
                     ImGui::SetNextItemWidth(120);
-                    if (ImGui::Combo("##override", &o, kOverrides, 4)) {
+                    if (ImGui::Combo("##override", &o, kOverrides, 5)) {
                         Port_Image2DSetOverride((Port_Image2DKind)k, o - 1);
                         Port_Log("debug window: 2D kind %s override %s", Port_Image2DKindName((Port_Image2DKind)k),
                                  kOverrides[o]);

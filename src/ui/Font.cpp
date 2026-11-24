@@ -108,6 +108,8 @@ u8 Font::LoadFace(FontStruct* font, u32 b8, u8 rows, u8 cols) {
             face->rows = rows;
             face->cols = cols;
             SetupBorg8(font, font->currFont, face->rowsCols, rows, cols);
+            // PORT (2D FILTER: UPSCALED): the sheet is enlarged a cell at a time (port/image2d.h)
+            Port_Image2DSetGrid(font->currFont->dat.offset, face->charW, face->charH);
             font->charW = face->charW;
             font->charH = face->charH;
             font->BorgW = face->borgW;

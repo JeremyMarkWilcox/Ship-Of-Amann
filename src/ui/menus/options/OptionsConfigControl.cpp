@@ -59,7 +59,8 @@ u8 Options_RenameMenu(BaseWidget* w) {
 }
 
 // A toggle line flips and shows its new value (PORT, stage I3).
-static void OptionsFlipLine(OptionsConfigSubstruct* sub, const OptionsLineDef* line) {
+static void OptionsFlipLine(OptionsConfigSubstruct* sub, const OptionsLineDef* line, int dir) {
+    Port_Image2DOptionDir(dir);   // (the 2D FILTER line has three choices: Left goes back through them)
     line->flip();
     Utilities::ChangeWidgetText(sub->optionTitles[sub->selected], (char*)line->text(), true);
     PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
@@ -86,7 +87,7 @@ BaseWidget* options_func_Left(BaseWidget* w0, BaseWidget* w1) {
         if (0.01f < *line->volume) *line->volume -= 0.01f;
         else *line->volume = 0.0;
     }
-    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
+    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line, -1);
     else if (line->kind == OptionsLine_Enhance) OptionsStepEnhance(w1, sub, line, -1);
     return NULL;
 }
@@ -101,7 +102,7 @@ BaseWidget* options_func_Right(BaseWidget* w0, BaseWidget* w1) {
         if (0.99f > *line->volume) *line->volume += 0.01f;
         else *line->volume = 1.0;
     }
-    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line);
+    else if (line->kind == OptionsLine_Toggle) OptionsFlipLine(sub, line, 1);
     else if (line->kind == OptionsLine_Enhance) OptionsStepEnhance(w1, sub, line, 1);
     return NULL;
 }

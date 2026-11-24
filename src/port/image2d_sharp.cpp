@@ -11,6 +11,8 @@
 #include "engine/graphics.h"
 #include "port/port_log.h"
 #include "port/tex_cache.h"
+#include "port/upscale.h"
+#include "port/gfx_readback.h"
 
 extern float sImageHScale, sImageVScale;   // src/borg/Image.cpp: screen size / 320x240
 
@@ -22,6 +24,7 @@ struct Copy {
     u16 srcFormat;          // BORG8_*
     u16 width, height;      // the source's size
     u8 kx, ky;
+    u8 upscaled;            // 0: every texel repeated (sharp); 1: enlarged by the filter (upscaled)
     Port_Image2DCopy out;
     std::vector<u8> pixels;
     std::vector<u16> palette;   // CI4: the 16 colours in a 256-entry palette
@@ -38,6 +41,14 @@ int sHDFilterOverride = -1;   // Port_Image2DSetHDFilter (the checks and scripts
 bool sDropping = false;   // reentry guard: dropping a copy reports its memory to the texture cache, which calls us
 
 constexpr u32 kIdleRetraces = 600;   // a copy unused this long is dropped
+constexpr u32 kIdleUpscaled = 1800;  // an upscaled one (dearer to make: a page takes 0.1-0.2 s)
+constexpr int kUpscale = 4;          // the upscaled copies' factor
+struct Grid {                        // a picture that is a grid of cells (a font sheet): Port_Image2DSetGrid
+    const void* pixels;
+    u16 cellW, cellH;
+};
+std::vector<Grid> sGrids;
+int sUpscaleMode = -1;               // Port_Image2DSetUpscaleMode; -1: the default
 constexpr int kMaxK = 8;
 constexpr int kMaxWidth = 4096;      // the texture image command's width field (12 bits)
 constexpr int kBlock = 1016;         // texels per tile load, each axis (the tile fields are 12 bits of 10.2, and
@@ -100,9 +111,9 @@ void Drop(size_t i) {
     delete c;
 }
 
-Copy* Find(Borg8Header* b, u8 kx, u8 ky) {
+Copy* Find(Borg8Header* b, u8 kx, u8 ky, u8 upscaled = 0) {
     for (Copy* c : sCopies)
-        if (c->src == b->dat.offset && c->srcPalette == b->dat.palette && c->srcFormat == b->dat.format &&
+        if (c->upscaled == upscaled && c->src == b->dat.offset && c->srcPalette == b->dat.palette && c->srcFormat == b->dat.format &&
             c->width == b->dat.Width && c->height == b->dat.Height && c->kx == kx && c->ky == ky)
             return c;
     return nullptr;
@@ -122,6 +133,7 @@ Copy* Make(Borg8Header* b, u8 kx, u8 ky) {
     c->height = b->dat.Height;
     c->kx = kx;
     c->ky = ky;
+    c->upscaled = 0;
     c->lastUsed = sRetrace;
     int srcStride = (b->dat.Width * BytesPerTexel8(b->dat.format) + 1) / 2;
     c->srcBytes = (size_t)srcStride * b->dat.Height;
@@ -150,6 +162,102 @@ Copy* Make(Borg8Header* b, u8 kx, u8 ky) {
     c->out.ky = ky;
     c->out.pixels = c->pixels.data();
     c->out.palette = fmt == G_IM_FMT_CI ? (c->palette.empty() ? b->dat.palette : c->palette.data()) : nullptr;
+    sCopies.push_back(c);
+    sStats.copies++;
+    sStats.bytes += c->pixels.size();
+    sStats.made++;
+    return c;
+}
+
+// A palette's or an RGBA16 pixel's colour (N64 byte order) as four bytes.
+inline void Rgba5551(const u8* p, u8* out) {
+    u32 v = (u32)p[0] << 8 | p[1];
+    out[0] = (u8)(((v >> 11) & 31) * 255 / 31);
+    out[1] = (u8)(((v >> 6) & 31) * 255 / 31);
+    out[2] = (u8)(((v >> 1) & 31) * 255 / 31);
+    out[3] = (v & 1) ? 255 : 0;
+}
+
+// The picture as red, green, blue, alpha bytes. `white`: an intensity format (the pictures the game tints).
+bool DecodeRgba(const Borg8Header* b, std::vector<u8>* rgba, bool* white) {
+    int w = b->dat.Width, h = b->dat.Height;
+    u16 format = b->dat.format;
+    const u8* src = (const u8*)b->dat.offset;
+    const u8* pal = (const u8*)b->dat.palette;
+    if ((format == BORG8_CI8 || format == BORG8_CI4) && !pal) return false;
+    int stride = (w * BytesPerTexel8(format) + 1) / 2;
+    if (stride == 0) return false;
+    *white = format == BORG8_IA16 || format == BORG8_IA8 || format == BORG8_I8 || format == BORG8_IA4 || format == BORG8_I4;
+    rgba->resize((size_t)w * h * 4);
+    for (int y = 0; y < h; y++) {
+        const u8* row = src + (size_t)y * stride;
+        u8* o = rgba->data() + (size_t)y * w * 4;
+        for (int x = 0; x < w; x++, o += 4) {
+            u8 n = (row[x >> 1] >> ((x & 1) ? 0 : 4)) & 0xF;   // (the 4-bit formats' texel)
+            switch (format) {
+                case BORG8_RBGA32: memcpy(o, row + x * 4, 4); break;
+                case BORG8_RGBA16: Rgba5551(row + x * 2, o); break;
+                case BORG8_IA16: o[0] = o[1] = o[2] = row[x * 2]; o[3] = row[x * 2 + 1]; break;
+                case BORG8_CI8: Rgba5551(pal + row[x] * 2, o); break;
+                case BORG8_IA8: o[0] = o[1] = o[2] = (u8)((row[x] >> 4) * 0x11); o[3] = (u8)((row[x] & 0xF) * 0x11); break;
+                case BORG8_I8: o[0] = o[1] = o[2] = o[3] = row[x]; break;
+                case BORG8_CI4: Rgba5551(pal + n * 2, o); break;
+                case BORG8_IA4: o[0] = o[1] = o[2] = (u8)((n >> 1) * 0x24); o[3] = (n & 1) ? 0xFF : 0; break;
+                case BORG8_I4: o[0] = o[1] = o[2] = o[3] = (u8)(n * 0x11); break;
+                default: return false;
+            }
+        }
+    }
+    return true;
+}
+
+Port_UpscaleMode UpscaleMode() {
+    static const bool soft = [] {
+        const char* e = getenv("AMANN_UPSCALER");
+        return e && strcmp(e, "soft") == 0;
+    }();
+    if (sUpscaleMode >= 0) return sUpscaleMode ? PORT_UPSCALE_CLEAN : PORT_UPSCALE_SOFT;
+    return soft ? PORT_UPSCALE_SOFT : PORT_UPSCALE_CLEAN;
+}
+
+// The picture enlarged kUpscale times by the filter: IA16 for a white picture, RGBA32 for the others.
+Copy* MakeUpscaled(Borg8Header* b) {
+    if (!b->dat.offset || b->dat.Width == 0 || b->dat.Height == 0 || (u32)b->dat.Width * kUpscale > (u32)kMaxWidth)
+        return nullptr;
+    std::vector<u8> rgba, big;
+    bool white = false;
+    if (!DecodeRgba(b, &rgba, &white)) return nullptr;
+    int cellW = 0, cellH = 0;
+    for (const Grid& g : sGrids)
+        if (g.pixels == b->dat.offset) cellW = g.cellW, cellH = g.cellH;
+    Port_UpscaleRgba(rgba.data(), b->dat.Width, b->dat.Height, kUpscale, UpscaleMode(), !white, cellW, cellH, &big);
+    Copy* c = new Copy;
+    c->src = b->dat.offset;
+    c->srcPalette = b->dat.palette;
+    c->srcFormat = b->dat.format;
+    c->width = b->dat.Width;
+    c->height = b->dat.Height;
+    c->kx = c->ky = kUpscale;
+    c->upscaled = 1;
+    c->lastUsed = sRetrace;
+    c->srcBytes = (size_t)((b->dat.Width * BytesPerTexel8(b->dat.format) + 1) / 2) * b->dat.Height;
+    u32 w = (u32)b->dat.Width * kUpscale, h = (u32)b->dat.Height * kUpscale;
+    if (white) {
+        c->pixels.resize((size_t)w * h * 2);
+        for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
+            c->pixels[i * 2] = big[i * 4];
+            c->pixels[i * 2 + 1] = big[i * 4 + 3];
+        }
+    } else {
+        c->pixels.swap(big);
+    }
+    c->out.fmt = white ? G_IM_FMT_IA : G_IM_FMT_RGBA;
+    c->out.siz = white ? G_IM_SIZ_16b : G_IM_SIZ_32b;
+    c->out.width = (u16)w;
+    c->out.height = (u16)h;
+    c->out.kx = c->out.ky = kUpscale;
+    c->out.pixels = c->pixels.data();
+    c->out.palette = nullptr;
     sCopies.push_back(c);
     sStats.copies++;
     sStats.bytes += c->pixels.size();
@@ -269,6 +377,45 @@ Gfx* Port_Image2DDrawSharp(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOf
     return DrawBlocks(g, c, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, false);
 }
 
+// ---- Upscaled ----
+const Port_Image2DCopy* Port_Image2DGetUpscaled(Borg8Header* borg8) {
+    if (Borg8_PortScale(&borg8->dat) > 1 || Port_GfxIsKeptFrame(borg8->dat.offset)) return nullptr;
+    Copy* c = Find(borg8, kUpscale, kUpscale, 1);
+    if (!c) c = MakeUpscaled(borg8);
+    if (!c) return nullptr;
+    c->lastUsed = sRetrace;
+    return &c->out;
+}
+
+Gfx* Port_Image2DDrawUpscaled(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
+                              float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide) {
+    float sx = xScale * sImageHScale, sy = yScale * sImageVScale;
+    if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff) return nullptr;
+    const Port_Image2DCopy* c = Port_Image2DGetUpscaled(borg8);
+    if (!c) return nullptr;
+    return DrawBlocks(g, c, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, wide);
+}
+
+void Port_Image2DSetGrid(const void* pixels, u16 cellW, u16 cellH) {
+    if (!pixels) return;
+    for (Grid& g : sGrids)
+        if (g.pixels == pixels) {
+            g.cellW = cellW, g.cellH = cellH;
+            return;
+        }
+    sGrids.push_back({pixels, cellW, cellH});
+}
+
+void Port_Image2DSetUpscaleMode(int mode) {
+    int next = mode == 0 || mode == 1 ? mode : -1;
+    if (next == sUpscaleMode) return;
+    sUpscaleMode = next;
+    Port_Image2DDropCopies();
+}
+int Port_Image2DUpscaleMode() {
+    return UpscaleMode() == PORT_UPSCALE_CLEAN ? 1 : 0;
+}
+
 // ---- HD pictures (borg8.h Borg8_PortScale; docs/formats/borg8-image.md) ----
 // The picture's own pixels are the k-times picture: the draw above with them in the copy's place.
 bool Port_Image2DDescribeHD(const Borg8Header* borg8, Port_Image2DCopy* out) {
@@ -319,8 +466,14 @@ void Port_Image2DSetHDFilter(int filter) {
 }
 
 void Port_Image2DTexMemChanged(const void* p, size_t bytes) {
-    if (sDropping || sCopies.empty() || !p || !bytes) return;
+    if (sDropping || !p || !bytes) return;
     uintptr_t start = (uintptr_t)p, end = start + bytes;
+    for (size_t i = 0; i < sGrids.size();) {   // a freed sheet's grid is forgotten (its memory may be another picture's next)
+        uintptr_t g = (uintptr_t)sGrids[i].pixels;
+        if (g >= start && g < end) sGrids[i] = sGrids.back(), sGrids.pop_back();
+        else i++;
+    }
+    if (sCopies.empty()) return;
     for (size_t i = 0; i < sCopies.size();) {
         Copy* c = sCopies[i];
         uintptr_t s0 = (uintptr_t)c->src, s1 = s0 + c->srcBytes;
@@ -337,7 +490,7 @@ void Port_Image2DTexMemChanged(const void* p, size_t bytes) {
 void Port_Image2DRetrace() {
     sRetrace++;
     for (size_t i = 0; i < sCopies.size();) {
-        if (sRetrace - sCopies[i]->lastUsed > kIdleRetraces) Drop(i);
+        if (sRetrace - sCopies[i]->lastUsed > (sCopies[i]->upscaled ? kIdleUpscaled : kIdleRetraces)) Drop(i);
         else i++;
     }
 }

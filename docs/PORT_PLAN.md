@@ -2714,5 +2714,25 @@ and is drawn into the original's place. The format and the rules: `docs/formats/
   sounds equal a build of HEAD's; again with the pictures enlarged by a filter (RGBA32 and IA8), ten scripts.
   **For Windows:** `build/dev44/mods-test/hd-test.o2r` (git-ignored; that second set): copied into `mods`, the game
   should look the same but smoother (letters, portraits, pages), nothing moved or missing.
-- [ ] **HD2.** The same in Eternal Chaos.
+- [x] **HD3. 2D FILTER: UPSCALED, the new default** (Jeremy, 2026-11-23, after seeing HD1's test mod: "it does look
+  a lot better ... a little blurry but that is better than really broken pixel"; built the same day, Linux: 440
+  checks). Every picture of the original's is enlarged 4 times by a filter when it is first drawn and then drawn as an
+  HD picture is, so the whole 2D looks redrawn before any art exists, and a mod's HD picture replaces one at a time.
+  - **The filter** (`include/port/upscale.h`, `src/port/upscale.cpp`, plain C++): bicubic, then ("clean", the
+    default) the alpha's hard edges steepened (lettering, outlines, cut-outs; a slow ramp such as a shadow is left)
+    and, for full-colour pictures, an unsharp mask. A see-through pixel takes its visible neighbours' colour first
+    (no dark fringe). Picked by eye from three on the title's pictures (soft, clean, a pixel-art scaler: the last
+    broke the anti-aliased lettering): `build/dev44/claude-view/ui-hd/`. `AMANN_UPSCALER=soft` shows plain bicubic.
+  - **The copies** (`src/port/image2d_sharp.cpp`): kept like the sharp mode's (by source; dropped when the source is
+    freed or rewritten, or unused for 1800 retraces), IA16 for the white pictures the game tints, RGBA32 for the
+    rest; drawn by `DrawBlocks`. A font sheet is enlarged a cell at a time (`Port_Image2DSetGrid`, told by
+    `Font::LoadFace`). Smooth as before: the sky (untagged), photos (the pause snapshot, the save slot's picture),
+    a picture over 1024 wide. A full page takes 0.07 s to enlarge (0.2 s in a debug build), once.
+  - **The setting:** `PORT_2D_UPSCALED` (3), the default (`kPortImage2DDefault`; a config that already has
+    `gAmann2DFilter` keeps its own value: Jeremy's had 2, crisp). The options line goes UPSCALED, CRISP, SMOOTH with
+    Right and back with Left (`Port_Image2DOptionDir`); its help "UPSCALED 4X, CRISP PIXELS, N64 BLUR". The F2 panel
+    lists it. Script `menus` follows the three choices; `filter-2d upscaled`.
+  - **Checks:** the data check's section "2D filter: upscaled" (10). All 97 scripts pass with it as the default,
+    the walker finds nothing, the recorded sounds equal a build of HEAD's.
+- [ ] **HD2.** The same in Eternal Chaos (HD1 and HD3).
 - [ ] The editor's export and import of pictures (its own repo).

@@ -8,6 +8,8 @@
 //       And (found in G6, the first fight) the combat radar blips: set up free, as their fields say.
 //   F2: the sharp 2D copies (port/image2d.h): every format replicated k times, 4-bit widened, k from the scale, the
 //       draw's blocks and edges against the vanilla draw's, the copies dropped with their source and when idle.
+//   Upscaled: the 2D FILTER's UPSCALED (port/upscale.h, port/image2d.h): the filter on made-up pictures (flat, a
+//       hard edge, a ramp, a grid), the option's three choices, the draw's copy and rectangle, what stays smooth.
 //   HD: pictures redrawn at k times the size (borg8.h Borg8_PortScale): the converter's rules, the draw's rectangle
 //       against an ordinary picture's (4:3 and wide), a part of one (a font's cell), the filter, an HD font sheet's
 //       widths.
@@ -23,6 +25,7 @@
 #include "port/tex_cache.h"
 #include "port/gfx_readback.h"
 #include "port/image2d.h"
+#include "port/upscale.h"
 #include "port/picture.h"
 #include "port/borg/converters.h"
 #include "ui/font.h"
@@ -32,7 +35,9 @@
 #include "ui/widgets/BaseWidget.h"
 #include "engine/heapN64.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -954,6 +959,185 @@ void CheckHDPictures() {
     sImageVScale = vs;
 }
 
+// ---- 2D FILTER: UPSCALED ----
+
+void CheckUpscaled() {
+    // the filter itself (port/upscale.h), on made-up pictures
+    {
+        std::vector<u8> flat(5 * 3 * 4), out;
+        for (int i = 0; i < 15; i++) flat[i * 4] = 10, flat[i * 4 + 1] = 200, flat[i * 4 + 2] = 30, flat[i * 4 + 3] = 255;
+        bool same = true;
+        for (int mode = 0; mode < PORT_UPSCALE_MODES; mode++) {
+            Port_UpscaleRgba(flat.data(), 5, 3, 4, (Port_UpscaleMode)mode, true, 0, 0, &out);
+            same = same && out.size() == 20 * 12 * 4;
+            for (size_t i = 0; same && i < out.size(); i += 4)
+                same = abs(out[i] - 10) <= 1 && abs(out[i + 1] - 200) <= 1 && abs(out[i + 2] - 30) <= 1 && out[i + 3] == 255;
+        }
+        Check(same, "upscaled, the filter: a flat 5x3 picture comes out 20x12 and flat, soft and clean");
+        // a hard edge: white on the left, nothing (black, no alpha) on the right
+        std::vector<u8> edge(8 * 4 * 4, 0), soft, clean;
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++) memset(&edge[(y * 8 + x) * 4], 255, 4);
+        Port_UpscaleRgba(edge.data(), 8, 4, 4, PORT_UPSCALE_SOFT, false, 0, 0, &soft);
+        Port_UpscaleRgba(edge.data(), 8, 4, 4, PORT_UPSCALE_CLEAN, false, 0, 0, &clean);
+        auto between = [](const std::vector<u8>& v) {   // partly see-through pixels on a middle row
+            int n = 0;
+            for (int x = 0; x < 32; x++) n += v[(8 * 32 + x) * 4 + 3] > 10 && v[(8 * 32 + x) * 4 + 3] < 245;
+            return n;
+        };
+        bool white = true, ends = soft[8 * 32 * 4 + 3] == 255 && soft[(8 * 32 + 31) * 4 + 3] == 0 &&
+                                  clean[8 * 32 * 4 + 3] == 255 && clean[(8 * 32 + 31) * 4 + 3] == 0;
+        for (size_t i = 0; i < clean.size(); i += 4)
+            if (clean[i + 3] > 0 && clean[i] < 250) white = false;
+        Check(ends && between(clean) > 0 && between(clean) < between(soft) && white,
+              "upscaled, the filter: a hard edge is %d partly see-through pixels wide soft and %d clean; the white "
+              "keeps its colour to the edge (%s)", between(soft), between(clean), white ? "yes" : "no");
+        // a slow ramp (a shadow, a gradient) is left as the soft filter gives it
+        std::vector<u8> ramp(16 * 2 * 4, 255);
+        for (int y = 0; y < 2; y++)
+            for (int x = 0; x < 16; x++) ramp[(y * 16 + x) * 4 + 3] = (u8)(x * 17);
+        Port_UpscaleRgba(ramp.data(), 16, 2, 4, PORT_UPSCALE_SOFT, false, 0, 0, &soft);
+        Port_UpscaleRgba(ramp.data(), 16, 2, 4, PORT_UPSCALE_CLEAN, false, 0, 0, &clean);
+        int worst = 0;
+        for (size_t i = 3; i < soft.size(); i += 4) worst = std::max(worst, abs((int)soft[i] - (int)clean[i]));
+        Check(worst <= 3, "upscaled, the filter: an alpha ramp over 16 pixels is left alone by clean (at most %d of 255 "
+              "from soft)", worst);
+        // a grid: each cell on its own, so the full cell doesn't reach into the empty one
+        std::vector<u8> whole, cells;
+        Port_UpscaleRgba(edge.data(), 8, 4, 4, PORT_UPSCALE_SOFT, false, 0, 0, &whole);
+        Port_UpscaleRgba(edge.data(), 8, 4, 4, PORT_UPSCALE_SOFT, false, 4, 4, &cells);
+        int wholeIn = 0, cellsIn = 0, cellsFull = 0;
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 32; x++) {
+                if (x >= 16) wholeIn += whole[(y * 32 + x) * 4 + 3] > 0, cellsIn += cells[(y * 32 + x) * 4 + 3] > 0;
+                else cellsFull += cells[(y * 32 + x) * 4 + 3] == 255;
+            }
+        Check(wholeIn > 0 && cellsIn == 0 && cellsFull == 16 * 16, "upscaled, the filter: as a grid of 4x4 cells the "
+              "full cell stays full (%d of 256) and the empty one empty (%d pixels touched; as one picture %d)",
+              cellsFull, cellsIn, wholeIn);
+    }
+    // the setting: upscaled is the default; Right goes upscaled, crisp, smooth; Left the other way
+    Port_Image2DFilter setting0 = Port_Image2DGetSetting();
+    {
+        Port_Image2DSetSetting(PORT_2D_UPSCALED);
+        std::string texts;
+        bool round = kPortImage2DDefault == PORT_2D_UPSCALED;
+        const Port_Image2DFilter right[3] = {PORT_2D_CRISP, PORT_2D_SMOOTH, PORT_2D_UPSCALED};
+        const Port_Image2DFilter left[3] = {PORT_2D_SMOOTH, PORT_2D_CRISP, PORT_2D_UPSCALED};
+        Port_Image2DOptionDir(1);
+        for (int i = 0; i < 3; i++) {
+            Port_Image2DOptionFlip();
+            round = round && Port_Image2DGetSetting() == right[i];
+            texts += std::string(i ? ", " : "") + Port_Image2DOptionText();
+        }
+        Port_Image2DOptionDir(-1);
+        for (int i = 0; i < 3; i++) {
+            Port_Image2DOptionFlip();
+            round = round && Port_Image2DGetSetting() == left[i];
+        }
+        Port_Image2DOptionDir(1);
+        Port_Image2DSetSetting(PORT_2D_SHARP);
+        Port_Image2DOptionFlip();
+        round = round && Port_Image2DGetSetting() == PORT_2D_UPSCALED;
+        Port_Image2DFilter parsed = PORT_2D_SMOOTH;
+        round = round && Port_Image2DParseFilter("upscaled", &parsed) && parsed == PORT_2D_UPSCALED;
+        Check(round, "upscaled: the default; the options line goes round %s (Left the other way; the CVar's sharp "
+              "goes to upscaled)", texts.c_str());
+    }
+    float hs = sImageHScale, vs = sImageVScale;
+    sImageHScale = sImageVScale = 1.0f;
+    Port_PictureShape shape0 = Port_PictureGetSetting();
+    Port_PictureSetSetting(PORT_PICTURE_4_3);
+    Port_Image2DSetSetting(PORT_2D_UPSCALED);
+    Port_Image2DDropCopies();
+    static Gfx upList[400], plainList[4000];
+    {
+        Port_Image2DScope scope(PORT_2D_MENU);
+        // a white picture: an IA16 copy 4 times the size, one rectangle where the smooth draw's strips are
+        HeapPicture white(BORG8_IA8, 42, 17, 0);
+        memset(white.pixels, 0xFF, white.bytes);
+        Gfx* end = N64BorgImageDraw(upList, &white.header, 100.25f, 50.5f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        Port_Image2DSetSetting(PORT_2D_SMOOTH);
+        Gfx* pend = N64BorgImageDraw(plainList, &white.header, 100.25f, 50.5f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
+        Port_Image2DSetSetting(PORT_2D_UPSCALED);
+        Rects a = ScanAnyRects(upList, end), b = ScanAnyRects(plainList, pend);
+        gSPEndDisplayList(end);
+        Walk(upList, (u32)((end + 1 - upList) * sizeof(Gfx)));
+        u32 findings = Port_GfxWalkFindingCount();
+        const Port_Image2DCopy* c = Port_Image2DGetUpscaled(&white.header);
+        bool copy = c && c->fmt == G_IM_FMT_IA && c->siz == G_IM_SIZ_16b && c->width == 168 && c->height == 68 &&
+                    c->pixels[0] == 0xFF && c->pixels[1] == 0xFF;
+        Check(copy && a.count == 1 && SameEdges(a, b) && a.dsdx == 4096 && findings == 0 &&
+              Port_Image2DSharpGetStats().copies == 1,
+              "upscaled: a white 42x17 IA8 picture is drawn from a 168x68 IA16 copy (%s), one rectangle with the "
+              "smooth draw's edges (%d,%d-%d,%d vs %d,%d-%d,%d), 4 texels a pixel (%u); the list walks clean (%u)",
+              copy ? "yes" : "no", a.minX, a.minY, a.maxX, a.maxY, b.minX, b.minY, b.maxX, b.maxY, a.dsdx, findings);
+        // a palette picture: RGBA32, its colours the palette's
+        HeapPicture pal(BORG8_CI8, 10, 10, 0);
+        u16* colours = (u16*)HALLOC(512, 1);
+        memset(colours, 0, 512);
+        ((u8*)colours)[2] = 0xF8, ((u8*)colours)[3] = 0x01;   // colour 1: red, opaque (N64 byte order)
+        memset(pal.pixels, 1, pal.bytes);
+        pal.header.dat.palette = colours;
+        c = Port_Image2DGetUpscaled(&pal.header);
+        bool rgba = c && c->fmt == G_IM_FMT_RGBA && c->siz == G_IM_SIZ_32b && c->width == 40 && c->pixels[0] == 255 &&
+                    c->pixels[1] == 0 && c->pixels[2] == 0 && c->pixels[3] == 255;
+        // the source rewritten in place: its copy is dropped (the next draw makes it again)
+        u32 before = Port_Image2DSharpGetStats().copies;
+        Port_TexMemChanged(pal.pixels + 5, 1);
+        u32 after = Port_Image2DSharpGetStats().copies;
+        Check(rgba && before == 2 && after == 1, "upscaled: a 10x10 CI8 picture's copy is 40x40 RGBA32 in its "
+              "palette's colour (%s); rewritten in place, its copy is dropped (%u -> %u copies)", rgba ? "yes" : "no",
+              before, after);
+        HFREE(colours, 2);
+        // what stays smooth: a photo, a picture over 1024 wide, an HD picture (its own draw)
+        u32 made0 = Port_Image2DSharpGetStats().made, hd0 = Port_Image2DHDDrawCount();
+        HeapPicture photo(BORG8_RGBA16, 64, 32, 0), wide(BORG8_I8, 1100, 2, 0), hd(BORG8_IA8, 16, 16, 2);
+        Port_Image2DMarkPhoto(&photo.header, true);
+        end = N64BorgImageDraw(upList, &photo.header, 0, 0, 0, 0, 64, 32, 1.0f, 1.0f, 255, 255, 255, 255);
+        Rects ph = ScanAnyRects(upList, end);
+        Port_Image2DMarkPhoto(&photo.header, false);
+        bool tooWide = Port_Image2DDrawUpscaled(upList, &wide.header, 0, 0, 0, 0, 1100, 2, 1.0f, 1.0f, 255, 255, 255, 255, false) == nullptr;
+        N64BorgImageDraw(upList, &hd.header, 0, 0, 0, 0, 16, 16, 1.0f, 1.0f, 255, 255, 255, 255);
+        Check(ph.count > 1 && ph.dsdx == 1024 && tooWide && Port_Image2DHDDrawCount() == hd0 + 1 &&
+              Port_Image2DSharpGetStats().made == made0,
+              "upscaled: a photo is drawn smooth from its own pixels (%d strips), a 1100-wide picture too (%s), an HD "
+              "picture by its own draw (%u); no copy made for them (%u)", ph.count, tooWide ? "yes" : "no",
+              Port_Image2DHDDrawCount() - hd0, Port_Image2DSharpGetStats().made - made0);
+        // a grid (a font sheet, told by Font::LoadFace): the copy's cells don't reach into each other
+        HeapPicture sheet(BORG8_IA8, 8, 4, 0), one(BORG8_IA8, 8, 4, 0);
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++) sheet.pixels[y * 8 + x] = one.pixels[y * 8 + x] = 0xFF;
+        Port_Image2DSetGrid(sheet.pixels, 4, 4);
+        const Port_Image2DCopy* g = Port_Image2DGetUpscaled(&sheet.header);
+        int gridIn = 0, oneIn = 0;
+        for (int y = 0; g && y < 16; y++)
+            for (int x = 16; x < 32; x++) gridIn += g->pixels[(y * 32 + x) * 2 + 1] > 0;
+        const Port_Image2DCopy* o = Port_Image2DGetUpscaled(&one.header);
+        for (int y = 0; o && y < 16; y++)
+            for (int x = 16; x < 32; x++) oneIn += o->pixels[(y * 32 + x) * 2 + 1] > 0;
+        Check(g && o && gridIn == 0 && oneIn > 0, "upscaled: a picture told to be a grid of 4x4 cells keeps its empty "
+              "cell empty (%d pixels touched; %d when it isn't a grid)", gridIn, oneIn);
+    }
+    // idle: an upscaled copy is kept 1800 retraces
+    {
+        Port_Image2DDropCopies();
+        HeapPicture p(BORG8_IA8, 8, 8, 0);
+        Port_Image2DGetUpscaled(&p.header);
+        for (int i = 0; i < 1800; i++) Port_Image2DRetrace();
+        u32 still = Port_Image2DSharpGetStats().copies;
+        Port_Image2DRetrace();
+        u32 after = Port_Image2DSharpGetStats().copies;
+        Check(still == 1 && after == 0, "upscaled: a copy unused for 1800 retraces is dropped at the 1801st (%u -> %u)",
+              still, after);
+    }
+    Port_Image2DDropCopies();
+    Port_Image2DSetSetting(setting0);
+    Port_PictureSetSetting(shape0);
+    sImageHScale = hs;
+    sImageVScale = vs;
+}
+
 } // namespace
 
 void CheckGfxWithAssets() {
@@ -981,4 +1165,6 @@ void CheckGfx(const std::string& dir) {
     Guarded("the sharp copies", CheckSharpCopies);
     Section("HD pictures");
     Guarded("HD pictures", CheckHDPictures);
+    Section("2D filter: upscaled");
+    Guarded("upscaled", CheckUpscaled);
 }
