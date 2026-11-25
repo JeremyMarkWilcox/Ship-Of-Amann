@@ -76,7 +76,21 @@ if ($extra) {
     throw "Not packaged: unexpected files in $stage ($(($extra | ForEach-Object Name) -join ', '))."
 }
 
-Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+# The zip written entry by entry with forward slashes, as the zip format wants: PowerShell 5's Compress-Archive wrote the
+# cursor folder's paths with backslashes, which a Mac or Linux unzip keeps as part of the file's name (2026-11-25)
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+    $root = (Resolve-Path $stage).Path.TrimEnd('\') + '\'
+    foreach ($file in Get-ChildItem $stage -Recurse -File) {
+        $entry = $file.FullName.Substring($root.Length).Replace('\', '/')
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry,
+            [System.IO.Compression.CompressionLevel]::Optimal)
+    }
+} finally {
+    $archive.Dispose()
+}
 Remove-Item $stage -Recurse -Force
 $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "Made $zip ($size MB)"
