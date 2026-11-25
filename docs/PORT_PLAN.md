@@ -2550,6 +2550,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   the old, so no press was ever counted (scripts call `Port_MouseLeftPress` directly: `mouse-menus` passed). Fixed in
   `src/port/pad.cpp`; a data check hands the button over as the program does and counts the clicks (it fails without
   the fix: 0 of 2). 453 checks.
+- [x] **U45c. The page arrows light up under the pointer** (2026-11-25; Jeremy: "Maybe we should make them highlight as
+  well?"). `WidgetOptionsConfig::PortMouseArrowHover`: the arrow under the pointer in the chosen line's highlight colour
+  (Q47's: the title's gold, the parchment's darker purple), the other in the accent; set each frame from the pick
+  (`Port_MouseFrameDone`, whether or not the pointer moved), reset when a page's arrows are made again and while a name is
+  typed or a binding listens. `mouse-menus` takes a shot with the pointer on the arrow (`mouse-menus-02a-arrow`).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

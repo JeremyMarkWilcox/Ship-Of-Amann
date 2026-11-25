@@ -4868,3 +4868,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/port/pad.cpp` `Port_PadSetMouse`: the press compared before the new state is stored. `include/port/mouse_menu.h`,
   `src/port/mouse_menu.cpp`: `Port_MouseLeftPresses` (for the check). `port/check_data.cpp`: the clicks counted.
 - Checked (Linux): 453 checks; the new check fails with the old order (a throwaway build: 0 clicks of 2).
+
+## 2026-11-25: U45c, the page arrows light up under the pointer
+- `include/ui/widgets/optionsMenu.h` (`PortMouseArrowHover`, `portArrowHover`), `src/ui/menus/options/OptionsConfig.cpp`,
+  `src/port/mouse_menu.cpp`, `tools/port/scripts/mouse-menus.txt` (a shot on the arrow).
+- Checked (Linux): 453 checks; `mouse-menus`, `menus`, `enhance-options`, `game-settings` and the five sound scripts pass,
+  the sounds unchanged (everything rebuilt: the options page's class grew a field).

@@ -24,6 +24,9 @@ expect title 1
 expect filter2d 3
 mouse 160 177 click                  # Options
 wait 90
+mouse 215 35                         # on the page arrow: it lights up (U45c)
+wait 20
+screenshot mouse-menus-02a-arrow
 mouse 215 35 click                   # the page arrow: Audio -> Graphics
 wait 40
 mouse 150 58 click                   # Graphics' first line: the 2D filter flips (Right)

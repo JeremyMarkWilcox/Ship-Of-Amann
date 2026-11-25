@@ -151,6 +151,14 @@ void Port_MouseFrameDone() {
     std::vector<u16> queue;
     if (shown) {
         int hit = Pick(targets, x, y);
+        // (U45c) the options page's arrows light up while the pointer is on one, moved or not
+        for (const Target& e : targets)
+            if (e.kind == PORT_MOUSE_OPTION_ARROW) {
+                s8 side = hit >= 0 && targets[hit].kind == PORT_MOUSE_OPTION_ARROW && targets[hit].widget == e.widget
+                              ? (s8)targets[hit].index : 0;
+                WidgetOptionsConfig* page = (WidgetOptionsConfig*)e.widget;
+                if (page->portArrowHover != side) page->PortMouseArrowHover(side);
+            }
         float dx = x - sLastX, dy = y - sLastY;
         bool moved = dx >= 0.5f || dx <= -0.5f || dy >= 0.5f || dy <= -0.5f;
         if (hit >= 0 && moved) Apply(targets[hit], false);

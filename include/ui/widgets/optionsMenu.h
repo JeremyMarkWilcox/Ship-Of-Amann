@@ -151,6 +151,8 @@ class WidgetOptionsConfig : public WidgetMenu{
   void RefreshHelp();         // PORT (stage I4): the selected line's help
   void PortMouseSelect(u8 line);   // PORT (U45): the mouse points at a line (as Up / Down to it)
   u16 PortMouseButton(u8 line);    // PORT (U45): the button a click on it presses (A; Right for a toggle or slider)
+  void PortMouseArrowHover(s8 side);   // PORT (U45c): the page arrow the pointer is on (-1, +1; 0 none) in the highlight colour
+  s8 portArrowHover = 0;
   Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
   u8 Tick();
   u32 GetNumber();

@@ -383,6 +383,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     OptionsTitleFree(this, sub->TitleParts);
     sub->GroupTitle = NULL;
     if (sub->arrowL) { Unlink(sub->arrowL); delete sub->arrowL; sub->arrowL = NULL; }
+    portArrowHover = 0;   // PORT (U45c): the new arrows start in the accent (the mouse lights one again)
     if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
     sub->group = group < sub->groupCount ? group : 0;
     sub->selected = 0;
@@ -472,6 +473,21 @@ void WidgetOptionsConfig::PortMouseSelect(u8 line) {
     LayoutRows();
     RefreshHelp();
 }
+// PORT (U45c, Jeremy: "make them highlight as well"): the page arrow under the pointer in the chosen line's highlight
+// colour (the title's gold, the parchment's darker purple: Q47's), the other in the page's accent
+void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    portArrowHover = side;
+    if (sub->arrowL) {
+        if (side < 0) sub->arrowL->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        else sub->arrowL->SetColor(OPTIONS_ACCENT, sub->alpha0);
+    }
+    if (sub->arrowR) {
+        if (side > 0) sub->arrowR->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        else sub->arrowR->SetColor(OPTIONS_ACCENT, sub->alpha0);
+    }
+}
+
 // The button a click on the line presses: A (an action, a binding, an enhancement's next setting), Right (a toggle
 // flips, a slider steps up)
 u16 WidgetOptionsConfig::PortMouseButton(u8 line) {
@@ -497,6 +513,7 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     // PORT (U45, Q48): the shown lines and the page arrows are the mouse's (modal: the page is the only menu then);
     // not while a name is typed or a binding listens
     Port_MouseModalBegin();
+    if ((sub->renameOpen || sub->listening) && portArrowHover) PortMouseArrowHover(0);
     if (!sub->renameOpen && !sub->listening) {
         for (u8 i = 0; i < sub->lineCount; i++) {
             WidgetClipText* t = sub->optionTitles[i];
