@@ -78,8 +78,11 @@
 //                                            a sign) shows the words (any case) now or within n retraces; `expect
 //                                            text` the same for the battle text box (N5)
 //   mouse <x> <y> [click | wheel up | wheel down]  (U45, Q48) the pointer at the game's screen pixel (x, y), with a
-//                                            left click or a wheel notch; `mouse off` takes it away. The condition
+//                                            left click or a wheel notch; `mouse off` takes it away; `hold` presses
+//                                            the left button and keeps it down, `release` lets it go (U46a: a
+//                                            slider's drag). The condition
 //                                            `pointer` is 1 while the pointer is up for a menu (port/mouse_menu.h)
+//                                            (`master`: the MASTER volume in hundredths, U46a)
 //   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`

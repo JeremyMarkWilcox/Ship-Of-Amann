@@ -2555,6 +2555,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   (Q47's: the title's gold, the parchment's darker purple), the other in the accent; set each frame from the pick
   (`Port_MouseFrameDone`, whether or not the pointer moved), reset when a page's arrows are made again and while a name is
   typed or a binding listens. `mouse-menus` takes a shot with the pointer on the arrow (`mouse-menus-02a-arrow`).
+- [x] **U46a. Dragging a volume slider** (2026-11-25; the mouse's second round, Jeremy: "this and then we will move it
+  over to EC afterwards"). Each volume line's bar is a target (`PORT_MOUSE_OPTION_SLIDER`, registered in
+  `WidgetOptionsConfig::Render`, the bar's width and height): a press on it sets the volume at the pointer, and while the
+  left button stays down the volume follows the pointer across (on or off the bar), in hundredths as the pad's steps
+  (`Port_MouseSliderValue`, `WidgetOptionsConfig::PortMouseSlider`); let go, nothing more changes. A click on the line's
+  name still steps it up. The left button's held state reaches `mouse_menu.cpp` from `Port_PadSetMouse` and from
+  scripts (`mouse <x> <y> hold` / `release`); the script condition `master` (MASTER in hundredths). The volumes' saver
+  does nothing in a script run (a script's drags never reach the player's config). `mouse-menus` drags MASTER (25, 50,
+  let go, back to full; a shot while held). 454 checks.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -2325,6 +2325,12 @@ static void CheckMouseMenus() {
           "the topmost target under the pointer (%d), none on empty space (%d); while a box is up the menu behind it (%d) "
           "and an older box (%d) aren't targets, the last box's entry is (%d)", x, y, lx, ly, topmost, none, behind,
           olderBox, lastBox);
+    // (U46a) a volume bar 152 wide from x 64: its left end 0, a quarter along 0.25, past either end held at 0 / 1
+    float v0 = Port_MouseSliderValue(64, 152, 64), vq = Port_MouseSliderValue(64, 152, 102),
+          vlo = Port_MouseSliderValue(64, 152, 10), vhi = Port_MouseSliderValue(64, 152, 300);
+    Check(v0 == 0.0f && vq > 0.2499f && vq < 0.2501f && vlo == 0.0f && vhi == 1.0f,
+          "mouse in menus (U46a): a slider's value at the pointer: the bar's left end %.2f, a quarter along %.2f, "
+          "left of it %.2f, right of it %.2f", v0, vq, vlo, vhi);
 }
 
 static void CheckModOrder() {

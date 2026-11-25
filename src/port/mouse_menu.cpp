@@ -32,11 +32,15 @@ u32 sLeftPresses = 0;
 std::deque<u16> sQueue;
 bool sReleaseNext = false;
 bool sShown = false;
+bool sHeldReal = false, sHeldScript = false;   // (U46a)
 
 // the game's frame only (drawing and Port_MouseFrameDone)
 std::vector<Target> sBuilding;
 int sModalDepth = 0, sModalCount = 0, sModalCurrent = 0;
 float sLastX = -1000.0f, sLastY = -1000.0f;
+// (U46a) a slider dragged: the page and its line, while the button stays down after a press on its bar
+BaseWidget* sDragWidget = nullptr;
+int sDragLine = -1;
 u32 sLeftDone = 0;
 bool sEnabled = true;
 bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line, so the other scripts and their sounds are as before)
@@ -75,6 +79,9 @@ u16 Apply(const Target& e, bool click) {
         }
         case PORT_MOUSE_OPTION_ARROW:
             return e.index < 0 ? kCLeft : kCRight;
+        case PORT_MOUSE_OPTION_SLIDER:   // (U46a: set by the drag, Port_MouseFrameDone; pointing at it chooses its line)
+            ((WidgetOptionsConfig*)e.widget)->PortMouseSelect((u8)e.index);
+            return 0;
     }
     return 0;
 }
@@ -124,6 +131,7 @@ void Port_MouseFrameDone() {
     sModalCount = 0;
     float x, y, wheel;
     u32 presses;
+    bool held;
     {
         std::lock_guard<std::mutex> g(sLock);
         x = sX;
@@ -131,6 +139,7 @@ void Port_MouseFrameDone() {
         wheel = sWheel;
         sWheel = 0.0f;
         presses = sLeftPresses;
+        held = sHeldReal || sHeldScript;
     }
     bool enabled = sEnabled && (sScriptUsed || !Port_ScriptActive());
     bool shown = enabled && AnyTarget(targets) && !Port_PadFreeWalking();
@@ -162,8 +171,32 @@ void Port_MouseFrameDone() {
         float dx = x - sLastX, dy = y - sLastY;
         bool moved = dx >= 0.5f || dx <= -0.5f || dy >= 0.5f || dy <= -0.5f;
         if (hit >= 0 && moved) Apply(targets[hit], false);
+        // (U46a) a slider: a press on its bar starts a drag; while the button is down the volume follows the pointer
+        // (on or off the bar), the line found again each frame (the page may have closed)
+        if (sDragWidget) {
+            const Target* bar = nullptr;
+            for (const Target& e : targets)
+                if (e.kind == PORT_MOUSE_OPTION_SLIDER && e.widget == sDragWidget && e.index == sDragLine) bar = &e;
+            if (!bar || !held) {
+                if (bar) Port_Log("mouse: slider %d let go", sDragLine);
+                sDragWidget = nullptr;
+                sDragLine = -1;
+            } else {
+                ((WidgetOptionsConfig*)bar->widget)->PortMouseSlider((u8)bar->index, Port_MouseSliderValue(bar->x0, bar->x1 - bar->x0, x));
+            }
+        }
         for (; sLeftDone != presses; sLeftDone++) {
             if (hit < 0) continue;   // (empty space: nothing)
+            if (targets[hit].kind == PORT_MOUSE_OPTION_SLIDER) {
+                const Target& e = targets[hit];
+                sDragWidget = e.widget;
+                sDragLine = e.index;
+                WidgetOptionsConfig* page = (WidgetOptionsConfig*)e.widget;
+                page->PortMouseSelect((u8)e.index);
+                page->PortMouseSlider((u8)e.index, Port_MouseSliderValue(e.x0, e.x1 - e.x0, x));
+                Port_Log("mouse: slider %d pressed at (%.0f, %.0f)", e.index, x, y);
+                continue;
+            }
             u16 button = Apply(targets[hit], true);
             Port_Log("mouse: click on entry %d (kind %d) at (%.0f, %.0f)", targets[hit].index, targets[hit].kind, x, y);
             if (button) queue.push_back(button);
@@ -174,6 +207,8 @@ void Port_MouseFrameDone() {
         for (int i = 0; i < std::abs(steps); i++) queue.push_back(steps > 0 ? kDUp : kDDown);
     } else {
         sLeftDone = presses;   // (the plain click: A while held, Port_PadMouseButtons)
+        sDragWidget = nullptr;
+        sDragLine = -1;
     }
     sLastX = x;
     sLastY = y;
@@ -194,6 +229,21 @@ void Port_MouseAddWheel(float notches) {
 void Port_MouseLeftPress() {
     std::lock_guard<std::mutex> g(sLock);
     sLeftPresses++;
+}
+void Port_MouseSetLeftHeld(bool held) {
+    std::lock_guard<std::mutex> g(sLock);
+    sHeldReal = held;
+}
+void Port_MouseScriptLeftHeld(bool held) {
+    std::lock_guard<std::mutex> g(sLock);
+    sHeldScript = held;
+}
+float Port_MouseSliderValue(float x0, float w, float x) {
+    if (w <= 0.0f) return 0.0f;
+    float v = (x - x0) / w;
+    if (v < 0.0f) v = 0.0f;
+    if (v > 1.0f) v = 1.0f;
+    return (int)(v * 100.0f + 0.5f) / 100.0f;
 }
 u32 Port_MouseLeftPresses() {
     std::lock_guard<std::mutex> g(sLock);

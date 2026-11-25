@@ -4874,3 +4874,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/port/mouse_menu.cpp`, `tools/port/scripts/mouse-menus.txt` (a shot on the arrow).
 - Checked (Linux): 453 checks; `mouse-menus`, `menus`, `enhance-options`, `game-settings` and the five sound scripts pass,
   the sounds unchanged (everything rebuilt: the options page's class grew a field).
+
+## 2026-11-25: U46a, dragging a volume slider
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`PORT_MOUSE_OPTION_SLIDER`, the drag, the held button,
+  `Port_MouseSliderValue`), `include/ui/widgets/optionsMenu.h` + `src/ui/menus/options/OptionsConfig.cpp`
+  (`PortMouseSlider`, the bars as targets), `src/port/pad.cpp` (the held button), `src/port/script.cpp` +
+  `include/port/script.h` (`mouse ... hold | release`, the condition `master`), `port/main.cpp` (the volumes' saver off in
+  a script), `port/check_data.cpp`, `tools/port/scripts/mouse-menus.txt`.
+- Checked (Linux, `/tmp/soa`): 454 checks; `mouse-menus` (the drag: 25, 50, held off the bar, let go, full), `menus`
+  and the five sound scripts pass, the sounds unchanged; `port/main.cpp` syntax-checked, the changed `src/` files without
+  `-fpermissive`.

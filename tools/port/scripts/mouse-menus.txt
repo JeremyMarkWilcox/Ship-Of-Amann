@@ -4,6 +4,7 @@
 # its first line flips the 2D filter, the wheel moves to DRAW DISTANCE (then Right steps it); back on the start menu a
 # click on Quit Game opens its box, where a click on the menu behind does nothing (the box is modal), Stay closes it,
 # and Quit is chosen (counted: a script doesn't close); a click on New Game starts the game. On the map the pointer is hidden; in the pause menu it is up.
+# U46a: MASTER's bar pressed, dragged and let go (and set back to full).
 # The screenshots show the pointer's hover (the highlighted entry). About a minute and a half.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-menus.txt
 
@@ -24,6 +25,28 @@ expect title 1
 expect filter2d 3
 mouse 160 177 click                  # Options
 wait 90
+mouse 102 74 hold                    # (U46a) MASTER's bar pressed a quarter along: the volume there
+wait 10
+expect master 25
+mouse 140 74                         # dragged along, still held: half
+wait 10
+expect master 50
+mouse 140 30                         # off the bar, still held: it follows the pointer across, not up
+wait 10
+expect master 50
+screenshot mouse-menus-01a-slider
+mouse 140 30 release                 # let go: moving on changes nothing
+wait 10
+mouse 200 74
+wait 10
+expect master 50
+mouse 200 74 hold                    # pressed again past the end: full (as the script started)
+wait 10
+mouse 300 74
+wait 10
+mouse 300 74 release
+wait 10
+expect master 100
 mouse 215 35                         # on the page arrow: it lights up (U45c)
 wait 20
 screenshot mouse-menus-02a-arrow

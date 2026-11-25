@@ -488,6 +488,17 @@ void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     }
 }
 
+// PORT (U46a): the mouse sets a volume line (a press on its bar, then the drag)
+void WidgetOptionsConfig::PortMouseSlider(u8 line, float value) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (line >= sub->lineCount || sub->renameOpen || sub->listening) return;
+    const OptionsLineDef* def = &OptionsConfig_Group(sub)->lines[line];
+    if (def->kind != OptionsLine_Slider || !def->volume) return;
+    if (value < 0.0f) value = 0.0f;
+    if (value > 1.0f) value = 1.0f;
+    *def->volume = value;
+}
+
 // The button a click on the line presses: A (an action, a binding, an enhancement's next setting), Right (a toggle
 // flips, a slider steps up)
 u16 WidgetOptionsConfig::PortMouseButton(u8 line) {
@@ -519,6 +530,14 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
             WidgetClipText* t = sub->optionTitles[i];
             if (!t || t->posY < 0) continue;   // (a row scrolled off the page)
             Port_MouseTarget(PORT_MOUSE_OPTION_LINE, this, i, t->posX - 4, t->posY - 2, OPTIONS_HELP_X1, t->posY + t->GetHeight() + 2);
+        }
+        // (U46a) each volume bar: from its left end to its full width, a few pixels taller than the bar
+        const OptionsGroupDef* sliders = OptionsConfig_Group(sub);
+        for (u8 i = 0; i < sub->lineCount; i++) {
+            WidgetClipText* t = sub->optionTitles[i];
+            if (!t || t->posY < 0 || sliders->lines[i].kind != OptionsLine_Slider || !SFXSlider) continue;
+            float bx = t->posX, by = t->posY + t->GetHeight();
+            Port_MouseTarget(PORT_MOUSE_OPTION_SLIDER, this, i, bx, by - 1, bx + SFXSlider->GetWidth(), by + SFXSlider->GetHeight() + 3);
         }
         if (sub->arrowL) Port_MouseTarget(PORT_MOUSE_OPTION_ARROW, this, -1, sub->arrowL->posX - 4, sub->arrowL->posY - 4,
                                           sub->arrowL->posX + sub->arrowL->GetWidth() + 4, sub->arrowL->posY + sub->arrowL->GetHeight() + 4);

@@ -74,6 +74,7 @@ bool Port_PadCameraHeld() {
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy) {
     if (leftButton && !sMouseLeft) Port_MouseLeftPress();   // (U45: a click, for the menus; before sMouseLeft takes the new state)
     sMouseLeft = leftButton;
+    Port_MouseSetLeftHeld(leftButton);   // (U46a: a slider's drag)
     if (rightButton && !sMouseRight) {   // (Q41: a press)
         sMouseRightPresses++;
         sMouseRightAt = gGlobals.ticker;

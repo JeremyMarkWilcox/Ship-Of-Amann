@@ -20,7 +20,10 @@
 
 class BaseWidget;
 
-enum Port_MouseKind : u8 { PORT_MOUSE_LIST, PORT_MOUSE_COMBAT_LIST, PORT_MOUSE_OPTION_LINE, PORT_MOUSE_OPTION_ARROW };
+enum Port_MouseKind : u8 {
+    PORT_MOUSE_LIST, PORT_MOUSE_COMBAT_LIST, PORT_MOUSE_OPTION_LINE, PORT_MOUSE_OPTION_ARROW,
+    PORT_MOUSE_OPTION_SLIDER,   // (U46a) a volume bar: a press sets the volume where it is, held it drags
+};
 
 // Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)
 void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1);
@@ -36,6 +39,9 @@ void Port_MouseFrameDone();
 void Port_MouseSetPointer(float x, float y);
 void Port_MouseAddWheel(float notches);
 void Port_MouseLeftPress();
+// (U46a) the left button held: the program's (the real button) and a script's (`mouse <x> <y> hold` / `release`)
+void Port_MouseSetLeftHeld(bool held);
+void Port_MouseScriptLeftHeld(bool held);
 u32 Port_MouseLeftPresses();   // (the data check: the presses counted so far)
 // The window's pixel to the game's screen pixels (the 4:3 centre, the window as high as the screen's 240 lines)
 void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy);
@@ -54,3 +60,5 @@ void Port_MouseMenuSetSaver(void (*saver)(bool));
 // For the data check: the pick among targets (the topmost containing the point; modal groups first), -1 for none
 struct Port_MouseTestTarget { float x0, y0, x1, y1; int modalGroup; };
 int Port_MouseTestPick(const Port_MouseTestTarget* targets, int count, float x, float y);
+// (U46a) a slider's value at the pointer: the bar from x0, w wide; 0 to 1, in hundredths as the pad's steps
+float Port_MouseSliderValue(float x0, float w, float x);

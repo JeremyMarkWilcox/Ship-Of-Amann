@@ -910,6 +910,7 @@ int main(int argc, char** argv) {
         if (!Port_EnhanceIsScripted())
             Port_VolumeLoaded(sCvars2d->GetFloat("gAmannVolMaster", 1.0f), sCvars2d->GetFloat("gAmannVolAmbience", 1.0f));
         Port_VolumeSetSaver([](float master, float ambience) {
+            if (Port_EnhanceIsScripted()) return;   // (U46a: a script's slider drags never reach the player's config)
             sCvars2d->SetFloat("gAmannVolMaster", master);
             sCvars2d->SetFloat("gAmannVolAmbience", ambience);
             sCvars2d->Save();
