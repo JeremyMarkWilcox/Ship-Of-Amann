@@ -103,7 +103,8 @@ static const char* OptionsText_PageRules() { return "RULES: THIS GAME"; }
 static const char* OptionsText_PageHelpers() { return "HELPERS: THIS GAME"; }
 static const char* OptionsText_Begin() { return "BEGIN"; }
 static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES, PORT_ENH_BATTLE_TEXT,
-                                      PORT_ENH_BATTLE_INFO, PORT_ENH_SPELL_DETAILS, PORT_ENH_MOVE_EDGE };
+                                      PORT_ENH_AIM_INFO, PORT_ENH_BATTLE_INFO, PORT_ENH_SPELL_DETAILS,
+                                      PORT_ENH_MOVE_EDGE };
 static constexpr u8 kPageRules[] = { PORT_ENH_REVIVAL, PORT_ENH_ALARON_FALL, PORT_ENH_SAPPHIRE_GEM,
                                      PORT_ENH_POTION_PRICES, PORT_ENH_THIEF_HIT, PORT_ENH_RANGER_HARVEST };
 static constexpr u8 kPageHelpers[] = { PORT_ENH_QUEST_GUIDE, PORT_ENH_GEAR_COMPARE, PORT_ENH_CART_TRAVEL,

@@ -37,6 +37,7 @@
 #include "port/map_patch.h"
 #include "port/cart_travel.h"   // U33 (Q36)
 #include "port/battle_text.h"   // U36 (Q38)
+#include "port/aim_info.h"   // U48 (Q56)
 #include "ui/widgets/optionsMenu.h"   // B92: the options pages' help lines
 #include "ui/widgets/WidgetCombatTextbox.h"   // Q49: the battle box's column in wide
 #include "ui/font.h"
@@ -1945,6 +1946,32 @@ static bool SplitsGroup(FontStruct* font, const char* text, int right, int from1
     return (from1 >= 0 && rows[from1] != rows[to1]) || (from2 >= 0 && rows[from2] != rows[to2]);
 }
 
+// U48 (Q56): AIM INFO. The health words' bands; FULL's longest line ("Aiming at <name>: badly hurt, 255 of 255 HP.
+// Chance 100.") fits the box's three rows for every entity name (the area spell's list fits itself: names are left
+// out until it does).
+void CheckAimInfo() {
+    if (gBattleTextNames.empty()) return;
+    Guarded("aim info", [] {
+        Check(strcmp(Port_AimInfoHealthWord(20, 20), "unhurt") == 0 && strcmp(Port_AimInfoHealthWord(11, 20), "hurt") == 0 &&
+                  strcmp(Port_AimInfoHealthWord(10, 20), "badly hurt") == 0 && strcmp(Port_AimInfoHealthWord(6, 20), "badly hurt") == 0 &&
+                  strcmp(Port_AimInfoHealthWord(5, 20), "near death") == 0 && strcmp(Port_AimInfoHealthWord(0, 20), "near death") == 0,
+              "aim info: the health words (unhurt; over half hurt; over a quarter badly hurt; else near death)");
+        FontStruct font{};
+        bool ok = Font::Init(&font, 1) && Font::LoadFace(&font, font_face[0].borg8, font_face[0].rows, font_face[0].cols);
+        if (!ok) return;
+        int lineH = (int)(font.charH * font.scale + 2.0f), worst = 0;
+        std::string worstText;
+        for (const std::string& n : gBattleTextNames) {
+            char text[256];
+            snprintf(text, sizeof text, "Aiming at %s: badly hurt, 255 of 255 HP. Chance 100.", n.c_str());
+            int h = Font::GetHeight(&font, text, 76, 241);
+            if (h > worst) worst = h, worstText = text;
+        }
+        Check(worst <= 3 * lineH, "aim info: FULL's longest line fits the box's three rows (%d px of %d: %s)", worst,
+              3 * lineH, worstText.c_str());
+    });
+}
+
 void CheckBattleText() {
     if (gBattleTextNames.empty()) return;
     Guarded("battle text", [] {
@@ -2241,6 +2268,7 @@ void CheckPipeline() {
           "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
     CheckBattleText();     // U36 (Q38)
+    CheckAimInfo();        // U48 (Q56)
     CheckHelpLines();      // B92 (the art audit's pick 4)
     CheckBattlefields();   // K2 (B03)
     CheckBattleGrids();    // the battle tour (BT-01)

@@ -1,0 +1,122 @@
+# U48 (Q56, the art audit's pick 5): AIM INFO (ORIGINAL / NAME / FULL). While the player chooses a target the battle's
+# box names it and how hurt it is (NAME), with its hit points and the chance to hit (FULL); an area spell lists who
+# the marker would hit, the player's own side marked. mouse-battle-2's three fights against three Giant Rats: (1) the
+# Short Sword (state 9): ORIGINAL keeps "begins action", NAME names the rat, FULL adds the chance; the mouse moves
+# the cursor and the box follows; B leaves the choice and the box says "begins action" again. (2) Lightning at rank 2
+# (state 10): FULL, the HP. (3) Fireball (state 11): who it would hit. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\aim-info.txt
+
+skip-splash
+start-game
+god on
+# (1) the sword
+encounter GiantRat GiantRat GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800     # Alaron's turn
+press-until combat 9 A,Z every 60 timeout 6000   # end the turn until a rat is in reach; A: choose whom to strike
+wait 300
+expect target 1
+expect text begins action            # ORIGINAL: as shipped
+enhance aim-info name
+wait 10
+expect text Aiming at Giant Rat:
+mouse 280 217                        # the rat on the right
+wait 10
+expect target 3
+expect text Aiming at Giant Rat:
+enhance aim-info full
+wait 10
+expect text HP. Chance
+mouse off
+press B                              # leave the choice: the box's own line again
+wait 30
+expect combat 1
+expect text begins action
+press A                              # choose again: the box follows the cursor
+wait-until combat 9 timeout 120
+wait 30
+expect text Aiming at Giant Rat:
+press A                              # strike
+wait 90
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+spell 0 9 2                          # Lightning, rank 2: one target
+spell 0 8 5                          # Fireball: an area spell
+give 0111 9                          # the ingredients
+give 0112 9
+give 0113 9
+skill 0 Wizard 10
+wait 60
+# (2) a one-target spell
+encounter GiantRat GiantRat GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800
+press-until combat 9 A,Z every 60 timeout 6000   # (until rats are in reach)
+wait 60
+press B                              # (not the sword)
+wait 60
+expect combat 1
+hold CDown                           # the spells menu: Perform, Fireball, Lightning
+wait 20
+press DDown
+wait 10
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 300
+expect combat 10
+expect text Aiming at Giant Rat:
+expect text HP.
+mouse 160 190 click                  # cast at it
+wait 30
+expect target -1
+mouse off
+wait 90
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+# (3) an area spell
+encounter GiantRat GiantRat GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800
+press-until combat 9 A,Z every 60 timeout 6000
+wait 60
+press B
+wait 60
+expect combat 1
+hold CDown                           # Fireball
+wait 20
+press DDown
+wait 10
+press A
+wait 10
+release CDown
+wait 300
+expect combat 11
+mouse 200 180                        # the ground: the marker goes there
+wait 10
+expect text Fireball would hit
+screenshot aim-info-01-area
+roll 50                              # (the dice held: the same cast every run; it ends the battle)
+mouse 200 180 click                  # cast it
+mouse off
+wait-until game 6 timeout 3000
+roll off
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+god off
+quit

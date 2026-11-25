@@ -52,6 +52,7 @@
 #include "game/Flagindecies.h"
 #include "dialogue/cinematics.h"
 #include "port/battle_text.h"   // PORT (U36, Q38): BATTLE TEXT
+#include "port/aim_info.h"   // PORT (U48, Q56): AIM INFO
 
 // Globals of this file (their data is still in the ROM's data block):
 u32 gCombatNeedsInit;   // set up the combat data on the next frame  // PORT: was extern (N64 data block). initial values from ROM 0xDBCE4, filled at start-up (port/data_image.h)
@@ -165,6 +166,7 @@ Gfx* Combat_Render(Gfx* g, s16 delta) {
     g = CombatAttackVisuals::Render(g, delta);
     g = CombatStatIndicator::Tick(g, delta);
     g = DrawSpellTargetMarker(g, delta, sheet);
+    Port_AimInfoFrame();   // PORT (U48, Q56): AIM INFO: the box names whom the player aims at
     g = combatgui_frame(g, delta);
     g = N64Print::Draw(g, delta);
     refersh_terrain_check_anidat_alaronMerge();

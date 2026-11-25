@@ -2649,6 +2649,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   on the dark panel, unchanged (`OptionsArrowColor` in `OptionsConfig.cpp`). The game's own sound page is the same
   widget: brown too. Linux: 456 checks; `menus`, `mouse-menus`, `game-settings`, `enhance-options`, `battle-text`
   pass. The shots that show the scroll's options pages or a number change: approved again on Windows.
+- [x] **U48. AIM INFO** (2026-11-25; tracker Q56, the art audit's pick 5, `claude/SOA_ART_PICKS_2_3_5.md`; Jeremy: a
+  setting of its own, the area spell's list "would have very handy"). New row on the BATTLE page after BATTLE TEXT,
+  `PORT_ENH_AIM_INFO` (ORIGINAL / NAME / FULL; appended before the Graphics rows, so older saves load it as the
+  new-game choice). `src/port/aim_info.cpp`, called each combat frame from `Combat_Render`: while the player chooses
+  (states 9, 10 with one target, 18) the box says "Aiming at <name>: <unhurt / hurt / badly hurt / near death>"
+  (over half, over a quarter); FULL adds "N of M HP" and for a weapon or a flask "Chance N", the attack's own
+  calculation (`AttackCalc1`, `CalculateAttackAccuracy`, `PotionAccuracy`; ATKT_4 picks as `SelectAttack` does), which
+  only reads the fighters and the terrain. An area spell (state 11): "<spell> would hit: <names>", the player's side
+  marked "(your side)", names left out ("and N more") until it fits the box. A spell for several targets chooses by
+  itself: nothing shown. The text goes to the box widget only (`CombatTextboxWidget_SetText`); when the choice ends,
+  if the box still shows it, the turn's own line comes back (`passto_combat_widget_print_func`). Pad and mouse move
+  the same cursor. Data check (458): the health words' bands; FULL's longest line fits three rows with every entity
+  name (33 of 33 px). New script `aim-info` (ORIGINAL's "begins action", NAME, FULL, B back to "begins action", the
+  spell's HP, Fireball's list). `mouse-battle`, `mouse-battle-2`, `battle-stick`, `throw-target`, `battle-text`,
+  `enhance-options`, `game-settings` pass (Linux). The BATTLE page's shot changes (a seventh line).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -108,6 +108,11 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "AS SHIPPED: AVOIDS / LOSES N HP",   // (the rolls stay as shipped: the line describes them; port/battle_text.h)
         "WHY A BLOW MISSED, WHAT A HIT DID",
         "THE SAME, AND THE ROLL VS THE CHANCE" } },
+    { "Q56", "QOL_AIM_INFO", "aim-info", "gAmannEnhAimInfo", "AIM INFO", 0, 3,
+      { "ORIGINAL", "NAME", "FULL" },
+      { "AS SHIPPED: THE BOX SAYS WHOSE TURN",   // (port/aim_info.h: an area spell lists who it would hit)
+        "THE TARGET'S NAME AND HOW HURT",
+        "THE SAME, ITS HP AND YOUR CHANCE" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

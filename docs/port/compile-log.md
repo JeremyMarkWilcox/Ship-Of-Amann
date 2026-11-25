@@ -4952,3 +4952,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (the pause menu's lines BROWN2, `OptionsArrowColor`), `CHANGES.md`.
 - Checked (Linux): 456 checks; `menus`, `mouse-menus`, `game-settings`, `enhance-options`, `battle-text` pass. Not run:
   Windows (the pictures: the options pages on the scroll, a number in front of its fighter).
+
+## 2026-11-25: U48, AIM INFO (Q56)
+- New `include/port/aim_info.h`, `src/port/aim_info.cpp`, `tools/port/scripts/aim-info.txt` (on everything.txt);
+  `include/port/enhance.h`, `src/port/enhance.cpp` (the row), `src/ui/menus/options/OptionsConfig.cpp` (the BATTLE
+  page), `src/combat/GameCombat.cpp` (the hook), `port/check_borg.cpp` (`CheckAimInfo`), `CHANGES.md`, `docs/BUGS.md`.
+- Checked (Linux): 458 checks; `aim-info` and the battle and options scripts pass; `aim_info.cpp` syntax-checked
+  without `-fpermissive`. Not run: Windows.
