@@ -1,0 +1,27 @@
+// PORT (U46f): the pointer pictures' plain part (port/cursor_art.h).
+#include "port/cursor_art.h"
+
+bool Port_CursorScale(const u8* rgba, int w, int h, int factor, std::vector<u8>* out) {
+    if (!rgba || w <= 0 || h <= 0 || w > 256 || h > 256 || factor < 1 || factor > 16) return false;
+    int bw = w * factor, bh = h * factor;
+    out->assign((size_t)bw * bh * 4, 0);
+    for (int y = 0; y < bh; y++)
+        for (int x = 0; x < bw; x++) {
+            const u8* from = rgba + ((size_t)(y / factor) * w + x / factor) * 4;
+            u8* to = out->data() + ((size_t)y * bw + x) * 4;
+            to[0] = from[0], to[1] = from[1], to[2] = from[2], to[3] = from[3];
+        }
+    return true;
+}
+
+int Port_CursorFactor(int windowHeight) {
+    int f = (windowHeight + 120) / 240;   // (rounded)
+    return f < 1 ? 1 : f > 16 ? 16 : f;
+}
+
+std::vector<std::string> Port_CursorPaths(const std::string& exeDir, const std::string& name) {
+    std::vector<std::string> paths;
+    if (!exeDir.empty()) paths.push_back(exeDir + "/cursor/" + name);
+    paths.push_back("assets/cursor/" + name);
+    return paths;
+}

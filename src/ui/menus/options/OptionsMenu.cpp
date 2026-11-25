@@ -15,6 +15,7 @@
 // =============================================================================
 // BUILD: widget/OptionsMenu 3ff50   (yaml file name, ROM start: this file is finished and built into the ROM)
 
+#include "port/mouse_menu.h"   // PORT (U46d)
 #include "globals.h"
 #include "ui/widgets/optionsMenu.h"
 #include "ui/widgets/theatreMenu.h"
@@ -109,6 +110,11 @@ Gfx* WidgetOptionsMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         sub->oldPage = NULL;
         gOptionsMenuContPak = 0;
     }
+    // PORT (U46d): in the pause menu the list page's arrow turns the page (R) for the mouse
+    if (sub->portArrow && sub->page && sub->page == sub->ScrollMenu && gGlobals.pause.BigAssMenu) {
+        BaseWidget* a = sub->portArrow;
+        Port_MouseTarget(PORT_MOUSE_PAGE_ARROW, a, 1, a->posX - 3, a->posY - 3, a->posX + a->GetWidth() + 3, a->posY + a->GetHeight() + 3);
+    }
     return this->RenderChildren(g, x0, y0, x1, y1);
 }
 
@@ -147,6 +153,7 @@ void WidgetOptionsMenu::MakeScrollList() {
         arrow->SetCoords(170, 204);
         arrow->SetColor(COLOR_RED1);
         sub->ScrollMenu->Link(arrow);
+        sub->portArrow = arrow;   // PORT (U46d)
         if (gGlobals.gameStateA != GameStateA_Pause) {
             entry = WClipTXT(Cstring(OptionsLoadGame));
             entry->varU16 = OptionN_LoadGame;

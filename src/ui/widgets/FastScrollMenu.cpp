@@ -19,6 +19,7 @@
 #include "globals.h"
 #include "engine/heapN64.h"
 #include "ui/widgets/WidgetScrollMenu.h"
+#include "port/mouse_menu.h"   // PORT (U46b)
 
 #define FILENAME "./menus/widgetfastscrollmenu.cpp"
 
@@ -58,6 +59,7 @@ WidgetFastScrollMenu::~WidgetFastScrollMenu() {
 // Draw the entries (fading them with the menu), then the children.
 Gfx* WidgetFastScrollMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     WSMSub* sub = (WSMSub*)substruct;
+    Port_MouseTargetFastList(this);   // PORT (U46b): the party pages', shops' and trainers' lists for the mouse
     for (int i = 0; i < sub->numChoices; i++) {
         if (col.A != 0xFF) {
             sub->items[i]->col.A = col.A;

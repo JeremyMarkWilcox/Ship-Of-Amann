@@ -140,6 +140,12 @@ bool Port_ToolsRequestAnswer(int k);
 int Port_ToolsAnswerState();   // 1 pending, 0 picked (or none asked), -1 the last one failed
 // (the shop and trainer tour)
 int Port_ToolsShopLines();      // condition `shop`: -1 not in a shop; else the lines the shop sells
+int Port_ToolsMenuPick();       // (U46b) condition `menu-pick`: the shop's line k (the pack's 100 + k), the lesson's; -1
+int Port_ToolsMenuFresh();      // (U46b) condition `menu-fresh`: 1 the value / cost lines show the highlighted line, 0 stale
+int Port_ToolsMenuList();       // (U46c) condition `menu-list`: the party page's list shown (0 the first); -1 elsewhere
+int Port_ToolsCalendarChoice(); // (U46d) condition `calendar`: CAMP 0, HUNT 1, JOURNAL 2; -1 no pause menu
+int Port_ToolsMember();         // (U46c) condition `member`: the party page's member (0-3); -1 elsewhere
+int Port_ToolsWeapon();         // (U46c) condition `weapon`: the party page's member's weapon's ID (0 none); -1 elsewhere
 int Port_ToolsTrainerLines();   // condition `trainer`: -1 not at a trainer; else the lines of the list shown
 void Port_ToolsShopLog();       // `shop-log`: every line of both lists with the game's own price
 void Port_ToolsTrainerLog();    // `trainer-log`: every lesson of both lists with its XP and gold price

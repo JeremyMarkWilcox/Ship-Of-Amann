@@ -29,7 +29,11 @@ struct WCSub{
     BaseWidget* selected;
     BaseWidget* journalLabel;
     BaseWidget* campLabel;
+    BaseWidget* portArrow;   // PORT (U46d): the background's arrow to the left, drawn in gold over it under the pointer
 };
+
+// PORT (U46d): the mouse points at CAMP (0), HUNT (1) or JOURNAL (2): the choice moves there, as Up / Down
+void Port_CalendarMouseSelect(class WidgetCalendar* page, int choice);
 
 struct CityMarker {
     u16 borg;

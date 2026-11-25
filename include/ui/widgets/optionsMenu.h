@@ -18,6 +18,7 @@ struct WidgetOptionsSubstruct {
     BaseWidget *page;      // the page shown (fading in)
     BaseWidget *oldPage;   // the page before it (fading out)
     u8 selected;
+    BaseWidget *portArrow = nullptr;   // PORT (U46d): the list page's arrow to the right (the pause menu's: the mouse's)
 };
 
 class WidgetOptionsMenu: public WidgetMenu{

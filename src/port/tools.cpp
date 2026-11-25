@@ -34,6 +34,7 @@
 #include "game/cheats.h"
 #include "ui/widgets/PauseWidget.h"   // (the shop tour)
 #include "ui/widgets/DollMenu.h"
+#include "ui/widgets/Calendar.h"   // (U46d)
 #include "ui/widgets/WidgetBarter.h"
 #include "ui/widgets/WidgetChoiceDia.h"
 #include "ui/widgets/handler.h"
@@ -546,6 +547,13 @@ static WidgetMenuSpells* TrainScreen() {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_5 || gGlobals.pause.pauseMenuState != PauseMenuState_Train || !gGlobals.pause.BigAssMenu) return nullptr;
     pause_Substruct* p = PauseSub;
     return p && p->dollmenu ? p->dollmenu->spells_widget : nullptr;
+}
+static WidgetDollMenu* PartyPage() {   // (U46c) the pause menu's party page (not a shop's, a trainer's)
+    if (!Port_GameBooted() || !gGlobals.pause.BigAssMenu ||
+        (gGlobals.pause.pauseMenuState != PauseMenuState_DefaultOpen && gGlobals.pause.pauseMenuState != PauseMenuState_Combat))
+        return nullptr;
+    pause_Substruct* p = PauseSub;
+    return p ? p->dollmenu : nullptr;
 }
 static WSMSub* ListSub(WidgetTrainShop* l) {
     return l && l->scrollMenu ? (WSMSub*)l->scrollMenu->substruct : nullptr;
@@ -1922,6 +1930,64 @@ int Port_ToolsTrainerLines() {
     WidgetMenuSpells* t = TrainScreen();
     WSMSub* s = t ? ListSub(t->SpellSkills[t->selected ? 1 : 0]) : nullptr;
     return s ? (int)s->numChoices : -1;
+}
+// (U46b) which line the menu's buttons are on: in a shop the shop's list's line k as k, the pack's as 100 + k; at a
+// trainer the lesson's line; -1 elsewhere
+int Port_ToolsMenuPick() {
+    if (WidgetBarter* b = ShopScreen()) {
+        bool pack = (WidgetTrainShop*)b->description == (WidgetTrainShop*)b->partyList;
+        WSMSub* s = ListSub(b->description);
+        return s ? (pack ? 100 : 0) + s->highlight : -1;
+    }
+    if (WidgetMenuSpells* t = TrainScreen()) {
+        WSMSub* s = ListSub(t->SpellSkills[t->selected]);
+        return s ? s->highlight : -1;
+    }
+    if (WidgetDollMenu* d = PartyPage()) {   // (U46c) the party page: the shown list's line
+        WSMSub* s = d->lists ? ListSub(d->lists->menus[d->lists->menuIndex]) : nullptr;
+        return s ? s->highlight : -1;
+    }
+    return -1;
+}
+// (U46c) the party page: the list shown (0 the first), the chosen member, the member's weapon (0: none); -1 elsewhere
+int Port_ToolsMenuList() {
+    WidgetDollMenu* d = PartyPage();
+    return d && d->lists ? d->lists->menuIndex : -1;
+}
+// (U46d) the calendar page's choice: CAMP 0, HUNT 1, JOURNAL 2; -1 no pause menu
+int Port_ToolsCalendarChoice() {
+    if (!Port_GameBooted() || !gGlobals.pause.BigAssMenu) return -1;
+    pause_Substruct* p = PauseSub;
+    WCSub* sub = p && p->calendar ? (WCSub*)p->calendar->substruct : nullptr;
+    if (!sub) return -1;
+    return sub->selected == sub->campLabel ? 0 : sub->selected == sub->journalLabel ? 2 : 1;
+}
+int Port_ToolsMember() {
+    return PartyPage() ? gPartyPicker : -1;
+}
+int Port_ToolsWeapon() {
+    WidgetDollMenu* d = PartyPage();
+    CharSheet* c = d && PARTY ? PARTY->Members[gPartyPicker] : nullptr;
+    return c ? (c->weapons ? c->weapons->base.id : 0) : -1;
+}
+// (U46b) 1 when what follows the highlight shows the highlighted line (the shop's value line, a lesson's costs and
+// the member's matching entry), worked out again here and compared; 0 when stale; -1 not in a shop or at a trainer
+int Port_ToolsMenuFresh() {
+    if (WidgetBarter* b = ShopScreen()) {
+        std::string gold = TextOf(b->goldText), note = TextOf(b->portNote);
+        b->UpdateGoldText();
+        return gold == TextOf(b->goldText) && note == TextOf(b->portNote) ? 1 : 0;
+    }
+    if (WidgetMenuSpells* t = TrainScreen()) {
+        std::string exp = TextOf(t->expCost), gold = TextOf(t->goldCost);
+        WidgetTrainShop* own = t->lists ? t->lists->menus[t->lists->menuIndex] : nullptr;
+        WSMSub* os = ListSub(own);
+        int ownBefore = os ? os->highlight : -1;
+        t->GetPrices();
+        t->SetHighlight();
+        return exp == TextOf(t->expCost) && gold == TextOf(t->goldCost) && ownBefore == (os ? os->highlight : -1) ? 1 : 0;
+    }
+    return -1;
 }
 void Port_ToolsShopLog() {
     WidgetBarter* b = ShopScreen();

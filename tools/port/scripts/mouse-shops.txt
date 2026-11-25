@@ -1,0 +1,74 @@
+# U46b (the mouse's second round): the lists of the party menu's pages, a shop and a trainer, with the mouse. Becan's
+# shop (as shop-tour-tools): pointing at the shop's line 2 highlights it and the value line follows (`menu-fresh`); a
+# click on the pack's line 1 (the other side) goes to the pack, on that line; a click on the shop's line 0 goes back;
+# the wheel moves down a line. His trainer: pointing at a lesson highlights it, its costs and the member's matching
+# entry follow; a click on the member's own list picks the lesson for that entry when he teaches it. A minute or so.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-shops.txt
+
+skip-splash
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+cheat exp 2000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+expect menu-pick 0
+mouse 80 120                             # the shop's line 2
+wait 10
+expect pointer 1
+expect menu-pick 2
+expect menu-fresh 1                      # the value line shows line 2's price
+screenshot mouse-shops-01-shop-hover
+mouse 230 120                            # over the pack's line 1: only pointing, nothing
+wait 10
+expect menu-pick 2
+mouse 230 120 click                      # a click there: the pack, on its line 1
+wait 20
+expect menu-pick 101
+expect menu-fresh 1
+screenshot mouse-shops-02-pack
+mouse 80 94 click                        # the shop's line 0: back to the shop's side, on that line
+wait 20
+expect menu-pick 0
+mouse 80 94 wheel down                   # the wheel: a line down
+wait 20
+expect menu-pick 1
+expect menu-fresh 1
+mouse off
+press-until game 1 B every 60 timeout 1200   # out of the shop and the talk
+wait 120
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 2                                 # "I could a use a new axe."
+wait-until answer 0 timeout 900
+press-until line 17 A every 60 timeout 1200
+wait 30
+answer 2                                 # "I'll train."
+wait-until answer 0 timeout 900
+press-until game 5 A every 60 timeout 1200   # his reply, then the trainer
+wait 120
+trainer-log
+mouse 80 133                             # the lesson on line 3
+wait 10
+expect menu-pick 3
+expect menu-fresh 1                      # its costs, and the member's entry for it highlighted
+screenshot mouse-shops-03-lesson
+mouse 230 107 click                      # the member's own line 0: its lesson, if Becan teaches it
+wait 20
+expect menu-pick 1                       # Stealth, his line 1
+wait 20
+expect menu-fresh 1
+trainer-log
+mouse off
+press-until game 1 B every 60 timeout 1200
+wait 60
+quit

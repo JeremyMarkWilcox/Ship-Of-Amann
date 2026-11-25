@@ -1,7 +1,7 @@
 # The testers' zip from the release build (README: "A build for testers"):
 #   powershell -ExecutionPolicy Bypass -File tools\port\package.ps1 [-Build build\release]
 # Makes build\package\ShipOfAmann-<date>-<build name>.zip: the exe, its .pdb (named stacks in crash reports),
-# f3d.o2r, CHANGES.md, README-TESTERS.txt and the licences. Only those: it stops if anything else (a ROM, a save,
+# f3d.o2r, CHANGES.md, README-TESTERS.txt, the licences and Jeremy's pointer pictures if there are any. Only those: it stops if anything else (a ROM, a save,
 # a log, settings) would go in, so the game's data can never be shared by accident.
 param([string]$Build = "build\release")
 $ErrorActionPreference = "Stop"
@@ -59,6 +59,16 @@ New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 foreach ($f in $fromBuild) { Copy-Item (Join-Path $buildDir $f) $stage }
 foreach ($f in $fromRepo) { Copy-Item (Join-Path $repo $f) $stage }
+# Jeremy's pointer pictures (U46f, assets\cursor\README.md), when he has made them: in cursor\ beside the exe
+$cursorNames = @("cursor.png", "cursor-press.png")
+foreach ($f in $cursorNames) {
+    $from = Join-Path $repo "assets\cursor\$f"
+    if (Test-Path $from) {
+        New-Item -ItemType Directory -Path (Join-Path $stage "cursor") -Force | Out-Null
+        Copy-Item $from (Join-Path $stage "cursor")
+    }
+}
+$allowed += $cursorNames + @("cursor")
 
 # Nothing but the list above: never a ROM, a save, a log or settings.
 $extra = Get-ChildItem $stage -Recurse -Force | Where-Object { $allowed -notcontains $_.Name }

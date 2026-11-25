@@ -10,6 +10,11 @@
 #include "dialogue/dialoug.h"
 #include "ui/widgets/WidgetScrollMenu.h"
 #include "ui/widgets/optionsMenu.h"
+#include "ui/widgets/PauseWidget.h"
+#include "ui/widgets/DollMenu.h"
+#include "ui/widgets/WidgetBarter.h"
+#include "ui/widgets/WidgetTrainShop.h"
+#include "ui/widgets/Calendar.h"
 #include <cstdlib>
 #include <deque>
 #include <mutex>
@@ -34,6 +39,13 @@ bool sReleaseNext = false;
 bool sShown = false;
 bool sHeldReal = false, sHeldScript = false;   // (U46a)
 
+// (U46c) a portrait clicked: the member switches left to make, one C press at a time (each slides the portraits)
+u16 sMemberButton = 0;
+int sMemberSteps = 0;
+// (U46c) a picture lit under the pointer (the party page's arrows and list title): its own colour, given back after
+BaseWidget* sTinted = nullptr;
+Color32 sTintedColor;
+
 // the game's frame only (drawing and Port_MouseFrameDone)
 std::vector<Target> sBuilding;
 int sModalDepth = 0, sModalCount = 0, sModalCurrent = 0;
@@ -46,7 +58,80 @@ bool sEnabled = true;
 bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line, so the other scripts and their sounds are as before)
 void (*sSaver)(bool) = nullptr;
 
-const u16 kA = 0x8000, kDUp = 0x0800, kDDown = 0x0400, kDRight = 0x0100, kCLeft = 0x0002, kCRight = 0x0001;
+const u16 kA = 0x8000, kDUp = 0x0800, kDDown = 0x0400, kDLeft = 0x0200, kDRight = 0x0100, kCLeft = 0x0002, kCRight = 0x0001,
+          kL = 0x0020, kR = 0x0010;
+const u8 kTint[4] = {255, 225, 150, 255};   // (the title's gold: a lit arrow, as U45c's)
+
+// (U46b) The party menu (the pause menu's party page, a shop, a trainer), when it is open
+WidgetDollMenu* DollMenu() {
+    if (!gGlobals.pause.BigAssMenu || !gGlobals.pause.BigAssMenu->substruct) return nullptr;
+    return PauseSub->dollmenu;
+}
+// What a fast list is to the party menu: the one the buttons move (and what follows its highlight), or the one beside it
+enum class FastRole { Plain, Other };
+FastRole RoleOf(BaseWidget* list) {
+    WidgetDollMenu* doll = DollMenu();
+    if (!doll) return FastRole::Plain;
+    if (WidgetBarter* barter = doll->barter_widget) {   // a shop or a chest: the list not chosen is the other side
+        if (barter->description && list != barter->description->scrollMenu &&
+            ((barter->itemWidget && list == barter->itemWidget->scrollMenu) ||
+             (barter->partyList && list == barter->partyList->scrollMenu)))
+            return FastRole::Other;
+    }
+    if (doll->spells_widget && doll->lists && doll->lists->menus[doll->lists->menuIndex] &&
+        list == doll->lists->menus[doll->lists->menuIndex]->scrollMenu)
+        return FastRole::Other;   // at a trainer the member's own list only follows the lesson
+    return FastRole::Plain;
+}
+// The highlight moved without the buttons: what Up / Down do besides (the shop's value line, a lesson's costs and
+// the member's matching entry, the experience lines after a battle)
+void AfterHighlight(BaseWidget* list) {
+    WidgetDollMenu* doll = DollMenu();
+    if (!doll) return;
+    if (doll->barter_widget && doll->barter_widget->description && list == doll->barter_widget->description->scrollMenu)
+        doll->barter_widget->UpdateGoldText();
+    if (WidgetMenuSpells* trainer = doll->spells_widget) {
+        WidgetTrainShop* lesson = trainer->SpellSkills[trainer->selected];
+        if (lesson && list == lesson->scrollMenu) {
+            trainer->SetHighlight();
+            trainer->GetPrices();
+        }
+    }
+    if (doll->lists && doll->lists->menus[doll->lists->menuIndex] &&
+        list == doll->lists->menus[doll->lists->menuIndex]->scrollMenu)
+        doll->lists->ShowEXPCosts();
+}
+// (U46c) The inventory list's entry for doll slot `slot` (the chosen member's item there; the n-th of a ring or a scroll
+// worn twice), -1 for none or when the inventory isn't the list shown
+int DollSlotEntry(WidgetDollMenu* doll, int slot) {
+    if (!doll || !doll->itemslots_widget || !doll->lists || !doll->lists->invMenu ||
+        doll->lists->menus[doll->lists->menuIndex] != doll->lists->invMenu)
+        return -1;
+    ItemID* ids = doll->itemslots_widget->icon_item_ids;
+    ItemID id = ids[slot];
+    if (!id) return -1;
+    int nth = 0;
+    for (int s = 0; s < slot; s++)
+        if (ids[s] == id) nth++;
+    WSMSub* sub = (WSMSub*)doll->lists->invMenu->scrollMenu->substruct;
+    for (int i = 0; sub && i < sub->numChoices; i++) {
+        BaseWidget* entry = sub->items[i];
+        if (!entry) continue;
+        BaseWidget* owner = entry->AFunc();   // (the carrier's portrait; NULL in the party's inventory)
+        ItemInstance* item = (ItemInstance*)entry->ZFunc();
+        if (owner && owner->varU16 == gPartyPicker && item && item->id == id && nth-- == 0) return i;
+    }
+    return -1;
+}
+
+// Highlight entry `index` of a fast list as Up / Down would (the entries placed again, scrolled into view)
+void FastHighlight(BaseWidget* list, int index) {
+    WSMSub* sub = (WSMSub*)list->substruct;
+    if (!sub || index < 0 || index >= sub->numChoices || sub->highlight == (u16)index) return;
+    sub->highlight = (u16)index;
+    ((WidgetFastScrollMenu*)list)->Update();
+    AfterHighlight(list);
+}
 
 int Pick(const std::vector<Target>& t, float x, float y) {
     int top = 0;
@@ -64,7 +149,7 @@ bool AnyTarget(const std::vector<Target>& t) {
 }
 
 // Highlight the target's entry; the button a click then presses
-u16 Apply(const Target& e, bool click) {
+u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
     switch (e.kind) {
         case PORT_MOUSE_LIST:
         case PORT_MOUSE_COMBAT_LIST: {
@@ -79,6 +164,70 @@ u16 Apply(const Target& e, bool click) {
         }
         case PORT_MOUSE_OPTION_ARROW:
             return e.index < 0 ? kCLeft : kCRight;
+        case PORT_MOUSE_FAST_LIST:   // (U46b)
+            FastHighlight(e.widget, e.index);
+            return kA;
+        case PORT_MOUSE_FAST_OTHER: {   // (U46b) only a click: go to that list, on that entry
+            if (!click) return 0;
+            WidgetDollMenu* doll = DollMenu();
+            if (doll && doll->barter_widget) {   // a shop's other side: its entry highlighted, then Left / Right
+                WidgetBarter* barter = doll->barter_widget;
+                WSMSub* sub = (WSMSub*)e.widget->substruct;
+                if (sub && e.index < sub->numChoices) {
+                    sub->highlight = (u16)e.index;
+                    ((WidgetFastScrollMenu*)e.widget)->Update();
+                }
+                return barter->itemWidget && e.widget == barter->itemWidget->scrollMenu ? kDLeft : kDRight;
+            }
+            if (doll && doll->spells_widget) {   // a trainer: the lesson for the member's entry clicked, if taught here
+                WSMSub* own = (WSMSub*)e.widget->substruct;
+                WidgetMenuSpells* trainer = doll->spells_widget;
+                WidgetTrainShop* lessons = trainer->SpellSkills[trainer->selected];
+                if (!own || e.index >= own->numChoices || !own->items[e.index] || !lessons) return 0;
+                u16 id = own->items[e.index]->varU16;
+                WSMSub* sub = (WSMSub*)lessons->scrollMenu->substruct;
+                for (int i = 0; sub && i < sub->numChoices; i++)
+                    if (sub->items[i] && sub->items[i]->varU16 == id) {
+                        FastHighlight(lessons->scrollMenu, i);
+                        Port_Log("mouse: the lesson for the member's entry %d (%u)", e.index, id);
+                        return 0;
+                    }
+                Port_Log("mouse: the member's entry %d (%u) isn't taught here", e.index, id);
+            }
+            return 0;
+        }
+        case PORT_MOUSE_PARTY: {   // (U46c)
+            WidgetDollMenu* doll = DollMenu();
+            if (!doll) return 0;
+            if (e.index < 4) {   // a portrait: only a click, the member's own (the portraits slide round to it)
+                if (!click || !doll->portraits || sMemberSteps) return 0;
+                int size = doll->portraits->partySize, ahead = (e.index - gPartyPicker + size) % size;
+                if (!ahead) return 0;
+                // (C-left shows the next member, the portrait to the right of the big one; C-right the one before)
+                sMemberButton = ahead * 2 <= size ? kCLeft : kCRight;
+                sMemberSteps = ahead * 2 <= size ? ahead : size - ahead;
+                Port_Log("mouse: portrait of member %d: %d step(s)", e.index, sMemberSteps);
+                return 0;
+            }
+            if (e.index >= 100 && e.index < 100 + 15) {   // a doll slot: its item in the inventory list, a click as A
+                int entry = DollSlotEntry(doll, e.index - 100);
+                if (entry < 0) return 0;
+                FastHighlight(doll->lists->invMenu->scrollMenu, entry);
+                return kA;
+            }
+            if (e.index == 200) return click ? kDLeft : 0;   // the list's title: the next list (as Left)
+            if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
+            if (e.index == 301) return click ? kR : 0;
+            return 0;
+        }
+        case PORT_MOUSE_CALENDAR:   // (U46d) the choice, then a click is A on it
+            Port_CalendarMouseSelect((WidgetCalendar*)e.widget, e.index);
+            return click ? kA : 0;
+        case PORT_MOUSE_PAGE_ARROW:   // (U46d)
+            return click ? (e.index < 0 ? kL : kR) : 0;
+        case PORT_MOUSE_BATTLE_FIGHTER:   // (U46e)
+        case PORT_MOUSE_BATTLE_GROUND:
+            return Port_MouseBattleApply(e.kind, e.index, px, py, click);
         case PORT_MOUSE_OPTION_SLIDER:   // (U46a: set by the drag, Port_MouseFrameDone; pointing at it chooses its line)
             ((WidgetOptionsConfig*)e.widget)->PortMouseSelect((u8)e.index);
             return 0;
@@ -93,6 +242,10 @@ void Port_MouseScriptUse() { sScriptUsed = true; }
 void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1) {
     if (!sEnabled || x1 <= x0 || y1 <= y0) return;
     float shift = Port_PictureSideShift();
+    // (U46b) nothing off the window: the pause menu draws its other pages beside the shown one, off screen (their
+    // lists counted, the pointer stayed up in a shop whose own lists weren't targets)
+    float extra = Port_PictureWideExtra();
+    if (x1 + shift <= -extra || x0 + shift >= SCREEN_WIDTH + extra || y1 <= 0 || y0 >= SCREEN_HEIGHT) return;
     sBuilding.push_back({kind, widget, index, x0 + shift, y0, x1 + shift, y1, sModalDepth > 0 ? sModalCurrent : 0});
 }
 
@@ -117,6 +270,54 @@ void Port_MouseTargetList(BaseWidget* w, bool combat) {
     }
 }
 
+void Port_MouseTargetFastList(BaseWidget* w) {   // (U46b)
+    if (!sEnabled || !w || !w->substruct) return;
+    WSMSub* sub = (WSMSub*)w->substruct;
+    if (!sub->items || sub->numChoices == 0) return;
+    FastRole role = RoleOf(w);
+    bool pulses = !(sub->reds[0] == sub->reds[1] && sub->greens[0] == sub->greens[1] && sub->blues[0] == sub->blues[1] &&
+                    sub->alphas[0] == sub->alphas[1]);
+    if (role == FastRole::Plain && !pulses) return;   // (a list nothing moves: not a target)
+    for (int i = 0; i < sub->numChoices; i++) {
+        BaseWidget* e = sub->items[i];
+        if (!e) continue;
+        float x0 = e->posX, y0 = e->posY, x1 = e->posX + e->GetWidth(), y1 = e->posY + e->GetHeight();
+        if (y0 < w->boundY0) y0 = w->boundY0;
+        if (y1 > w->boundY1) y1 = w->boundY1;
+        if (x0 < w->boundX0) x0 = w->boundX0;
+        if (x1 > w->boundX1) x1 = w->boundX1;
+        Port_MouseTarget(role == FastRole::Other ? PORT_MOUSE_FAST_OTHER : PORT_MOUSE_FAST_LIST, w, i, x0, y0, x1, y1);
+    }
+}
+
+void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
+    if (!sEnabled || !doll) return;
+    if (DollMenuPortraits* p = doll->portraits)
+        for (int i = 0; i < p->partySize && i < 4; i++)
+            if (BaseWidget* w = p->portraits[i])
+                Port_MouseTarget(PORT_MOUSE_PARTY, w, i, w->posX, w->posY, w->posX + w->GetWidth(), w->posY + w->GetHeight());
+    if (DollEquipmentMenu* d = doll->itemslots_widget)
+        for (int s = 0; s < 15; s++)
+            if (BaseWidget* w = d->icons[s])
+                Port_MouseTarget(PORT_MOUSE_PARTY, w, 100 + s, w->posX, w->posY, w->posX + 16, w->posY + 16);
+    // the shown list's title: the next list (not in a shop, where Left and Right pick the side)
+    if (!doll->barter_widget && doll->lists && doll->lists->menuCount > 1)
+        if (WidgetTrainShop* list = doll->lists->menus[doll->lists->menuIndex])
+            if (BaseWidget* t = list->TitleWidget)
+                Port_MouseTarget(PORT_MOUSE_PARTY, t, 200, t->posX, t->posY, t->posX + t->GetWidth(), t->posY + t->GetHeight());
+    if (BaseWidget* a = doll->portPageArrows) {   // one picture: both arrows (the left one only in a battle)
+        float x0 = a->posX, x1 = a->posX + a->GetWidth(), y0 = a->posY - 3, y1 = a->posY + a->GetHeight() + 3;
+        if (doll->portPageArrowsBoth) {
+            float mid = (x0 + x1) / 2;
+            Port_MouseTarget(PORT_MOUSE_PARTY, a, 300, x0 - 3, y0, mid, y1);
+            Port_MouseTarget(PORT_MOUSE_PARTY, a, 301, mid, y0, x1 + 3, y1);
+        } else
+            Port_MouseTarget(PORT_MOUSE_PARTY, a, 300, x0 - 3, y0, x1 + 3, y1);
+    }
+}
+
+bool Port_MouseIsLit(BaseWidget* picture) { return picture && picture == sTinted; }
+
 void Port_MouseModalBegin() {
     if (sModalDepth++ == 0) sModalCurrent = ++sModalCount;
 }
@@ -125,6 +326,8 @@ void Port_MouseModalEnd() {
 }
 
 void Port_MouseFrameDone() {
+    // (U46e) a battle's fighters (or its ground) while a target is chosen (no battle menu is up then)
+    if (sEnabled && gGlobals.gameStateA == GameStateA_Combat) Port_MouseBattleTargets();
     std::vector<Target> targets;
     targets.swap(sBuilding);
     sModalDepth = 0;
@@ -144,9 +347,12 @@ void Port_MouseFrameDone() {
     bool enabled = sEnabled && (sScriptUsed || !Port_ScriptActive());
     bool shown = enabled && AnyTarget(targets) && !Port_PadFreeWalking();
     // AMANN_MOUSE_LOG=1: the targets, each time their number changes (to find a script's coordinates)
-    static const bool kLog = getenv("AMANN_MOUSE_LOG") != nullptr;
+    // (=2: also every two seconds, for menus that slide into place)
+    static const char* kLogEnv = getenv("AMANN_MOUSE_LOG");
+    static const bool kLog = kLogEnv != nullptr, kLogOften = kLogEnv && kLogEnv[0] == '2';
     static size_t lastCount = 0;
-    if (kLog && targets.size() != lastCount) {
+    static u32 logFrames = 0;
+    if (kLog && (targets.size() != lastCount || (kLogOften && ++logFrames % 120 == 0))) {
         lastCount = targets.size();
         for (const Target& e : targets)
             Port_Log("mouse: target kind %d entry %d modal %d (%.0f, %.0f)-(%.0f, %.0f)", e.kind, e.index, e.modalGroup,
@@ -168,9 +374,27 @@ void Port_MouseFrameDone() {
                 WidgetOptionsConfig* page = (WidgetOptionsConfig*)e.widget;
                 if (page->portArrowHover != side) page->PortMouseArrowHover(side);
             }
+        // (U46c) the party page's page arrows and list title light up under the pointer (their own colour back after;
+        // only while the picture is still a target, so never on a freed one)
+        BaseWidget* lit = hit >= 0 && ((targets[hit].kind == PORT_MOUSE_PARTY && targets[hit].index >= 200) ||
+                                       targets[hit].kind == PORT_MOUSE_PAGE_ARROW)
+                              ? targets[hit].widget : nullptr;
+        if (lit != sTinted) {
+            if (sTinted)
+                for (const Target& e : targets)
+                    if (e.widget == sTinted) {
+                        sTinted->SetColor(sTintedColor.R, sTintedColor.G, sTintedColor.B, sTintedColor.A);
+                        break;
+                    }
+            sTinted = lit;
+            if (lit) {
+                sTintedColor = lit->col;
+                lit->SetColor(kTint[0], kTint[1], kTint[2], lit->col.A);
+            }
+        }
         float dx = x - sLastX, dy = y - sLastY;
         bool moved = dx >= 0.5f || dx <= -0.5f || dy >= 0.5f || dy <= -0.5f;
-        if (hit >= 0 && moved) Apply(targets[hit], false);
+        if (hit >= 0 && moved) Apply(targets[hit], false, x, y);
         // (U46a) a slider: a press on its bar starts a drag; while the button is down the volume follows the pointer
         // (on or off the bar), the line found again each frame (the page may have closed)
         if (sDragWidget) {
@@ -197,9 +421,25 @@ void Port_MouseFrameDone() {
                 Port_Log("mouse: slider %d pressed at (%.0f, %.0f)", e.index, x, y);
                 continue;
             }
-            u16 button = Apply(targets[hit], true);
+            u16 button = Apply(targets[hit], true, x, y);
             Port_Log("mouse: click on entry %d (kind %d) at (%.0f, %.0f)", targets[hit].index, targets[hit].kind, x, y);
             if (button) queue.push_back(button);
+        }
+        // (U46c) a portrait's member: one C press each time the portraits have stopped sliding
+        if (sMemberSteps) {
+            WidgetDollMenu* doll = DollMenu();
+            if (!doll) sMemberSteps = 0;
+            else if (!doll->IsAnimated() && queue.empty()) {
+                bool idle;
+                {
+                    std::lock_guard<std::mutex> g(sLock);
+                    idle = sQueue.empty() && !sReleaseNext;
+                }
+                if (idle) {
+                    queue.push_back(sMemberButton);
+                    sMemberSteps--;
+                }
+            }
         }
         int steps = (int)wheel;
         if (steps > 5) steps = 5;
@@ -209,6 +449,8 @@ void Port_MouseFrameDone() {
         sLeftDone = presses;   // (the plain click: A while held, Port_PadMouseButtons)
         sDragWidget = nullptr;
         sDragLine = -1;
+        sMemberSteps = 0;
+        sTinted = nullptr;   // (the picture's colour stays lit only if it was lit as the menu closed: its widget is gone)
     }
     sLastX = x;
     sLastY = y;

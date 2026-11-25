@@ -23,6 +23,7 @@
 // =============================================================================
 
 #include "port/port_log.h"
+#include "port/mouse_menu.h"   // PORT (U46e)
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/markers.h"
@@ -283,7 +284,10 @@ void StepAttackTarget(u32 button,CombatSubstructB *list,CombatEntity* ent){
     Targets_MoveCursor(gCombatP->substruct2,-1);
     moved = true;
   }
-  if (moved) TurnToListTarget(list,ent);
+  if (moved) {
+    Port_MouseBattleAimByPad();   // PORT (U46e): the camera follows again
+    TurnToListTarget(list,ent);
+  }
 }
 
 // State 10 (choose a spell target): A confirms, left/right pick the target.
@@ -301,7 +305,10 @@ void combat_control_case_0xa(controller_aidyn *cont){
         Targets_MoveCursorSingle(gCombatP->substruct2 + 1,-1);
         moved = true;
       }
-      if (moved) TurnToListTarget(gCombatP->substruct2 + 1,gCombatP->current_Ent);
+      if (moved) {
+        Port_MouseBattleAimByPad();   // PORT (U46e)
+        TurnToListTarget(gCombatP->substruct2 + 1,gCombatP->current_Ent);
+      }
     }
   }
 }
@@ -377,6 +384,7 @@ void combat_control_case_0xb(controller_aidyn *cont,u8 firstInput){
       CombatEntity *ent = gCombatP->current_Ent;
       SpellInstance *spell = Entity::GetSpell(ent->charSheetP);
       if (MoveSpellMarker(cont,(u8)(spell->range * Entity::CheckSpellWizard(ent->charSheetP,spell)))) {
+        Port_MouseBattleAimByPad();   // PORT (U46e)
         Targets_Start(gCombatP->substruct2 + 1,ent);
       }
     }
@@ -433,6 +441,7 @@ void combat_control_case_0x12(controller_aidyn *cont,u8 firstInput){
         moved = true;
       }
       if (moved) {
+        Port_MouseBattleAimByPad();   // PORT (U46e)
         Port_Log("battle: throw target -> fighter %u", sub->cursor);   // PORT (S12)
         TurnToListTarget(sub,ent);
         playerData *actor = gGlobals.combatActors[CombatEnt(sub->cursor)->index];

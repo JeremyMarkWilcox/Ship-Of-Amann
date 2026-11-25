@@ -30,6 +30,7 @@
 #include "lib/stringN64.h"
 #include "engine/Controller.h"
 #include "port/hunt.h"   // PORT (U34, Q37)
+#include "port/mouse_menu.h"   // PORT (U46d)
 
 #define DAY_SIZE 14                // a day's square on the calendar picture
 #define DAYS_PER_MONTH 28          // a season has two months of 4 weeks
@@ -48,6 +49,8 @@ WidgetCalendar::WidgetCalendar() : WidgetMenu() {
 // Frees the label list (the base class frees the widgets).
 WidgetCalendar::~WidgetCalendar() {
     WCSub* sub = (WCSub*)this->substruct;
+    if (sub->portArrow) delete sub->portArrow;   // PORT (U46d): not linked, so not freed with the children
+    sub->portArrow = NULL;
     sub->selected = NULL;
     sub->campLabel = NULL;
     sub->journalLabel = NULL;
@@ -127,6 +130,11 @@ u32 WidgetCalendar::Init() {
     sub->journalLabel->SetColor(COLOR_RED1);
     this->Link(sub->journalLabel);
     Port_HuntAddLabel(this, sub->campLabel, sub->journalLabel);   // PORT (U34, Q37): HUNT under CAMP
+    // PORT (U46d): the page's background has an arrow to the left beside JOURNAL; the mouse's target over it, and the
+    // game's same arrow picture drawn over it in gold while the pointer is on it (not linked: drawn only then, in Render)
+    sub->portArrow = WidgetB8(BORG8_SliderArrowL);
+    sub->portArrow->SetColor(COLOR_RED1);
+    sub->portArrow->SetCoords(142, 196);
     this->map = new WidgetMenuWorldMap();
     this->map->SetCoords(0, 0);
     this->Link(this->map);
@@ -162,7 +170,17 @@ u32 WidgetCalendar::Init() {
 // Draws the page (not while the Controller Pak page is open).
 Gfx* WidgetCalendar::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     if (gOptionsMenuContPak) return g;
-    return RenderChildren(g, x0, y0, x1, y1);
+    // PORT (U46d): CAMP, HUNT, JOURNAL and the page arrow for the mouse
+    WCSub* sub = (WCSub*)this->substruct;
+    BaseWidget* choices[3] = {sub->campLabel, Port_HuntLabel(), sub->journalLabel};
+    for (int i = 0; i < 3; i++)
+        if (BaseWidget* w = choices[i])
+            Port_MouseTarget(PORT_MOUSE_CALENDAR, this, i, w->posX - 2, w->posY - 2, w->posX + w->GetWidth() + 2, w->posY + w->GetHeight() + 2);
+    if (BaseWidget* a = sub->portArrow)
+        Port_MouseTarget(PORT_MOUSE_PAGE_ARROW, a, -1, a->posX - 3, a->posY - 3, a->posX + a->GetWidth() + 3, a->posY + a->GetHeight() + 3);
+    g = RenderChildren(g, x0, y0, x1, y1);
+    if (sub->portArrow && Port_MouseIsLit(sub->portArrow)) g = sub->portArrow->Render(g, x0, y0, x1, y1);   // (gold, over the background's)
+    return g;
 }
 
 // The colour value step steps (of PULSE_STEPS) from from towards to.
@@ -194,6 +212,13 @@ static void Port_CalendarSelect(WCSub* sub, BaseWidget* to) {
     if (!to || to == sub->selected) return;
     sub->selected->SetColor(COLOR_RED1);
     sub->selected = to;
+}
+
+// PORT (U46d)
+void Port_CalendarMouseSelect(WidgetCalendar* page, int choice) {
+    WCSub* sub = (WCSub*)page->substruct;
+    BaseWidget* to = choice == 0 ? sub->campLabel : choice == 1 ? Port_HuntLabel() : sub->journalLabel;
+    Port_CalendarSelect(sub, to);
 }
 
 // Left: nothing on this page.

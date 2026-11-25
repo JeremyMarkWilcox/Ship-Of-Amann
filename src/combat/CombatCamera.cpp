@@ -17,6 +17,7 @@
 // BUILD: combat/camera 8dde0
 // =============================================================================
 
+#include "port/mouse_menu.h"   // PORT (U46e)
 #include "globals.h"
 #include "combat/CombatCamera.h"
 #include "combat/CombatStruct.h"
@@ -231,9 +232,11 @@ void processCombatCamera(PlayerHandler* handler) {
         facing.x = handler->combatActors[handler->cameraFocus].facing.x;
         facing.y = 0.0f;
         facing.z = handler->combatActors[handler->cameraFocus].facing.y;
-        Camera::Mode1(cam, &focus, &facing, gGlobals.delta, nearDist, farDist, 0.5f, 8.0f, 2.0f, 8.0f, 16.0f,
-                      32.0f, 1.0f, 0.5f, 0, follow);
-        combat_camera_func(cam, gGlobals.gameVars.borg9DatPointer);
+        if (!Port_MouseBattleCameraHeld()) {   // PORT (U46e): held still while the mouse aims
+            Camera::Mode1(cam, &focus, &facing, gGlobals.delta, nearDist, farDist, 0.5f, 8.0f, 2.0f, 8.0f, 16.0f,
+                          32.0f, 1.0f, 0.5f, 0, follow);
+            combat_camera_func(cam, gGlobals.gameVars.borg9DatPointer);
+        }
         if (pullBack) {
             // an enemy's turn: keep the camera at least 4 units from where it aims
             Vec2Set(&aim, cam->aim.x, cam->aim.z);

@@ -16,6 +16,7 @@
 // =============================================================================
 
 #include "include_rom.h"
+#include "port/mouse_menu.h"   // PORT (U46e)
 #include "globals.h"
 #include "world/ZoneEngine.h"
 #include "port/map_guard.h"   // PORT (K11a, B23)
@@ -1697,6 +1698,7 @@ void handleZoneEngineFrame(Gfx **GG, s16 delta, playerData *player) {
     Port_CameraViewPos(&vars->camera, (float)delta, &view);
     SceneSetCameraLookAt(center->sceneDat0x4, view.x, view.y, view.z, vars->camera.aim.x, vars->camera.aim.y,
                          vars->camera.aim.z);
+    Port_MouseBattleCamera(center->sceneDat0x4, &view, &vars->camera.aim);   // PORT (U46e): where the fighters are on screen
     if (vars->gamemodeType != GameMode_Title) g = Sky::RenderSky(g, delta);
     if (gGlobals.sky.Type == SkyTypeOutdoor) {
         g = Skyobjects::Render(g);

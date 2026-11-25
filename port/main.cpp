@@ -90,6 +90,10 @@
 #include "port/run_frame.h"   // (item 6: a frame's retraces, shared with the Linux check)
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_mouse.h>     // (U46f: the pointer's pictures)
+#include <SDL3/SDL_surface.h>
+#include <stb_image.h>          // (U46f: libultraship's PNG reader)
+#include "port/cursor_art.h"
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -98,6 +102,72 @@
 #include <filesystem>
 
 namespace {
+
+// PORT (U46f, port/cursor_art.h): Jeremy's pointer pictures, as SDL cursors at the game's pixel size (made again when the
+// window's height changes the size); the system's arrow when there is no `cursor.png`, and for the F2 panel.
+struct PointerArt {
+    bool loaded = false;
+    std::vector<u8> pixels[2];   // cursor.png, cursor-press.png (RGBA; empty: none)
+    int w[2] = {0, 0}, h[2] = {0, 0};
+    int factor = 0;
+    SDL_Cursor* cursors[2] = {nullptr, nullptr};
+    SDL_Cursor* shown = nullptr;
+};
+PointerArt sPointer;
+
+void PointerLoad(const std::string& exeDir) {
+    sPointer.loaded = true;
+    const char* names[2] = {"cursor.png", "cursor-press.png"};
+    for (int i = 0; i < 2; i++)
+        for (const std::string& path : Port_CursorPaths(exeDir, names[i])) {
+            int w = 0, h = 0, n = 0;
+            stbi_uc* data = stbi_load(path.c_str(), &w, &h, &n, 4);
+            if (!data) continue;
+            if (w <= 256 && h <= 256) {
+                sPointer.pixels[i].assign(data, data + (size_t)w * h * 4);
+                sPointer.w[i] = w;
+                sPointer.h[i] = h;
+                Port_Log("mouse: the pointer's picture %s (%d x %d)", path.c_str(), w, h);
+            } else Port_Log("mouse: %s is %d x %d: too big for a pointer (256 at most), not used", path.c_str(), w, h);
+            stbi_image_free(data);
+            break;
+        }
+}
+
+// Show the pointer's picture (custom: a menu's pointer; pressed: the left button down) or the system's arrow
+void PointerShow(const std::string& exeDir, int windowHeight, bool custom, bool pressed) {
+    if (!sPointer.loaded) PointerLoad(exeDir);
+    SDL_Cursor* want = nullptr;
+    if (custom && !sPointer.pixels[0].empty()) {
+        int factor = Port_CursorFactor(windowHeight);
+        if (factor != sPointer.factor) {   // (the window's size changed: the pictures made again at the new size)
+            for (int i = 0; i < 2; i++) {
+                if (sPointer.cursors[i] && sPointer.cursors[i] == sPointer.shown) {
+                    SDL_SetCursor(SDL_GetDefaultCursor());
+                    sPointer.shown = nullptr;
+                }
+                if (sPointer.cursors[i]) SDL_DestroyCursor(sPointer.cursors[i]);
+                sPointer.cursors[i] = nullptr;
+                std::vector<u8> big;
+                if (sPointer.pixels[i].empty() ||
+                    !Port_CursorScale(sPointer.pixels[i].data(), sPointer.w[i], sPointer.h[i], factor, &big))
+                    continue;
+                int bw = sPointer.w[i] * factor, bh = sPointer.h[i] * factor;
+                SDL_Surface* s = SDL_CreateSurfaceFrom(bw, bh, SDL_PIXELFORMAT_RGBA32, big.data(), bw * 4);
+                if (s) {
+                    sPointer.cursors[i] = SDL_CreateColorCursor(s, 0, 0);   // (the click: the top-left pixel)
+                    SDL_DestroySurface(s);
+                }
+            }
+            sPointer.factor = factor;
+        }
+        want = pressed && sPointer.cursors[1] ? sPointer.cursors[1] : sPointer.cursors[0];
+    }
+    if (want != sPointer.shown) {
+        SDL_SetCursor(want ? want : SDL_GetDefaultCursor());
+        sPointer.shown = want;
+    }
+}
 
 // The window title is the Context's short name.
 const std::string kAppName = "Ship Of Amann";
@@ -868,12 +938,17 @@ int main(int argc, char** argv) {
     // 3 upscaled: the default since 2026-11-23; a config that has the line keeps its own).
     auto cvars2d = context->GetChildren().GetFirst<Ship::ConsoleVariable>();
     if (cvars2d) {
-        Port_Image2DSetSetting((Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", kPortImage2DDefault));
+        // (U46: a script runs with the defaults and never saves: before, a script that changed a setting wrote it into the
+        // player's config, and the next script started from it: check everything's `menus` failed after `mouse-menus`)
+        bool scripted = Port_EnhanceIsScripted();
+        Port_Image2DSetSetting(scripted ? kPortImage2DDefault
+                                        : (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", kPortImage2DDefault));
         // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others
         static std::shared_ptr<Ship::ConsoleVariable> sCvars2d = cvars2d;
         // (libultraship writes the CVars to the config only when asked: Save() after each change, so a setting
         // survives a crash or a closed window; found in H2 when none of them had been saved)
         Port_Image2DSetSaver([](Port_Image2DFilter f) {
+            if (Port_EnhanceIsScripted()) return;   // (U46)
             sCvars2d->SetInteger("gAmann2DFilter", f);
             sCvars2d->Save();
         });
@@ -884,13 +959,15 @@ int main(int argc, char** argv) {
         // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no (the options line, stage I3); off
         // until the key
         // the mouse in menus (port/mouse_menu.h, U45): on unless the CVar says no (the Controls page's line)
-        Port_MouseMenuSetEnabled(sCvars2d->GetInteger("gAmannMouseMenus", 1) != 0);
+        Port_MouseMenuSetEnabled(scripted || sCvars2d->GetInteger("gAmannMouseMenus", 1) != 0);
         Port_MouseMenuSetSaver([](bool on) {
+            if (Port_EnhanceIsScripted()) return;   // (U46)
             sCvars2d->SetInteger("gAmannMouseMenus", on ? 1 : 0);
             sCvars2d->Save();
         });
-        Port_SprintSetAllowed(sCvars2d->GetInteger("gAmannSprint", 1) != 0);
+        Port_SprintSetAllowed(scripted || sCvars2d->GetInteger("gAmannSprint", 1) != 0);
         Port_SprintSetSaver([](bool allowed) {
+            if (Port_EnhanceIsScripted()) return;   // (U46)
             sCvars2d->SetInteger("gAmannSprint", allowed ? 1 : 0);
             sCvars2d->Save();
         });
@@ -903,6 +980,7 @@ int main(int argc, char** argv) {
                 if (level != 0) Port_EnhanceLoaded(i, (u8)(level > 0 && level < 256 ? level : 0));   // N10: both sets
             }
         Port_EnhanceSetSaver([](const char* cvar, int level) {
+            if (Port_EnhanceIsScripted()) return;   // (U46: "never saves", now held to)
             sCvars2d->SetInteger(cvar, level);
             sCvars2d->Save();
         });
@@ -1015,6 +1093,8 @@ int main(int argc, char** argv) {
             bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
             bool right = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_RIGHT);
             Port_PadSetMouse(left, right, look, look ? delta.x : 0, look ? delta.y : 0);
+            // (U46f) Jeremy's pointer pictures for a menu's pointer (pressed while the left button is down)
+            PointerShow(exeDir, (int)window->GetHeight(), wantCursor && !panel, left);
         }
         {   // (S11) the controls pop-up: the pad's View or the keyboard's Tab (the N64's button word has no bit for
             // them), and which device was used last for its labels. The keyboard: libultraship's last key down

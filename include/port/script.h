@@ -83,6 +83,11 @@
 //                                            slider's drag). The condition
 //                                            `pointer` is 1 while the pointer is up for a menu (port/mouse_menu.h)
 //                                            (`master`: the MASTER volume in hundredths, U46a)
+//                                            (`menu-pick`: the shop's line k, the pack's 100 + k, a trainer's lesson;
+//                                            `menu-fresh`: 1 while the value / cost lines show it, U46b; also
+//                                            the party page's line; `menu-list`, `member`, `weapon`: U46c;
+//                                            `calendar`: CAMP 0, HUNT 1, JOURNAL 2, U46d; `target`: the fighter
+//                                            chosen while a battle target is chosen, -1 not, U46e)
 //   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`

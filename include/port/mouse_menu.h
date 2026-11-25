@@ -19,16 +19,29 @@
 #include "typedefs.h"
 
 class BaseWidget;
+class WidgetDollMenu;
 
 enum Port_MouseKind : u8 {
     PORT_MOUSE_LIST, PORT_MOUSE_COMBAT_LIST, PORT_MOUSE_OPTION_LINE, PORT_MOUSE_OPTION_ARROW,
     PORT_MOUSE_OPTION_SLIDER,   // (U46a) a volume bar: a press sets the volume where it is, held it drags
+    PORT_MOUSE_FAST_LIST,       // (U46b) a WidgetFastScrollMenu's entry: the party pages', shops' and trainers' lists
+    PORT_MOUSE_FAST_OTHER,      // (U46b) an entry of the list beside the one the buttons move (a shop's other side,
+                                //        the member's own list at a trainer): a click goes to it
+    PORT_MOUSE_PARTY,           // (U46c) the party page: a portrait (index 0-3: the member), a doll slot (100 + slot),
+                                //        the shown list's title (200: the next list), the page arrows (300 left, 301 right)
+    PORT_MOUSE_CALENDAR,        // (U46d) the calendar page's choices: CAMP (0), HUNT (1), JOURNAL (2); the widget: the page
+    PORT_MOUSE_PAGE_ARROW,      // (U46d) a pause page's arrow picture (-1: the page left, L; +1: right, R), lit under the pointer
+    PORT_MOUSE_BATTLE_FIGHTER,  // (U46e) a fighter who may be chosen (index: the combat entity); src/port/mouse_battle.cpp
+    PORT_MOUSE_BATTLE_GROUND,   // (U46e) an area spell's aim: the ground under the pointer
 };
 
 // Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)
 void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1);
 void Port_MouseTargetList(BaseWidget* scrollMenu, bool combat);   // a scroll menu's visible entries (if it pulses)
+void Port_MouseTargetFastList(BaseWidget* fastScrollMenu);         // (U46b) a WidgetFastScrollMenu's visible entries
+void Port_MouseTargetDollMenu(WidgetDollMenu* doll);   // (U46c) the party page's portraits, doll, list title, page arrows
 // A modal widget's drawing (a question box, the options page): its targets and its children's are the frame's only ones
+bool Port_MouseIsLit(BaseWidget* picture);   // (U46d) the picture is lit under the pointer (drawn only then: the calendar's arrow)
 void Port_MouseModalBegin();
 void Port_MouseModalEnd();
 // The frame's display list ends (Graphics::EndList): pick, hover, click
@@ -56,6 +69,21 @@ void Port_MouseMenuSetEnabled(bool on);
 const char* Port_MouseMenuOptionText();
 void Port_MouseMenuOptionFlip();
 void Port_MouseMenuSetSaver(void (*saver)(bool));
+
+// (U46e, src/port/mouse_battle.cpp) Battle targets: the zone engine's camera each frame; the fighters (or the ground)
+// as targets while a target is chosen; what pointing / a click does; the projection (world -> the game's screen) and
+// the ground under a screen point
+struct SceneData;
+struct vec3f;
+void Port_MouseBattleCamera(SceneData* cameraScene, const vec3f* eye, const vec3f* aim);
+void Port_MouseBattleTargets();
+int Port_MouseBattleCursor();
+// The battle camera holds still while the mouse aims (CombatCamera.cpp); the pad stepping the aim lets it go
+bool Port_MouseBattleCameraHeld();
+void Port_MouseBattleAimByPad();   // the script's condition `target`: the fighter being chosen (-1: not choosing)
+u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click);
+bool Port_MouseProject(float x, float y, float z, float* sx, float* sy);
+bool Port_MouseGroundAt(float sx, float sy, float groundY, float* gx, float* gz);
 
 // For the data check: the pick among targets (the topmost containing the point; modal groups first), -1 for none
 struct Port_MouseTestTarget { float x0, y0, x1, y1; int modalGroup; };

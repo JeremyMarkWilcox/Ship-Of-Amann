@@ -2564,6 +2564,68 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   scripts (`mouse <x> <y> hold` / `release`); the script condition `master` (MASTER in hundredths). The volumes' saver
   does nothing in a script run (a script's drags never reach the player's config). `mouse-menus` drags MASTER (25, 50,
   let go, back to full; a shot while held). 454 checks.
+- [x] **U46b. The party pages' lists, a shop's other side, a trainer** (2026-11-25; Jeremy: trainers "like the shop").
+  Found on the way: U45 never reached the party menu's lists (the inventory, spells, skills and stats, a shop's two
+  lists, a trainer's): they are `WidgetFastScrollMenu`s, not the `WidgetScrollMenu`s U45 hooked, so in a shop the
+  pointer was up and a click did nothing; and the pause menu's other pages, drawn beside the shown one off the window,
+  counted as targets. Now `WidgetFastScrollMenu::Render` registers its visible entries (`Port_MouseTargetFastList`,
+  `PORT_MOUSE_FAST_LIST`), targets off the window are dropped (`Port_PictureWideExtra`), and pointing at an entry does
+  what Up / Down do besides (`AfterHighlight`: the shop's value line, a lesson's costs and the member's matching entry,
+  the experience lines after a battle; before, U45's hover only moved the highlight, and those stayed on the old
+  line). The list beside the one the buttons move (`PORT_MOUSE_FAST_OTHER`): in a shop a click on the other side goes
+  there, on the line clicked (its line highlighted, then Left / Right); at a trainer a click on the member's own entry
+  picks the lesson for it when the trainer teaches it (else nothing). Script conditions `menu-pick` and `menu-fresh`
+  (`Port_ToolsMenuPick` / `Port_ToolsMenuFresh`: the value and cost lines worked out again and compared); new script
+  `mouse-shops` (Becan's shop and trainer; fails without `AfterHighlight`: three stale lines).
+- [x] **U46c. The party page** (2026-11-25; Jeremy on the doll: a click takes the item off, "agreed").
+  `Port_MouseTargetDollMenu` (from `WidgetDollMenu::Render`; kind `PORT_MOUSE_PARTY`): a small portrait, clicked, shows
+  that member (the shorter way round: C-left shows the next member, C-right the one before; one press each time the
+  portraits have stopped sliding, `WidgetDollMenu::IsAnimated`); a doll slot (the original never selects them) points
+  at its item in the item list (`DollSlotEntry`: the member's carried entry with that ID, the n-th of a ring or a scroll
+  worn twice; only while the item list is the one shown) and a click is A on it (taken off; a right click its
+  details, Q41's); the shown list's title, clicked, slides to the next list (as Left; not in a shop); the page arrows
+  at the bottom (`WidgetDollMenu::portPageArrows`, both or in a battle the left only) turn the page (L / R) and light up
+  in the title's gold under the pointer (their own colour given back after, only while the picture is still a target).
+  Script conditions `menu-list`, `member`, `weapon` (and `menu-pick` on the party page); new script `mouse-party`.
+  `AMANN_MOUSE_LOG=2` also logs the targets every two seconds (menus that slide into place).
+- [x] **U46d. The calendar page and the page arrows** (2026-11-25). CAMP, HUNT and JOURNAL are targets
+  (`PORT_MOUSE_CALENDAR`, registered in `WidgetCalendar::Render`): pointing chooses (`Port_CalendarMouseSelect`, as Up /
+  Down), a click is A. Before, the page had no targets, so the pointer hid there and a click was A on CAMP. The world
+  map has no buttons in the original: nothing added on it. The pause pages' arrows (`PORT_MOUSE_PAGE_ARROW`, lit
+  under the pointer like the party page's): the options list's arrow to the right (`WidgetOptionsSubstruct::portArrow`;
+  the pause menu only, not the title) and the calendar's arrow to the left (in its background picture, beside JOURNAL:
+  the target over it, and `WCSub::portArrow`, the game's `BORG8_SliderArrowL`, drawn over it in gold only while the
+  pointer is on it, `Port_MouseIsLit`; the first build drew a second arrow at the party page's place, seen on Windows). Script condition `calendar`; `mouse-party` goes round the three pages by their arrows.
+- [x] **U46e. Choosing a battle target with the mouse** (2026-11-25). `src/port/mouse_battle.cpp`: while an attack's,
+  a one-target spell's or a throw's / shot's target is chosen (combat states 9, 10, 18; a spell for more than one
+  keeps the game's choice), every fighter who may be chosen is a target (`PORT_MOUSE_BATTLE_FIGHTER`): the box from
+  its feet to its head (the entity's height; at least 12 x 16 pixels), placed with the zone engine's camera
+  (`handleZoneEngineFrame` hands over the view point and the aim, `Port_MouseBattleCamera`; the camera's field of view
+  and 4:3 aspect). Pointing chooses (`Targets_SetCursor`, the attacker turns to it, a throw's marker moves), a click is
+  A. An area spell (state 11): the whole screen is the target (`PORT_MOUSE_BATTLE_GROUND`), the marker goes to the
+  ground under the pointer (`Port_MouseGroundAt`, at the caster's feet' height), held inside the grid and the spell's
+  range as the stick holds it. While the mouse aims the battle camera holds still (`Port_MouseBattleCameraHeld` in
+  `CombatCamera.cpp`: it follows the marker and the attacker's facing, so the fighters slid away under the pointer);
+  the pad stepping the aim lets it follow again (`Port_MouseBattleAimByPad` in `Controls.cpp`). Measured: the
+  projection equals the game's own view and projection matrices (the camera scene's `matrixD` x `matrixE`) to 0.1
+  pixel (`AMANN_MOUSE_LOG`). Script condition `target`; new script `mouse-battle` (the bow's aim at three rats); a data
+  check (the aim at the screen's middle, a ground point there and back). Not run: an attack's, a spell's and an area
+  spell's choice by the mouse (no script reaches them yet: on Windows by hand). 455 checks.
+- [x] **U46f. Jeremy's pointer pictures** (2026-11-25; Jeremy: 16 x 16, "top left like a normal one", maybe a second
+  picture for the click). `port/cursor_art.h` / `src/port/cursor_art.cpp` (plain: the hard-edged enlargement, the size,
+  where to look) and `port/main.cpp` (`PointerShow`: the PNGs read with libultraship's stb_image, made SDL colour
+  cursors, made again when the window's height changes): `cursor.png` (and `cursor-press.png` while the left button is
+  down) is a menu's pointer at the game's pixel size (the window's height / 240, rounded), clicking with its top-left
+  pixel; without it the system's arrow, as before; the F2 panel keeps the arrow. Looked for in `cursor/` beside the
+  exe, then `assets/cursor/` under the start folder (the repo: `assets/cursor/README.md`); `tools/port/package.ps1`
+  copies them into the testers' zip when they are there. The exe links libultraship's `stb` (`CMakeLists.txt`).
+  Not in screenshots (the system draws a cursor over the window). A data check (the enlargement, the sizes). 456 checks.
+- [x] **U46g. A script never touches the player's settings** (2026-11-25; found by Jeremy's check everything: `menus`
+  FAILED at its 2D filter, starting at SMOOTH, not the default). A script read the 2D filter, MOUSE IN MENUS and SPRINT
+  from the player's config and saved them when it changed them (`mouse-menus` clicks the 2D filter: since U45 every run
+  left it changed in the config, and the next script started from it). Now a script (`Port_EnhanceIsScripted`) starts
+  them at their defaults and none of their savers write (nor the enhancements': `port/main.cpp`), as the volumes
+  already did (U46a). Lead-ins (Play here, a report's save, a story point) keep the player's settings.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

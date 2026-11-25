@@ -8,6 +8,7 @@
 #include "port/controls_help.h"
 #include "port/flag_patch.h"
 #include "port/mouse_menu.h"   // U45 (Q48)
+#include "port/cursor_art.h"   // U46f
 #include "check_report.h"
 #include "check_borg.h"
 #include "check_sched.h"
@@ -2331,6 +2332,32 @@ static void CheckMouseMenus() {
     Check(v0 == 0.0f && vq > 0.2499f && vq < 0.2501f && vlo == 0.0f && vhi == 1.0f,
           "mouse in menus (U46a): a slider's value at the pointer: the bar's left end %.2f, a quarter along %.2f, "
           "left of it %.2f, right of it %.2f", v0, vq, vlo, vhi);
+    // (U46e) the battle's projection: the camera's aim is the screen's middle; a point on the ground projected and the
+    // ground found again under it give the point back (the camera 6 up and 8 back, 45 degrees, 4:3)
+    vec3f eye = {10.0f, 6.0f, 18.0f}, aim = {10.0f, 1.0f, 10.0f};
+    Port_MouseBattleCamera(nullptr, &eye, &aim);
+    float ax = 0, ay = 0, px = 0, py = 0, gx = 0, gz = 0;
+    bool projected = Port_MouseProject(aim.x, aim.y, aim.z, &ax, &ay) && Port_MouseProject(12.5f, 0.0f, 7.0f, &px, &py) &&
+                     Port_MouseGroundAt(px, py, 0.0f, &gx, &gz);
+    float behindX = 0, behindY = 0;
+    bool backSide = Port_MouseProject(10.0f, 6.0f, 25.0f, &behindX, &behindY);
+    Check(projected && ax > 159.9f && ax < 160.1f && ay > 119.9f && ay < 120.1f && gx > 12.49f && gx < 12.51f &&
+              gz > 6.99f && gz < 7.01f && !backSide,
+          "mouse in menus (U46e): the battle camera's aim at the screen's middle (%.1f, %.1f); the ground at (12.5, 7) on "
+          "the screen at (%.1f, %.1f) and found again under it (%.2f, %.2f); a point behind the camera not on it",
+          ax, ay, px, py, gx, gz);
+    // (U46f) the pointer's picture at the game's pixel size: a 2 x 1 picture made 3 times bigger keeps its pixels in
+    // 3 x 3 blocks; a 1440-line window is 6 times the 240 lines, 1080 rounds to 5, a tiny one stays 1
+    const u8 tiny[8] = {255, 0, 0, 255, 0, 0, 255, 128};
+    std::vector<u8> big;
+    bool scaled = Port_CursorScale(tiny, 2, 1, 3, &big) && big.size() == 6 * 3 * 4;
+    bool blocks = scaled && big[0] == 255 && big[(2 * 6 + 2) * 4] == 255 && big[(2 * 6 + 3) * 4 + 2] == 255 &&
+                  big[(1 * 6 + 5) * 4 + 3] == 128 && big[(0 * 6 + 3) * 4] == 0;
+    bool refused = !Port_CursorScale(tiny, 0, 1, 3, &big) && !Port_CursorScale(tiny, 2, 1, 0, &big);
+    int f1440 = Port_CursorFactor(1440), f1080 = Port_CursorFactor(1080), f100 = Port_CursorFactor(100);
+    Check(blocks && refused && f1440 == 6 && f1080 == 5 && f100 == 1,
+          "mouse in menus (U46f): the pointer's picture in hard blocks at the game's pixel size (%s); a window 1440 high: "
+          "%d, 1080: %d, 100: %d", blocks ? "yes" : "no", f1440, f1080, f100);
 }
 
 static void CheckModOrder() {

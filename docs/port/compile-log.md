@@ -4884,3 +4884,57 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux, `/tmp/soa`): 454 checks; `mouse-menus` (the drag: 25, 50, held off the bar, let go, full), `menus`
   and the five sound scripts pass, the sounds unchanged; `port/main.cpp` syntax-checked, the changed `src/` files without
   `-fpermissive`.
+
+## 2026-11-25: U46b, the party pages' lists, a shop's other side, a trainer
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`Port_MouseTargetFastList`, the fast lists' kinds, the party
+  menu's roles, `AfterHighlight`, targets off the window dropped), `src/ui/widgets/FastScrollMenu.cpp` (the hook),
+  `include/port/tools.h` + `src/port/tools.cpp` (`Port_ToolsMenuPick`, `Port_ToolsMenuFresh`), `src/port/script.cpp` +
+  `include/port/script.h` (`menu-pick`, `menu-fresh`), new `tools/port/scripts/mouse-shops.txt` (on
+  `tools/port/check/everything.txt`).
+- Checked (Linux): 454 checks; `mouse-shops` passes, and fails without `AfterHighlight` (the value line and the
+  lesson's costs stale: three `menu-fresh` lines); `mouse-menus`, `shop-tour-tools`, `trainer-close`, `bug-b57`,
+  `item-details` and the five sound scripts pass, the sounds unchanged; the changed `src/` files without `-fpermissive`.
+
+## 2026-11-25: U46c, the party page
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`Port_MouseTargetDollMenu`, `PORT_MOUSE_PARTY`, `DollSlotEntry`,
+  the portrait's steps, the lit picture, `AMANN_MOUSE_LOG=2`), `include/ui/widgets/DollMenu.h` +
+  `src/ui/menus/party/DollMenu.cpp` (`portPageArrows`, the hook), `include/port/tools.h` + `src/port/tools.cpp`
+  (`Port_ToolsMenuList`, `Port_ToolsMember`, `Port_ToolsWeapon`, the party page in `Port_ToolsMenuPick`),
+  `src/port/script.cpp` + `include/port/script.h`, new `tools/port/scripts/mouse-party.txt` (on everything.txt).
+- Checked (Linux): everything rebuilt (`WidgetDollMenu` grew two fields); 454 checks; `mouse-party`, `mouse-shops`,
+  `mouse-menus`, `pause`, `enhance-options`, `game-settings` and the five sound scripts pass, the sounds unchanged.
+
+## 2026-11-25: U46d, the calendar page and the page arrows
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`PORT_MOUSE_CALENDAR`, `PORT_MOUSE_PAGE_ARROW`),
+  `include/ui/widgets/Calendar.h` + `src/ui/menus/Calendar.cpp` (the targets, `Port_CalendarMouseSelect`, the new left
+  arrow), `include/ui/widgets/optionsMenu.h` + `src/ui/menus/options/OptionsMenu.cpp` (the list's arrow as a target),
+  `include/port/tools.h` + `src/port/tools.cpp` (`Port_ToolsCalendarChoice`), `src/port/script.cpp` +
+  `include/port/script.h` (`calendar`), `tools/port/scripts/mouse-party.txt`.
+- Checked (Linux): everything rebuilt (two substructs grew a field); 454 checks; `mouse-party` (round the pages by their
+  arrows), `hunt`, `menus`, `quest-guide`, `trek-popup` and the five sound scripts pass, the sounds unchanged.
+
+## 2026-11-25: U46e, choosing a battle target with the mouse
+- New `src/port/mouse_battle.cpp`; `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (the battle's kinds, Apply
+  with the pointer), `src/world/ZoneEngine.cpp` (the camera handed over), `src/combat/CombatCamera.cpp` (held while the
+  mouse aims), `src/combat/Controls.cpp` (the pad lets it go), `src/port/script.cpp` + `include/port/script.h`
+  (`target`), `port/check_data.cpp`, new `tools/port/scripts/mouse-battle.txt` (on everything.txt).
+- Checked (Linux): 455 checks; `mouse-battle` passes (before the camera was held, the first choice slid the rats away
+  from the pointer); the projection equals the camera scene's own matrices; `throw-target`, `battle-stick`,
+  `spell-movement`, `battle-tour-tools`, `combat-speed` and the five sound scripts pass, the sounds unchanged.
+
+## 2026-11-25: U46f, Jeremy's pointer pictures
+- New `include/port/cursor_art.h`, `src/port/cursor_art.cpp`, `assets/cursor/README.md`; `port/main.cpp` (`PointerArt`,
+  `PointerLoad`, `PointerShow`), `CMakeLists.txt` (the exe links `stb`), `port/check_data.cpp`, `tools/port/package.ps1`
+  (the pictures in the zip), `tools/port/linux_check/build.sh` (`--syntax` finds `stb_image.h`).
+- Checked (Linux): 456 checks; `port/main.cpp` syntax-checked with `build/dev44/_deps/stb`. Not run: the pictures on
+  Windows (a throwaway arrow in `build/dev44/cursor/` to try them).
+
+## 2026-11-25: U46g, a script never touches the player's settings
+- `port/main.cpp`: in a script the 2D filter, MOUSE IN MENUS and SPRINT start at their defaults; the 2D filter's, the
+  mouse's, sprint's and the enhancements' savers do nothing. Found by check everything on Windows (`menus`: the 2D filter
+  at SMOOTH, written into the config by an earlier script). `port/main.cpp` syntax-checked.
+- Windows (2026-11-25): built, 456 checks; the shots of `mouse-party`, `mouse-shops`, `mouse-battle` and `menus` seen (the
+  doll's hover, the lit page arrows, the shop's value line and the lesson's costs following the pointer); the pointer's
+  pictures loaded. The calendar's added arrow doubled one already in its background: now the background's is the target,
+  lit by the same picture drawn over it (`Port_MouseIsLit`); `mouse-party` and `hunt` pass on Linux.
+

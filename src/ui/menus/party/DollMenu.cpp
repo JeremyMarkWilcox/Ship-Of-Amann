@@ -24,6 +24,7 @@
 #include "engine/Controller.h"
 #include "engine/crash.h"
 #include "audio/SFX.h"
+#include "port/mouse_menu.h"   // PORT (U46c)
 
 #define SFX_SWITCH_MEMBER 0x739
 
@@ -72,11 +73,14 @@ u32 WidgetDollMenu::InitMenu(u8 unused, u8 list) {
         arrows->SetColor(COLOR_RED1);
         arrows->SetCoords(126, 207);
         this->Link(arrows);
+        this->portPageArrows = arrows;   // PORT (U46c)
+        this->portPageArrowsBoth = true;
     } else if (gGlobals.pause.pauseMenuState == PauseMenuState_Combat) {   // in combat only the left one
         WidgetBorg8* arrows = WidgetB8(BORG8_SliderArrowL);
         arrows->SetColor(COLOR_RED1);
         arrows->SetCoords(126, 207);
         this->Link(arrows);
+        this->portPageArrows = arrows;   // PORT (U46c)
     }
     return Controller::GetDelay(0);
 }
@@ -84,7 +88,10 @@ u32 WidgetDollMenu::InitMenu(u8 unused, u8 list) {
 // Draw the parts (not while the Controller Pak menu of the options is open).
 Gfx* WidgetDollMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     Gfx* ret;
-    if (gOptionsMenuContPak == 0) ret = RenderChildren(g, x0, y0, x1, y1);
+    if (gOptionsMenuContPak == 0) {
+        Port_MouseTargetDollMenu(this);   // PORT (U46c): the portraits, the doll, the list's title, the page arrows
+        ret = RenderChildren(g, x0, y0, x1, y1);
+    }
     else ret = g;
     return ret;
 }

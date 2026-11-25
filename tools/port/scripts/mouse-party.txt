@@ -1,0 +1,81 @@
+# U46c (the mouse's second round): the pause menu's party page with the mouse. Three members (Alaron, Sholeh and
+# Godric recruited). Pointing at a doll slot highlights Alaron's item there in the item list (his armour, his sword),
+# a click takes it off
+# (as A on it); a click on the list's title slides to the next list; a click on a small portrait shows that member (the
+# portraits slide round to it, one step after the other); the page arrows at the bottom light up under the pointer and
+# a click turns the page. U46d: on the calendar page CAMP, HUNT and JOURNAL follow the pointer; the arrow in its background (lit
+# in gold under the pointer) turns back to the party page, the party page's left arrow to the options page, whose list's arrow
+# turns to the right again. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-party.txt
+
+skip-splash
+start-game
+recruit Sholeh
+recruit Godric
+wait 120
+press-until popup 0 A every 60 timeout 1200   # ("... joins the party.")
+expect game 1
+press Start                              # the pause menu, on its options page
+wait-until game 8 timeout 300
+wait 90
+press R                                  # the party page
+wait 120
+expect pause 1
+expect member 0
+expect menu-list 0                       # the items
+mouse 76 123                             # the doll's chest slot: Alaron's armour highlighted in the list
+wait 10
+expect menu-pick 1
+mouse 36 127                             # the weapon slot: his sword (the list's first line)
+wait 10
+expect menu-pick 0
+screenshot mouse-party-01-doll
+mouse 36 127 click                       # taken off (A on it)
+wait 30
+expect weapon 0
+mouse 36 127 click                       # the slot is empty now: nothing
+wait 30
+expect weapon 0
+mouse 230 89 click                       # the list's title: the next list (the spells)
+wait 60
+expect menu-list 1
+mouse 230 89 click                       # and the next (the skills)
+wait 60
+expect menu-list 2
+mouse 108 51 click                       # the second small portrait: Godric (one step back round)
+wait 90
+expect member 2
+mouse 79 51 click                        # the first small portrait now: Alaron
+wait 90
+expect member 0
+mouse 163 211                            # on the right page arrow: it lights up
+wait 10
+screenshot mouse-party-02-arrow
+mouse 163 211 click                      # the page to the right: the calendar
+wait 120
+expect pause 2
+expect calendar 0                        # (U46d) CAMP chosen
+mouse 236 180                            # on HUNT: chosen (a click would be A on it)
+wait 10
+expect calendar 1
+mouse 220 198                            # on JOURNAL
+wait 10
+expect calendar 2
+mouse 236 162                            # back on CAMP
+wait 10
+expect calendar 0
+mouse 160 200                            # on the calendar's arrow (the background's, to the left): it lights up
+wait 10
+screenshot mouse-party-03-calendar
+mouse 160 200 click                      # the page to the left: the party page
+wait 120
+expect pause 1
+mouse 133 211 click                      # the party page's left arrow: the options page
+wait 120
+expect pause 0
+mouse 188 208 click                      # the options list's arrow (to the right): the party page again
+wait 120
+expect pause 1
+mouse off
+press Start
+wait 120

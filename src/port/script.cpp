@@ -53,7 +53,7 @@ enum class Op {
     HeapPoison,   // (the test audit, B83)
     Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target };
 
 struct Command {
     Op op;
@@ -143,6 +143,13 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "shop") *w = What::Shop;   // the shop tour: the lines the shop sells (-1 not in a shop)
     else if (s == "trainer") *w = What::Trainer;   // the shop tour: the lines of the trainer list shown (-1 not at a trainer)
     else if (s == "pointer") *w = What::Pointer;   // (U45) the mouse's pointer is up for a menu (1) or not (0)
+    else if (s == "menu-list") *w = What::MenuList;   // (U46c) the party page: the list shown, the member, the weapon
+    else if (s == "member") *w = What::Member;
+    else if (s == "weapon") *w = What::Weapon;
+    else if (s == "target") *w = What::Target;   // (U46e) the fighter chosen as a target (-1: not choosing)
+    else if (s == "calendar") *w = What::Calendar;   // (U46d) the calendar page's choice: CAMP 0, HUNT 1, JOURNAL 2
+    else if (s == "menu-pick") *w = What::MenuPick;   // (U46b) the shop's / pack's (100 +) / lesson's line chosen
+    else if (s == "menu-fresh") *w = What::MenuFresh;   // (U46b) the value and cost lines show it (1) or are stale (0)
     else if (s == "master") *w = What::Master;   // (U46a) the MASTER volume in hundredths (0-100)
     else if (s == "menujob") *w = What::MenuJob;   // the shop tour: `buy` / `sell` / `train` pending (1), done (0), failed (-1)
     else if (s == "answer") *w = What::AnswerState;   // the dialogue tour: `answer <k>` pending (1), picked (0), failed (-1)
@@ -188,11 +195,18 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::MenuJob: return Port_ToolsMenuJobState();
     case What::Pointer: return Port_MouseMenuShown() ? 1 : 0;
     case What::Master: return (int)(gAmannVolMaster * 100.0f + 0.5f);
+    case What::MenuPick: return Port_ToolsMenuPick();
+    case What::MenuFresh: return Port_ToolsMenuFresh();
+    case What::MenuList: return Port_ToolsMenuList();
+    case What::Member: return Port_ToolsMember();
+    case What::Weapon: return Port_ToolsWeapon();
+    case What::Calendar: return Port_ToolsCalendarChoice();
+    case What::Target: return Port_MouseBattleCursor();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target"};
     return kNames[(int)w];
 }
 
