@@ -84,6 +84,7 @@ script mouse-menus
 script mouse-shops
 script mouse-party
 script mouse-battle
+script mouse-battle-2
 script move-edge
 script no-return
 script pause-frames

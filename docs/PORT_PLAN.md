@@ -2626,6 +2626,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   left it changed in the config, and the next script started from it). Now a script (`Port_EnhanceIsScripted`) starts
   them at their defaults and none of their savers write (nor the enhancements': `port/main.cpp`), as the volumes
   already did (U46a). Lead-ins (Play here, a report's save, a story point) keep the player's settings.
+- [x] **U46h. The pointer pictures in the DirectX 11 window** (2026-11-25; Jeremy: "its still the same cursor"). U46f
+  made SDL cursors, but with the DirectX 11 backend libultraship opens its own Win32 window (class `N64GAME`), which
+  SDL's cursors never reach: the system's arrow stayed. `port/main.cpp` (`PointerFindWindow`, `PointerWinCursor`,
+  `PointerWinSet`): when that window exists the pictures are made Win32 cursors (a 32-bit DIB with alpha, the click
+  at the top-left pixel) and set as the window class's cursor, so Windows keeps them as the mouse moves; OpenGL keeps
+  SDL's. Windows (both games): the hand shown, the log's "as Windows cursors". A stale test arrow in
+  `build/dev44/cursor/` (looked at before `assets/cursor/`) had also hidden Jeremy's pictures: replaced.
+- [x] **U46i. The rest of U46e's choices by the mouse, run** (2026-11-25): new script `mouse-battle-2`: three fights
+  against three Giant Rats, Alaron ending his turns until rats are beside him: the Short Sword's choice (state 9),
+  Lightning at rank 2 (state 10, one target: rank 1 reaches one rat only, rank 3 hits more and chooses by itself) and
+  Fireball (state 11): pointing chooses, the sky changes nothing, a click strikes / casts. Measured with a throwaway
+  log: the area marker lands at the ground under the pointer (a rat's feet within 0.4 units) and is held at the
+  spell's range (15.0) when the pointer is far off. No code change: all three worked as built.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

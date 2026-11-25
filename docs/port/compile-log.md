@@ -4938,3 +4938,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
   pictures loaded. The calendar's added arrow doubled one already in its background: now the background's is the target,
   lit by the same picture drawn over it (`Port_MouseIsLit`); `mouse-party` and `hunt` pass on Linux.
 
+## 2026-11-25: U46h, the pointer pictures in the DirectX 11 window
+- `port/main.cpp`: with libultraship's Win32 window (DirectX 11) the pictures are Win32 cursors set as its class's
+  cursor (SDL's never reached that window). Checked: the Win32 part compiled with MinGW (all warnings), `main.cpp`
+  syntax-checked; Windows (Ship Of Amann and Eternal Chaos): built, the hand shown, logged "as Windows cursors".
+
+## 2026-11-25: U46i, the sword's, a spell's and an area spell's choice by the mouse
+- New `tools/port/scripts/mouse-battle-2.txt` (on everything.txt). No code change.
+- Checked (Linux): `mouse-battle-2` passes; 456 checks (the new script on the list).
+
