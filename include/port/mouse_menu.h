@@ -36,6 +36,7 @@ void Port_MouseFrameDone();
 void Port_MouseSetPointer(float x, float y);
 void Port_MouseAddWheel(float notches);
 void Port_MouseLeftPress();
+u32 Port_MouseLeftPresses();   // (the data check: the presses counted so far)
 // The window's pixel to the game's screen pixels (the 4:3 centre, the window as high as the screen's 240 lines)
 void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy);
 

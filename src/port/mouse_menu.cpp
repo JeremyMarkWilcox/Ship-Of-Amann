@@ -187,6 +187,10 @@ void Port_MouseLeftPress() {
     std::lock_guard<std::mutex> g(sLock);
     sLeftPresses++;
 }
+u32 Port_MouseLeftPresses() {
+    std::lock_guard<std::mutex> g(sLock);
+    return sLeftPresses;
+}
 void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy) {
     if (height <= 0) height = SCREEN_HEIGHT;
     float scale = (float)height / SCREEN_HEIGHT;

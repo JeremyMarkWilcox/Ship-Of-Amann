@@ -2545,6 +2545,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   on the Controls page. `AMANN_MOUSE_LOG=1` logs the targets. Linux: 452 checks (the mapping and the pick), the 101
   scripts, the five sounds unchanged. Second round (not built): the party pages' gear doll and grid, the world map,
   battle targeting, a shop's other list (a click there could switch to it), dragging a slider; Jeremy's cursor art.
+- [x] **U45b. The mouse's clicks on Windows** (2026-11-25; Jeremy: "The mouse moves in the menu correctly but does not
+  interact with the button on click"). `Port_PadSetMouse` stored the left button's new state before comparing it with
+  the old, so no press was ever counted (scripts call `Port_MouseLeftPress` directly: `mouse-menus` passed). Fixed in
+  `src/port/pad.cpp`; a data check hands the button over as the program does and counts the clicks (it fails without
+  the fix: 0 of 2). 453 checks.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

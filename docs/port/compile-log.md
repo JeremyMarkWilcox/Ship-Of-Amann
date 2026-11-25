@@ -4862,3 +4862,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux, `/tmp/soa`): 452 checks; all 101 scripts pass (`mouse-menus` new); the five sounds unchanged; a copy of
   `bug-b84` with the mouse on: the pointer shows exactly while its answers are up. `port/main.cpp` syntax-checked
   (`--syntax`), the other changed `src/` files without `-fpermissive`.
+- Committed by Jeremy: `caab82b`. Windows: the hover worked, clicks didn't (U45b).
+
+## 2026-11-25: U45b, the mouse's clicks on Windows
+- `src/port/pad.cpp` `Port_PadSetMouse`: the press compared before the new state is stored. `include/port/mouse_menu.h`,
+  `src/port/mouse_menu.cpp`: `Port_MouseLeftPresses` (for the check). `port/check_data.cpp`: the clicks counted.
+- Checked (Linux): 453 checks; the new check fails with the old order (a throwaway build: 0 clicks of 2).

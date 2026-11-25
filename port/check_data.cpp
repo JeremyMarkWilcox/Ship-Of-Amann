@@ -2309,6 +2309,17 @@ static void CheckMouseMenus() {
     int topmost = Port_MouseTestPick(plain, 2, 60, 15), none = Port_MouseTestPick(plain, 2, 200, 200);
     int behind = Port_MouseTestPick(boxed, 3, 10, 10), lastBox = Port_MouseTestPick(boxed, 3, 135, 107),
         olderBox = Port_MouseTestPick(boxed, 3, 125, 115);
+    // the window's left button, as port/main.cpp hands it over each frame: one press counted per press (U45's first
+    // build read the button's new state before comparing, so no press was ever counted: clicks did nothing on Windows)
+    u32 before = Port_MouseLeftPresses();
+    Port_PadSetMouse(false, false, false, 0, 0);
+    Port_PadSetMouse(true, false, false, 0, 0);
+    Port_PadSetMouse(true, false, false, 0, 0);
+    Port_PadSetMouse(false, false, false, 0, 0);
+    Port_PadSetMouse(true, false, false, 0, 0);
+    Port_PadSetMouse(false, false, false, 0, 0);
+    u32 counted = Port_MouseLeftPresses() - before;
+    Check(counted == 2, "mouse in menus (U45): two presses of the window's left button count as two clicks (%u)", counted);
     Check(mapOk && topmost == 1 && none == -1 && behind == -1 && lastBox == 2 && olderBox == -1,
           "mouse in menus (U45): the window's (960, 540) of 1920 x 1080 is the screen's (%.1f, %.1f), its corner (%.1f, %.1f); "
           "the topmost target under the pointer (%d), none on empty space (%d); while a box is up the menu behind it (%d) "
