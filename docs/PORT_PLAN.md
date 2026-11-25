@@ -2779,6 +2779,42 @@ What the tests cover, what they miss and a ranked list: `claude/SOA_TEST_AUDIT.m
   freed map was still intact); `bug-b84` "AllocScriptCamera: No Free Cameras!". `docs/BUGS.md`: the four rows' Test
   column (no fixed row is left without a test); the three scripts on both lists. 445 checks (two new). Found on the
   way: "Return this Book" sets 503 (the dialogue tour's DL-03 and `DialogueActors.cpp`'s comment said unsets).
+- [x] **TA8b. The optional steps on the story path** (2026-11-24, item 8's "then the optional steps"; Jeremy: the
+  four tasks back to back). M16 and every O step but O07 (on the main path: `yeraza-dinner`) as **side steps**:
+  `step <id> side` (`src/port/story.cpp`) plays from the point of the main step before it (the side steps between
+  passed over), gets every check a step gets and a point of its own, and the run then loads that main step's point
+  again: nothing a side step does reaches the main path, and its lines don't count in the main steps' path hashes. 19
+  side steps after the main step that first allows each (`docs/STORY_RUN.md`, "The path so far"); 66 steps pass on
+  Linux (2,673 s of game time, about 80 s; `slow` 2,704 s). What they needed, in their comments: talks that start by
+  themselves at the warp (no `dialogue` line), the warp's height in interiors and the bog, `roll 1` and a Troubadour
+  for Tamberlain's two skill checks (O11, O12), `answer last` for Shamsuk's journal (its seasons are a Loremaster
+  roll), the skip tool on before a fight. **Found:** `M21-keeper` met its three parties by walking into them, which
+  after a side step's load missed (they had wandered elsewhere): `fight <object>` for each now, and no more `battles
+  on`. M30a's compare failed where the clock passed into the night between its dump and its load: computed flags
+  that read the part of the day and a story flag (5006, 5022, 5255, 5378) weren't allowed; `src/port/state_dump.cpp`
+  `ClockOrSame` allows a computed flag whose inputs are calendar flags or the same in both, one calendar flag at
+  least having moved. V5's step labels went by `main`, so M16 (optional with a main id) read "O-84" and `story-run
+  from M16` found no step: `Port_GuideLabel` by the id; the data check's guide section checks every label names its
+  step (it fails with the old code).
+- [x] **TA7. Check everything for the release build** (2026-11-24, finding 8): `check-everything.bat [<folder>]
+  [quick|<list>]`: a folder under `build\` (`release`) runs that build's exe, its report and logs in that folder; a
+  folder other than dev44 has its screenshots compared with dev44's approved copies (new and newer ones copied).
+  `tools/port/package.ps1` warns when the build hasn't passed the full list since its exe was built. README ("A build
+  for testers") and `docs/CHECK_EVERYTHING.md`. `build\release`'s exe (2026-11-07) predates check everything: build
+  it again first.
+- [x] **TA6. One frame loop and one way in for the program and the Linux check** (2026-11-24, finding 1).
+  `src/port/run_frame.cpp` (`include/port/run_frame.h`): `Port_RunFrame`, one frame as both run it: its retraces
+  (`Port_FrameRetraces`: the turbo, or the conversation skip's 8), the script or lead-in stepped before each one with
+  the state the retrace before left, the draw skipped but for the last (the program's hooks: the draw, a script's
+  `render` height; the Linux check's: its log of the states), then the watchdog's beat. The Linux check now steps in the
+  program's frames (it stepped one retrace at a time). `src/port/launch.cpp` (`include/port/launch.h`): what the
+  switches start, from `port/main.cpp`: each lead-in's lines and name (`--story-point` with `--record-steps`, `--try`,
+  `--play-here`, `--load-save`), the throwaway paks, the start-up box, `--load-save`'s file, `--story-run`'s script;
+  the Linux check takes the same switches (`check --story-point|--try|--load-save|--play-here <frames> <dir> ...`).
+  The data check's new section "the way in" (3 checks: 448) tests each switch. **Each catches its bug of 2026-11-23**
+  (Linux, throwaway builds): with `--load-save` left out of the throwaway paks, the paks' check fails; with the turbo
+  loop's frame-first state, the Linux check's fast story run fails at M02, as Windows did. The 100 scripts and the
+  five sounds unchanged, the story run's 66 steps the same (2,673 s). `port/main.cpp`: syntax-checked on Linux only.
 
 ## HD pictures (2026-11-23)
 

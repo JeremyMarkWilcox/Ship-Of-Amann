@@ -294,6 +294,34 @@ bool FollowsClock(u16 flag, int depth) {
     return true;
 }
 
+// Whether a flag may read otherwise in the two states only because the clock moved (*clock: a calendar flag did): the
+// same in both, a calendar flag (2299-2320), or a computed one whose inputs are each of these. A rule that reads the
+// part of the day and a story flag (5006: 5284, the day, set and 5005 clear) changes with the clock while its story
+// flag stays; FollowsClock (every input a calendar flag) kept it a difference (the story run's M30a with the side
+// steps before it, 2026-11-24: the clock passed into the night between its dump and its load).
+bool ClockOrSame(u16 flag, const std::map<std::string, std::string>& a, const std::map<std::string, std::string>& b,
+                 int depth, bool* clock) {
+    if (!gameStates || flag >= gameStates->flagTotal || depth > 8) return false;
+    if (flag <= FLAG_True) return true;   // (the constants)
+    char k[24];
+    snprintf(k, sizeof k, flag < gameStates->bitFlags ? "flag.%d" : "cflag.%d", (int)flag);
+    auto x = a.find(k);
+    auto y = b.find(k);
+    if ((x == a.end() ? std::string() : x->second) == (y == b.end() ? std::string() : y->second)) return true;
+    const Struct_State* st = &gameStates->States_pointer[flag];
+    if (st->type >= FLAG_BIT) {
+        if (flag < 2299 || flag > 2320) return false;
+        *clock = true;
+        return true;
+    }
+    int n = st->length > 16 ? 16 : st->length;
+    if (n == 0) return false;
+    const u16* inputs = gameStates->other_pointer + st->shortB;
+    for (int i = 0; i < n; i++)
+        if (inputs[i] != 0xFFFF && !ClockOrSame(inputs[i], a, b, depth + 1, clock)) return false;
+    return true;
+}
+
 bool Numbers(const std::string& a, const std::string& b, double tol) {
     char* ea;
     char* eb;
@@ -374,6 +402,11 @@ bool Port_StateCompare(const std::string& name, const std::vector<std::string>& 
         else return k == "clock.moon" || k.compare(0, 8, "weather.") == 0;
         return (n >= 2299 && n <= 2318) || (n >= 5275 && n <= 5284) || n == 5726 || (n >= 0 && FollowsClock((u16)n, 0));
     };
+    auto clockMoved = [&](const std::string& k) {   // (a computed flag that reads the clock and story flags that stayed)
+        if (k.compare(0, 6, "cflag.") != 0) return false;
+        bool clock = false;
+        return ClockOrSame((u16)atoi(k.c_str() + 6), before, after, 0, &clock) && clock;
+    };
     for (const std::string& k : order) {
         auto a = before.find(k);
         auto b = after.find(k);
@@ -391,7 +424,7 @@ bool Port_StateCompare(const std::string& name, const std::vector<std::string>& 
                    vb.compare(vb.size() - 35, 35, "in the party (the slot mirrors him)") == 0) {
             // (a companion who joined since the last load: the save writes his mirror into his slot; story run, M06)
             reason = "a party member's slot: the save writes his mirror into it";
-        } else if (dayMoved && calendarKey(k)) {
+        } else if (dayMoved && (calendarKey(k) || clockMoved(k))) {
             reason = "the calendar or the weather: the clock passed into another day or part of the day";
         } else if (k == "clock.raw" && frames >= 0) {
             // (no more than the frames allow: the clock stops in the pause menu, where play time runs on)

@@ -32,6 +32,23 @@ if ($stamp -like "*-dirty") {
     Write-Warning "This exe was built at $stamp, but the repo is at $head now. Rebuild first for the latest."
 }
 
+# The build checked before it goes out (the test audit, item 7): check-everything.bat <its folder>, the full list,
+# passed, after the exe was built. A warning, not a stop.
+$checkReport = Join-Path $buildDir "logs\check-everything.txt"
+$checkCommand = "check-everything.bat $(Split-Path $Build -Leaf)"
+if (-not (Test-Path $checkReport)) {
+    Write-Warning "This build hasn't been through check everything: run $checkCommand first (docs\CHECK_EVERYTHING.md)."
+} else {
+    $checkLines = @(Get-Content $checkReport)
+    if ((Get-Item $checkReport).LastWriteTime -lt (Get-Item (Join-Path $buildDir $fromBuild[0])).LastWriteTime) {
+        Write-Warning "This build's last check everything is older than its exe: run $checkCommand again."
+    } elseif (-not ($checkLines -match '^result: PASSED')) {
+        Write-Warning "This build's last check everything didn't pass, or didn't finish: $checkReport"
+    } elseif ($checkLines[0] -match '\(the .* list\)') {
+        Write-Warning "This build's last check everything ran a shorter list ($($checkLines[0])): run $checkCommand for the full one."
+    }
+}
+
 $name = "ShipOfAmann-$(Get-Date -Format yyyy-MM-dd)-$stamp"
 $out = Join-Path $repo "build\package"
 $stage = Join-Path $out $name

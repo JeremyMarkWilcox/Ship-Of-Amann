@@ -164,9 +164,9 @@ bool Port_GuideOn() { return InGame() && Port_Enhanced(PORT_ENH_QUEST_GUIDE); }
 int Port_GuideStepCount() { return kStepCount; }
 const PortGuideStep* Port_GuideStep(int i) { return i >= 0 && i < kStepCount ? &kSteps[i] : nullptr; }
 
-void Port_GuideLabel(const PortGuideStep* s, char out[8]) {
-    if (s->sub) snprintf(out, 8, "%c%02d%c", s->main ? 'M' : 'O', s->main ? s->id : s->id - 100, s->sub);
-    else snprintf(out, 8, "%c%02d", s->main ? 'M' : 'O', s->main ? s->id : s->id - 100);
+void Port_GuideLabel(const PortGuideStep* s, char out[8]) {   // (by the id: M16 is an optional step with a main id)
+    if (s->sub) snprintf(out, 8, "%c%02d%c", s->id < 100 ? 'M' : 'O', s->id < 100 ? s->id : s->id - 100, s->sub);
+    else snprintf(out, 8, "%c%02d", s->id < 100 ? 'M' : 'O', s->id < 100 ? s->id : s->id - 100);
 }
 
 bool Port_GuideStepCurrent(int i) { return gameStates && i >= 0 && i < kStepCount && Current(kSteps[i]); }

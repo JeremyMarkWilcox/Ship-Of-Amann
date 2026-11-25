@@ -85,6 +85,8 @@
 #include "port/story.h"   // (M16, from Eternal Chaos)
 #include "port/check_all.h"   // (M18, from Eternal Chaos)
 #include "port/record_steps.h"   // (M20, from Eternal Chaos)
+#include "port/launch.h"   // (the test audit's item 6: the switches' runs, shared with the Linux check)
+#include "port/run_frame.h"   // (item 6: a frame's retraces, shared with the Linux check)
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_timer.h>
 #include "libultraship/bridge/audiobridge.h"
@@ -743,9 +745,7 @@ int main(int argc, char** argv) {
 #endif
     if (!loadSave.empty()) {   // (M23) the save looked for first, where the tools' load will (a path ending in .sav,
                                // else saves/library/<name>.sav): a wrong file is said before the game starts
-        bool asPath = loadSave.size() > 4 && loadSave.compare(loadSave.size() - 4, 4, ".sav") == 0;
-        std::filesystem::path saveFile = asPath ? std::filesystem::path(loadSave)
-                                                : std::filesystem::path(exeDir) / "saves" / "library" / (loadSave + ".sav");
+        std::filesystem::path saveFile = Port_LaunchSaveFile(exeDir, loadSave);   // (port/launch.h)
         if (!std::filesystem::is_regular_file(saveFile, ec)) {
             StartupError("--load-save: there is no save " + saveFile.string() +
                          "\n\n(Give it a report's save.sav, or the name of a save in saves\\library.)", true);
@@ -759,9 +759,17 @@ int main(int argc, char** argv) {
         std::error_code ec;
         std::filesystem::create_directories(exeDir + "/logs", ec);
         scriptPath = exeDir + "/logs/story-run-script.txt";
-        std::ofstream(scriptPath) << "skip-splash\nstory-run" << storyRun << "\n";
+        std::ofstream(scriptPath) << Port_LaunchStoryRunText(storyRun);
     }
-    bool box = scriptPath.empty() && playHere.empty() && storyPoint.empty() && tryPath.empty();   // a player is there to read a box
+    // what the switches start (the test audit's item 6: port/launch.h, shared with the Linux check and its data checks)
+    PortLaunch launch;
+    launch.script = scriptPath;
+    launch.storyPoint = storyPoint;
+    launch.recordSteps = recordSteps;
+    launch.tryPath = tryPath;
+    launch.playHere = playHere;
+    launch.loadSave = loadSave;
+    bool box = Port_LaunchBox(launch);   // a player is there to read a box
     sScriptRun = !scriptPath.empty();
     if (!Rom::Load(romPath, exeDir, &romError)) {
         StartupError(romError, box);
@@ -799,12 +807,12 @@ int main(int argc, char** argv) {
     // --load-save too (M23): the save may be another player's, and start-game needs the empty pak's title, without
     // CONTINUE: with the player's pak its presses took CONTINUE and loaded the newest autosave; and the story points
     // and --try, whose lead-ins start with start-game too)
-    std::string pakPath = Port_ContPakPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty() || !storyPoint.empty() || !tryPath.empty());
+    std::string pakPath = Port_ContPakPath(exeDir, Port_LaunchThrowawayPaks(launch));
     std::string pakWhy;
     if (Port_ContPakOpen(pakPath, &pakWhy)) Port_Log("Controller Pak: %s", pakPath.c_str());
     else Port_Log("Controller Pak: %s", pakWhy.c_str());
     // O2: the autosaves' own pak (saves/autosave-pak.mpk): the autosave never touches the player's file
-    std::string autoPath = Port_ContPakAutoPath(exeDir, !scriptPath.empty() || !playHere.empty() || !loadSave.empty() || !storyPoint.empty() || !tryPath.empty());
+    std::string autoPath = Port_ContPakAutoPath(exeDir, Port_LaunchThrowawayPaks(launch));
     if (Port_ContPakOpenAuto(autoPath, &pakWhy)) Port_Log("Autosave Pak: %s", autoPath.c_str());
     else Port_Log("Autosave Pak: %s", pakWhy.c_str());
     // screenshots (a script's `screenshot`, F12): screens/ next to the exe (port/screenshot.h)
@@ -814,58 +822,14 @@ int main(int argc, char** argv) {
     Port_StorySetDir(exeDir);   // (M16: logs/story-run.txt)
     Port_RecordStepsSetDir(exeDir);   // (M20: logs/recorded-step.txt)
 
-    if (!scriptPath.empty()) {
+    {   // the script, or the lead-in of --story-point, --try, --play-here or --load-save (port/launch.h): its lines run as a
+        // script's, then the player takes over (and the splash screens are skipped)
         std::string why;
-        if (!Port_ScriptLoad(scriptPath, &why)) {
+        if (!Port_LaunchLoad(launch, &skipSplash, &why)) {
             Port_Log("%s", why.c_str());
             std::cerr << "Ship Of Amann: " << why << std::endl;
             return 1;
         }
-    } else if (!storyPoint.empty()) {   // (M16) the story point loaded, its profile; the player takes over
-        std::string why;
-        std::vector<std::string> lead = {"story-point " + storyPoint};
-        if (recordSteps) lead.push_back("record-steps start");   // (M20: from the moment the player has the controls)
-        if (!Port_ScriptLoadLeadIn(lead, ("story point " + storyPoint).c_str(), &why)) {
-            Port_Log("%s", why.c_str());
-            std::cerr << "Ship Of Amann: --story-point: " << why << std::endl;
-            return 1;
-        }
-        skipSplash = true;
-    } else if (!tryPath.empty()) {
-        // --try: a set-up script (give, recruit, stat ...; its `quit` lines left out), then the player has the controls
-        std::string why;
-        std::vector<std::string> lines;
-        std::ifstream tf(tryPath);
-        for (std::string line; std::getline(tf, line);) {
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            if (line.rfind("quit", 0) != 0) lines.push_back(line);
-        }
-        if (!tf.eof() || lines.empty() || !Port_ScriptLoadLeadIn(lines, ("try " + tryPath).c_str(), &why)) {
-            if (why.empty()) why = "can't read " + tryPath;
-            Port_Log("%s", why.c_str());
-            std::cerr << "Ship Of Amann: --try: " << why << std::endl;
-            return 1;
-        }
-        skipSplash = true;
-    } else if (!playHere.empty()) {
-        // (E5) the editor's "Play here": New Game as `start-game` does, then the warp (port/tools.h T4); the player
-        // takes over after it (port/script.h's lead-in)
-        std::string why;
-        std::vector<std::string> lines = Port_PlayHereLines(playHere);
-        if (!Port_ScriptLoadLeadIn(lines, ("play here: warp " + playHere).c_str(), &why)) {
-            Port_Log("%s", why.c_str());
-            std::cerr << "Ship Of Amann: --play-here: " << why << std::endl;
-            return 1;
-        }
-        skipSplash = true;
-    } else if (!loadSave.empty()) {   // (M23) a report's save (or any of the library's) as the place to start
-        std::string why;
-        if (!Port_ScriptLoadLeadIn({"start-game", "load " + loadSave}, ("load save " + loadSave).c_str(), &why)) {
-            Port_Log("%s", why.c_str());
-            std::cerr << "Ship Of Amann: --load-save: " << why << std::endl;
-            return 1;
-        }
-        skipSplash = true;
     }
 
     // Boot: the init thread sets everything up and starts the game's threads, which run their set-up now.
@@ -1052,44 +1016,32 @@ int main(int argc, char** argv) {
             }
             Port_ControlsInput(view, device);
         }
-        // a scripted run: its input for this retrace; the window closes when it ends. The retrace in which it ends still
-        // runs (its last commands may have asked for something of this frame: a screenshot).
-        Port_SetPhase("the script's step");   // (P5: a freeze report names it, not the events before)
-        bool scriptEnded = Port_ScriptActive() && !Port_ScriptStep(status, sched->retraceCount + 1);
-        // a script's `render <height>` (stage F): the frame drawn that high (4:3) whatever the window, through
-        // libultraship's "advanced resolution" CVars (Fast3dGui applies them each frame); 0 is the window's size
-        int renderHeight;
-        if (cvars2d && Port_Image2DTakeRenderHeight(&renderHeight)) {
-            cvars2d->SetInteger("gAdvancedResolution.VerticalResolutionToggle", renderHeight ? 1 : 0);
-            if (renderHeight) cvars2d->SetInteger("gAdvancedResolution.VerticalPixelCount", renderHeight);
-            Port_Log("draw: frames %s", renderHeight ? (std::to_string(renderHeight) + " high").c_str() : "at the window's size");
-        }
-        Port_SetPhase("the game's retrace");
-        // T1 turbo (port/tools.h): n retraces this frame, only the last one drawn (the draw side skips the others)
-        int turbo = Port_ToolsTurbo();
-        if (Port_DialogSkipRetraces() > turbo) turbo = Port_DialogSkipRetraces();   // L9: skipping a conversation
-        for (int t = 1; t < turbo; t++) {
-            Port_DrawSetSkip(true);
-            Port_SchedRetrace(sched);
-            Port_DrawEndRetrace(sched->retraceCount);
-            if (Port_ScriptActive()) {
-                // (the script sees each retrace's own state, as in the Linux check: given the frame's first state, it
-                // missed a state shorter than the turbo, e.g. the 5 retraces on the map between M02's battle and
-                // Oriana's talk, and the fast story run stopped there on Windows)
-                Port_GetGameStatus(&status);
-                if (!Port_ScriptStep(status, sched->retraceCount + 1)) scriptEnded = true;
+        // The frame (port/run_frame.h, shared with the Linux check): a scripted run's input before each retrace, then its
+        // retraces (T1 turbo, L9's conversation skip: n retraces, only the last drawn); the window closes when the script
+        // ends. The frame in which it ends still runs (its last commands may have asked for something of it: a screenshot).
+        std::chrono::steady_clock::time_point retraceStart, retraceEnd;
+        PortFrameHooks hooks;
+        hooks.beforeRetrace = [&](int i, int n) {
+            if (i == 0) {
+                // a script's `render <height>` (stage F): the frame drawn that high (4:3) whatever the window, through
+                // libultraship's "advanced resolution" CVars (Fast3dGui applies them each frame); 0 is the window's size
+                int renderHeight;
+                if (cvars2d && Port_Image2DTakeRenderHeight(&renderHeight)) {
+                    cvars2d->SetInteger("gAdvancedResolution.VerticalResolutionToggle", renderHeight ? 1 : 0);
+                    if (renderHeight) cvars2d->SetInteger("gAdvancedResolution.VerticalPixelCount", renderHeight);
+                    Port_Log("draw: frames %s", renderHeight ? (std::to_string(renderHeight) + " high").c_str() : "at the window's size");
+                }
             }
-        }
-        Port_DrawSetSkip(false);
-        auto retraceStart = std::chrono::steady_clock::now();
-        Port_SchedRetrace(sched);
-        Port_DrawEndRetrace(sched->retraceCount);
-        auto retraceEnd = std::chrono::steady_clock::now();
-        Port_WatchdogBeat();   // (P5: a frame finished)
-        Port_SetPhase("the main loop");
+            Port_DrawSetSkip(i < n - 1);   // (the draw side skips all but the frame's last retrace)
+            if (i == n - 1) retraceStart = std::chrono::steady_clock::now();
+        };
+        hooks.afterRetrace = [&](u32 retrace) {
+            Port_DrawEndRetrace(retrace);
+            retraceEnd = std::chrono::steady_clock::now();
+        };
+        bool scriptEnded = !Port_RunFrame(sched, &status, hooks);
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
-        Port_GetGameStatus(&status);
         if (frameLog) {
             Port_DrawCounts d = Port_GetDrawCounts();
             char line[300];

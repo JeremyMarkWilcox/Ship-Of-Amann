@@ -3,13 +3,18 @@
 A testing net for the story: the game plays its own story, step by step, checks each step, and saves a **story
 point** after each one. A point loads in seconds, so any part of the story can be played or tested without playing
 up to it. Built in Eternal Chaos (its M16, M17 and M20) and brought over 2026-11-23: the same code in both games. Ship
-Of Amann plays the original story, so its path can grow step by step to the whole game; M01-M03 are written so far.
+Of Amann plays the original story, so its path can grow step by step to the whole game: since 2026-11-24 it holds
+the main story to M43 and every optional step.
 
 ## The files
 - `tools/port/story/main.txt`: the story path. `setup` (once, after the new game), then `step <id> [<variant>]`
   blocks; each holds indented script lines (`include/port/script.h` has every command). An id is a quest guide step
-  (`M01`-`M46`, `O01`-`O18`, `src/port/guide.cpp`) or a name of its own; a `#` comment after the id is what the
+  (`M01`-`M46`, `O01`-`O19`, `src/port/guide.cpp`) or a name of its own; a `#` comment after the id is what the
   editor shows. Script lines and flag numbers only: no game text in the repo.
+- **`step <id> side`** (2026-11-24): a side step, an optional quest played off the main path: from the point of the
+  main step before it (the side steps between passed over), with every check a step gets and a point of its own; then
+  the run loads that main step's point again and goes on, so nothing a side step does reaches the main path (nor do
+  its lines count in the main steps' path hashes: their points stay valid). A side step needs a main step before it.
 - `tools/port/story/profiles.txt`: `profile <name>` blocks of script lines put on top of a point (a level, gold,
   items...): one point tested with different characters. One example (`example`) so far.
 - Found beside the exe, or in the repo two folders up (`build/dev44`), or in the working folder.
@@ -17,7 +22,7 @@ Of Amann plays the original story, so its path can grow step by step to the whol
 ## Running
 - `ship-of-amann --story-run [from <step>] [to <step>] [slow]`, or a script line `story-run [from <step>] [to <step>]
   [slow]`.
-  From a new game (or the point before `from`), each step is played, then checked:
+  From a new game (or the point before `from`: for a side step, its main step's), each step is played, then checked:
   its own `expect` lines; nothing left open (popups closed, no text box), the player standing; for a guide step, the
   step no longer current and the next main step current (the guide's own rules, whatever the guide setting); then
   the state dumped, saved as `saves/library/story-<step>.sav`, loaded and compared (`state-compare`).
@@ -59,7 +64,19 @@ Of Amann plays the original story, so its path can grow step by step to the whol
 - **`compare-ignore <prefix>...`** (2026-11-24): a known difference this step's save and load make, left out of the
   run's compare (the dump's key names: `member0.exp`); with a comment saying why. M42 has the one so far.
 - **Wandering monsters stay off** (`battles off` in the setup): a step that turns them on for its own fights turns
-  them off again (M21-keeper), or a party catching the player at a later warp ends the run.
+  them off again, or a party catching the player at a later warp ends the run. **A battle party's fight:** `fight
+  <object>` starts it as its touch does. Walking into a party depends on where it has wandered, which a load before
+  the step changes (`M21-keeper` did that until 2026-11-24, and missed its parties after a side step).
+- **A dialogue spot that starts by itself:** where the warp lands in its spot, the talk starts on arrival and a
+  `dialogue <n> at <object>` line fails ("only while walking"): warp, then `wait-until box 1` (O01, O08's bridge,
+  O11's trolls, O14's two).
+- **The warp's height:** found by itself, the ground can be missed in an interior or a low place, and the player
+  falls (O09, O10, O11, O12): give it (`warp <map> <cellX> <cellY> <x> <z> <y>`; the dialogue tour's warps have them).
+- **A roll in a talk:** a skill check in a conversation (a case on the party's skill) is rolled with the dice: `roll
+  1` (every die shows 1) while the talk runs, `roll off` after, and `skill <member> <skill> <n>` for a skill the party
+  lacks (in a side step the main path doesn't keep it): O11 and O12, Tamberlain's Diplomat and Troubadour checks. A
+  list whose entries a roll decides: `answer last` picks its last (Shamsuk's journal's Leave, O10).
+- With the skip tool off, a battle's end waits at its results (game 6): `skip on` before the fight (O12).
 
 ## Recording a step (M20)
 A step can be written by playing it. While the recorder is on, the game writes what happens as a step's script lines:
@@ -96,9 +113,19 @@ not the buttons pressed, but the words a step is written in.
   works too. Steps of their own beside the guide's: `leave-castle` (98), `yeraza-invite` (169), `yeraza-dinner`
   (190, 192: O07's flag), `school-hall` (217), `M21-keeper` (the keeper's talk and the three parties on his rock),
   `M33-shamsuk` (458; since 2026-11-24 `M33`, and M30 is split into M30, M30a and M30b: 47 steps, each new guide step
-  checked). Not on it yet: M16 (optional) and the O steps.
+  checked).
 - Linux (2026-11-24): the 45 steps pass in 2,136 s of game time (2,225 s `slow`, the same story flags); `./check
   --script` with `story-run` takes about 63 s there. The first three alone: 221 s of game time, about 4 s.
+- **M16 and the O steps (2026-11-24) as side steps:** every optional step of the guide but O07 (on the main path:
+  `yeraza-dinner`), each after the main step that first allows it: O01 after M01, O02 after M03, O03, O04 and O19
+  after M05, O05 after `leave-castle`, O06 after M08, M16 after M15, O08 after M17, O09 after M18, O10 after M20, O11,
+  O12 and O14 after M28, O13 after M29, O15 and O16 after M33, O17 after M39, O18 after M42. 66 steps; Linux: 2,673 s
+  of game time (2,704 s `slow`), about 80 s on the clock. On the way: `M21-keeper`'s three parties, met by walking
+  into them, weren't met after a side step's load (they had wandered elsewhere): it uses `fight` now. And a step's
+  compare failed where the clock passed into the night between its dump and its load (M30a, after O13 had shifted
+  the clock): four computed flags that read the part of the day and a story flag (5006, 5022, 5255, 5378) weren't
+  allowed. The compare allows such a flag now when its other inputs are the same in both (`src/port/state_dump.cpp`
+  `ClockOrSame`).
 - **Found by the run (2026-11-24):**
   - **The Shadow merge's +5 protection is lost at the next load** (`ShadowMergeBoost` adds it to the sheet's
     protection, which the save doesn't keep: the load rebuilds it from the gear): the original's own bug. **Fixed the

@@ -93,8 +93,13 @@ of it:
 ```
 cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build/release --target ship-of-amann
+check-everything.bat release
 powershell -ExecutionPolicy Bypass -File tools\port\package.ps1
 ```
+
+`check-everything.bat release` runs every check on that build (docs/CHECK_EVERYTHING.md): optimised code can behave
+differently from the Debug build the checks otherwise run. The packaging warns when the build hasn't passed the full
+list since its exe was built.
 
 The zip is `build\package\ShipOfAmann-<date>-<commit>.zip`: the exe, its `.pdb`, `f3d.o2r`, `CHANGES.md`,
 `tools/port/README-TESTERS.txt` (setting up, updating, reports) and the licences. Never the ROM or any save: the

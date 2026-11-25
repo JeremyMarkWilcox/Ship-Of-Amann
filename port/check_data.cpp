@@ -69,6 +69,9 @@ extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
 #include "save/savefiles.h"
 #include "save/SaveEntity.h"   // U29
 #include "port/guide.h"
+#include "port/launch.h"   // the test audit's item 6
+#include "port/script.h"   // (Port_PlayHereLines)
+#include "port/contpak.h"
 #include "port/cart_travel.h"   // U33 (Q36)
 #include "port/hunt.h"   // U34 (Q37)
 #include "world/world.h"
@@ -907,12 +910,17 @@ void CheckSweep3Fixes() {
 void CheckGuide() {
     Guarded("quest guide", [] {
         int steps = Port_GuideStepCount(), mains = 0, walked = 0, lastId = 0, lastSub = 0;
-        bool order = true, hints = true;
+        bool order = true, hints = true, labels = true;
         std::string bad, computed;
         u32 used = get_memUsed();
         for (int k = 0; k < steps; k++) {
             const PortGuideStep* s = Port_GuideStep(k);
             size_t len = strlen(s->hint);
+            char own[8];   // (its label names it, as the story run finds steps: V5's went by `main`, so M16, optional, was O-84)
+            Port_GuideLabel(s, own);
+            if ((own[0] != 'M' && own[0] != 'O') || (own[0] == 'M') != (s->id < 100) ||
+                atoi(own + 1) + (own[0] == 'O' ? 100 : 0) != s->id || own[3] != s->sub)
+                labels = false;
             // (2026-11-23) the buffers hold 57 after "Next: " / "NEXT: " (guide.cpp, Journal.cpp: char[64]), and the map line
             // splits at most 16 words with its "NEXT:" (was 38, the first draft's rule; measured: 57 normal characters fit)
             int words = 0;
@@ -943,9 +951,9 @@ void CheckGuide() {
             else if (!settable) walked++;   // (a computed need: its inputs are the game's, not the table's)
             clear_gamestatefunnel();
         }
-        Check(order && hints && mains == 48 && walked == mains && bad.empty() && get_memUsed() == used,
+        Check(order && hints && labels && mains == 48 && walked == mains && bad.empty() && get_memUsed() == used,
               "quest guide: %d steps (%d main, ids in order); each main step is current with its flags set and the ones "
-              "before done (%d of %d%s%s); computed needs not set by the check:%s; hints fit",
+              "before done (%d of %d%s%s); computed needs not set by the check:%s; hints fit; labels name their steps",
               steps, mains, walked, mains, bad.empty() ? "" : ", not current:", bad.c_str(), computed.empty() ? " none" : computed.c_str());
     });
 }
@@ -2382,6 +2390,80 @@ void CheckEverythingLists() {
     });
 }
 
+// The test audit's item 6 (2026-11-24): what each switch starts (port/launch.h), as the program and the Linux check
+// both build it: each lead-in's lines and name, the throwaway paks, the start-up box, --load-save's file and
+// --story-run's script. Three of the four bugs of 2026-11-23 were in this part of port/main.cpp, which nothing ran.
+void CheckLaunch() {
+    Section("the way in (the switches' runs)");
+    Guarded("the way in", [] {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        fs::path dir = fs::path(gCheckExeDir) / "logs";
+        fs::create_directories(dir, ec);
+        fs::path tryFile = dir / "launch-test-try.txt", emptyTry = dir / "launch-test-empty.txt";
+        std::ofstream(tryFile, std::ios::binary) << "give 0119\r\nquit\r\nwait 30\r\nquit now\r\n";   // (a Windows file)
+        std::ofstream(emptyTry, std::ios::binary) << "quit\n";
+        PortLaunch none, script, point, record, tryRun, here, save, missing, empty;
+        script.script = "tools/port/scripts/new-game.txt";
+        point.storyPoint = "M05 profile example";
+        record.storyPoint = "M05";
+        record.recordSteps = true;
+        tryRun.tryPath = tryFile.string();
+        here.playHere = "0 3 4 10.5 20";
+        save.loadSave = "b01";
+        missing.tryPath = (dir / "launch-test-no-such-file.txt").string();
+        empty.tryPath = emptyTry.string();
+        struct Case { const char* what; const PortLaunch* l; bool lead; std::vector<std::string> lines; std::string name; bool whyEmpty; };
+        const std::vector<Case> cases = {
+            {"no switch", &none, false, {}, "", true},
+            {"--script", &script, false, {}, "", true},
+            {"--story-point", &point, true, {"story-point M05 profile example"}, "story point M05 profile example", true},
+            {"--story-point --record-steps", &record, true, {"story-point M05", "record-steps start"}, "story point M05", true},
+            {"--try", &tryRun, true, {"give 0119", "wait 30"}, "try " + tryRun.tryPath, true},
+            {"--play-here", &here, true, Port_PlayHereLines("0 3 4 10.5 20"), "play here: warp 0 3 4 10.5 20", true},
+            {"--load-save", &save, true, {"start-game", "load b01"}, "load save b01", true},
+            {"--try, no file", &missing, false, {}, "", false},
+            {"--try, only quit", &empty, false, {}, "", false},
+        };
+        std::string bad;
+        for (const Case& c : cases) {
+            std::vector<std::string> lines = {"(not cleared)"};
+            std::string name, why = "(not cleared)";
+            bool lead = Port_LaunchLeadIn(*c.l, &lines, &name, &why);
+            if (lead != c.lead || (lead && (lines != c.lines || name != c.name)) || (!lead && !lines.empty()) ||
+                why.empty() != c.whyEmpty)
+                bad += std::string(" ") + c.what + " (" + std::to_string(lines.size()) + " lines, \"" + name + "\", \"" + why + "\")";
+        }
+        fs::remove(tryFile, ec);
+        fs::remove(emptyTry, ec);
+        Check(bad.empty() && Port_PlayHereLines("0 3 4 10.5 20").size() == 3, "the way in: each switch's lead-in (story "
+              "point, with its recording, try, play here, load save; none for a script or no switch; a try file missing "
+              "or with only quit lines refused)%s%s", bad.empty() ? "" : ", wrong:", bad.c_str());
+        // the paks and the box: the throwaway paks for a script and every lead-in, the player's only with no switch; a box
+        // where a player is there to read it (no switch, or --load-save)
+        std::string paks, boxes;
+        for (const Case& c : cases) {
+            if (c.l == &missing || c.l == &empty) continue;
+            bool throwaway = c.l != &none, box = c.l == &none || c.l == &save;
+            if (Port_LaunchThrowawayPaks(*c.l) != throwaway) paks += std::string(" ") + c.what;
+            if (Port_LaunchBox(*c.l) != box) boxes += std::string(" ") + c.what;
+        }
+        std::string own = Port_ContPakPath("X", false), thrown = Port_ContPakPath("X", true);
+        std::string ownAuto = Port_ContPakAutoPath("X", false), thrownAuto = Port_ContPakAutoPath("X", true);
+        bool pakFiles = own != thrown && ownAuto != thrownAuto && own != ownAuto && thrown != thrownAuto;
+        Check(paks.empty() && boxes.empty() && pakFiles, "the way in: the throwaway Controller Paks for a script and every "
+              "lead-in, the player's with no switch (%s, %s); a start-up box with no switch or --load-save%s%s%s%s",
+              fs::path(own).filename().string().c_str(), fs::path(thrown).filename().string().c_str(),
+              paks.empty() ? "" : "; paks wrong:", paks.c_str(), boxes.empty() ? "" : "; box wrong:", boxes.c_str());
+        std::string named = Port_LaunchSaveFile("X", "b01"), given = Port_LaunchSaveFile("X", "reports/r1/save.sav");
+        std::string story = Port_LaunchStoryRunText(" from M05 slow"), plain = Port_LaunchStoryRunText("");
+        Check(fs::path(named) == fs::path("X") / "saves" / "library" / "b01.sav" && given == "reports/r1/save.sav" &&
+              story == "skip-splash\nstory-run from M05 slow\n" && plain == "skip-splash\nstory-run\n",
+              "the way in: --load-save's file (a name: %s; a .sav path as given) and --story-run's script (%zu lines)",
+              named.c_str(), (size_t)std::count(story.begin(), story.end(), '\n'));
+    });
+}
+
 // M4: the mods list (port/mods.h) with a fake source: two mods sharing a map, a file loaded twice, the summary.
 // (The data check runs without mods; the fake source and list are taken away again at the end.)
 void CheckModList() {
@@ -2614,6 +2696,7 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
         CheckGfxWithAssets();
         CheckScreenshotCompare();   // M25
         CheckEverythingLists();     // the test audit (M18's lists)
+        CheckLaunch();              // the test audit's item 6 (the switches' runs)
         CheckModList();   // M4 (last: it sets a fake mod source for a moment)
     }
 

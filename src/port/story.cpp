@@ -2,6 +2,7 @@
 
 #include "port/story.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -77,6 +78,10 @@ bool ReadBlocks(const char* file, std::vector<Block>* out, std::string* why) {
             } else if ((b.kind == "step" || b.kind == "profile") && (w.size() == 2 || (b.kind == "step" && w.size() == 3))) {
                 b.id = w[1];
                 if (w.size() == 3) b.variant = w[2];
+                if (b.variant == "side" && std::none_of(out->begin(), out->end(), [](const Block& o) { return o.kind == "step" && o.variant != "side"; })) {
+                    *why = std::string(file) + " line " + std::to_string(n) + ": a side step needs a main step before it";
+                    return false;
+                }
             } else {
                 *why = std::string(file) + " line " + std::to_string(n) + ": `setup`, `step <id> [<variant>]` or `profile <name>` (the lines under it indented)";
                 return false;
@@ -105,11 +110,19 @@ std::string Hash(const std::string& s) {
     snprintf(b, sizeof b, "%016llx", h);
     return b;
 }
+// (2026-11-24) `step <id> side`: a side step. It plays from the point of the step before it (after a main step, or
+// after other side steps of the same main step), is checked and saved as its own point, and then the run loads the
+// main path's point again: a side quest, a recruit or a fight that leaves the main story as it was.
+bool IsSide(const Block& b) {
+    return b.kind == "step" && b.variant == "side";
+}
 // the path's steps up to and including `id` (their lines): a point is stale when this changed since it was made
+// (the side steps before it are left out: the main path doesn't keep what they did)
 std::string PathHashUpTo(const std::vector<Block>& blocks, const std::string& id) {
     std::string all;
     for (const Block& b : blocks) {
         if (b.kind != "setup" && b.kind != "step") continue;
+        if (IsSide(b) && b.id != id) continue;
         all += b.kind + " " + b.id + " " + b.variant + "\n";
         for (const std::string& l : b.lines) all += l + "\n";
         if (b.kind == "step" && b.id == id) break;
@@ -216,8 +229,12 @@ bool Port_StoryExpand(const std::string& line, std::vector<std::string>* out, st
         if (fast) out->push_back(turbo);   // (start-game ends at turbo 1)
         if (setup)
             for (const std::string& l : setup->lines) out->push_back(l);
-        if (from > 0) {   // (from the point the step before made)
-            const std::string prev = steps[(size_t)from - 1]->id;
+        auto mainBefore = [&](int i) {   // the main step a step plays after (its side steps passed over)
+            while (i > 0 && IsSide(*steps[(size_t)i - 1])) i--;
+            return i - 1;
+        };
+        if (from > 0 && mainBefore(from) >= 0) {   // (from the point the step before made: a main step's, sides passed over)
+            const std::string prev = steps[(size_t)mainBefore(from)]->id;
             out->push_back("story-ready " + prev);
             out->push_back("load " + SaveName(prev));
             out->push_back("wait-until game 1 timeout 1200");
@@ -260,6 +277,11 @@ bool Port_StoryExpand(const std::string& line, std::vector<std::string>* out, st
             out->push_back("wait 120");
             out->push_back("state-compare " + name + (ignores.empty() ? "" : " ignore" + ignores));
             out->push_back("story-done " + s.id);
+            if (IsSide(s) && i < to && mainBefore(i) >= 0) {   // back on the main path: the point of the main step before it
+                out->push_back("load " + SaveName(steps[(size_t)mainBefore(i)]->id));
+                out->push_back("wait-until game 1 timeout 1200");
+                out->push_back("wait 120");
+            }
         }
         out->push_back("story-end");
         return true;

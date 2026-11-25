@@ -11,6 +11,9 @@
 #                                                    WIDE=1 makes the picture wide, as for a 16:9 window (stage H).
 #   then: cd $HOME/lt && ./check --script <file> .   a scripted run (include/port/script.h), e.g.
 #                                                    tools/port/scripts/new-game.txt; exit code 0 if it passed.
+#   ./check --story-point|--try|--load-save|--play-here <frames> . <its arguments>: the program's lead-ins, built as it
+#                                                    builds them (include/port/launch.h), then <frames> retraces.
+#   Every run goes frame by frame as the program's (include/port/run_frame.h: a frame is the turbo's retraces).
 # Objects go to $HOME/objs (the session home; it is recreated each session). Compiling stops starting new files
 # after ~150 s so one call fits in a shell call's time limit: run it again until it says "left 0".
 # After editing a shared header, run it with FORCE=1 to recompile everything.

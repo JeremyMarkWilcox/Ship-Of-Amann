@@ -4774,3 +4774,33 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/STORY_RUN.md`, `docs/PORT_PLAN.md` U41. Tracker row B93 (row 94).
 - Checked (Linux): 445 checks; the story run's 47 steps pass with M42's compare whole; with `QuestData.cpp` from HEAD
   (a throwaway link) M42 fails on member0.exp, protection 5 -> 0. `save-fixes`, `bug-b07`, `new-game` pass.
+
+## 2026-11-24: the optional steps as side steps (TA8b), check everything for the release build (TA7), one frame loop and one way in (TA6)
+- Why: Jeremy, while his full check everything ran: "I would do all of these back to back" (the optional story
+  steps, the test audit's items 7 and 6, and the decisions for the art audit's picks 1 and 4, written up only:
+  `claude/SOA_ART_PICKS_1_4.md` in the claude.ai project).
+- TA8b: `src/port/story.cpp`: `step <id> side` (`IsSide`; a side step plays from the point of the main step before
+  it, sides passed over, and the run loads that point again after its checks; its lines are left out of the main
+  steps' path hashes; a side step needs a main step before it). `tools/port/story/main.txt`: M16 and the 18 O steps
+  but O07 as side steps (66 steps); `M21-keeper`'s three parties fought with `fight <object>` (walking into them missed
+  after a side step's load), its `battles on` / `off` gone. `src/port/state_dump.cpp` `ClockOrSame`: a computed flag
+  whose inputs are calendar flags or the same in both counts as the clock's (M30a's compare, the night falling between
+  its dump and its load: 5006, 5022, 5255, 5378). `src/port/guide.cpp` `Port_GuideLabel` by the id (V5's went by
+  `main`: M16 read "O-84" and `story-run from M16` found no step); `port/check_data.cpp` `CheckGuide`: every label
+  names its step (it fails with the old label code).
+- TA7: `check-everything.bat [<folder>] [quick|<list>]` (a folder under `build\`: its exe, its report; dev44's
+  approved screenshots copied for a folder other than dev44); `tools/port/package.ps1` warns when the build hasn't
+  passed the full list since its exe was built. README, `docs/CHECK_EVERYTHING.md`.
+- TA6: `include/port/run_frame.h`, `src/port/run_frame.cpp` (`Port_RunFrame`, `Port_FrameRetraces`); `include/port/launch.h`,
+  `src/port/launch.cpp` (`PortLaunch`, `Port_LaunchLeadIn`, `Port_LaunchLoad`, `Port_LaunchThrowawayPaks`,
+  `Port_LaunchBox`, `Port_LaunchSaveFile`, `Port_LaunchStoryRunText`); `port/main.cpp` and
+  `tools/port/linux_check/main.cpp` use both (the Linux check: frames of the turbo's retraces; `--story-point`, `--try`,
+  `--load-save` like `--play-here`). `port/check_data.cpp` `CheckLaunch` ("the way in", 3 checks).
+- The same day in Eternal Chaos: `check-everything.bat`, `tools/port/package.ps1`, README, `docs/CHECK_EVERYTHING.md`
+  (TA7) and `src/port/state_dump.cpp` (`ClockOrSame`).
+- Checked (Linux, objects in `/tmp/soa`): 448 checks; check everything's 100 scripts pass with the five sounds equal
+  to the lists (run in three parts: 50, 47 and 3); the quick list 39 of 39; the story run's 66 steps pass, fast
+  (2,673 s of game time, about 80 s) and slow (2,704 s); the lead-ins `--story-point` (with a profile), `--try`,
+  `--load-save` (and a missing save refused) and `--play-here`; `--syntax` ok. Shown first, with throwaway builds:
+  `--load-save` left out of the throwaway paks fails the paks' check; the old turbo loop (the frame's first state)
+  stops the Linux fast story run at M02, as it stopped Windows'. Eternal Chaos: 572 checks, its 3 story steps pass.

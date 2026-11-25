@@ -2,7 +2,7 @@
 # order from a new game; after each step it checks the step's own `expect` lines and the checks every step gets (a
 # quest guide step: no longer current, the next main step current; nothing left open, the player standing; a save and
 # load giving the same state), then saves that step's story point. `story-point <step> [profile <name>]` starts a
-# game there. Each step: `step <id> [<variant>]` (the guide's M01-M46 / O01-O18, or a name of its own),
+# game there. Each step: `step <id> [<variant>]` (the guide's M01-M46 / O01-O19, or a name of its own),
 # then its script lines, indented (tools/port/scripts/ and include/port/script.h have every command). Script lines and
 # flag numbers only: no game text.
 # M04-M43 came from the story tour's six scripts (2026-11-04), made into steps on 2026-11-24 (test audit item 8): the
@@ -10,7 +10,9 @@
 # (`battles off` in the setup) and the story's own fights are won with `win-battle`. Where the next step needs a flag
 # that a place on the way sets, that place's lines end the step before it (M09, M27); a step that can't
 # pass the guide's check has a name of its own (none since the guide's M30a, M30b, M33a); two guide steps that one talk runs together are one step
-# (M24, M42). M16 (optional, the Dryad Queen) and the O steps are not on the path yet.
+# (M24, M42). M16 (optional, the Dryad Queen) and the O steps (but O07: `yeraza-dinner`) are side steps (2026-11-24):
+# `step <id> side`, after the main step that first allows each, played from that main step's point, checked and
+# saved like any step; the run then loads that main step's point again, so nothing a side step does reaches the path.
 # The run is fast (M17): each step starts with `turbo 16` and `skip on` (the skip tool presses through scenes); a step
 # that needs the game's speed or its own answers writes `turbo 1` / `skip off`. `story-run ... slow` runs it all slowly.
 
@@ -24,6 +26,17 @@ step M01                                   # talk to the man on the forest road 
     wait-until box 1 timeout 900
     press-until box -1 A every 40 timeout 4000
     expect flag 45 on
+
+step O01 side                              # the strange presence by the road (9): the spirit, before the castle
+    skip on
+    # O01: the spirit's scene, dialogue 868 (dialogue object 5 of Overworld (8, 8) : line 16 sets 9)
+    warp 0 8 8 87.9 3.3
+    wait 60
+    wait-until box 1 timeout 2400          # (the warp is inside its zone: it starts by itself)
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    expect flag 9 on
 
 step M02                                   # follow the road east: the ambush, the goblins, Oriana's hut
     warp 0 8 8 61 5
@@ -55,6 +68,19 @@ step M03                                   # leave Oriana's hut: talk to her (di
     wait 120
     expect flag 51 on
 
+step O02 side                              # the traveller by the road (62): past the road's trigger, then Zurene
+    skip on
+    # O02: the road's trigger (object 0 of Overworld (9, 8), sets 53), then Zurene's talk, dialogue 922 at dialogue object 6 (line 68 sets 62)
+    warp 0 9 8 78.4 57.1
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 0
+    wait-until box 1 timeout 2400          # (Zurene's spot is here: with 53 set it starts by itself)
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    expect flag 62 on
+
 step M04                                   # to Gwernia Castle: the gate's talk (63)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M04: go to Gwernia Castle (the gate's talk 923)
@@ -80,6 +106,51 @@ step M05                                   # see the King in the throne room (67
     press-until popup 0 B every 20 timeout 300
     wait 120
     expect flag 67 on
+
+step O03 side                              # Trahern's sword (87): the chest in Bowden's room
+    skip on
+    # O03: Gwernia Castle (11, 5), Bowden's room: the chest is container 12 at (8.5, 4.8), its opened flag 87
+    warp 4 11 5 8.5 6.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 12
+    wait 90
+    press A                                # (the chest's list: take what it holds)
+    wait 40
+    press A
+    wait 40
+    press A
+    wait 40
+    press-until game 1 B every 40 timeout 900
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 87 on
+
+step O04 side                              # the mysterious camp (58): its trigger, Overworld (13, 8)
+    skip on
+    # O04: the camp's trigger (object 0 of Overworld (13, 8), sets 58)
+    warp 0 13 8 50.0 76.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 0
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    wait 300
+    where o04
+    expect flag 58 on
+
+step O19 side                              # Kendall's widow (99): Meriona in the farmhouse
+    skip on
+    # O19: Meriona, dialogue 947 at talking NPC 1 of MiscInteriors (5, 7) (lines 24, 32, 39 set 99)
+    warp 6 5 7 5.3 2.1
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 947 at 1
+    wait-until box 1 timeout 2400
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    expect flag 99 on
 
 step M06                                   # two companions in the castle (89, 91; computed 5004)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -165,6 +236,23 @@ step leave-castle                          # the party meets outside the castle 
     wait 60
     expect flag 98 on
 
+step O05 side                              # Oriana at her hut (101): the scene in her hut
+    skip on
+    # O05: dialogue 949 at dialogue object 4 of MiscInteriors (5, 3) (line 138 sets 101)
+    warp 6 5 3 4.1 5.7
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 949 at 4
+    wait-until box 1 timeout 2400
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    wait 60
+    press-until popup 0 B every 20 timeout 300   # (the journal's new entry)
+    warp 6 5 3 3.5 3.5                     # (the scene leaves him outside the hut's floor: back where M03 stood)
+    wait 120
+    expect flag 101 on
+
 step M07                                   # Erromon's gate (122)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M07: Erromon's gate (trigger sets 122)
@@ -230,6 +318,39 @@ step M08                                   # King Txomin (140)
     wait 60
     where m08
     expect flag 140 on
+
+step O06 side                              # Becan joins (375): his shop's walk-in scene (131), then his table at the inn
+    skip on
+    # O06: Becan's shop, Erromon (5, 3): the walk-in scene 963 (dialogue object 1; line 87 sets 131)
+    warp 7 5 3 7.9 7.7
+    wait-until box 1 timeout 2400
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    press-until popup 0 B every 20 timeout 300
+    expect flag 131 on
+    # the inn, MiscInteriors (9, 7): his talk 927 (dialogue object 4); the answers 3, 2, 2, 2, 3 lead to line 100 (he joins)
+    skip off
+    warp 6 9 7 11.0 16.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 927 at 4
+    wait-until box 1 timeout 2400
+    answer 2                               # "You're not Mirari."
+    wait-until answer 0 timeout 2400
+    answer 1                               # "How did you get here?"
+    wait-until answer 0 timeout 2400
+    answer 1                               # "How do you know I'm from Gwernia?"
+    wait-until answer 0 timeout 2400
+    answer 1                               # "What else do you know about the knighthood?"
+    wait-until answer 0 timeout 2400
+    answer 2                               # "Would you mind if I made a request?"
+    wait-until answer 0 timeout 2400
+    press-until box -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    skip on
+    expect flag 375 on
 
 step M09                                   # the goblin chief (154), then out of the camp (156: Txomin's next talk needs it)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -586,6 +707,27 @@ step M15                                   # the Amaranth in the Dryad forest (2
     press-until popup 0 B every 20 timeout 300
     expect flag 222 on
 
+step M16 side                              # the Dryad Queen (231): Pandara, with the Amaranth found, wooed in verse
+    skip on
+    # M16: Pandara, talking NPC 16 of Overworld (7, 12), dialogue 1019. With the Amaranth (222) her talk goes to the
+    # party's Troubadour check (line 94): the verse that wins her (line 120 on, line 132 sets 231) needs the skill high;
+    # the party has none, so the step gives Alaron Troubadour 10 for it (a side step: the main path doesn't keep it).
+    # (`press-until line -1`, not `box -1`: a map talk's box closes between lines, and B would end the talk)
+    skill 0 9 10
+    warp 0 7 12 57.6 51.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1019 at 16
+    wait 60
+    press-until line 132 A every 40 timeout 8000   # (her talk, on the map: line 132 sets 231)
+    press-until line -1 A every 40 timeout 8000
+    wait 180                               # (then her sacred place: dialogue 1906 starts by itself)
+    press-until line -1 A every 40 timeout 8000
+    wait-until game 1 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 231 on
+
 step M17                                   # back to Ardra with the Amaranth (240)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M17: back to Ardra (talks 1023, 1024 in Jundar (11, 1))
@@ -642,6 +784,58 @@ step M17                                   # back to Ardra with the Amaranth (24
     where ground
     wait 60
 
+step O08 side                              # Arturo joins (247): the road west's trigger (194), the bridge's scene (245), then his talk
+    skip on
+    # O08: the trigger on the road west, object 4 of Overworld (3, 9) (usable once 122 and 154 are set: computed 5435),
+    # sets 194, which shows the bridge's scene: dialogue 1027 at dialogue object 2 of Overworld (4, 14), which starts by
+    # itself there and sets 245
+    warp 0 3 9
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 4
+    wait 120
+    press-until game 1 B every 40 timeout 900
+    press-until popup 0 B every 20 timeout 300
+    expect flag 194 on
+    warp 0 4 14 57.5 12.9
+    wait-until box 1 timeout 2400
+    press-until line -1 A every 40 timeout 8000
+    wait 120
+    press-until game 1 A every 40 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 245 on
+    # Arturo, dialogue 1028 at dialogue object 3 (computed 5074: 245 set, 247 clear): the third answer at lines 63, 73,
+    # 84, 109 and 122, the second at 130, reach line 144 (he joins)
+    skip off
+    warp 0 4 14 52.4 11.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1028 at 3
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "But I want to cross anyway."
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "Do you want to be challenged?"
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "But I don't want to fight."
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "Are you sure you understand the knighthood?"
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "Do you have any skills?"
+    wait-until answer 0 timeout 2400
+    press-until answers 2 A every 60 timeout 2400
+    answer 1                               # "Come with me to Port Saiid."
+    wait-until answer 0 timeout 2400
+    press-until line -1 A every 40 timeout 6000
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 247 on
+
 step M18                                   # Port Saiid (250)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M18: Port Saiid's trigger (Overworld (3, 15) (49.3, 14.8) sets 250)
@@ -671,6 +865,30 @@ step M18                                   # Port Saiid (250)
     walk-to 49.3 20.0 within 1 timeout 600   # (off the trigger's spot: a load put the player 0.4 away from it, so the save and load differed)
     wait 60
     where m18
+
+step O09 side                              # Keelin joins (265): her talk at the Port Saiid inn
+    skip on
+    # O09: Keelin, dialogue 1040 at dialogue object 5 of PortSaiid (1, 7) (computed 5077: 250 set, 265 clear): the
+    # second answer at line 45, the fourth at line 72, reach line 96 (she joins)
+    skip off
+    warp 2 1 7 10.3 9.7 0.0                # (the height given: found by itself, it's under the floor here)
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1040 at 5
+    press-until answers 2 A every 60 timeout 2400
+    answer 1                               # "Why not?"
+    wait-until answer 0 timeout 2400
+    press-until answers 4 A every 60 timeout 2400
+    answer 3                               # "Would you like to... I mean if you want to..."
+    wait-until answer 0 timeout 2400
+    press-until line -1 A every 40 timeout 6000
+    skip on
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    warp 2 1 7 10.3 9.7 0.0
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    expect flag 265 on
 
 step M19                                   # a ship's captain (275)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -732,7 +950,7 @@ step M19                                   # a ship's captain (275)
 step M21-keeper                            # the lighthouse keeper and the three parties on his rock (M21's first half)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M21: the lighthouse keeper on his rock (Overworld (5, 15)): talk 889 (answer 3 at line 12), then the three monster parties
-    # (flags 1442, 1443 and 1294: walking into each party starts its battle)
+    # (flags 1442, 1443 and 1294: each one's battle started as its touch, `fight`)
     warp 0 5 15 12.2 46.0
     wait 120
     where m21a
@@ -762,136 +980,45 @@ step M21-keeper                            # the lighthouse keeper and the three
     wait-until game 1 timeout 6000
     press-until popup 0 B every 20 timeout 300
     where k1
+    # the three parties, each one's battle started as its touch (fight): walking into them depended on where they had
+    # wandered, and a load before the step (a side step's) sent them elsewhere
     warp 0 5 15 30.0 17.1
     wait 120
-    battles on
     press-until popup 0 B every 20 timeout 300
-    stick 60 0 for 30
-    wait 30
-    press-until popup 0 B every 20 timeout 300
-    walk-to 36.6 17.1 timeout 900
-    wait 90
+    fight 2                                # party 021B, won flag 1442
+    wait-until game 2 timeout 600
+    wait 120
     win-battle
-    press-until line -1 A every 20 timeout 6000
     wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
     press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    wait 60
     press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    # (a second try: the party gone, this just walks there)
-    press-until popup 0 B every 20 timeout 300
-    walk-to 36.6 17.1 timeout 900
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    where k2
     expect flag 1442 on
     warp 0 5 15 79.9 27.5
     wait 120
-    battles on
     press-until popup 0 B every 20 timeout 300
-    stick 60 0 for 30
-    wait 30
-    press-until popup 0 B every 20 timeout 300
-    walk-to 86.5 27.5 timeout 900
-    wait 90
+    fight 3                                # party 0207, won flag 1443
+    wait-until game 2 timeout 600
+    wait 120
     win-battle
-    press-until line -1 A every 20 timeout 6000
     wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
     press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    wait 60
     press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    # (a second try: the party gone, this just walks there)
-    press-until popup 0 B every 20 timeout 300
-    walk-to 86.5 27.5 timeout 900
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    where k3
     expect flag 1443 on
     warp 0 4 15 67.2 17.8
     wait 120
-    battles on
     press-until popup 0 B every 20 timeout 300
-    stick 60 0 for 30
-    wait 30
-    press-until popup 0 B every 20 timeout 300
-    walk-to 73.8 17.8 timeout 900
-    wait 90
+    fight 4                                # party 0207, won flag 1294
+    wait-until game 2 timeout 600
+    wait 120
     win-battle
-    press-until line -1 A every 20 timeout 6000
     wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
     press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    wait 60
     press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    # (a second try: the party gone, this just walks there)
-    press-until popup 0 B every 20 timeout 300
-    walk-to 73.8 17.8 timeout 900
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    wait 90
-    win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
-    press-until popup 0 B every 20 timeout 300
-    where k4
     expect flag 1294 on
-    battles off                            # (the three parties are fought with battles on; off again for the rest of the path)
+    where k4
 
 step M20                                   # the scroll under the city (276)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -914,6 +1041,40 @@ step M20                                   # the scroll under the city (276)
     where l2
     expect flag 276 on
     press-until popup 0 B every 20 timeout 300
+
+step O10 side                              # the cave under the city (295): the singing sailor's legend (292), then the journal
+    skip on
+    # O10: the sailor on the docks, dialogue 1054 at talking NPC 40 of Overworld (3, 15): "I long to be on deck again"
+    # (the second answer at line 10) leads to line 17, which sets 292
+    skip off
+    warp 0 3 15 62.6 52.9
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1054 at 40
+    press-until answers 3 A every 60 timeout 2400
+    answer 1                               # "I long to be on deck again."
+    wait-until answer 0 timeout 2400
+    press-until line -1 A every 40 timeout 6000
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 292 on
+    # Shamsuk's journal in the cave under the city: dialogue 1055 at dialogue object 1 of PortSaiid (5, 1) (line 1 sets 295)
+    warp 2 5 1 22.6 9.8 0.4                # (the height given: found by itself, it's under the floor here)
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    skip off
+    dialogue 1055 at 1                     # (the journal: line 1 sets 295; then its pages, a list of seasons and Leave)
+    answer last                            # "Leave", the list's last (which seasons it shows is a Loremaster roll; A
+    wait-until answer 0 timeout 2400       # picks the first, whose last page comes back to the list)
+    press-until answers -1 A every 40 timeout 3000
+    skip on
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    warp 2 5 1 22.6 9.8 0.4
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    expect flag 295 on
 
 step M21                                   # the keeper's key (285)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -1424,6 +1585,132 @@ step M28                                   # Ardra (343)
     expect flag 343 on
     where m28
 
+step O11 side                              # the trolls on the road (399): Tamberlain's word of them (400), then their fight
+    skip on
+    # O11: Tamberlain's news of the trolls (line 102 sets 400): the fourth answer at line 56 (a legend), the first at 93
+    # first visit (372 not set yet: before M29), dialogue 1113 at talking NPC 31 of Terminor (7, 1). His news needs the
+    # party's double-rates offer (the third answer at line 19) to pass two skill checks: a Diplomat's (line 35: 3 or more
+    # goes on to 43) and a Troubadour's (line 46: 2 to 21 goes on to 50). The party has no Troubadour, so the step gives
+    # Alaron Troubadour 10 (a side step: the main path doesn't keep it), and every die shows 1 while he talks (rolled,
+    # the checks went to 36 and 47: a room and the camp)
+    skill 0 9 10
+    skip off
+    roll 1
+    warp 8 7 1 60.3 108.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1113 at 31
+    press-until answers 3 A every 60 timeout 2400   # "Your hospitality is a welcome change" (line 19)
+    answer 2                               # "I'll pay double rates for the hospitality."
+    wait-until answer 0 timeout 2400
+    press-until answers 4 A every 60 timeout 2400   # "Maybe it is. Although..." (line 56)
+    answer 3                               # "Ever hear of a legend or a prophecy or..."
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400   # "Whatever's worth knowing." (line 93)
+    answer 0                               # "I heard there were some trolls nearby."
+    wait-until answer 0 timeout 2400
+    press-until line -1 A every 40 timeout 6000
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    roll off
+    expect flag 400 on
+    # the trolls at the bridge, dialogue 1131 of Overworld (13, 21): their talk (it starts by itself at the bridge), then
+    # their battle
+    warp 0 13 21 62.0 14.9 17.0             # (the height given: found by itself, it is under the bridge)
+    wait 60
+    press-until game 2 A every 40 timeout 6000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 399 on
+
+step O12 side                              # the zombies in the bog (392): Tamberlain's word of them (391), then the bog
+    skip on
+    # O12: Tamberlain's news of the zombies (line 73 sets 391; his shop opens after it): the third answer at line 56
+    # first visit (372 not set yet: before M29), dialogue 1113 at talking NPC 31 of Terminor (7, 1). His news needs the
+    # party's double-rates offer (the third answer at line 19) to pass two skill checks: a Diplomat's (line 35: 3 or more
+    # goes on to 43) and a Troubadour's (line 46: 2 to 21 goes on to 50). The party has no Troubadour, so the step gives
+    # Alaron Troubadour 10 (a side step: the main path doesn't keep it), and every die shows 1 while he talks (rolled,
+    # the checks went to 36 and 47: a room and the camp)
+    skill 0 9 10
+    skip off
+    roll 1
+    warp 8 7 1 60.3 108.5
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1113 at 31
+    press-until answers 3 A every 60 timeout 2400   # "Your hospitality is a welcome change" (line 19)
+    answer 2                               # "I'll pay double rates for the hospitality."
+    wait-until answer 0 timeout 2400
+    press-until answers 4 A every 60 timeout 2400   # "Maybe it is. Although..." (line 56)
+    answer 2                               # "Are there many zombies?"
+    wait-until answer 0 timeout 2400
+    press-until game 7 A every 40 timeout 6000   # (the shop)
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    roll off
+    expect flag 391 on
+    # the bog, Overworld (12, 17): a zombie, talking NPC 5 (its party 0266, shown by computed 5227: 391 set, 392 clear):
+    # its talk, dialogue 1125, the third answer at line 0 ("Where is your master?") leads to its battle; won, it sets 392
+    warp 0 12 17 36.0 58.0 -20.0           # (the height given: the bog's floor is low, at y -32)
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    skip off
+    dialogue 1125 at 5
+    press-until answers 3 A every 60 timeout 2400
+    answer 2                               # "Where is your master?"
+    wait-until answer 0 timeout 2400
+    skip on                                # (with it off, the battle's end waits for a press: game 6)
+    press-until game 2 A every 40 timeout 6000
+    wait 120
+    win-battle
+    wait-until game 1 timeout 6000
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    warp 0 12 17 36.0 58.0 -20.0
+    wait 120
+    press-until popup 0 B every 20 timeout 300
+    expect flag 392 on
+
+step O14 side                              # the stranger to the south (360): Devlin's talk (344), the road's trigger (351), Farris
+    skip on
+    # O14: Devlin, dialogue 1087 at dialogue object 9 of Overworld (8, 13) (computed 5100: 321, 327, 335 and 343 set, 344
+    # clear; it starts by itself at its spot); its line 74 sets 344
+    warp 0 8 13 16.6 57.5
+    wait-until box 1 timeout 2400
+    press-until line -1 A every 40 timeout 8000
+    wait 120
+    press-until game 1 A every 40 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 344 on
+    # the road's trigger, object 3 of Overworld (9, 13) (usable once 344 is set), sets 351
+    warp 0 9 13 67.5 10.8
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 3
+    wait 120
+    press-until game 1 B every 40 timeout 900
+    press-until popup 0 B every 20 timeout 300
+    expect flag 351 on
+    # Farris, dialogue 1102 at dialogue object 2 of Overworld (9, 19) (computed 5110: 351 set, 360 clear): it starts by
+    # itself at its spot; every ending sets 360
+    warp 0 9 19 70.2 10.8
+    wait-until box 1 timeout 2400
+    press-until line -1 A every 40 timeout 8000
+    wait 120
+    press-until game 1 A every 40 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 360 on
+
 step M29                                   # Tamberlain in Terminor (372)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M29: Tamberlain in Terminor (7, 1) (0214, talk 1113: the first meeting is line 17; answer 2 at line 19 sets 372 at line 32)
@@ -1458,6 +1745,39 @@ step M29                                   # Tamberlain in Terminor (372)
     press-until popup 0 B every 20 timeout 300
     where m29b
     expect flag 372 on
+
+step O13 side                              # Elisheva's tomb (429): Baldric's tale of the Wild Man (398), then the tomb
+    skip on
+    # O13: Baldric, dialogue 1130 at talking NPC 16 of Terminor (7, 3): the third answer at line 1, the first at line 8,
+    # the second at line 10 ("Do you know The Wild Man of the Bog?") reach line 14: 398
+    skip off
+    warp 8 7 3 52.1 48.4
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1130 at 16
+    press-until answers 3 A every 60 timeout 2400
+    answer 2
+    wait-until answer 0 timeout 2400
+    press-until answers 5 A every 60 timeout 2400
+    answer 0
+    wait-until answer 0 timeout 2400
+    press-until answers 3 A every 60 timeout 2400
+    answer 1
+    wait-until answer 0 timeout 2400
+    press-until line -1 A every 40 timeout 6000
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 398 on
+    # the tomb, MiscInteriors (11, 5): its trigger (object 0) sets 429
+    warp 6 11 5 24.0 12.0
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    use 0
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    press-until popup 0 B every 20 timeout 300
+    expect flag 429 on
 
 step M30                                   # Niesen at the inn (412)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -1737,6 +2057,38 @@ step M33                                   # Shamsuk (458); then M33a, the way t
     expect-standing
     where ground
     wait 60
+
+step O15 side                              # Baird joins (380): his talk at the Terminor inn, dialogue 1118 at dialogue object 10 of Terminor (3, 5)
+    skip on
+    warp 8 3 5 15.6 11.1
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1118 at 10
+    wait-until box 1 timeout 2400
+    press-until line -1 A every 40 timeout 8000
+    wait 120
+    press-until game 1 A every 40 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    warp 8 3 5 12.2 7.5                   # (out of his scene's spot: where M30 stands)
+    wait 120
+    expect flag 380 on
+
+step O16 side                              # Sholeh joins (523): her talk in Ugarit, dialogue 1220 at talking NPC 5 of Ugarit (5, 9)
+    skip on
+    warp 13 5 9 28.8 17.7
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1220 at 5
+    wait-until box 1 timeout 2400
+    press-until line -1 A every 40 timeout 8000
+    wait 120
+    press-until game 1 A every 40 timeout 6000
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    warp 13 5 9 26.0 17.7                  # (a step away from her: beside her the load pushes the player)
+    wait 120
+    expect flag 523 on
 
 step M34                                   # the desert gate and its riddle (477, 480)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
@@ -2625,6 +2977,26 @@ step M39                                   # the Horn of Kynon (551, 552)
     expect flag 551 on
     expect flag 552 on
 
+step O17 side                              # Dougal joins (574): his talk at the Terminor inn, dialogue 1258 at dialogue object 8 of Terminor (3, 5)
+    skip on
+    warp 8 3 5 10.5 4.9
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    # the second answer at line 27, the second at line 37 ("...brave companions"), then the party-size check: line 43
+    skip off
+    dialogue 1258 at 8
+    press-until answers 3 A every 60 timeout 2400
+    answer 1
+    wait-until answer 0 timeout 2400
+    press-until answers 2 A every 60 timeout 2400
+    answer 1
+    wait-until answer 0 timeout 2400
+    press-until game 1 A every 40 timeout 6000
+    skip on
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    expect flag 574 on
+
 step M40                                   # back to Zaratas (560)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)
     # M40: back to Zaratas (Ugarit (15, 3), 023C, talk 1246: answers 3 at lines 1, 17 and 59; sets 560 at line 73)
@@ -2715,6 +3087,19 @@ step M42                                   # the Shadow: the talk (563) leads st
     where m42
     expect flag 563 on
     expect flag 566 on
+
+step O18 side                              # Gotzone (567): his talk after the merge
+    skip on
+    # O18: Gotzone, dialogue 1252 at talking NPC 20 of Overworld (3, 9) (line 10 sets 567)
+    warp 0 3 9 73.4 81.0                   # (beside him: standing on his spot, the load pushes the player off it)
+    wait 60
+    press-until popup 0 B every 20 timeout 300
+    dialogue 1252 at 20
+    press-until line -1 A every 40 timeout 6000
+    wait 60
+    press-until game 1 B every 30 timeout 900
+    press-until popup 0 B every 20 timeout 300
+    expect flag 567 on
 
 step M43                                   # the dragon Rooughah (588, 587)
     skip on                                # (the story tour wrote these steps with the skip tool on: a slow run too)

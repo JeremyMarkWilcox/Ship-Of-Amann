@@ -12,6 +12,14 @@ Chaos and brought over 2026-11-23 (the same code in both games; each has its own
   and the bug scripts (`bug-*`), `throw-target` (B65's shot), with the sounds' SHA-1s: about 40 minutes, for a look
   after a change. The full list before a build goes out. The report is the same file; its head says "(the quick
   list)" after the time.
+- **`check-everything.bat release`** (or `release quick`; the test audit's item 7, 2026-11-24): the same with
+  `build\release`'s exe, the testers' build (README, "A build for testers"), before each zip: optimised code can
+  behave differently from the Debug build (uninitialised memory, undefined behaviour). Any folder under `build\`
+  works: `check-everything.bat <folder> [quick]`. The report and the runs' logs are in that folder
+  (`build\release\logs\check-everything.txt`). Its screenshots are compared with `build\dev44`'s approved copies
+  (the .bat copies the new and newer ones into `build\release\screens\approved` first) and its sounds with the same
+  SHA-1s: a difference only the release build shows is a finding (the optimiser), not a new value for the list.
+  `tools\port\package.ps1` warns when the build hasn't passed the full list since its exe was built.
 - The N64 Editor: **File > Check everything**: a button, and the report as a page that fills in while it runs (in its
   Eternal Chaos build; the Ship Of Amann build greys the window out for now).
 
