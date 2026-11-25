@@ -1,7 +1,7 @@
 # U46h (the mouse's second round, the rest of U46e): choosing a battle target with the mouse for a sword, a one-target
 # spell and an area spell (mouse-battle.txt has the bow). Three fights against three Giant Rats. In each, Alaron ends
 # his turns until two rats are beside him. (1) His Short Sword (state 9): pointing at the rat on the right chooses it,
-# pointing at the sky changes nothing, a click strikes. (2) Lightning at rank 1, one target (state 10): the same. (3)
+# pointing at the sky changes nothing, a click strikes. (2) Lightning at rank 2, one target (state 10): the same. (3)
 # Fireball, an area spell (state 11): the marker follows the ground under the pointer (held within the spell's range),
 # a click casts it. Each fight is then won. About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-battle-2.txt
