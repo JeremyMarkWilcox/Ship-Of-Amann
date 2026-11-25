@@ -72,7 +72,7 @@ WidgetArmorCraft::WidgetArmorCraft(u32 partyind) : WidgetCrafting(partyind) {
     text->SetCoords(93 - (text->GetWidth() >> 1), text->posY);
     s16 top = text->GetHeight() + 70;
     this->scrollMenu = Utilities::AddScrollMenu(this, 5, 23, top, 23, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     CharSheet* chara = party->Members[partyind];
     for (u32 i = 0; i < 5; i++) {
         ArmorCraftRecipie* recipe = &ArmorRecipies[i];

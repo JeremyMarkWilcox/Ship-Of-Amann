@@ -128,7 +128,7 @@ void WidgetInvShop::InitMenu() {
     this->pricedItem = NULL;
     this->scrollMenu = new WidgetFastScrollMenu(this->inventory->GetMaxQuantity() + PARTY->PartySize * MEMBER_ITEMS);
     WSMSub* sub = (WSMSub*)this->scrollMenu->substruct;
-    this->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    this->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     this->Link(this->scrollMenu);
     SetArrows();
     if (!isShop) {

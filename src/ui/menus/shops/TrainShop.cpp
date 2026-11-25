@@ -40,7 +40,7 @@ BaseWidget* WidgetTrainShop::SetHighlight(u16 id) {
             break;
         }
     }
-    if (found) Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    if (found) Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     else Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_RED1, COLOR_RED1, 1);
     return found;
 }

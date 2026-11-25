@@ -488,7 +488,7 @@ void ContPakWidget::LoadWindow() {
     u16 listX = posX + 5;
     fileList = Utilities::AddScrollMenu(this, SaveFileMax, listX, listY0, listX, listY1, posX + 199,
                                    freePagesText->posY - 7, COLOR_BROWN1, 0);
-    Utilities::SetScrollMenuColors(fileList, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(fileList, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     // button help: "(A) Delete", "(B) Exit"
     s16 helpY = bottom - 27;
     s16 helpX = posX + 10;

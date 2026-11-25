@@ -35,6 +35,7 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
+#include "port/pad.h"   // PORT (Q41): the right mouse button
 
 #define DETAIL_RIGHT 149           // the right edge of the panel's text
 #define DETAIL_TOP 70              // where the first line goes
@@ -629,6 +630,19 @@ u8 WidgetItemDetail::Tick() {
 
 // Close when C-down is let go.
 BaseWidget* WidgetItemDetail::Control(controller_aidyn* cont) {
+    // PORT (Q41): opened with the right mouse button (held now, or pressed in the last 10 frames: a quick click), the
+    // panel stays until a second right click or B; the pad's C-down and the keyboard's K hold it as shipped
+    if (portMouse == 0) {
+        portMouse = Port_PadMouseRightDown() || gGlobals.ticker - Port_PadMouseRightPressedAt() < 10 ? 1 : 2;
+        portClicks = Port_PadMouseRightPresses();
+    }
+    if (portMouse == 1) {
+        if (Port_PadMouseRightPresses() != portClicks || (cont->pressed & B_BUTTON)) {
+            PLAYSFX(SFX_DETAIL_CLOSE, 0, 1.0f, 60, 0);
+            this->state = WidgetS_Closing;
+        }
+        return NULL;
+    }
     if ((cont->held & C_DOWN) == 0) {
         PLAYSFX(SFX_DETAIL_CLOSE, 0, 1.0f, 60, 0);
         this->state = WidgetS_Closing;

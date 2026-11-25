@@ -298,6 +298,12 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         col.B = 225;
         sub->alpha0 = 255;
         sub->alpha1 = 0;
+        // PORT (Q47): the highlight pulsed to see-through (alpha1 0), so the chosen line read faintest on the page, as if
+        // disabled: it pulses to the page title's gold instead, fully drawn
+        sub->red1 = 255;
+        sub->green1 = 225;
+        sub->blue1 = 150;
+        sub->alpha1 = 255;
     }
     else {   // the pause menu's red and brown
         sub->red0 = 130;
@@ -311,6 +317,11 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         sub->blue1 = 60;
         sub->alpha0 = 255;
         sub->alpha1 = 0;
+        // PORT (Q47): to the parchment's darker purple (OPTIONS_ACCENT_DARK), fully drawn, not to see-through
+        sub->red1 = 110;
+        sub->green1 = 60;
+        sub->blue1 = 170;
+        sub->alpha1 = 255;
     }
     s16 y = 22;   // PORT (stage I4): the page starts higher (was 40, 50 from the title) and reaches wider: Controls
     sub->blendStep = 0;

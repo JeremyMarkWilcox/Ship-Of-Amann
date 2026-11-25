@@ -184,7 +184,7 @@ void WidgetOptionsMenu::MakeScrollList() {
         Utilities::SetArrayVSpace(sub->ScrollMenu, 5);
         sub->ScrollMenu->SetFlags(4);
         sub->ScrollMenu->SetColor(COLOR_RED1);
-        Utilities::SetScrollMenuColors(sub->ScrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+        Utilities::SetScrollMenuColors(sub->ScrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
         sub->ScrollMenu->Tick();
         // centre the title and the list together
         u16 height = title->GetHeight() + sub->ScrollMenu->GetHeight() + 16;

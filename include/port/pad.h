@@ -30,6 +30,10 @@ bool Port_PadStickIsC();     // (P1) the right stick is the C buttons on this re
 // last frame) turn and tilt the camera, as the camera stick does.
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy);
 u16 Port_PadMouseButtons();   // the N64 bits the mouse holds (Controller.cpp adds them to port 1)
+// Q41: the right mouse button: held now, how many presses so far, and the frame (gGlobals.ticker) of the last one
+bool Port_PadMouseRightDown();
+u32 Port_PadMouseRightPresses();
+u32 Port_PadMouseRightPressedAt();
 bool Port_PadFreeWalking();   // on the map, no menu, conversation or fade: the mouse turns the camera
 // U35 (2026-11-06, Jeremy: indoors "it fights the right stick"): the room cameras are off. Interiors carry camera
 // objects (211 of the game's 244; the Overworld 33) that take the camera while the player stands in them: most cut it

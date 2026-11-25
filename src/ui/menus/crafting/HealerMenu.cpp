@@ -86,7 +86,7 @@ WidgetMenuHealer::WidgetMenuHealer(u32 partyInd) : WidgetCrafting(partyInd) {
     textBox->SetCoords(MENU_CENTER - (textBox->GetWidth() >> 1), textBox->posY);
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 3, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     WidgetText* entry = WTextSafe(Cstring(HealTaskHands));
     scrollMenu->Append(entry);
     entry->AButtonFunc = WidgetMenuHealer_LayOnHands;
@@ -122,7 +122,7 @@ void WidgetMenuHealer::LayOnHands() {
     textBox->SetCoords(MENU_CENTER - (textBox->GetWidth() >> 1), textBox->posY);
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 4, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     for (u32 i = 0; i < MAXPARTY; i++) {
         CharSheet* member = PARTY->Members[i];
         if (member && !Entity::isDead(member) && i != partyIndex)
@@ -137,7 +137,7 @@ void WidgetMenuHealer::HealWithHerbs() {
     textBox->SetCoords(MENU_CENTER - (textBox->GetWidth() >> 1), textBox->posY);
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 4, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     for (u32 i = 0; i < MAXPARTY; i++) {
         CharSheet* member = PARTY->Members[i];
         if (member && !Entity::isDead(member))
@@ -152,7 +152,7 @@ void WidgetMenuHealer::Restore() {
     textBox->SetCoords(MENU_CENTER - (textBox->GetWidth() >> 1), textBox->posY);
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 4, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     for (u32 i = 0; i < MAXPARTY; i++) {
         CharSheet* member = PARTY->Members[i];
         if (member && !Entity::isDead(member))
@@ -199,7 +199,7 @@ void WidgetMenuHealer::PrintRestore(u32 member) {
     textBox->SetCoords(MENU_CENTER - (textBox->GetWidth() >> 1), textBox->posY);
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 7, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     PrintStat(STAT_INT, member);
     PrintStat(STAT_WIL, member);
     PrintStat(STAT_DEX, member);

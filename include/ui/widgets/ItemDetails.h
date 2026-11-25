@@ -14,6 +14,10 @@ struct CharStats_s;
 class WidgetItemDetail :public WidgetMenu{
     public:
     u16 bottom;
+    // PORT (Q41): opened by the right mouse button: stays open until a second right click or B (else, as shipped,
+    // until C-down is let go). portMouse: 0 not decided yet, 1 the mouse, 2 held as shipped; portClicks: the presses then
+    u8 portMouse = 0;
+    u32 portClicks = 0;
     WidgetClipText* AddLeftText(char* txt);
     WidgetClipText* AddRightText(char* txt);
     WidgetItemDetail(ItemInstance* item);

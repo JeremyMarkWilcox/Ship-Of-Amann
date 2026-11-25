@@ -2509,6 +2509,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   with a throwaway build); 0x8A the space's cell and width. 451 checks. The lines and their timing are unchanged
   (`battle-text`'s log: the same lines at the same retraces); `battle-text`'s shots change (the groups move down a
   row): approve them again. `CHANGES.md` (BATTLE TEXT's row), `docs/BUGS.md` B94.
+- [x] **U44. The UI pass, first round: the selected line, the question boxes, the quit box, a right click's details**
+  (2026-11-24; tracker Q47, Q44, Q43, Q41; Jeremy: "lets start with these", his choices on each). **Q47:** the options
+  pages' highlight pulsed to see-through (`alpha1` 0), so the chosen line read faintest: it pulses to the page title's
+  gold (the title's pages) or `OPTIONS_ACCENT_DARK` (the pause menu's parchment), fully drawn (`OptionsConfig.cpp`);
+  every parchment list pulsing from `COLOR_BROWN2` to the pale `COLOR_PURPLE1` (20 calls: the save files, shops,
+  trainers, crafting, healer, the options list) and the calendar now pulse to `COLOR_PORT_SELECT` (110, 60, 170;
+  `typedefs.h`). **Q44:** `WidgetChoiceDia::Render` draws the quit box's near-opaque dark fill under every question
+  box's own (a box with a text: the shops', trainers', trap, Controller Pak, cart travel and after-battle loot boxes),
+  the battle's spell, item and skill lists as shipped; `quit.cpp`'s `Darken` gone. **Q43:** the quit boxes' question and
+  choices each centred as a block, 6 pixels of room, 4 above the choices; the in-game question in two lines ("Quit the
+  game?" / "Anything since your last save is lost."), the box as wide as its widest line (150 at least). **Q41:** the
+  item details opened by the right mouse button (held, or pressed in the last 10 frames) stay until a second right
+  click or B (`ItemDetail.cpp` `Control`, `Port_PadMouseRightPresses` in `pad.cpp`); C-down and K hold them as shipped.
+  No settings. Linux: 451 checks, the 100 scripts, the five sounds unchanged. Q48 (the pointer with a pad) waits for its
+  plan: Jeremy wants a shown pointer to click the entry it points at, not move the camera.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

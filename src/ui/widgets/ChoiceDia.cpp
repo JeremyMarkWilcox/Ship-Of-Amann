@@ -24,6 +24,7 @@
 #include "ui/widgets/CombatScrollMenu.h"
 #include "ui/menuImages.h"
 #include "engine/graphics.h"
+#include "borg/borg8.h"   // PORT (Q44): DrawRectangle
 
 // A Borg8 widget showing an item's icon (type 0) or an entity's portrait
 // (type 1), w x h, linked to `parent` if given. ID 0 gives an empty one.
@@ -223,6 +224,14 @@ WidgetChoiceDia::~WidgetChoiceDia() {
 
 // Set up the image drawing, then draw the box.
 Gfx* WidgetChoiceDia::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    // PORT (Q44, S9b's shade for every question box): the box's own fill (a stretched pixel picture) is a light veil,
+    // so over a busy page the page's words showed through behind the box's (the after-battle loot box); a near-opaque
+    // dark rectangle under it, the fill's size. Only boxes with a question (a text): the battle's spell, item and
+    // skill lists (no text) stay as shipped over the battlefield.
+    if (TextWidget && borg8WidgetA) {
+        BaseWidget* a = borg8WidgetA;
+        g = DrawRectangle(g, a->posX, a->posY, a->posX + a->GetWidth(), a->posY + a->GetHeight(), 10, 8, 6, 225);
+    }
     RSPFUNC6(g);
     return WidgetMenu::Render(g, x0, y0, x1, y1);
 }

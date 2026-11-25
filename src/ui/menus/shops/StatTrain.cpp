@@ -86,7 +86,7 @@ void WidgetStatTrain::InitMenu() {
         this->scrollMenu = new WidgetFastScrollMenu(STAT_TOTAL);
         sub = (WSMSub*)this->scrollMenu->substruct;
     }
-    this->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    this->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     this->Link(this->scrollMenu);
     for (s32 i = 0; i < STAT_TOTAL; i++) {
         if (i != STAT_LV) this->scrollMenu->Append(new SMStatItem(stats, i));

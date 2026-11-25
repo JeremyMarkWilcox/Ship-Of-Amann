@@ -14,6 +14,7 @@ float sCamX = 0.0f, sCamY = 0.0f;
 u32 sButtons = 0;
 const float kDeadZone = 0.15f;
 bool sMouseLeft = false, sMouseRight = false, sMouseLook = false;
+u32 sMouseRightPresses = 0, sMouseRightAt = 0;   // (Q41)
 float sMouseDX = 0.0f, sMouseDY = 0.0f;   // (pixels not yet handed to the camera)
 const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: Jeremy, "a little more quickly")
 // (P1) the right stick as the C buttons: pressed past kStickCOn, kept until back inside kStickCOff (no flicker at
@@ -71,11 +72,18 @@ bool Port_PadCameraHeld() {
 }
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy) {
     sMouseLeft = leftButton;
+    if (rightButton && !sMouseRight) {   // (Q41: a press)
+        sMouseRightPresses++;
+        sMouseRightAt = gGlobals.ticker;
+    }
     sMouseRight = rightButton;
     sMouseLook = look;
     sMouseDX += (float)dx;
     sMouseDY += (float)dy;
 }
+bool Port_PadMouseRightDown() { return sMouseRight; }
+u32 Port_PadMouseRightPresses() { return sMouseRightPresses; }
+u32 Port_PadMouseRightPressedAt() { return sMouseRightAt; }
 u16 Port_PadMouseButtons() {
     u16 bits = sMouseRight ? 0x0004 : 0;               // C-down
     if (sMouseLeft && !Port_PadFreeWalking()) bits |= 0x8000;   // A (menus, conversations, combat)

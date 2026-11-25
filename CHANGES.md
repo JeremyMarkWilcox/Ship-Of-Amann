@@ -206,6 +206,8 @@ Keyboard, mouse and any modern controller work out of the box. Every button can 
 - **The controls panel:** press **View** on the pad or **Tab** on the keyboard on any screen (the map, a battle, the menus, a shop, a conversation, the title) to see that screen's controls, with your own bindings, named for the pad or the keyboard (whichever you used last). The same button or B closes it.
 - **Aiming a bow, a thrown weapon or a flask:** the stick or the D-pad (left, right) step from target to target, as when choosing an attack or a spell (the N64 moved a free marker with the stick).
 - **The right stick in battle** turns the camera. To use it as the C buttons there (C-down the spells and skills, C-up the items), press the stick in and push it; Y and X stay C-up and C-down.
+- **Item details with the mouse:** a right click opens an item's details and they stay open; a second right click or B closes them (on the pad or keyboard, hold C-down / K as before).
+- **Menus easier to read:** the chosen line on the options pages, shops, trainers, the save list and the other parchment menus pulses to a stronger colour instead of fading out, and every question box (a shop's, a trainer's, the loot left behind, Quit Game) has a dark fill so the page behind doesn't show through; the Quit Game boxes are centred.
 - **SPRINT** (Options, Controls; on by default) gives a button that doubles your stride while walking. Press it again to stop.
 - **Skipping conversations:** hold Start for 3 seconds and a conversation runs on to its next question or its end. A bar fills while you hold, and letting go early cancels it.
 

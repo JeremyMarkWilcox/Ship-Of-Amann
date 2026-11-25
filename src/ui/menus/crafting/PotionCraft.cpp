@@ -66,7 +66,7 @@ WidgetPotionCraft::WidgetPotionCraft(u32 partyind) : WidgetCrafting(partyind) {
     text->SetCoords(93 - (text->GetWidth() >> 1), text->posY);
     s16 top = text->GetHeight() + 70;
     this->scrollMenu = Utilities::AddScrollMenu(this, RECIPE_COUNT, 23, top, 23, top, 163, top + 122, COLOR_RED1, 0);
-    Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PURPLE1, 20);
+    Utilities::SetScrollMenuColors(this->scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     s8 skill = party->Members[this->partyIndex]->Skills->getModdedSkill(SKILL_Alchemist);
     for (u32 i = 0; i < RECIPE_COUNT; i++) {
         if (potionRecipies[i].alchemist <= skill) {

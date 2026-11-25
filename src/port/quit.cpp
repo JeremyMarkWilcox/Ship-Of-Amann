@@ -8,6 +8,9 @@
 #include "ui/widgets/WidgetClipText.h"
 #include "ui/widgets/textPopup.h"
 #include "ui/widgets/debugBG.h"
+#include "ui/widgets/Utilities.h"
+#include "ui/font.h"
+#include <string>
 
 namespace {
 bool sPending = false;
@@ -24,23 +27,34 @@ BaseWidget* Quit(BaseWidget*, BaseWidget*) {
     }
     return NULL;
 }
-// The choice box's own fill (a stretched pixel picture) shows as a light veil over a busy menu (Jeremy, 2026-11-02:
-// "should be darker so it doesn't look like an overlap"): a near-opaque dark rectangle goes over it, under the text
-// and the choices (put in the box's children right after the fill, so it draws in that order).
-void Darken(WidgetChoiceDia* box) {
-    BaseWidget* a = box->borg8WidgetA;
-    if (!a) return;
-    WidgetDebugBG* fill = new WidgetDebugBG(10, 8, 6, 225);
-    fill->SetCoords(a->posX, a->posY);
-    fill->SetWidth(a->GetWidth());
-    fill->SetHeight(a->GetHeight());
-    fill->SetBounds(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);   // (Y0, X0, X1, Y1)
-    fill->parent = box;
-    fill->siblingL = a;
-    fill->siblingR = a->siblingR;
-    if (a->siblingR) a->siblingR->siblingL = fill;
-    else box->link4 = fill;
-    a->siblingR = fill;
+// (S9b's darker fill, Jeremy 2026-11-02: "should be darker so it doesn't look like an overlap", is every question
+// box's since Q44: WidgetChoiceDia::Render.)
+
+// Q43: the question and the choices each centred in the box as a block (the widest line, then the widest choice), the
+// box with room around them. `width` is the box's text width.
+int WidestLine(const char* text) {
+    int widest = 0;
+    std::string line;
+    for (const char* p = text;; p++) {
+        if (*p == '\n' || !*p) {
+            int w = Font::GetWidth(gGlobals.scene.font, line.c_str());
+            if (w > widest) widest = w;
+            line.clear();
+            if (!*p) break;
+        } else {
+            line += *p;
+        }
+    }
+    return widest;
+}
+void Centre(WidgetChoiceDia* box, const char* text, const char* const* choices, int count, int width) {
+    if (box->TextWidget) Utilities::MoveWidget(box->TextWidget, (width - WidestLine(text)) / 2, 0);
+    int widest = 0;
+    for (int i = 0; i < count; i++) {
+        int w = Font::GetWidth(gGlobals.scene.font, choices[i]);
+        if (w > widest) widest = w;
+    }
+    Utilities::MoveWidget(box->scrollMenu, (width - widest) / 2, 0);
 }
 
 BaseWidget* Stay(BaseWidget*, BaseWidget*) {
@@ -56,8 +70,12 @@ void Port_QuitAsk(bool inGame) {
     Color32 backColor;
     Color32_Set(&textColor, COLOR_WHITE);
     Color32_Set(&backColor, COLOR_TAN);   // (the shops' and trainers' question boxes)
-    const char* text = inGame ? "Quit the game? Anything since your last save is lost." : "Quit the game?";
-    WidgetChoiceDia* box = new WidgetChoiceDia(2, text, 150, &textColor, &backColor, 1, 0, 0);   // (B: Stay)
+    // (Q43: the in-game question in two lines of its own, centred, with 6 pixels of room around and 4 above the
+    // choices; it was one line wrapped at the box's edge, every line from the box's left)
+    const char* text = inGame ? "Quit the game?\nAnything since your last save is lost." : "Quit the game?";
+    int width = WidestLine(text) + 8;   // (each line on one row: the box as wide as its widest line, 150 at least)
+    if (width < 150) width = 150;
+    WidgetChoiceDia* box = new WidgetChoiceDia(2, text, width, &textColor, &backColor, 1, 4, 6);   // (B: Stay)
     BaseWidget* quit = WClipTXTSafe("Quit");
     quit->AButtonFunc = Quit;
     box->AppendScrollMenu(quit);
@@ -65,7 +83,8 @@ void Port_QuitAsk(bool inGame) {
     stay->AButtonFunc = Stay;
     box->AppendScrollMenu(stay);
     box->Update();
-    Darken(box);
+    static const char* const kChoices[2] = {"Quit", "Stay"};
+    Centre(box, text, kChoices, 2, width);
     WHANDLE->AddWidget(box);
 }
 

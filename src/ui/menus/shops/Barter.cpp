@@ -105,12 +105,12 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
     // start on the other side's list, or on the party's if that one is empty
     if (this->itemWidget->scrollMenu->AFunc()) {
         this->description = this->itemWidget;
-        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
         this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
     } else {
         this->description = this->partyList;
         this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
-        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     }
     if (this->invType == INV_TREASURE && gGlobals.pause.moneypile)
         PLAYSFX(BORG12_CoinJingle, 0, gGlobals.VolSFX, 300, 60);
@@ -171,11 +171,11 @@ void WidgetBarter::m80044a94() {
     }
     this->partyList->InitMenu();
     if (this->description == this->itemWidget) {
-        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
         this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
     } else {
         this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
-        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+        this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     }
 }
 
@@ -202,7 +202,7 @@ BaseWidget* WidgetBarter::DownFunc() {
 BaseWidget* WidgetBarter::LeftFunc() {
     if (this->itemWidget->scrollMenu->AFunc() == NULL) return NULL;
     this->description = this->itemWidget;
-    this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    this->itemWidget->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     this->partyList->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
     UpdateGoldText();
     return NULL;
@@ -212,7 +212,7 @@ BaseWidget* WidgetBarter::LeftFunc() {
 BaseWidget* WidgetBarter::RightFunc() {
     this->description = this->partyList;
     this->itemWidget->scrollMenu->SetColors(COLOR_RED1, COLOR_RED1, 1);
-    this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PURPLE1, 20);
+    this->partyList->scrollMenu->SetColors(COLOR_BROWN2, COLOR_PORT_SELECT, 20);
     UpdateGoldText();
     return NULL;
 }

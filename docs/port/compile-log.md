@@ -4836,3 +4836,15 @@ no-op on PC (measured on the A5 screenshots; written up there).
   lines split); `battle-text` passes with the same lines at the same retraces, `bug-b59`, `spell-details`,
   `spell-detect-phase`, `spell-tour-tools` and `spell-wraith-touch` (the other `expect text` scripts) pass; the five
   sounds unchanged. The changed `src/` files syntax-checked without `-fpermissive`.
+- Committed by Jeremy: `ccb2c41`; Windows: 451 checks, battle-text's shots approved (tracker B94 green). Brought to Eternal Chaos: its `f4899b7`.
+
+## 2026-11-24: U44, the UI pass's first round (Q47, Q44, Q43, Q41)
+- Why: Jeremy, "lets start with these" (Q48 to plan: a shown pointer clicking menus).
+- `src/ui/menus/options/OptionsConfig.cpp` (the highlight's second colour); `include/typedefs.h` `COLOR_PORT_SELECT`;
+  the 20 pulse calls in `ContPakWidget.cpp`, `ArmorCraft.cpp`, `HealerMenu.cpp`, `PotionCraft.cpp`, `OptionsMenu.cpp`,
+  `Barter.cpp`, `InvShop.cpp`, `SkillTrain.cpp`, `SpellTrain.cpp`, `StatTrain.cpp`, `TrainShop.cpp`; `Calendar.cpp`.
+  `src/ui/widgets/ChoiceDia.cpp` (`Render`: the dark fill). `src/port/quit.cpp` (`WidestLine`, `Centre`, the room;
+  `Darken` gone). `src/ui/menus/party/ItemDetail.cpp`, `include/ui/widgets/ItemDetails.h` (`portMouse`,
+  `portClicks`), `src/port/pad.cpp`, `include/port/pad.h` (the right button's presses). `CHANGES.md`, `docs/BUGS.md`.
+- Checked (Linux, `/tmp/soa`): 451 checks; all 100 scripts pass; the five sounds unchanged. The changed `src/` files
+  syntax-checked without `-fpermissive`. The look is Windows' (screenshots); Q41 by hand.

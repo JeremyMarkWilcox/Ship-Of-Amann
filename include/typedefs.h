@@ -63,6 +63,9 @@ struct Color32 {
 #define COLOR_BROWN1 0x67,0x46,0x3c,0xff
 #define COLOR_BROWN2 0x44,0x2a,0x22,0xff
 #define COLOR_PURPLE1 0x97,0x8d,0xbf,0xff
+// PORT (Q47): the parchment menus' highlight pulses from COLOR_BROWN2 to this darker purple (OPTIONS_ACCENT_DARK),
+// not to the pale COLOR_PURPLE1, at which the chosen line read lighter than the rest, as if disabled
+#define COLOR_PORT_SELECT 0x6e,0x3c,0xaa,0xff
 #define COLOR_BLACK 0,0,0,0xff
 #define COLOR_BLACK2 0x1e,0x1a,0,0xff
 

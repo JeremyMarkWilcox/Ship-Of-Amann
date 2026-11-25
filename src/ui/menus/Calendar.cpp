@@ -152,7 +152,7 @@ u32 WidgetCalendar::Init() {
     this->BButtonFunc = Calendar_BFunc;
     // (field by field: Color32_Set made GCC keep both addresses in registers)
     this->col0.R = 0x44; this->col0.G = 0x2a; this->col0.B = 0x22; this->col0.A = 0xff;   // COLOR_BROWN2
-    this->col1.R = 0x97; this->col1.G = 0x8d; this->col1.B = 0xbf; this->col1.A = 0xff;   // COLOR_PURPLE1
+    this->col1.R = 0x6e; this->col1.G = 0x3c; this->col1.B = 0xaa; this->col1.A = 0xff;   // PORT (Q47): COLOR_PORT_SELECT (was COLOR_PURPLE1)
     this->waveTint = 0;
     this->waveAmmount = 1;
     this->Tick();
