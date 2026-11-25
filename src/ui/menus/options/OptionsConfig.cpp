@@ -187,6 +187,19 @@ std::vector<std::string> Options_HelpLines() {
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
 // The page's accent (the group arrows, the rule and the help line): OPTIONS_ACCENT in optionsMenu.h (N10c: the save
 // pages' "More Files" arrow uses it too).
+// PORT (Q58): on the pause menu's parchment the group arrows are the darker purple (OPTIONS_ACCENT_DARK: the light one
+// measured 1.0:1 over the blotches), lit under the pointer in the title's gold (as the calendar's arrow); from the
+// title, on the dark panel, the light purple, lit in the chosen line's gold (U45c)
+static void OptionsArrowColor(OptionsConfigSubstruct* sub, WidgetBorg8* arrow, bool lit) {
+    if (!arrow) return;
+    if (sub->fromTitle) {
+        if (lit) arrow->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
+        else arrow->SetColor(OPTIONS_ACCENT, sub->alpha0);
+    } else {
+        if (lit) arrow->SetColor(255, 225, 150, sub->alpha0);
+        else arrow->SetColor(OPTIONS_ACCENT_DARK, sub->alpha0);
+    }
+}
 
 // The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
 // the page in drawing order: the outline first, then the two halves.
@@ -314,6 +327,14 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         col.G = 80;
         sub->blue0 = 80;
         col.B = 80;
+        // PORT (Q58, the art audit's pick 3): the lines in the scroll lists' brown (COLOR_BROWN2), not the game's red
+        // (RED1 measured 2.3:1 over the parchment's blotches, BROWN2 4.7:1): the pair every scroll list uses since Q47
+        sub->red0 = 68;
+        col.R = 68;
+        sub->green0 = 42;
+        col.G = 42;
+        sub->blue0 = 34;
+        col.B = 34;
         sub->red1 = 103;
         sub->green1 = 70;
         sub->blue1 = 60;
@@ -400,13 +421,13 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->group > 0) {
         sub->arrowL = WidgetB8(BORG8_SliderArrowL);
         sub->arrowL->SetCoords(headerX - sub->arrowL->GetWidth() - 8, arrowY);
-        sub->arrowL->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        OptionsArrowColor(sub, sub->arrowL, false);
         Link(sub->arrowL);
     }
     if (sub->group + 1 < sub->groupCount) {
         sub->arrowR = WidgetB8(BORG8_SliderArrowR);
         sub->arrowR->SetCoords(headerX + sub->GroupTitle->GetWidth() + 8, arrowY);
-        sub->arrowR->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        OptionsArrowColor(sub, sub->arrowR, false);
         Link(sub->arrowR);
     }
     y += sub->GroupTitle->GetHeight() + 10;
@@ -478,14 +499,8 @@ void WidgetOptionsConfig::PortMouseSelect(u8 line) {
 void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portArrowHover = side;
-    if (sub->arrowL) {
-        if (side < 0) sub->arrowL->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-        else sub->arrowL->SetColor(OPTIONS_ACCENT, sub->alpha0);
-    }
-    if (sub->arrowR) {
-        if (side > 0) sub->arrowR->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-        else sub->arrowR->SetColor(OPTIONS_ACCENT, sub->alpha0);
-    }
+    OptionsArrowColor(sub, sub->arrowL, side < 0);
+    OptionsArrowColor(sub, sub->arrowR, side > 0);
 }
 
 // PORT (U46a): the mouse sets a volume line (a press on its bar, then the drag)

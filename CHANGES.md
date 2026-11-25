@@ -185,6 +185,8 @@ The game draws at your screen's resolution and at 60 frames a second, filling th
 
 The thin sky-coloured lines along ground edges and cliffs (Q29) are gone in every setting.
 
+The damage and healing numbers in battle are drawn in front of the fighters, so a model no longer cuts part of a number off (Q52).
+
 ## Controls
 
 Keyboard, mouse and any modern controller work out of the box. Every button can be rebound under Options, group Controls, and DEFAULTS puts them back.
@@ -209,7 +211,7 @@ Keyboard, mouse and any modern controller work out of the box. Every button can 
 - **The mouse in menus:** whenever a menu is open (the title, the pause menu, the options, shops, trainers, crafting, the save list, question boxes, a battle's spell, item and skill menus, a conversation's answers) the pointer shows: point at an entry to highlight it, click it to choose it, roll the wheel to move through the list; a click on empty space does nothing. Walking, during a conversation and in battle outside its menus the pointer hides and a click is A as before. Options, Controls, **MOUSE IN MENUS** turns it off for a pad-only game.
 - **More of the game with the mouse:** the party pages' lists (items, spells, skills, stats), a shop's and a trainer's lists (a click on the other side of a shop goes there), the party page's portraits (a click shows that member), its equipment figure (point at a slot to find the item in the list, click to take it off), the list's title (the next list), the page arrows (they light up), the calendar's CAMP, HUNT and JOURNAL; drag a volume slider; in battle point at an enemy to aim an attack, a spell or a shot, and click to confirm (the camera holds still while you aim), or point at the ground to place an area spell.
 - **Item details with the mouse:** a right click opens an item's details and they stay open; a second right click or B closes them (on the pad or keyboard, hold C-down / K as before).
-- **Menus easier to read:** the chosen line on the options pages, shops, trainers, the save list and the other parchment menus pulses to a stronger colour instead of fading out, and every question box (a shop's, a trainer's, the loot left behind, Quit Game) has a dark fill so the page behind doesn't show through; the Quit Game boxes are centred.
+- **Menus easier to read:** the chosen line on the options pages, shops, trainers, the save list and the other parchment menus pulses to a stronger colour instead of fading out, and every question box (a shop's, a trainer's, the loot left behind, Quit Game) has a dark fill so the page behind doesn't show through; the Quit Game boxes are centred. On the pause scroll the options pages are written in the same dark brown as its other lists (the game's red was hard to read on the parchment's darker patches), and their page arrows in a dark purple.
 - **SPRINT** (Options, Controls; on by default) gives a button that doubles your stride while walking. Press it again to stop.
 - **Skipping conversations:** hold Start for 3 seconds and a conversation runs on to its next question or its end. A bar fills while you hold, and letting go early cancels it.
 

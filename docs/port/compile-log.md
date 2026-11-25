@@ -4947,3 +4947,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - New `tools/port/scripts/mouse-battle-2.txt` (on everything.txt). No code change.
 - Checked (Linux): `mouse-battle-2` passes; 456 checks (the new script on the list).
 
+## 2026-11-25: U47, the art audit's picks 2 and 3 (Q52, Q58)
+- `src/combat/visuals/StatIndicator.cpp` (the numbers without the depth test), `src/ui/menus/options/OptionsConfig.cpp`
+  (the pause menu's lines BROWN2, `OptionsArrowColor`), `CHANGES.md`.
+- Checked (Linux): 456 checks; `menus`, `mouse-menus`, `game-settings`, `enhance-options`, `battle-text` pass. Not run:
+  Windows (the pictures: the options pages on the scroll, a number in front of its fighter).

@@ -2639,6 +2639,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Fireball (state 11): pointing chooses, the sky changes nothing, a click strikes / casts. Measured with a throwaway
   log: the area marker lands at the ground under the pointer (a rat's feet within 0.4 units) and is held at the
   spell's range (15.0) when the pointer is far off. No code change: all three worked as built.
+- [x] **U47. The art audit's picks 2 and 3** (2026-11-25; `claude/SOA_ART_PICKS_2_3_5.md`; Jeremy chose the smallest
+  change for pick 2 and the scroll lists' colours for pick 3, "I am repainting everything eventually"). Q52: the
+  damage and healing numbers drawn without the depth test (`StatIndicator.cpp`: `PlaneObj_SetupGfx(g, 8)`, was 9),
+  so a model no longer cuts part of one off; their size, colours and timing unchanged (no setting: a fix of what the
+  player could read, as Q47). Q58: on the pause menu the options pages' lines are BROWN2 (68,42,34; RED1 measured
+  2.3:1 over the parchment's blotches, BROWN2 4.7:1), pulsing to the purple as every scroll list since Q47; the group
+  arrows `OPTIONS_ACCENT_DARK`, lit under the pointer in the title's gold (as the calendar's arrow); from the title,
+  on the dark panel, unchanged (`OptionsArrowColor` in `OptionsConfig.cpp`). The game's own sound page is the same
+  widget: brown too. Linux: 456 checks; `menus`, `mouse-menus`, `game-settings`, `enhance-options`, `battle-text`
+  pass. The shots that show the scroll's options pages or a number change: approved again on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
