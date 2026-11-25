@@ -112,8 +112,82 @@ struct PointerArt {
     int factor = 0;
     SDL_Cursor* cursors[2] = {nullptr, nullptr};
     SDL_Cursor* shown = nullptr;
+#ifdef _WIN32
+    HWND hwnd = nullptr;          // libultraship's DirectX 11 window (none with OpenGL: SDL's window, SDL's cursors)
+    bool hwndLooked = false;
+    HCURSOR win[2] = {nullptr, nullptr};
+    HCURSOR winShown = nullptr;
+#endif
 };
 PointerArt sPointer;
+
+#ifdef _WIN32
+// (U46f) DirectX 11 runs in libultraship's own Win32 window (class "N64GAME"), which SDL's cursors never reach: there the
+// pictures are made Win32 cursors and set as the window class's cursor, so Windows keeps them as the mouse moves.
+BOOL CALLBACK PointerFindWindow(HWND hwnd, LPARAM out) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    wchar_t cls[16] = {};
+    if (pid == GetCurrentProcessId() && GetClassNameW(hwnd, cls, 16) > 0 && wcscmp(cls, L"N64GAME") == 0) {
+        *(HWND*)out = hwnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// A Win32 cursor from RGBA pixels (straight alpha), the click at the top-left pixel
+HCURSOR PointerWinCursor(const u8* rgba, int w, int h) {
+    BITMAPV5HEADER bi = {};
+    bi.bV5Size = sizeof(bi);
+    bi.bV5Width = w;
+    bi.bV5Height = -h;   // (rows top-down)
+    bi.bV5Planes = 1;
+    bi.bV5BitCount = 32;
+    bi.bV5Compression = BI_BITFIELDS;
+    bi.bV5RedMask = 0x00FF0000;
+    bi.bV5GreenMask = 0x0000FF00;
+    bi.bV5BlueMask = 0x000000FF;
+    bi.bV5AlphaMask = 0xFF000000;
+    void* bits = nullptr;
+    HDC dc = GetDC(nullptr);
+    HBITMAP color = CreateDIBSection(dc, (BITMAPINFO*)&bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    ReleaseDC(nullptr, dc);
+    std::vector<u8> maskBits((size_t)((w + 15) / 16) * 2 * h, 0);   // (all 0: the colour picture's alpha decides)
+    HBITMAP mask = CreateBitmap(w, h, 1, 1, maskBits.data());
+    HCURSOR cursor = nullptr;
+    if (color && mask && bits) {
+        u8* to = (u8*)bits;
+        for (int i = 0; i < w * h; i++) {   // (RGBA to BGRA)
+            to[i * 4 + 0] = rgba[i * 4 + 2];
+            to[i * 4 + 1] = rgba[i * 4 + 1];
+            to[i * 4 + 2] = rgba[i * 4 + 0];
+            to[i * 4 + 3] = rgba[i * 4 + 3];
+        }
+        ICONINFO info = {};
+        info.fIcon = FALSE;
+        info.xHotspot = 0;
+        info.yHotspot = 0;
+        info.hbmMask = mask;
+        info.hbmColor = color;
+        cursor = (HCURSOR)CreateIconIndirect(&info);
+    }
+    if (color) DeleteObject(color);
+    if (mask) DeleteObject(mask);
+    return cursor;
+}
+
+// Set the window's cursor (nullptr: the system's arrow), at once when the mouse is over the window
+void PointerWinSet(HCURSOR cursor) {
+    if (!cursor) cursor = LoadCursor(nullptr, IDC_ARROW);
+    if (cursor == sPointer.winShown) return;
+    SetClassLongPtrW(sPointer.hwnd, GCLP_HCURSOR, (LONG_PTR)cursor);
+    POINT p;
+    RECT r;
+    if (GetCursorPos(&p) && ScreenToClient(sPointer.hwnd, &p) && GetClientRect(sPointer.hwnd, &r) && PtInRect(&r, p))
+        SetCursor(cursor);
+    sPointer.winShown = cursor;
+}
+#endif
 
 void PointerLoad(const std::string& exeDir) {
     sPointer.loaded = true;
@@ -137,11 +211,26 @@ void PointerLoad(const std::string& exeDir) {
 // Show the pointer's picture (custom: a menu's pointer; pressed: the left button down) or the system's arrow
 void PointerShow(const std::string& exeDir, int windowHeight, bool custom, bool pressed) {
     if (!sPointer.loaded) PointerLoad(exeDir);
+#ifdef _WIN32
+    if (!sPointer.hwndLooked) {
+        sPointer.hwndLooked = true;
+        EnumWindows(PointerFindWindow, (LPARAM)&sPointer.hwnd);
+        if (sPointer.hwnd) Port_Log("mouse: the pointer's pictures as Windows cursors (the DirectX 11 window)");
+    }
+#endif
     SDL_Cursor* want = nullptr;
+    int pick = -1;   // (the picture shown: 0 the pointer, 1 pressed; -1 the system's arrow)
     if (custom && !sPointer.pixels[0].empty()) {
         int factor = Port_CursorFactor(windowHeight);
         if (factor != sPointer.factor) {   // (the window's size changed: the pictures made again at the new size)
             for (int i = 0; i < 2; i++) {
+#ifdef _WIN32
+                if (sPointer.win[i]) {
+                    if (sPointer.win[i] == sPointer.winShown) PointerWinSet(nullptr);
+                    DestroyCursor(sPointer.win[i]);
+                    sPointer.win[i] = nullptr;
+                }
+#endif
                 if (sPointer.cursors[i] && sPointer.cursors[i] == sPointer.shown) {
                     SDL_SetCursor(SDL_GetDefaultCursor());
                     sPointer.shown = nullptr;
@@ -153,6 +242,13 @@ void PointerShow(const std::string& exeDir, int windowHeight, bool custom, bool 
                     !Port_CursorScale(sPointer.pixels[i].data(), sPointer.w[i], sPointer.h[i], factor, &big))
                     continue;
                 int bw = sPointer.w[i] * factor, bh = sPointer.h[i] * factor;
+#ifdef _WIN32
+                if (sPointer.hwnd) {
+                    sPointer.win[i] = PointerWinCursor(big.data(), bw, bh);
+                    if (!sPointer.win[i]) Port_Log("mouse: Windows refused the pointer's picture %d (%d x %d)", i, bw, bh);
+                    continue;
+                }
+#endif
                 SDL_Surface* s = SDL_CreateSurfaceFrom(bw, bh, SDL_PIXELFORMAT_RGBA32, big.data(), bw * 4);
                 if (s) {
                     sPointer.cursors[i] = SDL_CreateColorCursor(s, 0, 0);   // (the click: the top-left pixel)
@@ -161,8 +257,15 @@ void PointerShow(const std::string& exeDir, int windowHeight, bool custom, bool 
             }
             sPointer.factor = factor;
         }
-        want = pressed && sPointer.cursors[1] ? sPointer.cursors[1] : sPointer.cursors[0];
+        pick = pressed && !sPointer.pixels[1].empty() ? 1 : 0;
+        want = pick == 1 && sPointer.cursors[1] ? sPointer.cursors[1] : sPointer.cursors[0];
     }
+#ifdef _WIN32
+    if (sPointer.hwnd) {
+        PointerWinSet(pick < 0 ? nullptr : sPointer.win[pick] ? sPointer.win[pick] : sPointer.win[0]);
+        return;
+    }
+#endif
     if (want != sPointer.shown) {
         SDL_SetCursor(want ? want : SDL_GetDefaultCursor());
         sPointer.shown = want;
