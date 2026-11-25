@@ -2494,7 +2494,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Seen on Windows: the box at the left edge in all four, every battle-text line in two rows; `battle-text`'s first
   shot, named a miss, showed the Skeleton's hit (its dice at 70, the Skeleton's chance 77): it rolls 100 now ("Alaron
   slips clear of the blade. (100 vs 77)").
-  `CHANGES.md` (Picture and sound), `docs/BUGS.md` B91, B92, Q49.
+  `CHANGES.md` (Picture and sound), `docs/BUGS.md` B91, B92, Q49. Committed `eba3a7f`; Windows: 450 checks, the four
+  shots approved.
+- [x] **U43. BATTLE TEXT's damage and numbers kept on one row** (2026-11-24; tracker B94; found in U42's shots,
+  Jeremy: "Sure we can fix it"). The box wraps at a space only (`Font::PrintMain`, and `GetHeightScaled` measuring the
+  same way), so a line's "(100 vs 77)" broke wherever the row ended ("(100 vs" / "77)"), and "18 damage." too ("18" /
+  "damage."). The game's font table (`struct_unk_.textIndexies`, ROM data) draws character 0x8A with the space's own
+  cell (0x10, blank, 3 pixels): a space the wrap doesn't break at. `src/port/battle_text.cpp`
+  `Port_BattleTextAddDamage` / `Port_BattleTextAddNumbers` join each group with it, so a group that doesn't fit moves
+  to the next row whole; the log and the scripts' `expect text` read it as a space (`Port_BattleTextReadable`, used by
+  `Port_ToolsCombatText`), and the reading time counts the same words. `src/ui/Font.cpp` is unchanged. The data
+  check (`CheckBattleText`, `WrapRows` mirrors `PrintMain`): every line with Alaron and the widest name, in 4:3 and at
+  16:9 (3,116), none splits the damage or the numbers (1,146 did with plain spaces; the check fails with them, shown
+  with a throwaway build); 0x8A the space's cell and width. 451 checks. The lines and their timing are unchanged
+  (`battle-text`'s log: the same lines at the same retraces); `battle-text`'s shots change (the groups move down a
+  row): approve them again. `CHANGES.md` (BATTLE TEXT's row), `docs/BUGS.md` B94.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

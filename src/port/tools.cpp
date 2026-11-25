@@ -17,6 +17,7 @@
 #include "ui/widgets/CombatScrollMenu.h"   // (the spell tour: the skills menu's healing entries)
 #include "gameclasses/potion.h"   // (the spell tour: the potions' names)
 #include "ui/widgets/WidgetCombatTextbox.h"   // N5
+#include "port/battle_text.h"   // (U43: the battle text as it reads)
 #include "lib/CRC.h"
 #include "save/QuestData.h"
 #include "save/savefiles.h"
@@ -2070,7 +2071,7 @@ int Port_ToolsForcedRoll() { return sForcedRoll; }
 const char* Port_ToolsCombatText() {
     if (!Port_GameBooted() || gGlobals.gameStateA != GameStateA_Combat || !gWidgetCombatTextboxP || !gWidgetCombatTextboxP->textW) return "";
     const char* t = Utilities::GetWidgetText(gWidgetCombatTextboxP->textW);
-    return t ? t : "";
+    return t ? Port_BattleTextReadable(t) : "";   // (U43: BATTLE TEXT's no-break spaces read as spaces)
 }
 // The test audit (B62) `expect popup-text <words>`: the walking message popup's text (gGlobals.playerCharStruct.
 // text_window, which its A / B button clears when it closes)

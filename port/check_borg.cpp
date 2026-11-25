@@ -1908,6 +1908,43 @@ void CheckDialogueBattles() {
 // "999 damage." and WITH NUMBERS' "(100 vs 100)", must fit with Alaron against the widest name (both ways).
 // With the widest name on both sides (a controlled monster attacking another) a line that doesn't fit is skipped in
 // play (battle_text.cpp Fits) and the game's own line shown if none does: those are counted, not failed.
+// U43 (B94): the row of each character of `text` wrapped from x `left` to `right`, as Font::PrintMain wraps it: at a
+// space only (one that ends past the right edge, or before a word that wouldn't fit) and at '\n'.
+static std::vector<int> WrapRows(FontStruct* font, const char* text, int left, int right) {
+    std::vector<int> rows(strlen(text), 0);
+    int x = left, row = 0;
+    for (size_t i = 0; text[i]; i++) {
+        rows[i] = row;
+        char c = text[i];
+        if (c == '\n') {
+            row++, x = left;
+            continue;
+        }
+        int w = Font::GetCharWidthScaled(font, c, font->scale);
+        if (c != ' ') {
+            x += w;
+            continue;
+        }
+        if (x == left) continue;   // (no space at the start of a row)
+        x += w;
+        if (right < x) {
+            row++, x = left;
+            continue;
+        }
+        int end = x;
+        for (size_t j = i + 1; text[j] && text[j] != ' ' && text[j] != '\n'; j++)
+            end += Font::GetCharWidthScaled(font, text[j], font->scale);
+        if (right < end) row++, x = left;
+    }
+    return rows;
+}
+// Does either group of `text` (characters from..to; -1: none) start and end on different rows of the battle box's
+// column (from x 76 to `right`)?
+static bool SplitsGroup(FontStruct* font, const char* text, int right, int from1, int to1, int from2, int to2) {
+    std::vector<int> rows = WrapRows(font, text, 76, right);
+    return (from1 >= 0 && rows[from1] != rows[to1]) || (from2 >= 0 && rows[from2] != rows[to2]);
+}
+
 void CheckBattleText() {
     if (gBattleTextNames.empty()) return;
     Guarded("battle text", [] {
@@ -1931,13 +1968,23 @@ void CheckBattleText() {
         const int wideRight = CombatTextbox_TextRight(160.0f * ((16.0f / 9.0f) / (4.0f / 3.0f) - 1.0f) + 10.0f);
         int worstWide = 0, threeRows = 0, twoRowsWide = 0;
         std::string worstWideText;
+        int dmgFrom = -1, dmgTo = -1, numFrom = -1, numTo = -1;   // (U43: where build put the damage and the numbers)
+        int groupsMeasured = 0, splits = 0, plainSplits = 0;
+        std::string splitText;
         auto build = [&](int i, const char* a, const char* t, int family, char* text) {
             int outcome = Port_BattleTextFill(i, a, t, family, text);
             if (outcome < 0) return outcome;
             const char* name = Port_BattleTextOutcomeName(outcome);
             bool hit = strncmp(name, "HIT", 3) == 0 && strcmp(name, "HIT_IMMUNE") != 0;
-            if (hit || strcmp(name, "FLASK_HIT") == 0) snprintf(text + strlen(text), 256 - strlen(text), " 999 damage.");
-            snprintf(text + strlen(text), 256 - strlen(text), " (100 vs 100)");
+            dmgFrom = dmgTo = -1;
+            if (hit || strcmp(name, "FLASK_HIT") == 0) {   // (as the game adds them: Port_BattleTextHit)
+                dmgFrom = (int)strlen(text) + 1;
+                Port_BattleTextAddDamage(text, 999);
+                dmgTo = (int)strlen(text) - 1;
+            }
+            numFrom = (int)strlen(text) + 1;
+            Port_BattleTextAddNumbers(text, 100, 100);
+            numTo = (int)strlen(text) - 1;
             return outcome;
         };
         for (int i = 0; i < lines; i++) {
@@ -1955,16 +2002,27 @@ void CheckBattleText() {
                     for (const char* p = text; *p; p++)
                         if (strchr("%;#[]<>|_~\\`{}", *p)) badChar++;
                     int h = Font::GetHeight(&font, text, 76, 241);
-                    if (h > worst) worst = h, worstText = text;
+                    if (h > worst) worst = h, worstText = Port_BattleTextReadable(text);
                     int hw = Font::GetHeight(&font, text, 76, wideRight);
-                    if (hw > worstWide) worstWide = hw, worstWideText = text;
+                    if (hw > worstWide) worstWide = hw, worstWideText = Port_BattleTextReadable(text);
+                    // U43 (B94): "999 damage." and "(100 vs 100)" each on one row, in 4:3 and at 16:9 (and how many
+                    // would split with plain spaces, as before)
+                    std::string plain = text;
+                    for (char& ch : plain)
+                        if ((u8)ch == 0x8A) ch = ' ';
+                    for (int right : {241, wideRight}) {
+                        groupsMeasured++;
+                        if (SplitsGroup(&font, text, right, dmgFrom, dmgTo, numFrom, numTo))
+                            splits++, splitText = Port_BattleTextReadable(text);
+                        if (SplitsGroup(&font, plain.c_str(), right, dmgFrom, dmgTo, numFrom, numTo)) plainSplits++;
+                    }
                     if (h > 2 * lineH) {   // (three rows in 4:3: how many take two in wide)
                         threeRows++;
                         if (hw <= 2 * lineH) twoRowsWide++;
                     }
                     if (h > 3 * lineH) {
                         over++;
-                        Line("    too tall (%d px): %s", h, text);
+                        Line("    too tall (%d px): %s", h, Port_BattleTextReadable(text));
                     }
                 }
                 char both[256];
@@ -1993,6 +2051,15 @@ void CheckBattleText() {
               "battle text in a wide window (Q49): the column from x 76 to %d at 16:9 (241 in 4:3, as shipped; 251 for a "
               "5-pixel shift: the gap to the radar kept); of the %d filled lines that take three rows in 4:3, %d take two "
               "(the tallest wide: %d px, %s)", wideRight, threeRows, twoRowsWide, worstWide, worstWideText.c_str());
+        u8 noBreakCell = struct_unk_.textIndexies[0x8A - ' '], spaceCell = struct_unk_.textIndexies[0];
+        int noBreakW = Font::GetCharWidth(&font, 0x8A), spaceW = Font::GetCharWidth(&font, ' ');
+        Check(groupsMeasured > 0 && splits == 0 && noBreakCell == spaceCell && noBreakW == spaceW && spaceW > 0,
+              "battle text's damage and numbers each kept on one row (U43, B94): %d lines measured in 4:3 and at 16:9, "
+              "%d split \"999 damage.\" or \"(100 vs 100)\"%s%s (with plain spaces %d would, e.g. \"(100 vs\" / "
+              "\"100)\"); character 0x8A, the no-break space, drawn with the space's cell (%u; the space's %u), %d px "
+              "wide (the space %d)",
+              groupsMeasured, splits, splits ? ": " : "", splitText.c_str(), plainSplits, noBreakCell, spaceCell,
+              noBreakW, spaceW);
         Font::Free(&font);
     });
 }

@@ -4821,3 +4821,18 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Windows: built, 450 checks; the four shots seen (the box at the window's left edge). `battle-text`'s first shot, named
   a miss, showed a hit (every die at 70 against the Skeleton's chance of 77): `tools/port/scripts/battle-text.txt` rolls
   100 for it now; on Linux it passes and its first line is "Alaron slips clear of the blade. (100 vs 77)".
+- Committed by Jeremy: `eba3a7f`; the four shots approved on Windows (tracker B91, B92, Q49 green).
+
+## 2026-11-24: U43, BATTLE TEXT's damage and numbers kept on one row (B94)
+- Why: U42's battle-text shots showed "(100 vs" / "77)" and "18" / "damage." split across the box's rows (the wrap
+  breaks at any space); Jeremy: "Sure we can fix it".
+- `src/port/battle_text.cpp`: `kNoBreak` (character 0x8A: the font table draws it with the space's cell, and the wrap
+  breaks only at ' '), `Port_BattleTextAddDamage` and `Port_BattleTextAddNumbers` (each group joined by it),
+  `Port_BattleTextReadable` (for the log); the reading time counts 0x8A as a space. `include/port/battle_text.h`.
+  `src/port/tools.cpp`: `Port_ToolsCombatText` reads the box's text as it reads. `port/check_borg.cpp`: `WrapRows`
+  (the box's wrap, as `Font::PrintMain`) and `SplitsGroup`; `CheckBattleText` builds its lines with the game's own
+  adders and checks no group splits, and 0x8A's cell and width. `CHANGES.md`, `docs/BUGS.md` B94, `docs/PORT_PLAN.md`.
+- Checked (Linux, `/tmp/soa`): 451 checks; the new check fails with plain spaces (a throwaway build: 1,146 of 3,116
+  lines split); `battle-text` passes with the same lines at the same retraces, `bug-b59`, `spell-details`,
+  `spell-detect-phase`, `spell-tour-tools` and `spell-wraith-touch` (the other `expect text` scripts) pass; the five
+  sounds unchanged. The changed `src/` files syntax-checked without `-fpermissive`.

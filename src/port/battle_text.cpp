@@ -49,6 +49,22 @@ const Line kLines[] = {
 #undef BT_WORD
 const int kLineCount = sizeof(kLines) / sizeof(kLines[0]);
 
+// U43 (B94): the numbers and the damage kept on one row. The box wraps at a space only (Font::PrintMain, and
+// GetHeightScaled measuring the same way); the game's font table (struct_unk_.textIndexies, ROM data) draws character
+// 0x8A with the space's own cell (its last but one entry, 0x10: blank, as wide as a space). So 0x8A is a space the
+// wrap doesn't break at: "(62 vs 48)" and "33 damage." are written with it, and a group that doesn't fit the row goes
+// to the next one whole ("(100 vs" / "77)" before). The log and the scripts' `expect text` read it as a space.
+const char kNoBreak = (char)0x8A;
+
+// the line as it reads: the no-break spaces as spaces
+const char* Readable(const char* text) {
+    static char out[256];
+    size_t o = 0;
+    for (; text[o] && o + 1 < sizeof out; o++) out[o] = text[o] == kNoBreak ? ' ' : text[o];
+    out[o] = 0;
+    return out;
+}
+
 const char* Word(int family) {
     if (!sWords[0])
         for (const auto& w : kWords) sWords[w.family] = w.text;
@@ -185,8 +201,7 @@ int HitOutcome(CombatEntity* t, s16 damage) {
 
 void Numbers(char* text) {
     if (Port_EnhanceLevel(PORT_ENH_BATTLE_TEXT) < 2) return;
-    size_t have = strlen(text);
-    snprintf(text + have, 255 - have, " (%d vs %d)", sRec.roll, sRec.chance);
+    Port_BattleTextAddNumbers(text, sRec.roll, sRec.chance);
 }
 
 }  // namespace
@@ -232,7 +247,7 @@ bool Port_BattleTextMiss(char* text) {
         if (!Fits(line)) continue;
         sLast[outcome] = list[j];
         strcpy(text, line);
-        Port_Log("battle text: %s: %s", kOutcomeNames[outcome], text);
+        Port_Log("battle text: %s: %s", kOutcomeNames[outcome], Readable(text));
         strcpy(sLastLine, text);
         return true;
     }
@@ -256,15 +271,12 @@ bool Port_BattleTextHit(CombatEntity* target, s16 damage, char* text) {
              sizeof line);
         // then the damage (not for an immunity: nothing was lost). The box holds three short lines, so not the
         // game's whole "<target> loses N hit points": the line has named the target already.
-        if (damage > 0) {
-            size_t have = strlen(line);
-            snprintf(line + have, sizeof line - have, " %d damage.", damage);
-        }
+        if (damage > 0) Port_BattleTextAddDamage(line, damage);
         Numbers(line);
         if (!Fits(line)) continue;
         sLast[outcome] = list[j];
         strcpy(text, line);
-        Port_Log("battle text: %s: %s", kOutcomeNames[outcome], text);
+        Port_Log("battle text: %s: %s", kOutcomeNames[outcome], Readable(text));
         strcpy(sLastLine, text);
         return true;
     }
@@ -279,7 +291,7 @@ void Port_BattleTextShown(const char* text) {
     // the reading time: 40 frames and 5 a word (the game's own wait is at least 60)
     int words = 1;
     for (const char* p = text; *p; p++)
-        if (*p == ' ') words++;
+        if (*p == ' ' || *p == kNoBreak) words++;   // (U43: the numbers' words count as before)
     sHoldNeed = 40 + words * 5;
     sHoldHad = 0;
     sHolding = true;
@@ -296,6 +308,16 @@ bool Port_BattleTextHold(u16 delta) {
     }
     return true;
 }
+
+void Port_BattleTextAddDamage(char* text, int damage) {
+    size_t have = strlen(text);
+    snprintf(text + have, 256 - have, " %d%cdamage.", damage, kNoBreak);
+}
+void Port_BattleTextAddNumbers(char* text, int roll, int chance) {
+    size_t have = strlen(text);
+    snprintf(text + have, 255 - have, " (%d%cvs%c%d)", roll, kNoBreak, kNoBreak, chance);
+}
+const char* Port_BattleTextReadable(const char* text) { return Readable(text); }
 
 int Port_BattleTextOutcomeCount() { return OUTCOME_COUNT; }
 const char* Port_BattleTextOutcomeName(int outcome) {

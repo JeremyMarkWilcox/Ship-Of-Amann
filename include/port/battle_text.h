@@ -33,6 +33,13 @@ void Port_BattleTextShown(const char* text);
 // ENEMY TURNS' speed included).
 bool Port_BattleTextHold(u16 delta);
 
+// U43 (B94): " N damage." and " (roll vs chance)" added to `text` (256 bytes), each kept on one row by the box's wrap
+// (joined by character 0x8A, which the font draws as a space and the wrap doesn't break at).
+void Port_BattleTextAddDamage(char* text, int damage);
+void Port_BattleTextAddNumbers(char* text, int roll, int chance);
+// A line as it reads (0x8A as a space), for the log and the scripts: a buffer of its own, until the next call.
+const char* Port_BattleTextReadable(const char* text);
+
 // For the data check: the outcomes and lines.
 int Port_BattleTextOutcomeCount();
 const char* Port_BattleTextOutcomeName(int outcome);
