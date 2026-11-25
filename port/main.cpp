@@ -77,6 +77,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/sprint.h"
+#include "port/mouse_menu.h"   // (U45, Q48)
 #include "port/enhance.h"   // PORT (stage L0)
 #include "port/dialog_skip.h"   // PORT (L9)
 #include "port/pad.h"
@@ -882,6 +883,12 @@ int main(int argc, char** argv) {
         });
         // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no (the options line, stage I3); off
         // until the key
+        // the mouse in menus (port/mouse_menu.h, U45): on unless the CVar says no (the Controls page's line)
+        Port_MouseMenuSetEnabled(sCvars2d->GetInteger("gAmannMouseMenus", 1) != 0);
+        Port_MouseMenuSetSaver([](bool on) {
+            sCvars2d->SetInteger("gAmannMouseMenus", on ? 1 : 0);
+            sCvars2d->Save();
+        });
         Port_SprintSetAllowed(sCvars2d->GetInteger("gAmannSprint", 1) != 0);
         Port_SprintSetSaver([](bool allowed) {
             sCvars2d->SetInteger("gAmannSprint", allowed ? 1 : 0);
@@ -934,7 +941,8 @@ int main(int argc, char** argv) {
     int buttonLines = 0;
     auto started = std::chrono::steady_clock::now();
     auto deck = context->GetChildren().GetFirst<Ship::ControlDeck>();
-    bool panelShown = false;   // (the F2 panel was showing last frame: the cursor forced visible)
+    bool panelShown = false;   // (the cursor shown last frame: the F2 panel, or a menu's mouse; U45)
+    bool wasCaptured = false;
     Port_WatchdogStart(10);    // (P5, J4: a frame not finished for 10 seconds writes a freeze report)
     // The frame-time log (AMANN_FRAME_LOG=1; the menus' dim, 2026-11-10): each retrace in the pause states (the pause
     // menu, a shop, the trainer, the battle results: game states 5-8) and the 60 before and after, one line each: the
@@ -982,10 +990,24 @@ int main(int argc, char** argv) {
                 window->SetMouseCapture(capture);
                 delta = { 0, 0 };   // (the jump of the capture's start or end)
             }
-            // With the panel showing the cursor stays visible: libultraship hides an idle cursor after 3 s and shows it
-            // again on a move, which looked like the F2 toggle working only sometimes.
-            if (panel != panelShown) window->SetForceCursorVisibility(panel);
-            panelShown = panel;
+            // The cursor (U45, Q48): shown with the F2 panel, or while a menu has the mouse (port/mouse_menu.h: the
+            // pointer clicks the entry it is on); else hidden. libultraship's idle timer (hide after 3 s, show on a
+            // move) is held off by forcing, and the shown state is set here when it changes (a capture's end shows it).
+            window->SetForceCursorVisibility(true);
+            bool wantCursor = !capture && (panel || Port_MouseMenuShown());
+            if (wantCursor != panelShown || capture != wasCaptured) {
+                if (!capture) window->SetCursorVisibility(wantCursor);
+                panelShown = wantCursor;
+            }
+            wasCaptured = capture;
+            if (!Port_ScriptActive()) {   // the pointer in the game's screen pixels, and the wheel (a script sets its own)
+                Ship::Coords pos = window->GetMousePos();
+                float gx, gy;
+                Port_MouseWindowToGame(pos.x, pos.y, (int)window->GetWidth(), (int)window->GetHeight(), &gx, &gy);
+                Port_MouseSetPointer(capture ? -1000.0f : gx, capture ? -1000.0f : gy);
+                Ship::CoordsF wheel = window->GetMouseWheel();
+                if (!capture && wheel.y != 0.0f) Port_MouseAddWheel(wheel.y);
+            }
             bool overGui = !capture && deck && deck->MouseGameInputBlocked();
             bool look = walking && !overGui;
             bool forGame = capture || !overGui;

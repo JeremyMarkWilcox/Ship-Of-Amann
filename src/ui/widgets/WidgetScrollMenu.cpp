@@ -16,6 +16,7 @@
 // =============================================================================
 // BUILD: widget/ScrollMenu b0730
 
+#include "port/mouse_menu.h"   // PORT (U45)
 #include "globals.h"
 #include "engine/heapN64.h"
 #include "ui/widgets/WidgetScrollMenu.h"
@@ -103,6 +104,7 @@ WidgetScrollMenu::~WidgetScrollMenu() {
 // Draw the entries, then the children.
 Gfx* WidgetScrollMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     WSMSub* sub = (WSMSub*)substruct;
+    Port_MouseTargetList(this, false);   // PORT (U45, Q48): the entries the mouse can point at
     for (int i = 0; i < sub->numChoices; i++) {
         if (sub->items[i]) g = sub->items[i]->Render(g, x0, y0, x1, y1);
     }

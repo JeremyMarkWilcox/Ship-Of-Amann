@@ -25,6 +25,7 @@
 #include "ui/menuImages.h"
 #include "engine/graphics.h"
 #include "borg/borg8.h"   // PORT (Q44): DrawRectangle
+#include "port/mouse_menu.h"   // PORT (U45): a question box is modal for the mouse
 
 // A Borg8 widget showing an item's icon (type 0) or an entity's portrait
 // (type 1), w x h, linked to `parent` if given. ID 0 gives an empty one.
@@ -233,7 +234,10 @@ Gfx* WidgetChoiceDia::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         g = DrawRectangle(g, a->posX, a->posY, a->posX + a->GetWidth(), a->posY + a->GetHeight(), 10, 8, 6, 225);
     }
     RSPFUNC6(g);
-    return WidgetMenu::Render(g, x0, y0, x1, y1);
+    Port_MouseModalBegin();   // PORT (U45, Q48): while a box is up only its choices are the mouse's
+    g = WidgetMenu::Render(g, x0, y0, x1, y1);
+    Port_MouseModalEnd();
+    return g;
 }
 
 // A: choose the highlighted entry.

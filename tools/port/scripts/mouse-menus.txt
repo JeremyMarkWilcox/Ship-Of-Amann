@@ -1,0 +1,84 @@
+# U45 (tracker Q48): the mouse in menus (port/mouse_menu.h). The `mouse` line puts the pointer at a game screen pixel
+# (320 x 240), with a click or a wheel notch. On the title's start menu: the pointer is up (`pointer 1`), a click on
+# empty space does nothing, a click on Options opens it; there a click on the page arrow flips to Graphics, a click on
+# its first line flips the 2D filter, the wheel moves to DRAW DISTANCE (then Right steps it); back on the start menu a
+# click on Quit Game opens its box, where a click on the menu behind does nothing (the box is modal), Stay closes it,
+# and Quit is chosen (counted: a script doesn't close); a click on New Game starts the game. On the map the pointer is hidden; in the pause menu it is up.
+# The screenshots show the pointer's hover (the highlighted entry). About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-menus.txt
+
+skip-splash
+wait-until game 15 timeout 1800      # the title, after the intro
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300       # the start menu: New Game, Load Game, Autosaves, Options, Quit Game
+wait 120
+mouse 160 177                        # over Options: it is highlighted
+wait 20
+expect pointer 1
+screenshot mouse-menus-01-hover
+mouse 5 5 click                      # empty space: nothing happens
+wait 60
+expect title 1
+expect filter2d 3
+mouse 160 177 click                  # Options
+wait 90
+mouse 215 35 click                   # the page arrow: Audio -> Graphics
+wait 40
+mouse 150 58 click                   # Graphics' first line: the 2D filter flips (Right)
+wait 40
+expect filter2d 2
+screenshot mouse-menus-02-options
+mouse 150 58 wheel down              # the wheel: down a line, to DRAW DISTANCE
+wait 30
+press DRight                         # (the pad's Right steps the line the wheel chose)
+wait 30
+expect enhance draw-distance far
+press B                              # back to the start menu
+wait 90
+mouse 160 196 click                  # Quit Game: its box
+wait 60
+mouse 160 177 click                  # Options, behind the box: nothing (the box is modal)
+wait 60
+expect quit 0
+screenshot mouse-menus-03-quit-box
+mouse 158 127 click                  # Stay: the box closes
+wait 60
+expect quit 0
+expect title 1
+mouse 160 196 click                  # Quit Game again
+wait 60
+mouse 158 116 click                  # Quit (counted, not closing: a script)
+wait 60
+expect quit 1
+mouse 160 120 click                  # New Game: from here as `start-game` goes on (the name, FOR THIS GAME, the intro)
+wait-until title 2 timeout 300
+mouse off
+turbo 8
+wait 180
+press Start
+wait 60
+press A
+wait-until title 12 timeout 300
+wait 90
+press Start                          # BEGIN
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600
+wait 120
+press Start
+wait-until game 12 timeout 1200
+skip on
+press-until game 1 A every 120 timeout 7200
+skip off
+wait 120
+turbo 1
+wait 60
+expect pointer 0                     # walking: hidden
+press Start                          # the pause menu
+wait-until game 8 timeout 300
+wait 90
+expect pointer 1
+screenshot mouse-menus-04-pause
+press Start
+wait 120

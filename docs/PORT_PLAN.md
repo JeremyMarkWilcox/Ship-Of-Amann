@@ -2524,6 +2524,27 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   click or B (`ItemDetail.cpp` `Control`, `Port_PadMouseRightPresses` in `pad.cpp`); C-down and K hold them as shipped.
   No settings. Linux: 451 checks, the 100 scripts, the five sounds unchanged. Q48 (the pointer with a pad) waits for its
   plan: Jeremy wants a shown pointer to click the entry it points at, not move the camera.
+- [x] **U45. The mouse in menus** (2026-11-25; tracker Q48; Jeremy: hover highlights, a click chooses, a click on
+  empty space does nothing ("it is what really makes it a pc port"), the wheel scrolls, the pointer only where a menu
+  is, conversations' answers with a cue, a setting for a pad-only game). `src/port/mouse_menu.cpp`
+  (`include/port/mouse_menu.h`): every list drawn in a frame registers its entries' rectangles in the game's screen
+  pixels with the side scope's shift (`WidgetScrollMenu::Render`, `WidgetCombatScrollMenu::Render`, the options page's
+  lines and page arrows in `WidgetOptionsConfig::Render`); a scroll menu whose highlight doesn't pulse (a shop's other
+  side) isn't a target; `WidgetChoiceDia::Render` and the options page are modal (only the last modal widget's targets
+  count). At `Graphics::EndList` (the widgets still alive) the topmost target under the pointer gets the hover (only
+  when the pointer moved) or the click (the entry highlighted, then one press of A, or Right on an options toggle or
+  slider, C-left / C-right on the page arrows), queued for the controller read (`Port_PadMouseButtons`: one read
+  pressed, the next released); the wheel queues D-pad up / down. The pointer shows while targets exist and the player
+  isn't walking free: so in conversations only for the answers (a chirp, `BORG12_CursorChirp`), in battle only with
+  its menus. Otherwise a click is A as before. `port/main.cpp`: the window's pixel to the screen
+  (`Port_MouseWindowToGame`), the wheel, the cursor shown / hidden by us (libultraship's idle timer held off).
+  MOUSE IN MENUS (Controls, after SPRINT; CVar `gAmannMouseMenus`, on): off, never shown and every click as before.
+  Scripts: `mouse <x> <y> [click | wheel up | wheel down]`, `mouse off`, the condition `pointer`; a script's run starts
+  without the mouse until its first `mouse` line (the other scripts and the sounds unchanged). New script
+  `mouse-menus` (the title's start menu, the options page, the quit box, the pause menu); `menus` takes one more DDown
+  on the Controls page. `AMANN_MOUSE_LOG=1` logs the targets. Linux: 452 checks (the mapping and the pick), the 101
+  scripts, the five sounds unchanged. Second round (not built): the party pages' gear doll and grid, the world map,
+  battle targeting, a shop's other list (a click there could switch to it), dragging a slider; Jeremy's cursor art.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

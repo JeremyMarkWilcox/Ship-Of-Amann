@@ -29,6 +29,7 @@
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
 #include "port/volume.h"    // PORT: MASTER, AMBIENCE
+#include "port/mouse_menu.h"   // PORT (U45): the mouse in menus
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -61,6 +62,7 @@ static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON: TWICE AS FAST" },
+    { OptionsLine_Toggle, Port_MouseMenuOptionText, Port_MouseMenuOptionFlip, NULL, 0, "POINT AND CLICK IN MENUS. OFF: PAD ONLY" },   // (U45, Q48)
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5, NULL },
@@ -179,7 +181,7 @@ std::vector<std::string> Options_HelpLines() {
                 add(OptionsHelpFor(line, false));
             }
         }
-    add(OptionsHelpFor(&kControlsLines[1], true));   // (a bind line listening for its button)
+    add(OptionsHelpFor(&kControlsLines[2], true));   // (a bind line listening for its button)
     return out;
 }
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
@@ -461,6 +463,24 @@ void WidgetOptionsConfig::LayoutRows() {
     sub->boxBottom = y;
 }
 
+// PORT (U45, Q48): the mouse points at a line: as Up / Down to it (the old line's colour back, the rows, the help)
+void WidgetOptionsConfig::PortMouseSelect(u8 line) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (line >= sub->lineCount || line == sub->selected || sub->renameOpen || sub->listening) return;
+    if (sub->selected < sub->lineCount) sub->optionTitles[sub->selected]->SetColor(sub->red0, sub->green0, sub->blue0, col.A);
+    sub->selected = line;
+    LayoutRows();
+    RefreshHelp();
+}
+// The button a click on the line presses: A (an action, a binding, an enhancement's next setting), Right (a toggle
+// flips, a slider steps up)
+u16 WidgetOptionsConfig::PortMouseButton(u8 line) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    if (line >= sub->lineCount) return 0;
+    OptionsLineKind kind = OptionsConfig_Group(sub)->lines[line].kind;
+    return kind == OptionsLine_Toggle || kind == OptionsLine_Slider ? 0x0100 : 0x8000;
+}
+
 // A line's text again (a toggle's value or a binding changed).
 void WidgetOptionsConfig::RefreshLine(u8 line) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
@@ -474,6 +494,21 @@ void WidgetOptionsConfig::RefreshLine(u8 line) {
 // set part in colour), the pulsing highlight, and the lines.
 Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    // PORT (U45, Q48): the shown lines and the page arrows are the mouse's (modal: the page is the only menu then);
+    // not while a name is typed or a binding listens
+    Port_MouseModalBegin();
+    if (!sub->renameOpen && !sub->listening) {
+        for (u8 i = 0; i < sub->lineCount; i++) {
+            WidgetClipText* t = sub->optionTitles[i];
+            if (!t || t->posY < 0) continue;   // (a row scrolled off the page)
+            Port_MouseTarget(PORT_MOUSE_OPTION_LINE, this, i, t->posX - 4, t->posY - 2, OPTIONS_HELP_X1, t->posY + t->GetHeight() + 2);
+        }
+        if (sub->arrowL) Port_MouseTarget(PORT_MOUSE_OPTION_ARROW, this, -1, sub->arrowL->posX - 4, sub->arrowL->posY - 4,
+                                          sub->arrowL->posX + sub->arrowL->GetWidth() + 4, sub->arrowL->posY + sub->arrowL->GetHeight() + 4);
+        if (sub->arrowR) Port_MouseTarget(PORT_MOUSE_OPTION_ARROW, this, 1, sub->arrowR->posX - 4, sub->arrowR->posY - 4,
+                                          sub->arrowR->posX + sub->arrowR->GetWidth() + 4, sub->arrowR->posY + sub->arrowR->GetHeight() + 4);
+    }
+    Port_MouseModalEnd();
     if (sub->nameEntry) {
         Utilities::MoveWidget2(sub->nameEntry, posX, posY);
         g = sub->nameEntry->Render(g, x0, y0, x1, y1);

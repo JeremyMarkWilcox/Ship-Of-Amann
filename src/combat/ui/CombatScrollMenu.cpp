@@ -16,6 +16,7 @@
 // All 7 functions match.
 // =============================================================================
 
+#include "port/mouse_menu.h"   // PORT (U45)
 #include "globals.h"
 #include "lib/stringN64.h"
 #include "ui/widgets/WidgetScrollMenu.h"
@@ -139,6 +140,7 @@ union ColorArg { Color32 c; u32 word; u8 slot[64]; };
 // Draw the entries; the highlighted one in its pulsing colour.
 Gfx* WidgetCombatScrollMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     WSMSub* sub = (WSMSub*)substruct;
+    Port_MouseTargetList(this, true);   // PORT (U45, Q48): the entries the mouse can point at
     for (int i = 0; i < sub->numChoices; i++) {
         BaseWidget* entry = sub->items[i];
         if (entry == NULL) continue;

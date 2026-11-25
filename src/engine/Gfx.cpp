@@ -16,6 +16,7 @@
 // BUILD: gfx 60c0
 // =============================================================================
 
+#include "port/mouse_menu.h"   // PORT (U45)
 #include "include_rom.h"
 #include "globals.h"
 #include "engine/graphics.h"
@@ -312,6 +313,7 @@ Gfx *Graphics::EndList(Gfx *gfx) {
     }
     gDPFullSync(gfx++);
     gSPEndDisplayList(gfx++);
+    Port_MouseFrameDone();   // PORT (U45, Q48): the frame's lists are drawn: the mouse's hover and click
     gGfxManager.unk0x19c = 0;
     osWritebackDCacheAll();
     return gfx;

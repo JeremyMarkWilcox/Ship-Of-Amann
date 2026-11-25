@@ -4848,3 +4848,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `portClicks`), `src/port/pad.cpp`, `include/port/pad.h` (the right button's presses). `CHANGES.md`, `docs/BUGS.md`.
 - Checked (Linux, `/tmp/soa`): 451 checks; all 100 scripts pass; the five sounds unchanged. The changed `src/` files
   syntax-checked without `-fpermissive`. The look is Windows' (screenshots); Q41 by hand.
+- Committed by Jeremy: `bead755`; Windows: 451 checks, the menus and quit-game shots seen (tracker Q47, Q44, Q43, Q41 green).
+
+## 2026-11-25: U45, the mouse in menus (Q48)
+- Why: Jeremy's spec (the pointer where a menu is, hover highlights, a click chooses, empty space nothing, the wheel,
+  conversations' answers with a cue, MOUSE IN MENUS for a pad-only game).
+- New: `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp`, `tools/port/scripts/mouse-menus.txt`. Changed:
+  `src/ui/widgets/WidgetScrollMenu.cpp`, `src/combat/ui/CombatScrollMenu.cpp`, `src/ui/widgets/ChoiceDia.cpp`,
+  `src/engine/Gfx.cpp` (`EndList`), `src/ui/menus/options/OptionsConfig.cpp`, `include/ui/widgets/optionsMenu.h`,
+  `src/port/pad.cpp`, `port/main.cpp`, `src/port/script.cpp`, `include/port/script.h`, `port/check_data.cpp`
+  (`CheckMouseMenus`), `tools/port/check/everything.txt`, `tools/port/scripts/menus.txt`, `CHANGES.md`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux, `/tmp/soa`): 452 checks; all 101 scripts pass (`mouse-menus` new); the five sounds unchanged; a copy of
+  `bug-b84` with the mouse on: the pointer shows exactly while its answers are up. `port/main.cpp` syntax-checked
+  (`--syntax`), the other changed `src/` files without `-fpermissive`.

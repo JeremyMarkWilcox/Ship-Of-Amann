@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "game/game.h"
 #include "dialogue/dialoug.h"   // (U35: isDialougeMode)
+#include "port/mouse_menu.h"   // (U45)
 #include <cstring>
 
 namespace {
@@ -72,6 +73,7 @@ bool Port_PadCameraHeld() {
 }
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy) {
     sMouseLeft = leftButton;
+    if (leftButton && !sMouseLeft) Port_MouseLeftPress();   // (U45: a click, for the menus)
     if (rightButton && !sMouseRight) {   // (Q41: a press)
         sMouseRightPresses++;
         sMouseRightAt = gGlobals.ticker;
@@ -86,7 +88,10 @@ u32 Port_PadMouseRightPresses() { return sMouseRightPresses; }
 u32 Port_PadMouseRightPressedAt() { return sMouseRightAt; }
 u16 Port_PadMouseButtons() {
     u16 bits = sMouseRight ? 0x0004 : 0;               // C-down
-    if (sMouseLeft && !Port_PadFreeWalking()) bits |= 0x8000;   // A (menus, conversations, combat)
+    // A (conversations, combat), as before, unless the pointer is up for a menu (U45: then a click chooses the entry
+    // it is on, and a click on empty space does nothing)
+    if (sMouseLeft && !Port_PadFreeWalking() && !Port_MouseMenuShown()) bits |= 0x8000;
+    bits |= Port_MouseMenuButtons();   // (U45: a click's or the wheel's press, one read each)
     return bits;
 }
 namespace { u32 sRoomCameraArrival = 0; bool sRoomCameraArrived = false; }   // U35

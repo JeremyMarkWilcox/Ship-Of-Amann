@@ -80,6 +80,7 @@ script hold-spell
 script hunt
 script item-details
 script lugash-scene
+script mouse-menus
 script move-edge
 script no-return
 script pause-frames

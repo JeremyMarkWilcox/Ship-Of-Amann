@@ -5,6 +5,7 @@
 #include "port/continue.h"
 #include "port/controls_help.h"
 #include "port/script.h"
+#include "port/mouse_menu.h"   // (U45: `mouse`, `pointer`)
 #include "port/gfx_walk.h"
 
 #include <filesystem>
@@ -48,9 +49,10 @@ enum class Op {
     StoryBegin, StoryStep, StoryCheck, StoryDone, StoryEnd, StoryReady, StoryAt,   // (M16, from Eternal Chaos)
     RecordSteps,   // (M20, from Eternal Chaos)
     ExpectPopupText,   // (the test audit, B62)
-    HeapPoison   // (the test audit, B83)
+    HeapPoison,   // (the test audit, B83)
+    Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer };
 
 struct Command {
     Op op;
@@ -139,6 +141,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "box") *w = What::Box;   // the dialogue tour: 1 while the conversation's text box is up (0 before it, -1 none)
     else if (s == "shop") *w = What::Shop;   // the shop tour: the lines the shop sells (-1 not in a shop)
     else if (s == "trainer") *w = What::Trainer;   // the shop tour: the lines of the trainer list shown (-1 not at a trainer)
+    else if (s == "pointer") *w = What::Pointer;   // (U45) the mouse's pointer is up for a menu (1) or not (0)
     else if (s == "menujob") *w = What::MenuJob;   // the shop tour: `buy` / `sell` / `train` pending (1), done (0), failed (-1)
     else if (s == "answer") *w = What::AnswerState;   // the dialogue tour: `answer <k>` pending (1), picked (0), failed (-1)
     else if (s == "action") *w = What::Action;   // the spell tour: `cast` / `use` (2 waiting or aiming, 1 acting, 0 done, -1 failed)
@@ -181,11 +184,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Shop: return Port_ToolsShopLines();
     case What::Trainer: return Port_ToolsTrainerLines();
     case What::MenuJob: return Port_ToolsMenuJobState();
+    case What::Pointer: return Port_MouseMenuShown() ? 1 : 0;
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer"};
     return kNames[(int)w];
 }
 
@@ -468,6 +472,22 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = op == "god" ? Op::God : Op::Noclip;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "mouse") {   // mouse <x> <y> [click | wheel up | wheel down] | mouse off (U45): the pointer
+        c->op = Op::Mouse;
+        if (in >> a && a == "off") {
+            c->targetX = c->targetZ = -1000.0f;
+            ok = !(in >> a);
+        } else {
+            c->targetX = (float)atof(a.c_str());
+            ok = (bool)(in >> c->targetZ);
+            std::string what, dir;
+            if (ok && in >> what) {
+                if (what == "click") c->value = 1;
+                else if (what == "wheel" && in >> dir && (dir == "up" || dir == "down")) c->value = dir == "up" ? 2 : 3;
+                else ok = false;
+                if (in >> dir) ok = false;
+            }
+        }
     } else if (op == "heap-poison") {   // heap-poison on|off (the test audit, B83): freed game memory filled with 0xA5
         c->op = Op::HeapPoison;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
@@ -1254,6 +1274,17 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             break;
         case Op::God:   // (stage T9)
             Port_ToolsSetGod(c.value != 0);
+            done = true;
+            break;
+        case Op::Mouse:   // (U45)
+            Port_MouseMenuSetEnabled(true);   // (the test's: whatever the player's setting)
+            Port_MouseScriptUse();
+            Port_MouseSetPointer(c.targetX, c.targetZ);
+            if (c.value == 1) Port_MouseLeftPress();
+            else if (c.value == 2) Port_MouseAddWheel(1.0f);
+            else if (c.value == 3) Port_MouseAddWheel(-1.0f);
+            Port_Log("script line %d: the pointer at (%.0f, %.0f)%s", c.line, c.targetX, c.targetZ,
+                     c.value == 1 ? ", a click" : c.value == 2 ? ", the wheel up" : c.value == 3 ? ", the wheel down" : "");
             done = true;
             break;
         case Op::HeapPoison:   // (the test audit, B83)

@@ -1,0 +1,55 @@
+// PORT (U45, tracker Q48): the mouse in menus. While a menu is on screen the pointer shows; pointing at an entry
+// highlights it (only when the pointer moves, so the D-pad and the stick keep their own way), a left click on an entry
+// chooses it (the entry highlighted, then one press of the button that list takes: A, or Right on an options toggle),
+// a left click on empty space does nothing, the wheel steps the list (D-pad up / down). Walking, in conversations
+// (a click moves the talk on, as before) and in battle outside its menus the pointer hides and a left click is A as
+// before. A conversation's answers are a menu: the pointer shows for them, with a chirp. MOUSE IN MENUS (Options,
+// Controls; on by default) off: never shown, every click as before (a pure gamepad experience).
+//
+// How: every list drawn this frame registers its entries' rectangles (WidgetScrollMenu and the battle's
+// WidgetCombatScrollMenu entries, the options page's lines and its page arrows), in the game's screen pixels with the
+// side scope's shift; when the frame's display list ends (Graphics::EndList, still in the game's frame, so the widgets
+// are alive) the topmost target under the pointer gets the hover or the click, and the press waits for the controller
+// read (Port_PadMouseButtons). A scroll menu whose highlight doesn't pulse (both colours the same: a shop's other list,
+// a trainer with nothing to teach) isn't a target. A question box and the options page are modal: while one is drawn
+// only the last one's targets count. Code: src/port/mouse_menu.cpp.
+
+#pragma once
+
+#include "typedefs.h"
+
+class BaseWidget;
+
+enum Port_MouseKind : u8 { PORT_MOUSE_LIST, PORT_MOUSE_COMBAT_LIST, PORT_MOUSE_OPTION_LINE, PORT_MOUSE_OPTION_ARROW };
+
+// Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)
+void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1);
+void Port_MouseTargetList(BaseWidget* scrollMenu, bool combat);   // a scroll menu's visible entries (if it pulses)
+// A modal widget's drawing (a question box, the options page): its targets and its children's are the frame's only ones
+void Port_MouseModalBegin();
+void Port_MouseModalEnd();
+// The frame's display list ends (Graphics::EndList): pick, hover, click
+void Port_MouseFrameDone();
+
+// The pointer, from the program (main thread) or a script: the game's screen pixels (-1000: none), the wheel's notches
+// since the last call (+ up), the left button's presses so far
+void Port_MouseSetPointer(float x, float y);
+void Port_MouseAddWheel(float notches);
+void Port_MouseLeftPress();
+// The window's pixel to the game's screen pixels (the 4:3 centre, the window as high as the screen's 240 lines)
+void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy);
+
+void Port_MouseScriptUse();      // a script's `mouse` line: the mouse in menus on for the run (scripts start without it)
+bool Port_MouseMenuShown();     // the pointer shows (a menu is on screen, the setting on, not walking)
+u16 Port_MouseMenuButtons();    // the controller read's queued press (one read pressed, the next released)
+
+// The setting (MOUSE IN MENUS): on unless the CVar says no; the options line
+bool Port_MouseMenuEnabled();
+void Port_MouseMenuSetEnabled(bool on);
+const char* Port_MouseMenuOptionText();
+void Port_MouseMenuOptionFlip();
+void Port_MouseMenuSetSaver(void (*saver)(bool));
+
+// For the data check: the pick among targets (the topmost containing the point; modal groups first), -1 for none
+struct Port_MouseTestTarget { float x0, y0, x1, y1; int modalGroup; };
+int Port_MouseTestPick(const Port_MouseTestTarget* targets, int count, float x, float y);

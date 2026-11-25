@@ -120,9 +120,11 @@ expect filter2d 2
 press DLeft
 wait 30
 expect filter2d 3
-press CRight                         # the Controls group (Sprint, the bindings, Defaults; stage I4)
+press CRight                         # the Controls group (Sprint, Mouse in menus, the bindings, Defaults; stage I4)
 wait 30
 screenshot menus-05c-controls
+press DDown                          # MOUSE IN MENUS (U45)
+wait 20
 press DDown                          # the A line
 wait 30
 press A                              # listen for a press (nothing comes on Linux: it times out after five seconds)

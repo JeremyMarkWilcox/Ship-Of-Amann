@@ -7,6 +7,7 @@
 #include "port/screenshot.h"
 #include "port/controls_help.h"
 #include "port/flag_patch.h"
+#include "port/mouse_menu.h"   // U45 (Q48)
 #include "check_report.h"
 #include "check_borg.h"
 #include "check_sched.h"
@@ -2295,6 +2296,26 @@ void FreeDatabases(u32 usedBefore) {
 // ---- A4 M2: the memory layout at boot ----
 
 // M5: the mods' load order, in a folder of empty files made for it under the system's temp folder (removed after).
+// U45 (Q48): the mouse in menus: the window's pixel to the game's screen (a 16:9 window: the 4:3 centre, the screen's
+// 240 lines its height), and the pick among the frame's targets (the topmost containing the point; while a modal
+// widget is drawn only the last one's)
+static void CheckMouseMenus() {
+    float x, y, lx, ly;
+    Port_MouseWindowToGame(960, 540, 1920, 1080, &x, &y);
+    Port_MouseWindowToGame(0, 0, 1920, 1080, &lx, &ly);
+    bool mapOk = x > 159.9f && x < 160.1f && y > 119.9f && y < 120.1f && lx < -53.0f && lx > -53.7f && ly == 0.0f;
+    const Port_MouseTestTarget plain[] = {{0, 0, 100, 20, 0}, {50, 10, 150, 30, 0}};
+    const Port_MouseTestTarget boxed[] = {{0, 0, 100, 20, 0}, {120, 100, 200, 120, 1}, {130, 105, 140, 110, 2}};
+    int topmost = Port_MouseTestPick(plain, 2, 60, 15), none = Port_MouseTestPick(plain, 2, 200, 200);
+    int behind = Port_MouseTestPick(boxed, 3, 10, 10), lastBox = Port_MouseTestPick(boxed, 3, 135, 107),
+        olderBox = Port_MouseTestPick(boxed, 3, 125, 115);
+    Check(mapOk && topmost == 1 && none == -1 && behind == -1 && lastBox == 2 && olderBox == -1,
+          "mouse in menus (U45): the window's (960, 540) of 1920 x 1080 is the screen's (%.1f, %.1f), its corner (%.1f, %.1f); "
+          "the topmost target under the pointer (%d), none on empty space (%d); while a box is up the menu behind it (%d) "
+          "and an older box (%d) aren't targets, the last box's entry is (%d)", x, y, lx, ly, topmost, none, behind,
+          olderBox, lastBox);
+}
+
 static void CheckModOrder() {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -2520,6 +2541,7 @@ void CheckModList() {
     Port_SetMods({}, "");
     Check(!Port_ModsOn() && Port_ModSummary().size() == 1, "mods list: off again for the rest of the check");
     CheckModOrder();
+    CheckMouseMenus();   // U45 (Q48)
 }
 
 void CheckMemoryLayout() {
