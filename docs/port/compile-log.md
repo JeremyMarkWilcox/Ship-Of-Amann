@@ -4804,3 +4804,20 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `--load-save` (and a missing save refused) and `--play-here`; `--syntax` ok. Shown first, with throwaway builds:
   `--load-save` left out of the throwaway paks fails the paks' check; the old turbo loop (the frame's first state)
   stops the Linux fast story run at M02, as it stopped Windows'. Eternal Chaos: 572 checks, its 3 story steps pass.
+
+## 2026-11-24: U42, the art audit's picks 1 and 4 (B91, Q49, B92)
+- Why: `claude/SOA_ART_PICKS_1_4.md`; Jeremy: "I like these" (every pick as recommended).
+- `src/combat/ui/CombatTextbox.cpp`: `CombatTextboxWidget_Tick` draws the box inside its own side scope (B91) and sets
+  the text's right edge from `CombatTextbox_TextRight` (Q49, declared in `include/ui/widgets/WidgetCombatTextbox.h`).
+  `src/port/enhance.cpp`: REVIVAL's ORIGINAL help line. `include/ui/widgets/optionsMenu.h`: `OPTIONS_HELP_X`,
+  `OPTIONS_HELP_X1`, `Options_HelpLines`; `src/ui/menus/options/OptionsConfig.cpp`: the help line placed by them,
+  `Options_HelpLines`. `port/check_borg.cpp`: `CheckHelpLines`, and `CheckBattleText` measures the wide column;
+  `port/check_data.cpp`: the 38-character rule gone. `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md` U42.
+- Checked (Linux, `/tmp/soa`): 450 checks; the help-line check fails with the old words (a throwaway build: "274");
+  check everything's 100 scripts pass with the five sounds unchanged (in three parts), the quick list 39 of 39, the
+  story run's 66 steps (2,673 s of game time); a throwaway probe in the box's draw: side -1, shift 63.3, the text from
+  76 to 315 (the Linux check's picture is wide too, since Q46). The changed `src/` files syntax-checked without
+  `-fpermissive`.
+- Windows: built, 450 checks; the four shots seen (the box at the window's left edge). `battle-text`'s first shot, named
+  a miss, showed a hit (every die at 70 against the Skeleton's chance of 77): `tools/port/scripts/battle-text.txt` rolls
+  100 for it now; on Linux it passes and its first line is "Alaron slips clear of the blade. (100 vs 77)".

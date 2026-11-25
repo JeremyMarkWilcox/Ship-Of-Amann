@@ -37,6 +37,8 @@
 #include "port/map_patch.h"
 #include "port/cart_travel.h"   // U33 (Q36)
 #include "port/battle_text.h"   // U36 (Q38)
+#include "ui/widgets/optionsMenu.h"   // B92: the options pages' help lines
+#include "ui/widgets/WidgetCombatTextbox.h"   // Q49: the battle box's column in wide
 #include "ui/font.h"
 #include "unkStructs.h"   // the font sheet cells (the L and R icons)
 #include "gameclasses/CharSkills.h"
@@ -1924,6 +1926,11 @@ void CheckBattleText() {
         std::vector<int> anyLines(outcomes, 0), fitsWidest(outcomes, 0);
         int over = 0, badChar = 0, worst = 0;
         std::string worstText;
+        // Q49: in a 16:9 window the box's text runs to CombatTextbox_TextRight's edge (the side scope's shift: the
+        // window's 53.3 extra pixels and the 10 px tuck)
+        const int wideRight = CombatTextbox_TextRight(160.0f * ((16.0f / 9.0f) / (4.0f / 3.0f) - 1.0f) + 10.0f);
+        int worstWide = 0, threeRows = 0, twoRowsWide = 0;
+        std::string worstWideText;
         auto build = [&](int i, const char* a, const char* t, int family, char* text) {
             int outcome = Port_BattleTextFill(i, a, t, family, text);
             if (outcome < 0) return outcome;
@@ -1949,6 +1956,12 @@ void CheckBattleText() {
                         if (strchr("%;#[]<>|_~\\`{}", *p)) badChar++;
                     int h = Font::GetHeight(&font, text, 76, 241);
                     if (h > worst) worst = h, worstText = text;
+                    int hw = Font::GetHeight(&font, text, 76, wideRight);
+                    if (hw > worstWide) worstWide = hw, worstWideText = text;
+                    if (h > 2 * lineH) {   // (three rows in 4:3: how many take two in wide)
+                        threeRows++;
+                        if (hw <= 2 * lineH) twoRowsWide++;
+                    }
                     if (h > 3 * lineH) {
                         over++;
                         Line("    too tall (%d px): %s", h, text);
@@ -1975,6 +1988,38 @@ void CheckBattleText() {
               "tallest %d px: %s); %d characters the font lacks. %s on both sides: %d outcome(s) with no line that "
               "fits (the game's own line then):%s", lines, outcomes, wide.c_str(), lineH, worst, worstText.c_str(),
               badChar, wide.c_str(), fallback, fallbackNames.c_str());
+        Check(CombatTextbox_TextRight(0.0f) == 241 && wideRight == SCREEN_WIDTH - 5 && CombatTextbox_TextRight(5.0f) == 251 &&
+                  worstWide <= worst,
+              "battle text in a wide window (Q49): the column from x 76 to %d at 16:9 (241 in 4:3, as shipped; 251 for a "
+              "5-pixel shift: the gap to the radar kept); of the %d filled lines that take three rows in 4:3, %d take two "
+              "(the tallest wide: %d px, %s)", wideRight, threeRows, twoRowsWide, worstWide, worstWideText.c_str());
+        Font::Free(&font);
+    });
+}
+
+// B92 (the art audit's pick 4): every help line the options pages can show fits the page's foot, measured in pixels
+// with the game's font as the help line draws it (WidgetClipText, the first face, scale 1) against OPTIONS_HELP_X to
+// OPTIONS_HELP_X1 (272 pixels). A count of characters didn't do: REVIVAL's "CUT FROM THE GAME: THE FALLEN ARE GONE"
+// had the allowed 38 and was 274 pixels, its last letter cut (M is 11 pixels, I is 4).
+void CheckHelpLines() {
+    Guarded("help lines", [] {
+        FontStruct font{};
+        if (!(Font::Init(&font, 1) && Font::LoadFace(&font, font_face[0].borg8, font_face[0].rows, font_face[0].cols))) {
+            Check(false, "help lines: the font loads");
+            return;
+        }
+        const int room = OPTIONS_HELP_X1 - OPTIONS_HELP_X;
+        std::vector<std::string> lines = Options_HelpLines();
+        int widest = 0;
+        std::string widestText, over;
+        for (const std::string& l : lines) {
+            int w = (int)Font::GetWidth(&font, l.c_str());
+            if (w > widest) widest = w, widestText = l;
+            if (w > room) over += " \"" + l + "\" (" + std::to_string(w) + ")";
+        }
+        Check(lines.size() > 40 && over.empty(), "help lines: the options pages' %zu, each within the page's %d pixels "
+              "(the widest %d: \"%s\")%s%s", lines.size(), room, widest, widestText.c_str(),
+              over.empty() ? "" : "; too wide:", over.c_str());
         Font::Free(&font);
     });
 }
@@ -2129,6 +2174,7 @@ void CheckPipeline() {
           "%u are 8-bit", gSampleBe, gSampleLe, gSampleUnclear, gSample8);
     CheckFontFaces();
     CheckBattleText();     // U36 (Q38)
+    CheckHelpLines();      // B92 (the art audit's pick 4)
     CheckBattlefields();   // K2 (B03)
     CheckBattleGrids();    // the battle tour (BT-01)
     CheckTerrains();

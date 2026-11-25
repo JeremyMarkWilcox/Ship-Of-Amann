@@ -4,7 +4,7 @@
 # most of it, the enchantment, or a light / solid / heavy hit by the share of health taken), then "N damage." and,
 # WITH NUMBERS, the roll against the chance. The rolls are the game's: the line only describes them. This script
 # forces the dice (`roll <n>`, a test tool) against a Wolf, a Skeleton and a Troll: their attacks on Alaron with every
-# die at 70 (misses), at 2 (criticals) and as rolled; then Alaron's own attacks. The log has each line
+# die at 100 (misses), at 2 (criticals) and as rolled; then Alaron's own attacks. The log has each line
 # ("battle text: <OUTCOME>: <line>") and how long it stayed up ("battle text: shown N frames"); the screenshots
 # (build/dev44/screens/battle-text-*.png) show the fit in the box. About three minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\battle-text.txt
@@ -19,10 +19,10 @@ encounter Wolf Skeleton Troll
 wait-until game 2 timeout 600
 wait-until combat 1 timeout 1800     # Alaron's turn
 
-# 1. the enemies miss: every die shows 70
-roll 70
+# 1. the enemies miss: every die shows 100 (a miss is a roll at or over the chance: at 70 the Skeleton's 77 hit)
+roll 100
 turns 1                              # Z for Alaron's turn: the enemies act
-expect text (70 vs timeout 2400
+expect text (100 vs timeout 2400
 screenshot battle-text-01-miss
 wait-until combat 1 timeout 2400
 

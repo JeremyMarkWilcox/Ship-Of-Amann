@@ -20,7 +20,8 @@
 namespace {
 
 // The table: one row per tracker row (the order is the options page's). Setting 0 is ORIGINAL on every row. A help
-// line fits the page's foot (the data check holds it to 38 characters; a line's text to 30).
+// line fits the page's foot (B92: the data check measures it in pixels against the page's 272, CheckHelpLines; a
+// line's text is held to 30 characters).
 const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
     { "E01", "FIX_POTION_PRICES", "potion-prices", "gAmannEnhPotionPrices", "POTION PRICES", 0, 4,
       { "ORIGINAL", "GENEROUS", "FAIR", "STRICT" },
@@ -30,7 +31,8 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
         "NO PROFIT: WHAT ITS INGREDIENTS SELL" } },
     { "B07", "QOL_REVIVE", "revival", "gAmannEnhRevival", "REVIVAL", 0, 2,
       { "ORIGINAL", "AFTER BATTLE" },
-      { "CUT FROM THE GAME: THE FALLEN ARE GONE",   // (Party::BringOutYourDead erases them; the revival was cut)
+      { "AS SHIPPED: THE FALLEN ARE GONE",   // (Party::BringOutYourDead erases them; the revival was cut. B92: was
+        // "CUT FROM THE GAME: THE FALLEN ARE GONE", 274 pixels on the page's 272: its last letter cut)
         "THE FALLEN GET UP AFTER WITH 1 HP" } },
     { "Q21", "QOL_ALARON_FALL", "alaron-fall", "gAmannEnhAlaronFall", "IF ALARON FALLS", 0, 2,
       { "ORIGINAL", "FIGHT ON" },

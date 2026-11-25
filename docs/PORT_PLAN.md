@@ -2474,6 +2474,27 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Alaron's sheet, +5 while flag 566 (ShadowMerge) is set (the flags are loaded before the party). Test: the story run's
   M42 compare (its `compare-ignore member0.exp` removed): passes; with the fix taken back it fails ("member0.exp: ...
   protection 5 -> ... protection 0"). `CHANGES.md` (83 bugs), `docs/BUGS.md` B93.
+- [x] **U42. The art audit's picks 1 and 4: the battle box in a wide window, the help lines** (2026-11-24; tracker B91,
+  Q49, B92; `claude/SOA_ART_PICKS_1_4.md`, Jeremy: "I like these", every pick as recommended). **B91:**
+  `CombatTextboxWidget_Tick` (`src/combat/ui/CombatTextbox.cpp`) draws the box inside its own side scope
+  (`Port_PictureSideScope` with the box's `portSide`, -1), so in wide its portrait, frame and text move to the window's
+  left edge by the side shift (63.3 game pixels at 16:9), as H5 meant: a widget's side was applied only when its parent
+  or the handler drew it, and this box is drawn directly. The band and its gradient stay stretched (bands aren't
+  shifted, `src/borg/Image.cpp`). **Q49:** `CombatTextbox_TextRight(shift)`: the text's right edge grows by twice the
+  shift (the radar moves right by as much as the text moves left: the 4:3 gap kept), up to 315 at 16:9; 241 in 4:3, as
+  shipped. BATTLE TEXT's choice of a line that fits stays measured on the 4:3 column (`battle_text.cpp` `Fits`).
+  `CheckBattleText` checks the edge (241, 315, 251 for a 5-pixel shift) and measures the lines at 16:9: of the 1,236
+  filled lines that take three rows in 4:3, 1,221 take two. **B92:** REVIVAL's ORIGINAL help line "AS SHIPPED: THE
+  FALLEN ARE GONE" (218 pixels; "CUT FROM THE GAME: THE FALLEN ARE GONE" was 274 on the page's 272, the only one over).
+  The data check measures every help line the options pages can show in pixels with the game's font (`CheckHelpLines`,
+  `port/check_borg.cpp`; `Options_HelpLines` in `OptionsConfig.cpp`; the line's left and right `OPTIONS_HELP_X` /
+  `OPTIONS_HELP_X1` in `optionsMenu.h`), in place of the 38-character rule; it fails with the old line. 450 checks.
+  Seen on Linux by a throwaway probe: inside the box's draw the side is -1 and the shift 63.3, the text from 76 to 315.
+  The test for B91 and Q49: `battle-text`'s three shots and `throw-target`'s, approved on Windows after the fix (M25).
+  Seen on Windows: the box at the left edge in all four, every battle-text line in two rows; `battle-text`'s first
+  shot, named a miss, showed the Skeleton's hit (its dice at 70, the Skeleton's chance 77): it rolls 100 now ("Alaron
+  slips clear of the blade. (100 vs 77)").
+  `CHANGES.md` (Picture and sound), `docs/BUGS.md` B91, B92, Q49.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

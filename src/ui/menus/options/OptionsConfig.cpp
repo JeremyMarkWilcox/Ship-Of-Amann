@@ -29,6 +29,7 @@
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
 #include "port/volume.h"    // PORT: MASTER, AMBIENCE
+#include <algorithm>
 #include <array>
 #include <utility>
 #include <cstdio>
@@ -159,6 +160,28 @@ static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages s
     { OptionsText_Game, kGameLines, (u8)std::size(kGameLines), OptionsWhere_Pause },
 };
 #define OPTIONS_GROUPS ((u8)(sizeof(kGroups) / sizeof(kGroups[0])))
+
+// PORT (B92, the art audit's pick 4): every help line the pages can show, each once, for the data check
+// (port/check_borg.cpp CheckHelpLines measures them in pixels against OPTIONS_HELP_X..OPTIONS_HELP_X1).
+std::vector<std::string> Options_HelpLines() {
+    std::vector<std::string> out;
+    auto add = [&](const char* text) {
+        if (text && *text && std::find(out.begin(), out.end(), text) == out.end()) out.push_back(text);
+    };
+    for (const OptionsGroupDef& g : kGroups)
+        for (u8 i = 0; i < g.count; i++) {
+            const OptionsLineDef* line = &g.lines[i];
+            if (line->kind == OptionsLine_Enhance) {   // (each setting's help, and from the pause menu the title-only line)
+                const PortEnhanceDef* row = Port_EnhanceDef(line->action);
+                for (u8 k = 0; row && k < row->settings && k < PORT_ENH_MAX_SETTINGS; k++) add(row->help[k]);
+                add(Port_EnhanceOptionHelp(line->action, true));
+            } else {
+                add(OptionsHelpFor(line, false));
+            }
+        }
+    add(OptionsHelpFor(&kControlsLines[1], true));   // (a bind line listening for its button)
+    return out;
+}
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
 // The page's accent (the group arrows, the rule and the help line): OPTIONS_ACCENT in optionsMenu.h (N10c: the save
 // pages' "More Files" arrow uses it too).
@@ -387,9 +410,9 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
         // (stage I4: plain, not outlined: the outlined version was hard to read, Jeremy; the accent colour since K3)
         sub->HelpText = WClipTXTSafe((char*)"");
-        sub->HelpText->SetCoords(OPTIONS_LEFT - 8, OPTIONS_HELP_Y);
+        sub->HelpText->SetCoords(OPTIONS_HELP_X, OPTIONS_HELP_Y);
         sub->HelpText->SetColor(OPTIONS_ACCENT, sub->alpha0);
-        sub->HelpText->boundX1 = SCREEN_WIDTH - 8;
+        sub->HelpText->boundX1 = OPTIONS_HELP_X1;   // (B92: every help line is measured against this: the data check)
         Link(sub->HelpText);
     }
     RefreshHelp();

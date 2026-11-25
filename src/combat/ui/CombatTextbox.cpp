@@ -17,6 +17,7 @@
 #include "ui/widgets/WidgetCombatTextbox.h"
 #include "port/enhance.h"   // PORT (N5)
 #include "port/port_log.h"
+#include "port/picture.h"   // PORT (B91, Q49)
 #include "combat/CombatStruct.h"
 
 // Creates the text box (once per battle).
@@ -49,6 +50,13 @@ Gfx * CombatTextboxWidget_Tick(Gfx *g,u8 delta){
     gWidgetCombatTextboxP->SetPortrait(gEntityDB->GetPortrait(gCombatTextboxSpeaker));
   }
   while (delta-- != 0) gWidgetCombatTextboxP->Tick();
+  // PORT (B91, the art audit's pick 1): drawn inside its own side scope, so in a wide window its portrait and text sit
+  // at the window's left edge, as stage H5 meant (a widget's portSide is applied only when its parent or the widget
+  // handler draws it, and this box is drawn here directly). The band and its gradient stay stretched across the window
+  // (src/borg/Image.cpp: bands aren't shifted).
+  Port_PictureSideScope side(gWidgetCombatTextboxP->portSide);
+  // PORT (Q49): in wide the text runs further right (see CombatTextbox_TextRight); in 4:3 the shift is 0: as shipped
+  gWidgetCombatTextboxP->textW->boundX1 = CombatTextbox_TextRight(-Port_PictureSideShift());
   return gWidgetCombatTextboxP->Render(g,FULL_SCREENSPACE);
 }
 
@@ -69,6 +77,7 @@ void CombatTextboxWidget_Lock(ItemID id){
 // expressions whose locals were gone before the base constructor read them; it only reads them).
 static u16 sCombatTextboxDims[4] = {0, 180, 246, 240};
 static Color32 sCombatTextboxColor = {0xE1, 0xE1, 0xE1, 0xC8};
+
 WidgetCombatTextbox::WidgetCombatTextbox():
   WidgetCinematicText(&sCombatTextboxDims,76,10,&sCombatTextboxColor,0){
   this->locked = false;
@@ -78,6 +87,16 @@ WidgetCombatTextbox::WidgetCombatTextbox():
   this->speakerPortrait->SetCoords(0x1a,0xb4);
   this->Link(this->speakerPortrait);
   this->speakerId = 0;
+}
+
+// PORT (Q49, the art audit's pick 1): the text's right edge for the shift the box's side scope gives (0 in 4:3, the
+// window's extra width past 4:3 and a 10 px tuck when wide). The radar moves right by as much as the text moves left,
+// so the column grows by twice the shift (the 4:3 gap to the radar kept), up to the screen's edge: 241 in 4:3 (as
+// shipped), 315 at 16:9 (239 pixels of column for 165: BATTLE TEXT's lines take two rows where they took three).
+int CombatTextbox_TextRight(float shift){
+  int right = (int)sCombatTextboxDims[2] - 5;   // (as WidgetCinematicText bounds it: 241)
+  if (shift > 0.0f) right += (int)(2.0f * shift);
+  return right > SCREEN_WIDTH - 5 ? SCREEN_WIDTH - 5 : right;
 }
 
 // Frees both portrait widgets (the base class frees the rest).

@@ -175,7 +175,7 @@ You get 16 save slots instead of 4, autosaves that never touch your own saves, a
 
 ## Picture and sound
 
-The game draws at your screen's resolution and at 60 frames a second, filling the screen: the scene is wider, not stretched, and the HUD (portraits, sundial, compass, minimap, battle radar) sits at the screen's edges. It starts full screen; **Alt+Enter** switches between full screen and a window (remembered). The settings below are for all games, under Options on the title screen or in the pause menu.
+The game draws at your screen's resolution and at 60 frames a second, filling the screen: the scene is wider, not stretched, and the HUD (portraits, sundial, compass, minimap, battle radar) sits at the screen's edges. The battle's message box puts its portrait and text at the left edge, as a conversation's does, and its text uses the extra width: a long message takes two lines where it took three. It starts full screen; **Alt+Enter** switches between full screen and a window (remembered). The settings below are for all games, under Options on the title screen or in the pause menu.
 
 | Setting | Choices (first = default) | What it does |
 | --- | --- | --- |

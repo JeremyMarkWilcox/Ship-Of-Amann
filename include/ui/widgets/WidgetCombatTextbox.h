@@ -10,6 +10,8 @@ void CombatTextboxWidget_Free();
 Gfx * CombatTextboxWidget_Tick(Gfx *g, u8 delta);
 void CombatTextboxWidget_SetText(char *txt);
 void CombatTextboxWidget_Lock(ItemID id);
+// PORT (Q49): the text's right edge for its side scope's shift (0 in 4:3): 241 as shipped, up to 315 when wide
+int CombatTextbox_TextRight(float shift);
 
 //Extension of cinematic caption box, gives info on fight.
 class WidgetCombatTextbox : public WidgetCinematicText{

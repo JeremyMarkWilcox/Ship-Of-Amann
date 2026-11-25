@@ -5,6 +5,8 @@
 #include "ui/widgets/ShadowText.h"
 
 #include "ui/widgets/Utilities.h"
+#include <string>
+#include <vector>
 class InputMenu;
 
 
@@ -74,6 +76,11 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 #define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
 #define OPTIONS_ROWS 11            // the lines shown at once; the rest scroll (stage I4; 8 until Jeremy, 2026-10-30)
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
+#define OPTIONS_HELP_X (OPTIONS_LEFT - 8)      // the help line's left (at the page's foot)
+#define OPTIONS_HELP_X1 (SCREEN_WIDTH - 8)     // its right: the text is cut there (272 pixels of line; B92)
+// PORT (B92): every help line the options pages can show (each group's lines, the bind lines', the listening line,
+// each enhancement's for every setting, the title-only line), for the data check's measure against the page
+std::vector<std::string> Options_HelpLines();
 enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind,
                             OptionsLine_Enhance };   // (stage L0: an enhancement, `action` its row in port/enhance.h)
 enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction, Options_BeginAction };   // (N10: the new-game page's "BEGIN")
