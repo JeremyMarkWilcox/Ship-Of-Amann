@@ -93,6 +93,7 @@ u32 WidgetOptionsMenu::InitMenu(u8 sel) {
     this->StartButtonFunc = WidgetOptions_StartButton;
     this->CLeftButtonFunc = WidgetOptions_CLeft;     // PORT (stage I3): the settings page's groups
     this->CRightButtonFunc = WidgetOptions_CRight;
+    this->CUpButtonFunc = WidgetOptions_CUp;         // PORT (Q65): the enhancement pages' ALL switch
     return Controller::GetDelay(0);
 }
 

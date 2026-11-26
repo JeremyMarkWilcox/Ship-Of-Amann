@@ -3,6 +3,7 @@
 # running game's, saved with it; a load brings a save's own back. Here: on the title's page POTION PRICES is stepped
 # to GENEROUS (screenshot game-settings-01-page), the game begins with it, is saved (A); in the pause menu the row
 # goes to FAIR (-02-pause) and the game is saved again (B); loading A gives GENEROUS back, loading B FAIR.
+# On the title's page the ALL switch (Q65, C-UP) goes round once and gives the mix back.
 # Screenshots in build/dev44/screens/. About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\game-settings.txt
 
@@ -33,6 +34,17 @@ press DDown
 wait 30
 press A                              # POTION PRICES: ORIGINAL -> GENEROUS
 wait 60
+press CUp                            # Q65: the ALL switch here too (the new-game choices): all ORIGINAL
+wait 30
+expect enhance potion-prices original
+press CUp                            # all ON
+wait 30
+expect enhance potion-prices fair
+expect enhance enemy-turns faster
+press CUp                            # your choices back: GENEROUS, the rest ORIGINAL
+wait 30
+expect enhance potion-prices generous
+expect enhance enemy-turns original
 screenshot game-settings-01-page
 press Start                          # BEGIN
 wait-until title 6 timeout 600

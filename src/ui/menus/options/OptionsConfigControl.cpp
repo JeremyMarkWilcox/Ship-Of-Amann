@@ -74,6 +74,7 @@ static void OptionsStepEnhance(BaseWidget* w1, OptionsConfigSubstruct* sub, cons
     Port_EnhanceStep(line->action, dir, sub->fromTitle);   // (N10: the title's page sets the new-game choices, the pause menu this game's)
     ((WidgetOptionsConfig*)w1)->RefreshLine(sub->selected);
     ((WidgetOptionsConfig*)w1)->RefreshHelp();   // (the help explains the setting shown)
+    OptionsConfig_RefreshAllHint(sub);           // (Q65: the ALL line follows the rows)
     PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
 }
 
@@ -150,6 +151,19 @@ BaseWidget* options_func_CRight(BaseWidget* w0, BaseWidget* w1) {
         ((WidgetOptionsConfig*)w1)->ShowGroup(sub->group + 1);
         PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
     }
+    return NULL;
+}
+
+// PORT (Q65): C-UP on BATTLE, RULES or HELPERS: every game rule at once (port/enhance.h Port_EnhanceAllNext), the
+// lines and the help shown again. Elsewhere (no ALL line) nothing.
+BaseWidget* options_func_CUp(BaseWidget* w0, BaseWidget* w1) {
+    OptionsConfigSubstruct* sub = OptionsSub;
+    if (sub->renameOpen || sub->listening || !sub->AllHint) return NULL;
+    Port_EnhanceAllNext(sub->fromTitle);
+    for (u8 i = 0; i < sub->lineCount; i++) ((WidgetOptionsConfig*)w1)->RefreshLine(i);
+    ((WidgetOptionsConfig*)w1)->RefreshHelp();
+    OptionsConfig_RefreshAllHint(sub);
+    PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
     return NULL;
 }
 

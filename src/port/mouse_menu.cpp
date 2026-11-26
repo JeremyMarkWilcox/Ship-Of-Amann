@@ -59,7 +59,7 @@ bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line
 void (*sSaver)(bool) = nullptr;
 
 const u16 kA = 0x8000, kDUp = 0x0800, kDDown = 0x0400, kDLeft = 0x0200, kDRight = 0x0100, kCLeft = 0x0002, kCRight = 0x0001,
-          kL = 0x0020, kR = 0x0010;
+          kL = 0x0020, kR = 0x0010, kCUp = 0x0008;
 const u8 kTint[4] = {255, 225, 150, 255};   // (the title's gold: a lit arrow, as U45c's)
 
 // (U46b) The party menu (the pause menu's party page, a shop, a trainer), when it is open
@@ -164,6 +164,8 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
         }
         case PORT_MOUSE_OPTION_ARROW:
             return e.index < 0 ? kCLeft : kCRight;
+        case PORT_MOUSE_OPTION_ALL:   // (Q65) only a click
+            return click ? kCUp : 0;
         case PORT_MOUSE_FAST_LIST:   // (U46b)
             FastHighlight(e.widget, e.index);
             return kA;
@@ -373,6 +375,12 @@ void Port_MouseFrameDone() {
                               ? (s8)targets[hit].index : 0;
                 WidgetOptionsConfig* page = (WidgetOptionsConfig*)e.widget;
                 if (page->portArrowHover != side) page->PortMouseArrowHover(side);
+            }
+        for (const Target& e : targets)   // (Q65) the ALL line too
+            if (e.kind == PORT_MOUSE_OPTION_ALL) {
+                bool lit = hit >= 0 && targets[hit].kind == PORT_MOUSE_OPTION_ALL && targets[hit].widget == e.widget;
+                WidgetOptionsConfig* page = (WidgetOptionsConfig*)e.widget;
+                if ((bool)page->portAllHover != lit) page->PortMouseAllHover(lit);
             }
         // (U46c) the party page's page arrows and list title light up under the pointer (their own colour back after;
         // only while the picture is still a target, so never on a freed one)

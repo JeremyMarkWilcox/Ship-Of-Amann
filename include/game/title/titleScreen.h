@@ -67,6 +67,7 @@ WidgetBorg8 * IntroMenu_ShadowBG(s16 x0,s16 y0,s16 x1,s16 y1);
 BaseWidget* IntroMenu_LeftFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_RightFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_UpFunc(BaseWidget* w0, BaseWidget* w1);
+BaseWidget* IntroMenu_CUpFunc(BaseWidget* w0, BaseWidget* w1);   // PORT (Q65): Up, or the options page's ALL switch
 BaseWidget* IntroMenu_DownFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_AFunc(BaseWidget* w0, BaseWidget* w1);
 BaseWidget* IntroMenu_BFunc(BaseWidget* w0, BaseWidget* w1);

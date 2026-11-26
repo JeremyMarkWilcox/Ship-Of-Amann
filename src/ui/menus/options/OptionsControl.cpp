@@ -38,6 +38,11 @@ BaseWidget* WidgetOptions_CRight(BaseWidget* w0, BaseWidget* menu) {
     BaseWidget* page = ((WidgetOptionsSubstruct*)menu->substruct)->page;
     return page ? page->CRightFunc() : NULL;
 }
+// C-up (PORT, Q65): pass on to the page shown (the enhancement pages' ALL switch).
+BaseWidget* WidgetOptions_CUp(BaseWidget* w0, BaseWidget* menu) {
+    BaseWidget* page = ((WidgetOptionsSubstruct*)menu->substruct)->page;
+    return page ? page->CUpFunc() : NULL;
+}
 
 // Up: pass on to the page shown.
 BaseWidget* WidgetOptions_Up(BaseWidget* w0, BaseWidget* menu) {

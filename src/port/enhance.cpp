@@ -128,6 +128,9 @@ u8 sLevel[PORT_ENH_COUNT];      // this game's
 u8 sTemplate[PORT_ENH_COUNT];   // N10: the new-game choices (the config's)
 bool sScripted = false;
 void (*sSaver)(const char* cvar, int level) = nullptr;
+bool sQuiet = false;                       // Q65: the ALL switch logs one line, not one a row
+u8 sMix[2][PORT_ENH_COUNT];                // Q65: the mix the ALL switch left (0: this game's, 1: the new-game choices)
+bool sMixKept[2] = { false, false };
 
 // Names match in any case, a '-' or '_' standing for a space (a script's `after-battle` is AFTER BATTLE).
 int Fold(char c) { return c == '-' || c == '_' ? ' ' : tolower((unsigned char)c); }
@@ -153,7 +156,7 @@ void Port_EnhanceSet(u8 row, u8 level, bool newGame) {
     bool toConfig = newGame || GraphicsRow(row);
     if (toConfig || sScripted) sTemplate[row] = level;   // (a script's `enhance`: both sets, so a new game keeps it)
     if (!newGame || GraphicsRow(row) || sScripted) sLevel[row] = level;
-    Port_Log("enhancement %s (%s): %s%s", kRows[row].id, kRows[row].name, kRows[row].settingNames[level],
+    if (!sQuiet) Port_Log("enhancement %s (%s): %s%s", kRows[row].id, kRows[row].name, kRows[row].settingNames[level],
              toConfig && !sScripted ? (GraphicsRow(row) ? " (saved)" : " (for a new game, saved)") : " (this game)");
     if (toConfig && !sScripted && sSaver) sSaver(kRows[row].cvar, level);
 }
@@ -252,6 +255,66 @@ const char* Port_EnhanceOptionHelp(u8 row, bool fromPause) {
     u8 level = !fromPause && !GraphicsRow(row) ? sTemplate[row] : sLevel[row];
     return kRows[row].help[level];
 }
+
+// ---- Q65: the ALL switch ----
+
+static const char* const kAllHints[3] = { "\x84: ALL ORIGINAL", "\x84: ALL ON", "\x84: YOUR CHOICES" };   // (0x84: the C-up icon)
+
+u8 Port_EnhanceAllOnLevel(u8 row) {
+    if (row >= PORT_ENH_COUNT) return 0;
+    if (row == PORT_ENH_POTION_PRICES) return 2;   // FAIR (Jeremy: STRICT is for a hard mode, chosen by hand)
+    return kRows[row].settings - 1;
+}
+
+static bool AllRow(u8 row, bool newGame) { return row < PORT_ENH_FIRST_GRAPHICS && (newGame || !kRows[row].titleOnly); }
+static u8 AllShown(u8 row, bool newGame) { return newGame ? sTemplate[row] : sLevel[row]; }
+
+u8 Port_EnhanceAllState(bool newGame) {
+    bool original = true, on = true;
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) {
+        if (!AllRow(i, newGame)) continue;
+        u8 l = AllShown(i, newGame);
+        if (l != 0) original = false;
+        if (l != Port_EnhanceAllOnLevel(i)) on = false;
+    }
+    return original ? PORT_ENH_ALL_ORIGINAL : on ? PORT_ENH_ALL_ON : PORT_ENH_ALL_MIX;
+}
+
+void Port_EnhanceAllNext(bool newGame) {
+    int k = newGame ? 1 : 0;
+    u8 state = Port_EnhanceAllState(newGame);
+    if (state == PORT_ENH_ALL_MIX) {
+        for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) sMix[k][i] = AllShown(i, newGame);
+        sMixKept[k] = true;
+    }
+    sQuiet = true;
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) {
+        if (!AllRow(i, newGame)) continue;
+        u8 to = state == PORT_ENH_ALL_MIX ? 0
+              : state == PORT_ENH_ALL_ORIGINAL ? Port_EnhanceAllOnLevel(i)
+              : sMixKept[k] ? sMix[k][i] : 0;
+        Port_EnhanceSet(i, to, newGame);
+    }
+    sQuiet = false;
+    char list[800] = "";
+    for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) {
+        u8 l = AllShown(i, newGame);
+        if (l && strlen(list) < 740) snprintf(list + strlen(list), sizeof list - strlen(list), " %s=%s", kRows[i].name, kRows[i].settingNames[l]);
+    }
+    static const char* const kNames[3] = { "your choices", "all ORIGINAL", "all ON" };
+    Port_Log("enhancements: ALL (%s): %s:%s", newGame ? "the new-game choices" : "this game",
+             kNames[Port_EnhanceAllState(newGame)], list[0] ? list : " every row ORIGINAL");
+}
+
+const char* Port_EnhanceAllHint(bool newGame) {
+    switch (Port_EnhanceAllState(newGame)) {
+        case PORT_ENH_ALL_ORIGINAL: return kAllHints[1];
+        case PORT_ENH_ALL_ON: return sMixKept[newGame ? 1 : 0] ? kAllHints[2] : kAllHints[0];
+        default: return kAllHints[0];
+    }
+}
+
+const char* Port_EnhanceAllHintText(int i) { return i >= 0 && i < 3 ? kAllHints[i] : nullptr; }
 
 // ---- E01: potion prices ----
 

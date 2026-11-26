@@ -185,6 +185,7 @@ std::vector<std::string> Options_HelpLines() {
             }
         }
     add(OptionsHelpFor(&kControlsLines[2], true));   // (a bind line listening for its button)
+    for (int i = 0; Port_EnhanceAllHintText(i); i++) add(Port_EnhanceAllHintText(i));   // (Q65: the ALL line, measured the same)
     return out;
 }
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
@@ -368,6 +369,7 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
     sub->listening = 0;
     sub->GroupTitle = NULL;
     sub->HelpText = NULL;
+    sub->AllHint = NULL;   // PORT (Q65)
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) sub->TitleParts[i] = NULL;
     sub->arrowL = sub->arrowR = NULL;
     for (u8 i = 0; i < OPTIONS_MAX_LINES; i++) sub->optionTitles[i] = NULL;
@@ -386,6 +388,7 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
     StartButtonFunc = options_func_StartButton;
     CLeftButtonFunc = options_func_CLeft;
     CRightButtonFunc = options_func_CRight;
+    CUpButtonFunc = options_func_CUp;   // PORT (Q65): the ALL switch (on the enhancement pages only)
     if (fromTitle) {   // (stage I4: on the title screen L and R page the groups too, as they page the pause menu in game)
         LButtonFunc = options_func_CLeft;
         RButtonFunc = options_func_CRight;
@@ -409,6 +412,8 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->arrowL) { Unlink(sub->arrowL); delete sub->arrowL; sub->arrowL = NULL; }
     portArrowHover = 0;   // PORT (U45c): the new arrows start in the accent (the mouse lights one again)
     if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
+    if (sub->AllHint) { Unlink(sub->AllHint); delete sub->AllHint; sub->AllHint = NULL; }   // PORT (Q65)
+    portAllHover = 0;
     sub->group = group < sub->groupCount ? group : 0;
     sub->selected = 0;
     sub->firstRow = 0;
@@ -453,8 +458,24 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         sub->HelpText->boundX1 = OPTIONS_HELP_X1;   // (B92: every help line is measured against this: the data check)
         Link(sub->HelpText);
     }
+    // PORT (Q65, Jeremy 2026-11-26): on BATTLE, RULES and HELPERS, the ALL switch's line above the rule, at the right
+    // (what C-UP, or a click on it, does next: port/enhance.h Port_EnhanceAllNext); the pages' rows end well above it
+    if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
+        sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
+        sub->AllHint->boundX1 = SCREEN_WIDTH - 8;
+        sub->AllHint->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        Link(sub->AllHint);
+        OptionsConfig_RefreshAllHint(sub);
+    }
     RefreshHelp();
     Utilities::SetAlpha(this, col.A);
+}
+
+// PORT (Q65): the ALL line's text for the rows as they are now, right-aligned to the rule's end
+void OptionsConfig_RefreshAllHint(OptionsConfigSubstruct* sub) {
+    if (!sub->AllHint) return;
+    Utilities::ChangeWidgetText(sub->AllHint, (char*)Port_EnhanceAllHint(sub->fromTitle), true);
+    sub->AllHint->SetCoords(SCREEN_WIDTH - 24 - sub->AllHint->GetWidth(), OPTIONS_HELP_Y - 18);
 }
 
 // The selected line's help at the page's foot.
@@ -504,6 +525,16 @@ void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     portArrowHover = side;
     OptionsArrowColor(sub, sub->arrowL, side < 0);
     OptionsArrowColor(sub, sub->arrowR, side > 0);
+}
+// PORT (Q65): the ALL line lit under the pointer (as the arrows: the chosen line's gold from the title, the light gold
+// on the parchment), else the accent
+void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
+    OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
+    portAllHover = lit;
+    if (!sub->AllHint) return;
+    if (!lit) sub->AllHint->SetColor(OPTIONS_ACCENT, col.A);
+    else if (sub->fromTitle) sub->AllHint->SetColor(sub->red1, sub->green1, sub->blue1, col.A);
+    else sub->AllHint->SetColor(255, 225, 150, col.A);
 }
 
 // PORT (U46a): the mouse sets a volume line (a press on its bar, then the drag)
@@ -561,7 +592,10 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                                           sub->arrowL->posX + sub->arrowL->GetWidth() + 4, sub->arrowL->posY + sub->arrowL->GetHeight() + 4);
         if (sub->arrowR) Port_MouseTarget(PORT_MOUSE_OPTION_ARROW, this, 1, sub->arrowR->posX - 4, sub->arrowR->posY - 4,
                                           sub->arrowR->posX + sub->arrowR->GetWidth() + 4, sub->arrowR->posY + sub->arrowR->GetHeight() + 4);
+        if (sub->AllHint) Port_MouseTarget(PORT_MOUSE_OPTION_ALL, this, 0, sub->AllHint->posX - 4, sub->AllHint->posY - 2,   // (Q65)
+                                           sub->AllHint->posX + sub->AllHint->GetWidth() + 4, sub->AllHint->posY + sub->AllHint->GetHeight() + 2);
     }
+    if ((sub->renameOpen || sub->listening) && portAllHover) PortMouseAllHover(false);
     Port_MouseModalEnd();
     if (sub->nameEntry) {
         Utilities::MoveWidget2(sub->nameEntry, posX, posY);

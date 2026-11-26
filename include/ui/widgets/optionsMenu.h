@@ -61,6 +61,7 @@ BaseWidget* WidgetOptions_Right(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Up(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_CLeft(BaseWidget* w0,BaseWidget* w1);    // PORT (stage I3)
 BaseWidget* WidgetOptions_CRight(BaseWidget* w0,BaseWidget* w1);
+BaseWidget* WidgetOptions_CUp(BaseWidget* w0,BaseWidget* w1);       // PORT (Q65)
 BaseWidget* WidgetOptions_Down(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_BButton(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* PauseMenuSelectCallback(BaseWidget* w0,BaseWidget* w1);
@@ -134,9 +135,11 @@ u8 alpha1;     // the highlight colour pulses between (red0..alpha0) and (red1..
 u8 blendStep;  // current step, 0..blendSteps
 s8 blendDir;   // +1 or -1
 u8 blendSteps; // steps from one colour to the other
+WidgetClipText* AllHint;       // PORT (Q65): the enhancement pages' ALL switch: "<C-up>: ALL ON" above the rule (NULL elsewhere)
 };
 const OptionsGroupDef* OptionsConfig_Group(const OptionsConfigSubstruct* sub);   // the group shown
 bool OptionsConfig_SliderSelected(const OptionsConfigSubstruct* sub);           // the selected line is a slider
+void OptionsConfig_RefreshAllHint(OptionsConfigSubstruct* sub);                 // PORT (Q65): the ALL line's text again
 
 //the sound/resolution/Character Rename menu
 class WidgetOptionsConfig : public WidgetMenu{
@@ -155,6 +158,8 @@ class WidgetOptionsConfig : public WidgetMenu{
   void PortMouseSlider(u8 line, float value);   // PORT (U46a): a volume line set by the mouse (0 to 1)
   void PortMouseArrowHover(s8 side);   // PORT (U45c): the page arrow the pointer is on (-1, +1; 0 none) in the highlight colour
   s8 portArrowHover = 0;
+  void PortMouseAllHover(bool lit);    // PORT (Q65): the ALL line under the pointer in the highlight colour
+  u8 portAllHover = 0;
   Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
   u8 Tick();
   u32 GetNumber();
@@ -163,6 +168,7 @@ class WidgetOptionsConfig : public WidgetMenu{
 void selectResMode(u8 mode);
 BaseWidget* options_func_CLeft(BaseWidget* w0, BaseWidget* w1);    // PORT (stage I3): the group before
 BaseWidget* options_func_CRight(BaseWidget* w0, BaseWidget* w1);   // PORT (stage I3): the group after
+BaseWidget* options_func_CUp(BaseWidget* w0, BaseWidget* w1);      // PORT (Q65): the enhancement pages' ALL switch
 void OptionsConfig_NameEntryClosed(BaseWidget* w);
 u8 Options_RenameMenu(BaseWidget* w);
 BaseWidget* options_func_Left(BaseWidget* w0,BaseWidget* w1);

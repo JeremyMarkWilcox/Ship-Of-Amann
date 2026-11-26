@@ -95,6 +95,17 @@ int Port_EnhanceParseSetting(u8 row, const char* text);
 // setting shown (from the pause menu, a title-only row says so).
 const char* Port_EnhanceOptionText(u8 row, bool newGame);
 const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
+// Q65 (U52, Jeremy 2026-11-26): the enhancement pages' ALL switch (C-UP on BATTLE, RULES and HELPERS, or a click on its
+// line): every game rule at once, round three ways: your own mix -> all ORIGINAL -> all ON (each row's last setting;
+// POTION PRICES at FAIR, Jeremy: "the new setting should be FAIR", STRICT is a hard mode to pick by hand) -> your mix
+// back (kept when the first press left it; none kept: ORIGINAL). The Graphics rows stay; from the pause menu a
+// title-only row stays. `newGame`: the new-game choices (saved, as a row's step is), else this game's. One log line.
+enum Port_EnhanceAll : u8 { PORT_ENH_ALL_MIX, PORT_ENH_ALL_ORIGINAL, PORT_ENH_ALL_ON };
+u8 Port_EnhanceAllState(bool newGame);
+u8 Port_EnhanceAllOnLevel(u8 row);                    // a row's setting in ALL ON
+void Port_EnhanceAllNext(bool newGame);
+const char* Port_EnhanceAllHint(bool newGame);        // what the next press does: "<C-up icon>: ALL ON"
+const char* Port_EnhanceAllHintText(int i);           // the hints, 0-2 (the data check measures them); NULL past
 
 // E01 (PORT_ENH_POTION_PRICES): the list price a potion is sold from (WidgetInvShop::GetGoldPrice halves it, less the
 // barter). ORIGINAL: `price`. Else capped by its recipe's ingredients' list price (spice, herb, gemstone from the gear

@@ -69,6 +69,7 @@ script dialogue-tour-tools
 script dismiss-potion
 script door-arrivals
 script draw-distance
+script enhance-all
 script enhance-options
 script filter-2d-quick
 script freeze

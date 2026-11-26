@@ -16,6 +16,7 @@
 
 #include "port/quit.h"
 #include "globals.h"
+#include "ui/widgets/optionsMenu.h"   // PORT (Q65): the ALL switch
 
 // The title menu's own data (w1 is the title menu).
 #define IntroWSub ((IntroMenuSub*)w1->substruct)
@@ -41,6 +42,14 @@ BaseWidget* IntroMenu_CLeftFunc(BaseWidget* w0, BaseWidget* w1) {
 }
 BaseWidget* IntroMenu_CRightFunc(BaseWidget* w0, BaseWidget* w1) {
     return IntroWSub->page ? IntroWSub->page->CRightFunc() : NULL;
+}
+// C-up (PORT, Q65): on an options page showing the enhancements' ALL line (the new-game page's BATTLE, RULES and
+// HELPERS) the ALL switch; elsewhere Up, as before (K4b).
+BaseWidget* IntroMenu_CUpFunc(BaseWidget* w0, BaseWidget* w1) {
+    BaseWidget* page = IntroWSub->page;
+    if (page && page->CUpButtonFunc == options_func_CUp && ((OptionsConfigSubstruct*)page->substruct)->AllHint)
+        return page->CUpFunc();
+    return IntroMenu_UpFunc(w0, w1);
 }
 // L / R (PORT, stage I4): the same, for the options page's groups.
 BaseWidget* IntroMenu_LFunc(BaseWidget* w0, BaseWidget* w1) {

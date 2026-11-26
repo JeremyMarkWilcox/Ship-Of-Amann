@@ -2716,6 +2716,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   shortened to fit (the data check caught "THE ROUND'S COMING TURNS ALONG THE TOP" at 274 of 272 px). New script
   `turn-order` (two screenshots). Linux: 459 checks; `turn-order`, `enhance-options`, `game-settings`,
   `combat-speed` pass.
+- [x] **U52. The enhancement pages' ALL switch** (2026-11-26; tracker Q65; for the playtest's ORIGINAL and all-on
+  passes; Jeremy's picks: three ways round, a button on the pages, POTION PRICES at FAIR in ALL ON: "Strict people can
+  choose for a hard mode"). C-UP on BATTLE, RULES or HELPERS (pause menu: this game's; new-game page: the new-game
+  choices, saved) sets every game rule at once: your mix -> all ORIGINAL -> all ON (each row's last setting, POTION
+  PRICES FAIR) -> your mix back (kept by the first press; `port/enhance.h` `Port_EnhanceAllNext`). The Graphics row
+  stays; from the pause menu a title-only row stays (none today). The line "<C-up icon>: ALL ORIGINAL / ALL ON / YOUR
+  CHOICES" (what the next press does) sits above the rule at the right; a click on it is C-UP and it lights under the
+  pointer (`PORT_MOUSE_OPTION_ALL`). C-UP reaches the page from the pause menu (`WidgetOptions_CUp`) and the title
+  (`IntroMenu_CUpFunc`: elsewhere on the title C-up is still Up, K4b). One log line a press ("enhancements: ALL (this
+  game): all ON: ..."). The data check measures the three hints with the help lines. New script `enhance-all` (four
+  screenshots); `game-settings` goes round once on the new-game page. Linux: 459 checks; `enhance-all`,
+  `game-settings`, `enhance-options`, `menus`, `mouse-menus` pass; the five sound SHA-1s unchanged. The enhancement
+  pages' screenshots change (the new line).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

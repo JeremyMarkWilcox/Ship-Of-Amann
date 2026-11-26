@@ -1,0 +1,69 @@
+# Q65 (U52): the enhancement pages' ALL switch, from the pause menu: ENEMY TURNS set to FAST by hand (a mix), then
+# C-UP four times: all ORIGINAL, all ON (each row's last setting, POTION PRICES at FAIR), the mix back (ENEMY TURNS
+# FAST, the rest ORIGINAL), all ORIGINAL again. The Graphics row (DRAW DISTANCE) never changes. A screenshot of each
+# state (the ALL line above the rule says what the next press does). A script never saves a setting.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\enhance-all.txt
+# It closes by itself; the screenshots are build/dev44/screens/enhance-all-*.png.
+
+skip-splash
+start-game
+press Start                             # the pause menu opens on its options page
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown                             # Save Game
+wait 20
+press DDown                             # Autosaves (O2)
+wait 20
+press DDown                             # Options: the settings page
+wait 20
+press A
+wait-until options 1 timeout 120
+wait 60
+press CUp                               # Audio: no ALL line, so nothing
+wait 30
+expect enhance enemy-turns original
+press CRight                            # Audio -> Graphics -> Controls -> BATTLE
+wait 20
+press CRight
+wait 20
+press CRight
+wait 60
+press DRight                            # ENEMY TURNS: FAST (by hand: a mix)
+wait 30
+expect enhance enemy-turns fast
+screenshot enhance-all-1-mix
+press CUp                               # ALL ORIGINAL
+wait 30
+expect enhance enemy-turns original
+expect enhance potion-prices original
+expect enhance turn-order original
+screenshot enhance-all-2-original
+press CUp                               # ALL ON
+wait 30
+expect enhance enemy-turns faster
+expect enhance potion-prices fair
+expect enhance aim-info full
+expect enhance turn-order shown
+expect enhance quest-guide 3
+expect enhance cart-travel on
+expect enhance draw-distance original
+screenshot enhance-all-3-on
+press CRight                            # RULES: the same switch
+wait 60
+press CUp                               # your choices back
+wait 30
+expect enhance enemy-turns fast
+expect enhance potion-prices original
+expect enhance aim-info original
+expect enhance quest-guide original
+screenshot enhance-all-4-mix-back
+press CUp                               # and round again: ALL ORIGINAL
+wait 30
+expect enhance enemy-turns original
+expect enhance draw-distance original
+press B                                 # out of the page and the pause menu
+wait 60
+press B
+wait-until game 1 timeout 300
+expect game 1

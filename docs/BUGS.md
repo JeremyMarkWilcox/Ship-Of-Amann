@@ -218,6 +218,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q62 | In a wide window the HUD shows around the pause scroll | QoL | port | Low | The pause menu, on the map | (none) | Done (U49): the menu pictures without the HUD | the pause snapshot holds the HUD (the compass letters, the party frames); hide or dim it there. Art audit 4H | menus-01-options, pause |
 | Q63 | CART TRAVEL's "Where to?" list has no panel behind it | QoL | port | Low | A town's cart | (none) | Done by U44 (the question boxes' dark fill) | the controls pop-up's dark panel behind it (`cart_travel.cpp`). Art audit 5.2 | cart-travel-01 |
 | Q64 | After a battle the TRAIN and TREASURE pages sit on black bars in a wide window | QoL | port | Low | After every battle | (none) | Done (U49): the battlefield at the sides, the middle black | the battlefield's last frame dimmed behind them, as the pause snapshot. From Jeremy's art-battle run (2026-11-23) | fight-05-results, fight-06-loot |
+| Q65 | Testing ORIGINAL against everything on means setting 21 rows one by one, and back | QoL | port | Low | The enhancement pages (pause menu and new game) | (none) | Done (U52): C-UP (or a click on its line) sets every game rule at once: your mix, all ORIGINAL, all ON (POTION PRICES at FAIR), your mix back | `Port_EnhanceAllNext` (`src/port/enhance.cpp`), the line in `OptionsConfig.cpp`. From the playtest plan (2026-11-26) | enhance-all, game-settings |
 
 ## Details
 
