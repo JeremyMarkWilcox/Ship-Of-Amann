@@ -4970,3 +4970,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 458 checks; `pause`, `menus`, `fight`, `game-settings`, `new-game`, `late-skip`, `video-modes` pass;
   the three changed sounds compared with the release run's (two frames later, nothing else). Not run: Windows (the
   pictures).
+
+## 2026-11-25: U50, BUTTON ICONS (Q61)
+- New `include/port/button_icons.h`, `src/port/button_icons.cpp`; `src/ui/font.cpp` and `include/ui/font.h` (the three
+  draws, `Port_FontCellOf`), `src/port/controls_help.cpp` / `.h` (`Port_ControlsDevice`), `src/port/pad.cpp` (the
+  names looked up again after a binding), `src/ui/menus/options/OptionsConfig.cpp` (the Controls line),
+  `port/main.cpp` (the CVar), `port/check_data.cpp` (`CheckButtonIcons`), `src/ui/menus/party/BigAssMenu.cpp` (the
+  key cap over the background's painted C-down), `tools/port/scripts/menus.txt` (one more
+  DDown), `CHANGES.md`, `docs/BUGS.md`.
+- Checked (Linux): 459 checks; `menus`, `controls`, `mouse-menus`, `sprint` pass; `button_icons.cpp` syntax-checked
+  without `-fpermissive`, `port/main.cpp` with `--syntax`. Not run: Windows.

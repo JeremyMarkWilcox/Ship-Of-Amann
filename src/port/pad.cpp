@@ -1,5 +1,6 @@
 // PORT: the pad beyond the N64's (stage I): see port/pad.h.
 #include "port/pad.h"
+#include "port/button_icons.h"   // (U50, Q61)
 #include "port/sprint.h"
 #include "port/port_log.h"
 #include "port/boot.h"
@@ -163,6 +164,7 @@ void Port_PadBindTick() {
         if (!Port_PadLayoutDefaultsStep(sDefaultsStep++)) {
             sDefaultsStep = -1;
             sBindFinished = true;
+            Port_ButtonIconsDirty();   // PORT (U50, Q61): the names again
             Port_Log("pad: the layout back to the defaults");
         }
         return;
@@ -188,6 +190,7 @@ void Port_PadBindTick() {
     }
     if (got == 1) {
         Port_PadBindKeep(bit);
+        Port_ButtonIconsDirty();   // PORT (U50, Q61): the names again
         sBinding = false;
         sBindFinished = true;
         Port_Log("pad: %s bound to %s", kActions[sBindAction].name, Port_PadActionBinding(sBindAction));

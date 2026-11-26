@@ -8,6 +8,7 @@
 #include "port/controls_help.h"
 #include "port/flag_patch.h"
 #include "port/mouse_menu.h"   // U45 (Q48)
+#include "port/button_icons.h"   // U50 (Q61)
 #include "port/cursor_art.h"   // U46f
 #include "check_report.h"
 #include "check_borg.h"
@@ -2300,6 +2301,37 @@ void FreeDatabases(u32 usedBefore) {
 // U45 (Q48): the mouse in menus: the window's pixel to the game's screen (a 16:9 window: the 4:3 centre, the screen's
 // 240 lines its height), and the pick among the frame's targets (the topmost containing the point; while a modal
 // widget is drawn only the last one's)
+// U50 (Q61): BUTTON ICONS: the label each icon gets from a binding text ("<pad> / <keys>", the first binding, long
+// key names shortened, at most three letters but MENU), the D-pad's icon kept, nothing for an unbound device; the
+// pad's face buttons' colours; every letter a label can use is in the font.
+static void CheckButtonIcons() {
+    struct Case { u8 chara; const char* text; int device; const char* want; };
+    static const Case kCases[] = {
+        { 0x83, "X / K", 1, "X" }, { 0x83, "X / K", 0, "K" }, { 0x87, "LT / Z", 1, "LT" }, { 0x87, "LT / Z", 0, "Z" },
+        { 0x85, "MENU / SPACE", 1, "MENU" }, { 0x85, "MENU / SPACE", 0, "SPC" }, { 0x7F, "A,X / X,ENTER", 1, "A" },
+        { 0x7F, "A,X / X,ENTER", 0, "X" }, { 0x80, "- / -", 1, "" }, { 0x86, "DPAD / UP", 1, "" },
+        { 0x88, "LB / Q", 1, "LB" }, { 0x89, "RB / LEFT SHIFT", 0, "SHF" }, { 0x84, "Y / BACKSPACE", 0, "BKS" },
+        { 0x81, "RIGHT STICK LEFT / J", 1, "RS" }, { 0x80, "(no pad on Linux)", 1, "" } };
+    int bad = 0;
+    std::string why;
+    for (const Case& c : kCases) {
+        char out[8];
+        Port_ButtonIconLabelFrom(c.chara, c.text, c.device, out);
+        if (strcmp(out, c.want) != 0) {
+            bad++;
+            if (why.empty()) why = std::string(c.text) + " -> \"" + out + "\", wanted \"" + c.want + "\"";
+        }
+    }
+    u8 r = 0, g = 0, b = 0;
+    bool faces = Port_ButtonIconFaceColour("X", &r, &g, &b) && b > r && Port_ButtonIconFaceColour("A", &r, &g, &b) &&
+                 g > r && !Port_ButtonIconFaceColour("LT", &r, &g, &b);
+    int missing = 0;
+    for (char ch = 'A'; ch <= 'Z'; ch++) missing += Port_FontCellOf((u8)ch) == PORT_FONT_NO_CELL;
+    Check(bad == 0 && faces && missing == 0, "U50 (Q61) button icons: %d labels from binding texts as meant%s%s; the face "
+          "buttons' colours %s; the letters A-Z in the font (%d missing)", (int)(sizeof kCases / sizeof kCases[0]) - bad,
+          why.empty() ? "" : ": ", why.c_str(), faces ? "right" : "wrong", missing);
+}
+
 static void CheckMouseMenus() {
     float x, y, lx, ly;
     Port_MouseWindowToGame(960, 540, 1920, 1080, &x, &y);
@@ -2586,6 +2618,7 @@ void CheckModList() {
     Check(!Port_ModsOn() && Port_ModSummary().size() == 1, "mods list: off again for the rest of the check");
     CheckModOrder();
     CheckMouseMenus();   // U45 (Q48)
+    CheckButtonIcons();   // U50 (Q61)
 }
 
 void CheckMemoryLayout() {

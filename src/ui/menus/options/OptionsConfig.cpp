@@ -30,6 +30,7 @@
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
 #include "port/volume.h"    // PORT: MASTER, AMBIENCE
 #include "port/mouse_menu.h"   // PORT (U45): the mouse in menus
+#include "port/button_icons.h"   // PORT (U50, Q61): BUTTON ICONS
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -63,6 +64,7 @@ static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is
 static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON: TWICE AS FAST" },
     { OptionsLine_Toggle, Port_MouseMenuOptionText, Port_MouseMenuOptionFlip, NULL, 0, "POINT AND CLICK IN MENUS. OFF: PAD ONLY" },   // (U45, Q48)
+    { OptionsLine_Toggle, Port_ButtonIconsOptionText, Port_ButtonIconsOptionFlip, NULL, 0, "N64 ICONS, OR THE BUTTONS YOU PRESS" },   // (U50, Q61)
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 4, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 5, NULL },

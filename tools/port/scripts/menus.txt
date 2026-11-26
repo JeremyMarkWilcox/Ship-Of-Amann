@@ -120,10 +120,12 @@ expect filter2d 2
 press DLeft
 wait 30
 expect filter2d 3
-press CRight                         # the Controls group (Sprint, Mouse in menus, the bindings, Defaults; stage I4)
+press CRight                         # the Controls group (Sprint, Mouse in menus, Button icons, the bindings, Defaults)
 wait 30
 screenshot menus-05c-controls
 press DDown                          # MOUSE IN MENUS (U45)
+wait 20
+press DDown                          # BUTTON ICONS (U50)
 wait 20
 press DDown                          # the A line
 wait 30

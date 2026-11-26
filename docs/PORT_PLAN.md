@@ -2686,6 +2686,26 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   second or two after a menu opens, its sound two frames later over the world's, then equal); `new-game` and
   `late-skip` unchanged; the list updated. Linux: 458 checks; `pause`, `menus`, `fight`, `game-settings`, the five
   sound scripts pass. The shots of a menu over the world or the after-battle pages change: approved on Windows.
+- [x] **U50. BUTTON ICONS** (2026-11-25; tracker Q61, the art audit; Jeremy: the switching now, stand-ins until his
+  icons with the UI repaint, a toggle "even if it won't be pretty"). Controls page, after MOUSE IN MENUS:
+  BUTTON ICONS: ORIGINAL / YOURS (CVar `gAmannButtonIcons`, 0; a script starts at ORIGINAL and never saves it).
+  YOURS: each N64 icon in the game's text (font characters 0x7F-0x89) is drawn as the player's button for it on the
+  device used last (`Port_ControlsDevice`, the controls pop-up's): the pad's name or the first key bound
+  (`Port_PadBindingText`; long key names shortened: SPC, SHF, ENT...; stick pushes RS / LS; at most three letters
+  but MENU), in the font's letters, scaled to fit inside the icon's own cell and centred, so a line wraps exactly as
+  before; A, B, X, Y in Xbox's colours, the rest in the icon's colour; the D-pad's icon kept; a clipped icon drawn
+  as the game's. `src/port/button_icons.cpp` (`Port_ButtonIconDraw`, called from the font's three draws in
+  `src/ui/font.cpp`; `Port_FontCellOf`); the names looked up once and again after a binding changes (`pad.cpp`).
+  When Jeremy's icons exist, `Port_ButtonIconDraw` draws them in place of the letters. The party pages' DETAILS
+  button isn't a font icon but painted into their background (`BORG8_PauseBGStats`, at (282-290, 211-219): the same
+  picture behind the shops, the lessons, the results and the loot); with YOURS a dark key cap is drawn over it with
+  the player's button (`Port_ButtonIconBadge`, from `PauseWidget::Render` right after that background; Jeremy's
+  first try showed the C-down still). While trying it, once no input reached the game after switching between the
+  pad and the mouse (the cursor gone; the game drawing on; not seen again in two tries): `AMANN_MOUSE_LOG` now also
+  logs, when they change, whether Ship Of Amann's window is in front (Windows), libultraship's keyboard, pad and
+  mouse blocks and the ImGui windows holding the input (`port/main.cpp`), to catch it next time. Data check (459): the labels
+  from binding texts, the colours, A-Z in the font. `menus` steps over the new line to reach the A binding. Not
+  seen yet: Windows (Linux has no bindings: the stand-ins only draw on Windows).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -28,6 +28,7 @@ enum Port_ControlsPage {
 void Port_ControlsInput(bool viewHeld, int device);
 void Port_ControlsToggle();                  // (a press of View or Tab; scripts' `controls`)
 void Port_ControlsSetDevice(int device);     // 0 keyboard labels, 1 pad labels
+int Port_ControlsDevice();                   // (U50, Q61) the device used last: 0 the keyboard, 1 the pad
 void Port_ControlsPad(u16* buttons, s8* stickX, s8* stickY, s8* camX, s8* camY);   // Controller::ReadInput: B closes; open: no input
 Gfx* Port_ControlsDraw(Gfx* g);              // N64Print::Draw
 int Port_ControlsOpenPage();                 // scripts' `controls`: the page shown, -1 closed

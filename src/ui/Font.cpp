@@ -22,6 +22,7 @@
 #include "engine/heapN64.h"
 #include "unkStructs.h"
 #include "port/image2d.h"   // PORT: text is a kind of 2D for the filter toggle (stage F)
+#include "port/button_icons.h"   // PORT (U50, Q61): BUTTON ICONS
 
 #define FILENAME "./src/fontengine.cpp"
 
@@ -42,6 +43,7 @@ static inline u8 FontIndex(u32 i) {
     return i < sizeof(struct_unk_.textIndexies) ? struct_unk_.textIndexies[i] : FONT_NO_CHAR;
 }
 #define FONT_INDEX(i) FontIndex((u32)(i))
+int Port_FontCellOf(u8 chara) { return FONT_INDEX(chara - ' '); }   // PORT (U50, Q61)
 
 // The colour of button icon x (the character minus 0x7F).
 void Font::GetButtonColor(u8 x, u8* r, u8* g, u8* b) {
@@ -166,8 +168,10 @@ int Font::printSimple(FontStruct* font, Gfx** gg, char* txt, int x, int y, float
                 int u = column * charW;
                 int v = row * charH;
                 Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
-                *gg = N64BorgImageDraw(*gg, font->currFont, x, y, u, v, font->kerning[index] + u,
-                                       v + charH, scalex, scaley, red, green, blue, font->col.A);
+                // PORT (U50, Q61): BUTTON ICONS: YOURS draws the player's button in the icon's place
+                if (txt[i] <= '~' || !Port_ButtonIconDraw(font, gg, (u8)txt[i], x, y, scalex, scaley, font->col.A))
+                    *gg = N64BorgImageDraw(*gg, font->currFont, x, y, u, v, font->kerning[index] + u,
+                                           v + charH, scalex, scaley, red, green, blue, font->col.A);
                 x += GetCharWidthScaled(font, txt[i], scalex);
             }
             i++;
@@ -274,6 +278,10 @@ int Font::PrintMain(FontStruct* font, Gfx** gg, char* txt, int x, int y, s16 wra
                     int u = col * charW;
                     int v = row * charH;
                     Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
+                    // PORT (U50, Q61): BUTTON ICONS: YOURS (not when the icon is cut by the clip: the game's then)
+                    if (txt[i] > '~' && !cutLeft && !cutRight && !cutTop && !cutBottom &&
+                        Port_ButtonIconDraw(font, gg, (u8)txt[i], x, y, scaleX, scaleY, font->col.A)) {
+                    } else
                     *gg = N64BorgImageDraw(*gg, font->currFont, x + cutLeft, y + cutTop,
                                            u + cutLeft, v + cutTop,
                                            (font->kerning[index] + u) - cutRight,
@@ -329,6 +337,10 @@ int Font::PrintChara(FontStruct* font, Gfx** gg, u8 chara, s32 x, int y, s16 cli
         int u = column * charW;
         int v = row * charH;
         Port_Image2DScope port2d(PORT_2D_TEXT);   // PORT (stage F)
+        // PORT (U50, Q61): BUTTON ICONS: YOURS (not when the icon is cut by the clip: the game's then)
+        if (chara > '~' && !cutLeft && !cutRight && !cutTop && !cutBottom &&
+            Port_ButtonIconDraw(font, gg, chara, x, y, scaleX, scaleY, font->col.A)) {
+        } else
         *gg = N64BorgImageDraw(*gg, font->currFont, x + cutLeft, y + cutTop, u + cutLeft, v + cutTop,
                                (font->kerning[index] + u) - cutRight, (v + charH) - cutBottom,
                                scaleX, scaleY, red, green, blue, font->col.A);

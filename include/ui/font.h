@@ -39,6 +39,10 @@ struct FontSubstruct{
     u16 unk16; //align?
 };
 
+// PORT (U50, Q61): the font sheet cell of character `chara` (PORT_FONT_NO_CELL: none), for port/button_icons.h
+int Port_FontCellOf(u8 chara);
+#define PORT_FONT_NO_CELL 0x2b
+
 struct FontStruct {
     FontSubstruct *substruct0;
     Borg8Header *currFont;

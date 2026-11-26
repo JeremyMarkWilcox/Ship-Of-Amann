@@ -221,6 +221,8 @@ void Port_ControlsToggle() {
     else Close("the same button");
 }
 
+int Port_ControlsDevice() { return sDevice; }   // (U50, Q61: BUTTON ICONS)
+
 void Port_ControlsSetDevice(int device) {
     sDevice = device ? 1 : 0;
 }

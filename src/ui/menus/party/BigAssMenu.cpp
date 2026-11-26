@@ -27,6 +27,8 @@
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/Utilities.h"
 #include "port/picture.h"   // PORT (stage H3)
+#include "port/button_icons.h"   // PORT (U50, Q61)
+#include "port/port_log.h"
 
 // The sounds of the pause menu opening and closing.
 #define SFX_MENU_OPEN 0x74D
@@ -267,6 +269,17 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
             w->boundX0 = bx0;
             w->boundX1 = bx1;
             g = w->Render(g, wx0, y0, wx1, y1);
+            // PORT (U50, Q61): BUTTON ICONS: YOURS covers the C-down button painted beside DETAILS with the player's
+            // own (while the page is on screen, not sliding past the rolls)
+            if (w == sub->backgroundWidget && sub->PauseMenuSection == 1 && sub->scrollX == sub->scrollTargetX) {
+                static bool logged = false;
+                if (!logged && Port_ButtonIconsEnabled()) {
+                    logged = true;
+                    Port_Log("button icons: the DETAILS key cap at (%d, %d), the page's picture %d", w->posX + 281,
+                             w->posY + 210, w->borg8 ? (int)w->borg8->head.index : -2);
+                }
+                g = Port_ButtonIconBadge(g, 0x83, w->posX + 281, w->posY + 210, w->posX + 292, w->posY + 220);
+            }
         } else {
             g = w->Render(g, cx0, y0, cx1, y1);
         }

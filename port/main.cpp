@@ -25,6 +25,8 @@
 #include "fast/Fast3dWindow.h"
 #include "libultraship/bridge/UltraBridge.h"
 #include "libultraship/controller/controldeck/ControlDeck.h"
+#include <imgui.h>
+#include <imgui_internal.h>   // (the input blocks' log: ImGui's active and hovered windows)
 #include "libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.h"
 #include "ship/controller/controldevice/controller/Controller.h"
 #include "ship/controller/controldevice/controller/ControllerButton.h"
@@ -94,6 +96,7 @@
 #include <SDL3/SDL_surface.h>
 #include <stb_image.h>          // (U46f: libultraship's PNG reader)
 #include "port/cursor_art.h"
+#include "port/button_icons.h"   // (U50, Q61)
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -1068,6 +1071,14 @@ int main(int argc, char** argv) {
             sCvars2d->SetInteger("gAmannMouseMenus", on ? 1 : 0);
             sCvars2d->Save();
         });
+        // BUTTON ICONS (port/button_icons.h, U50, Q61): ORIGINAL (the N64's icons) unless the CVar says yours;
+        // a script starts at ORIGINAL and never saves it (U46g)
+        Port_ButtonIconsSetEnabled(!scripted && sCvars2d->GetInteger("gAmannButtonIcons", 0) != 0);
+        Port_ButtonIconsSetSaver([](bool on) {
+            if (Port_EnhanceIsScripted()) return;
+            sCvars2d->SetInteger("gAmannButtonIcons", on ? 1 : 0);
+            sCvars2d->Save();
+        });
         Port_SprintSetAllowed(scripted || sCvars2d->GetInteger("gAmannSprint", 1) != 0);
         Port_SprintSetSaver([](bool allowed) {
             if (Port_EnhanceIsScripted()) return;   // (U46)
@@ -1191,6 +1202,32 @@ int main(int argc, char** argv) {
                 if (!capture && wheel.y != 0.0f) Port_MouseAddWheel(wheel.y);
             }
             bool overGui = !capture && deck && deck->MouseGameInputBlocked();
+            {   // (2026-11-25, Jeremy: switching between the pad and the mouse, no input reached the game any more)
+                // AMANN_MOUSE_LOG: libultraship's input blocks and the ImGui windows that hold the input, when they change
+                static const bool blockLog = getenv("AMANN_MOUSE_LOG") != nullptr;
+                if (blockLog && deck) {
+                    ImGuiContext* ctx = ImGui::GetCurrentContext();
+                    std::string active = ctx && ctx->ActiveIdWindow ? ctx->ActiveIdWindow->Name : "-";
+                    std::string hovered = ctx && ctx->HoveredWindow ? ctx->HoveredWindow->Name : "-";
+                    std::string focused = ctx && ctx->NavWindow ? ctx->NavWindow->Name : "-";
+                    char state[512];
+                    int osFocus = -1;   // (the window has Windows' focus: keys and pads go to the window in front)
+#ifdef _WIN32
+                    if (sPointer.hwnd) osFocus = GetForegroundWindow() == sPointer.hwnd;
+#endif
+                    char focusText[16];
+                    snprintf(focusText, sizeof focusText, "%s", osFocus < 0 ? "?" : osFocus ? "yes" : "NO");
+                    snprintf(state, sizeof state, "window in front %s; keys %d, pad %d, mouse %d; active '%s', hovered '%s', focused '%s', modal %d", focusText,
+                             (int)deck->KeyboardGameInputBlocked(),
+                             (int)deck->GamepadGameInputBlocked(), (int)deck->MouseGameInputBlocked(), active.c_str(),
+                             hovered.c_str(), focused.c_str(), ImGui::GetTopMostPopupModal() != NULL);
+                    static std::string last;
+                    if (last != state) {
+                        last = state;
+                        Port_Log("input blocks: %s", state);
+                    }
+                }
+            }
             bool look = walking && !overGui;
             bool forGame = capture || !overGui;
             bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
