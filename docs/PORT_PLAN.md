@@ -2664,6 +2664,28 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   name (33 of 33 px). New script `aim-info` (ORIGINAL's "begins action", NAME, FULL, B back to "begins action", the
   spell's HP, Fireball's list). `mouse-battle`, `mouse-battle-2`, `battle-stick`, `throw-target`, `battle-text`,
   `enhance-options`, `game-settings` pass (Linux). The BATTLE page's shot changes (a seventh line).
+- [x] **U49. The menus' pictures without the HUD; the battlefield beside the after-battle pages** (2026-11-25; tracker
+  Q62, Q64; `claude/SOA_WIDE_Q62_Q64.md`, Jeremy: A and A, the strips above and below the page black; Q63 closed as
+  done by U44). The picture behind a menu is read from two frames back (`port/gfx_readback.h`). Q62: on the map the
+  B_5-B_8 branch (`GameTrek.cpp`) first draws two frames of the world alone (`handleZoneEngineFrame` and the lens
+  flare: no HUD, widgets, NEXT line or popup), then frees the zone engine and takes the picture as before; in battle
+  the two frames states 14 and 27 already waited (they drew nothing) draw the battlefield alone
+  (`Port_CombatRenderWorld`, `GameCombat.cpp`; at least two of them, by a count of their own). A menu opens two
+  frames later. On Windows a frame can go undrawn (Jeremy's first try showed the HUD still; the second, logged, was
+  clean): each world-only frame is marked, its task notes it for its buffer, the program records it when drawn
+  (`Port_GfxWorldFrame`, `Port_GfxTaskBuilt` in `Graphics::CreateTask`, `Port_GfxBufferDrawn`; `gfx_readback.h`),
+  and the world frames go on (up to six) until both buffers' last drawn frames are of the world alone. Without the
+  program (Linux) two, so the sounds are the same. `AMANN_SNAPSHOT_LOG=1` logs the frames, their buffers and the
+  one read. Q64: the victory's picture was taken after the fade to black. State 12 now holds the fade for two
+  frames of the battlefield alone, takes the picture of the first and lets the fade go on (`gPortSnapshotVictory`,
+  `game/game.h`); the later call keeps it. `draw_screenshot_background` draws it, then black over the middle
+  (the N64's screen: two rectangles, as one from x 0 would span the wide window), so it shows at the window's sides
+  only. Memory short: no picture, black as before (logged). Log lines "snapshot: the world alone ..." and "snapshot:
+  the battlefield at the victory". Sounds: `pause`, `video-modes` and `fight` change (measured against the release
+  run's: `fight` is the old sound two frames later from the victory on; `pause` and `video-modes` differ only in the
+  second or two after a menu opens, its sound two frames later over the world's, then equal); `new-game` and
+  `late-skip` unchanged; the list updated. Linux: 458 checks; `pause`, `menus`, `fight`, `game-settings`, the five
+  sound scripts pass. The shots of a menu over the world or the after-battle pages change: approved on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -116,6 +116,13 @@ Gfx* draw_screenshot_background(Gfx* g, u8 state) {
             RSPFUNC5(g);
             g = Borg8_DrawSimple(g, pause->screenshot, 0.0, 0.0, 1.0f, 1.0f, pause->screenshotTint.R,
                                  pause->screenshotTint.G, pause->screenshotTint.B, pause->screenshotTint.A);
+            // PORT (Q64, Jeremy: the strips above and below the page black, as on the N64): the victory's picture
+            // shows at the window's sides only; the middle (the N64's screen, behind the TRAIN and TREASURE pages) black
+            // (two rectangles: one from x 0 to the screen's width would span the wide window, DrawRectangle's H2)
+            if (gPortSnapshotVictory) {
+                g = DrawRectangle(g, 1, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 0, 255);
+                g = DrawRectangle(g, 0, 0, 1, SCREEN_HEIGHT, 0, 0, 0, 255);
+            }
         }
     } else {
         g = Graphics::SomeOtherInit(g, FULL_SCREENSPACE, 0, 0, 0, 0);

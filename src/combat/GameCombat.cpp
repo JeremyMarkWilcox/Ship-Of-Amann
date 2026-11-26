@@ -53,6 +53,8 @@
 #include "dialogue/cinematics.h"
 #include "port/battle_text.h"   // PORT (U36, Q38): BATTLE TEXT
 #include "port/aim_info.h"   // PORT (U48, Q56): AIM INFO
+#include "port/port_log.h"   // PORT (Q62, Q64): the snapshots' log lines
+#include "port/gfx_readback.h"   // PORT (Q62, Q64): the world-only frames
 
 // Globals of this file (their data is still in the ROM's data block):
 u32 gCombatNeedsInit;   // set up the combat data on the next frame  // PORT: was extern (N64 data block). initial values from ROM 0xDBCE4, filled at start-up (port/data_image.h)
@@ -173,6 +175,19 @@ Gfx* Combat_Render(Gfx* g, s16 delta) {
     gCombatP->renderTicker++;
     return g;
 }
+
+// PORT (Q62, Q64, the art audit): a frame of the battlefield alone (no markers, effects, numbers, portraits, text box
+// or radar), drawn before a menu's picture is taken: the picture is read from two frames back (port/gfx_readback.h)
+static Gfx* Port_CombatRenderWorld(Gfx* g, s16 delta) {
+    Port_GfxWorldFrame();   // (its task notes it: port/gfx_readback.h)
+    CombatBlock* combat = COMBAT_BLOCK;
+    playerData* actor = combat->combatActors[gCombatP->current_Ent->index];
+    g = Graphics::StartDisplay(g, FULL_SCREENSPACE);
+    g = Lensflare::Render(g);
+    handleZoneEngineFrame(&g, delta, actor);
+    return g;
+}
+static u8 sPortWorldFrames = 0;   // the world-only frames drawn so far for the picture to come
 
 // State 0: leave the fight for the title screen.
 u8 CombatStateFunc_0(Gfx** gg, u16 delta) {
@@ -452,6 +467,28 @@ u8 CombatStateFunc_8(Gfx** gg, u16 delta) {
 // State 12: victory: after the fade, give out the loot and the experience.
 u8 CombatStateFunc_12(Gfx** gg, u16 delta) {
     CombatBlock* combat = COMBAT_BLOCK;
+    // PORT (Q64, the art audit): the picture behind the TRAIN and TREASURE pages was taken after the fade to black (a
+    // black photo: in a wide window, black bars beside the page). Before the fade starts, the fade is held for two
+    // frames of the battlefield alone and the picture taken of the first; then the fade goes on as before. The pages
+    // draw it at the sides only (PauseMenu.cpp: the middle stays black, as the N64's). Memory short: none, as before.
+    static u8 sVictoryStep = 0;
+    static u8 sVictoryFade = 0;
+    static float sVictoryBright = 1.0f;
+    if (sVictoryStep < 7) {
+        if (sVictoryStep == 0) sVictoryFade = gGlobals.screenFadeMode, sVictoryBright = gGlobals.brightness;
+        gGlobals.screenFadeMode = ScreenFade_None;   // (held: the frames keep this brightness)
+        if (sVictoryStep < 2 || (!Port_GfxWorldFramesDrawn() && sVictoryStep < 6)) {
+            sVictoryStep++;
+            *gg = Port_CombatRenderWorld(*gg, delta);
+            return GameStateA_Combat;
+        }
+        sVictoryStep = 7;
+        bool taken = GetSnapshot_();
+        gPortSnapshotVictory = taken;
+        Port_Log("snapshot: the battlefield at the victory%s", taken ? "" : ": not taken (memory short), black as before");
+        gGlobals.screenFadeMode = sVictoryFade;
+        gGlobals.brightness = sVictoryBright;
+    }
     if (gGlobals.screenFadeMode != ScreenFade_None) {
         gCombatHideMarkers = true;
         *gg = Combat_Render(*gg, delta);
@@ -471,7 +508,8 @@ u8 CombatStateFunc_12(Gfx** gg, u16 delta) {
     gGlobals.screenFadeMode = ScreenFade_In;
     combat->combatBytes[1] = CombatState_15;
     gCombatStateTimer = 0;
-    passto_getSnapshot();
+    if (!gPortSnapshotVictory) passto_getSnapshot();   // PORT (Q64): the victory's picture is kept
+    sVictoryStep = 0;
     build_loot_menu(gCombatP->loot_pool, gCombatP->gold_pool, -1);
     gCombatP->loot_pool = NULL;
     combat->combatBytes[1] = CombatState_16;
@@ -507,7 +545,13 @@ u8 CombatStateFunc_13(Gfx** gg, u16 delta) {
 
 // State 14: open the trainer's menu (after two frames).
 u8 CombatStateFunc_14(Gfx** gg, u16 delta) {
-    if (gCombatStateTimer < 2) return GameStateA_Combat;
+    // PORT (Q62): the two waiting frames draw the battlefield alone (they drew nothing: the picture had the HUD)
+    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+        *gg = Port_CombatRenderWorld(*gg, delta);
+        sPortWorldFrames++;
+        return GameStateA_Combat;
+    }
+    sPortWorldFrames = 0;
     FreeZoneEngineMemory();
     gGlobals.combatBytes[1] = CombatState_1;
     GetSnapshot_();
@@ -596,7 +640,13 @@ void PauseCombat() {
 
 // State 27: take the paused picture and open the pause menu (after two frames).
 u8 CombatStateFunc_27(Gfx** gg, u16 delta) {
-    if (gCombatStateTimer < 2) return GameStateA_Combat;
+    // PORT (Q62): the two waiting frames draw the battlefield alone (they drew nothing: the picture had the HUD)
+    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+        *gg = Port_CombatRenderWorld(*gg, delta);
+        sPortWorldFrames++;
+        return GameStateA_Combat;
+    }
+    sPortWorldFrames = 0;
     if (!gExpPakFlag) FreeZoneEngineMemory();
     GetSnapshot_();
     gGlobals.pause.isCombatPause = true;

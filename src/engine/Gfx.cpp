@@ -359,6 +359,7 @@ OSScTask *Graphics::CreateTask(Gfx *end, OSMesgQueue *queue) {
     task->list.t.yield_data_size = 0xC00;
     task->msg = MesgPtr(&gGfxManager.taskMsgs[gGfxManager.bufferChoice]);   // PORT: OSMesg through .ptr (libultraship's OSMesg is a union)
     task->framebuffer = gGfxManager.FrameBuffers[gGfxManager.bufferChoice];
+    Port_GfxTaskBuilt(gGfxManager.bufferChoice);   // PORT (Q62): whether this frame is of the world alone
     task->startTime = 0;
     task->totalTime = 0;
     gGfxManager.taskTicks++;

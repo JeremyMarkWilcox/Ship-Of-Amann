@@ -27,6 +27,9 @@ void player_control_func(controller_aidyn *input);
 void small_debug_menu_check(controller_aidyn *input);
 void Ofunc_CallLater(void (*func)(u32),u32 arg);
 bool GetSnapshot_();
+// PORT (Q64, 2026-11-25): the snapshot is the battlefield at a victory (taken before the fade: the after-battle pages
+// draw it at the sides only, the middle black as the N64's); GetSnapshot_ clears it
+extern bool gPortSnapshotVictory;
 void Flycam_UpdateCamera(flycamStruct *fly, Camera_struct *cam, vec3f *pos, vec3f *aim);
 Gfx * draw_hud_elements(Gfx *g, u8 delta);
 Gfx * zoneEngine_debug(Gfx *,u8);

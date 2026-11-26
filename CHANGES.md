@@ -189,6 +189,8 @@ The thin sky-coloured lines along ground edges and cliffs (Q29) are gone in ever
 
 The damage and healing numbers in battle are drawn in front of the fighters, so a model no longer cuts part of a number off (Q52).
 
+A menu over the world (the pause menu, a shop, a trainer, a battle's pause) shows the scene behind it without the HUD: the sundial, portraits and compass no longer peek out around the scroll (Q62). After a battle the TRAIN and TREASURE pages have the battlefield, dimmed, at the window's sides instead of black bars; the middle stays black as on the N64 (Q64).
+
 ## Controls
 
 Keyboard, mouse and any modern controller work out of the box. Every button can be rebound under Options, group Controls, and DEFAULTS puts them back.

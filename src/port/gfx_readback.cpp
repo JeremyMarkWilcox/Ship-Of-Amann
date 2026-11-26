@@ -56,6 +56,29 @@ void Port_GfxReadbackNewFrame() {
     sKept[0].valid = sKept[1].valid = false;
 }
 
+namespace {
+bool sBuildingWorld = false;              // (Q62) the frame being built is of the world alone
+bool sTaskWorld[2] = {false, false};      // each buffer's last task: of the world alone
+bool sDrawnWorld[2] = {false, false};     // each buffer's last drawn frame: of the world alone
+bool sProgramDraws = false;               // the program draws the tasks (not the Linux checks)
+}
+
+void Port_GfxWorldFrame() { sBuildingWorld = true; }
+
+void Port_GfxTaskBuilt(int buffer) {
+    sTaskWorld[buffer & 1] = sBuildingWorld;
+    sBuildingWorld = false;
+}
+
+void Port_GfxBufferDrawn(int buffer) {
+    sProgramDraws = true;
+    sDrawnWorld[buffer & 1] = sTaskWorld[buffer & 1];
+}
+
+bool Port_GfxWorldFramesDrawn() {
+    return !sProgramDraws || (sDrawnWorld[0] && sDrawnWorld[1]);
+}
+
 void Port_GfxSetKeepFrame(Port_KeepFrameFn keep, Port_DropFrameFn drop) {
     sKeep = keep;
     sDrop = drop;

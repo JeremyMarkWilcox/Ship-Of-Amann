@@ -4959,3 +4959,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   page), `src/combat/GameCombat.cpp` (the hook), `port/check_borg.cpp` (`CheckAimInfo`), `CHANGES.md`, `docs/BUGS.md`.
 - Checked (Linux): 458 checks; `aim-info` and the battle and options scripts pass; `aim_info.cpp` syntax-checked
   without `-fpermissive`. Not run: Windows.
+
+## 2026-11-25: U49, the menus' pictures without the HUD (Q62), the battlefield beside the after-battle pages (Q64)
+- `include/port/gfx_readback.h`, `src/port/gfx_readback.cpp` (the world-only frames tracked per buffer),
+  `src/engine/Gfx.cpp` (`Port_GfxTaskBuilt`), `port/gfx_draw.cpp` (`Port_GfxBufferDrawn`; `AMANN_SNAPSHOT_LOG`),
+- `src/game/GameTrek.cpp` (two world-only frames before a menu's picture; `gPortSnapshotVictory`), `include/game/game.h`,
+  `src/combat/GameCombat.cpp` (`Port_CombatRenderWorld`; states 14, 27; the victory's picture before the fade),
+  `src/game/PauseMenu.cpp` (the middle black over the victory's picture), `tools/port/check/everything.txt` and `quick.txt` (three
+  sounds), `CHANGES.md`, `docs/BUGS.md`.
+- Checked (Linux): 458 checks; `pause`, `menus`, `fight`, `game-settings`, `new-game`, `late-skip`, `video-modes` pass;
+  the three changed sounds compared with the release run's (two frames later, nothing else). Not run: Windows (the
+  pictures).

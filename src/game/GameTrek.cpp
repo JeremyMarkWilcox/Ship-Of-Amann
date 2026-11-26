@@ -80,6 +80,7 @@ Gfx* Ofunc_TickTrekFrame(Gfx* g) {
 }
 
 // The trek state: one frame. Returns the next game state.
+static u8 sPortWorldFrames = 0;   // PORT (Q62): the world-only frames drawn before a menu's picture
 u8 Trek_GameState(Gfx** gg) {
     controller_aidyn* input;
     player_char_struct* pc = &gGlobals.playerCharStruct;
@@ -175,6 +176,19 @@ u8 Trek_GameState(Gfx** gg) {
         case GameStateB_6:
         case GameStateB_7:
         case GameStateB_8:
+            // PORT (Q62, the art audit): two frames of the world alone first (no HUD, no widgets, no NEXT line or
+            // popup): the picture is read from two frames back (port/gfx_readback.h), so the menu sits on the scene
+            // itself, not on the sundial, portraits and compass around it. The menu opens two frames later.
+            if (sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+                sPortWorldFrames++;
+                Port_GfxWorldFrame();
+                if (getenv("AMANN_SNAPSHOT_LOG")) Port_Log("snapshot log: world-only frame %d, ticker %u, buffer %d", sPortWorldFrames, gGlobals.ticker, Graphics::GetBufferChoice());
+                g = Graphics::StartDisplay(g, FULL_SCREENSPACE);
+                handleZoneEngineFrame(&g, 1, gPlayer);
+                fadeFloatMirror = gGlobals.brightness;
+                g = Lensflare::Render(g);
+                break;
+            }
             // pause, trainer, battle results or shop: take the picture and go
             if (gZoneMemoryFreed == 0) {
                 FreeZoneEngineMemory();
@@ -198,6 +212,8 @@ u8 Trek_GameState(Gfx** gg) {
             }
             gTrekFrames = 0;
             gZoneMemoryFreed = 0;
+            sPortWorldFrames = 0;   // PORT (Q62)
+            Port_Log("snapshot: the world alone (a menu opens from the map)");
             break;
         case GameStateB_15:
             // load another map
@@ -325,7 +341,9 @@ void Ofunc_CallLater(void (*func)(u32), u32 arg) {
 }
 
 // Copy the last frame into the pause picture (made if needed). False when memory is short.
+bool gPortSnapshotVictory = false;   // PORT (Q64): game.h
 bool GetSnapshot_() {
+    gPortSnapshotVictory = false;   // PORT (Q64): a new picture (the victory's sets it again after)
     if (gGlobals.pause.screenshot == NULL) {
         if (get_memFree_2() < 40) return false;
         ALLOC(gGlobals.pause.screenshot, 972);
@@ -341,6 +359,8 @@ bool GetSnapshot_() {
             return false;
         }
     }
+    static const bool snapLog = getenv("AMANN_SNAPSHOT_LOG") != nullptr;   // PORT (Q62): which frame is read
+    if (snapLog) Port_Log("snapshot log: the picture read from buffer %d, ticker %u", Graphics::GetBufferChoice(), gGlobals.ticker);
     Graphics::passto_GetGfxLastFrame(gGlobals.pause.screenshot->dat.offset, SCREEN_WIDTH, SCREEN_HEIGHT, 16);
     // PORT (U38): the same frame kept on the GPU at the resolution it was drawn at, shown in this picture's place
     Port_GfxKeepFrame(gGlobals.pause.screenshot->dat.offset);

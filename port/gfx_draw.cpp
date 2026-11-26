@@ -237,6 +237,9 @@ void Port_DrawTask(OSScTask* task) {
     if (drawn) {
         sCounts.drawn++;
         sDrawnFb = sLastFrameFbs[buffer];
+        Port_GfxBufferDrawn(buffer);   // (Q62: a world-only frame drawn, port/gfx_readback.h)
+        static const bool snapLog = getenv("AMANN_SNAPSHOT_LOG") != nullptr;   // (Q62: which frame went where)
+        if (snapLog) Port_Log("snapshot log: a frame drawn into buffer %d (draw %u)", buffer, (unsigned)sCounts.drawn);
         static const bool thumbs = getenv("AMANN_FRAME_LOG") != nullptr;
         if (thumbs) {
             if (auto gfx = sWindow->GetInterpreterWeak().lock()) {

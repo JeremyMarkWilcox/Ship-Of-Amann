@@ -53,3 +53,14 @@ bool Port_GfxHoldFrame(const void* texture);
 
 // A new frame was drawn: the kept last frame is out of date (port/gfx_draw.cpp, after each frame).
 void Port_GfxReadbackNewFrame();
+
+// PORT (Q62, Q64, 2026-11-25): the frames of the world alone drawn before a menu's picture. The game marks the frame
+// it builds as one (Port_GfxWorldFrame), the frame's task notes it for its buffer (Port_GfxTaskBuilt, in
+// Graphics::CreateTask) and the program, when it has drawn the task, keeps it as that buffer's state
+// (Port_GfxBufferDrawn). Port_GfxWorldFramesDrawn: both buffers' last drawn frames were of the world alone, so the
+// picture read next (from either) has no HUD; without the program (the Linux checks) always true. A frame Windows
+// doesn't draw (the window hidden) leaves its buffer's older frame: the game then draws another world frame.
+void Port_GfxWorldFrame();
+void Port_GfxTaskBuilt(int buffer);
+void Port_GfxBufferDrawn(int buffer);
+bool Port_GfxWorldFramesDrawn();
