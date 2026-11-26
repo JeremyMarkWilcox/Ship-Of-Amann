@@ -4980,3 +4980,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   DDown), `CHANGES.md`, `docs/BUGS.md`.
 - Checked (Linux): 459 checks; `menus`, `controls`, `mouse-menus`, `sprint` pass; `button_icons.cpp` syntax-checked
   without `-fpermissive`, `port/main.cpp` with `--syntax`. Not run: Windows.
+
+## 2026-11-25: U51, TURN ORDER (Q57)
+- New `include/port/turn_order.h`, `src/port/turn_order.cpp`, `tools/port/scripts/turn-order.txt` (on everything.txt);
+  `include/port/enhance.h`, `src/port/enhance.cpp`, `src/ui/menus/options/OptionsConfig.cpp`, `src/combat/GameCombat.cpp`,
+  `CHANGES.md`, `docs/BUGS.md`.
+- Checked (Linux): 459 checks; `turn-order` (its log lists the tags each turn), `enhance-options`, `game-settings`,
+  `combat-speed` pass. Not run: Windows (the strip's look).

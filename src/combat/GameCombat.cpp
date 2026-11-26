@@ -53,6 +53,7 @@
 #include "dialogue/cinematics.h"
 #include "port/battle_text.h"   // PORT (U36, Q38): BATTLE TEXT
 #include "port/aim_info.h"   // PORT (U48, Q56): AIM INFO
+#include "port/turn_order.h"   // PORT (U51, Q57): TURN ORDER
 #include "port/port_log.h"   // PORT (Q62, Q64): the snapshots' log lines
 #include "port/gfx_readback.h"   // PORT (Q62, Q64): the world-only frames
 
@@ -170,6 +171,7 @@ Gfx* Combat_Render(Gfx* g, s16 delta) {
     g = DrawSpellTargetMarker(g, delta, sheet);
     Port_AimInfoFrame();   // PORT (U48, Q56): AIM INFO: the box names whom the player aims at
     g = combatgui_frame(g, delta);
+    g = Port_TurnOrderDraw(g);   // PORT (U51, Q57): TURN ORDER: the round's coming turns along the top
     g = N64Print::Draw(g, delta);
     refersh_terrain_check_anidat_alaronMerge();
     gCombatP->renderTicker++;

@@ -86,6 +86,7 @@ script mouse-party
 script mouse-battle
 script mouse-battle-2
 script aim-info
+script turn-order
 script move-edge
 script no-return
 script pause-frames

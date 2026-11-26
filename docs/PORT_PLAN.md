@@ -2706,6 +2706,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   mouse blocks and the ImGui windows holding the input (`port/main.cpp`), to catch it next time. Data check (459): the labels
   from binding texts, the colours, A-Z in the font. `menus` steps over the new line to reach the A binding. Not
   seen yet: Windows (Linux has no bindings: the stand-ins only draw on Windows).
+- [x] **U51. TURN ORDER** (2026-11-25; tracker Q57; Jeremy: "add this as a toggle in case players don't like it").
+  Eternal Chaos's T4d strip without its own rules (its Dexterity order, its states, its conditions bar): BATTLE
+  page, after AIM INFO, `PORT_ENH_TURN_ORDER` (ORIGINAL / SHOWN; appended before the Graphics rows: older saves load
+  it as the new-game choice). `src/port/turn_order.cpp`, from `Combat_Render` after the battle's HUD: the coming
+  turns of `gCombatP->turn` (from `current` to `count`), the fallen left out, as name tags (0.55 scale) along the
+  top at the window's left edge when wide; the party blue, enemies orange, the one acting now on a warm tag. The
+  order is the game's (drawn by `CombatTurn::Init`). Log "turn order: ..." when the tags change. The help line
+  shortened to fit (the data check caught "THE ROUND'S COMING TURNS ALONG THE TOP" at 274 of 272 px). New script
+  `turn-order` (two screenshots). Linux: 459 checks; `turn-order`, `enhance-options`, `game-settings`,
+  `combat-speed` pass.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

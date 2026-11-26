@@ -113,6 +113,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "AS SHIPPED: THE BOX SAYS WHOSE TURN",   // (port/aim_info.h: an area spell lists who it would hit)
         "THE TARGET'S NAME AND HOW HURT",
         "THE SAME, ITS HP AND YOUR CHANCE" } },
+    { "Q57", "QOL_TURN_ORDER", "turn-order", "gAmannEnhTurnOrder", "TURN ORDER", 0, 2,
+      { "ORIGINAL", "SHOWN" },
+      { "AS SHIPPED: ONE TURN AT A TIME",   // (port/turn_order.h: the game's own order, only shown)
+        "THE ROUND'S NEXT TURNS ALONG THE TOP" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)

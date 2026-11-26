@@ -32,6 +32,7 @@ enum PortEnhance : u8 {
     PORT_ENH_CART_TRAVEL,     // Q36 (U33): a carter by each town reached drives the party to another for gold (port/cart_travel.h)
     PORT_ENH_BATTLE_TEXT,     // Q38 (U36): an attack's second line says why it missed or what the hit did (port/battle_text.h)
     PORT_ENH_AIM_INFO,        // Q56 (U48): while aiming, the box names the target, how hurt, its HP and the chance (port/aim_info.h)
+    PORT_ENH_TURN_ORDER,      // Q57 (U51): the round's coming turns as name tags along the top (port/turn_order.h)
     // Rows from here on are shown in the options' GRAPHICS group, not ENHANCEMENTS (presentation, not rules):
     // OptionsConfig.cpp lists each by hand; PORT_ENH_FIRST_GRAPHICS is the ENHANCEMENTS group's count.
     PORT_ENH_DRAW_DISTANCE,   // Q08 (N1): scenery reach, the far plane and the cells drawn outside the 3 x 3 (port/draw_distance.h)
