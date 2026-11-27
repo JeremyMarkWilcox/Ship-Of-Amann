@@ -2344,13 +2344,13 @@ static void CheckSavePicture() {
     Port_SavePictureSetFolder(dir.string());
     std::vector<u16> capture((size_t)kSavePictureW * kSavePictureH), back(capture.size());
     for (size_t i = 0; i < capture.size(); i++) capture[i] = (u16)((i * 2654435761u) >> 7) | 1;
-    u8 small[4096], other[4096];
-    for (int i = 0; i < 4096; i++) { small[i] = (u8)(i * 7); other[i] = (u8)(i * 7 + 1); }
+    u8 thumbA[4096], other[4096];
+    for (int i = 0; i < 4096; i++) { thumbA[i] = (u8)(i * 7); other[i] = (u8)(i * 7 + 1); }
     Port_SavePictureClear();
-    bool noneWithout = !Port_SavePictureStore(small, sizeof small);
+    bool noneWithout = !Port_SavePictureStore(thumbA, sizeof thumbA);
     Port_SavePictureSetCaptureForCheck(capture.data());
-    bool written = Port_SavePictureStore(small, sizeof small);
-    bool found = Port_SavePictureFind(small, sizeof small, back.data());
+    bool written = Port_SavePictureStore(thumbA, sizeof thumbA);
+    bool found = Port_SavePictureFind(thumbA, sizeof thumbA, back.data());
     bool same = found;
     for (size_t i = 0; same && i < back.size(); i++) same = Port_Swap16(back[i]) == capture[i];
     bool otherNone = !Port_SavePictureFind(other, sizeof other, back.data());
@@ -2358,7 +2358,7 @@ static void CheckSavePicture() {
     std::filesystem::remove_all(dir, ec);
     Port_SavePictureSetFolder(folder);   // (the program's own again)
     Check(noneWithout && written && same && otherNone, "U58 the save's sharp picture: nothing written without a capture "
-          "(%s); written (%s) and read back the same (%s) for its small picture; none for another's (%s)",
+          "(%s); written (%s) and read back the same (%s) for its thumbA picture; none for another's (%s)",
           noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
 }
 

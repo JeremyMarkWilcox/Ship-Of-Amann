@@ -5048,3 +5048,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 460 checks; `save-slots`, `autosave`, `menus`, `game-settings`, `pause` pass; the pause sound
   unchanged; the new and changed files syntax-checked without `-fpermissive`, `port/main.cpp` with `--syntax`. Not
   seen: Windows (the pictures).
+
+## 2026-11-26: U58b, the Windows build of U58
+- `include/port/save_picture.h`, `src/port/save_picture.cpp`, `port/check_data.cpp`: a parameter named `small` broke
+  `port/main.cpp` on Windows (`rpcndr.h` defines `small` as `char`; Linux's `--syntax` has no Windows headers, so it
+  passed there): renamed `thumb`. Keep `small`, `near`, `far`, `interface` out of the port's headers.
+- Checked (Linux): 460 checks, `--syntax` ok. Windows: the build failed at U58 (the old exe ran).

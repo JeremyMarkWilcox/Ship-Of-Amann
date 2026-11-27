@@ -21,11 +21,11 @@ void Port_SavePictureCapture(int buffer);
 // QuestData::FreeSnapshot.
 void Port_SavePictureClear();
 // A save was made with this small picture (its bytes as in the save): the kept one is written for it. False: none.
-bool Port_SavePictureStore(const void* small, u32 bytes);
+bool Port_SavePictureStore(const void* thumb, u32 bytes);
 // The sharp picture of a save with this small picture: kSavePictureW x kSavePictureH RGBA5551 in the N64's byte order
 // (a Borg 8 RGBA16's pixels) into `out`. False if there is none (or it can't be read).
-bool Port_SavePictureFind(const void* small, u32 bytes, u16* out);
+bool Port_SavePictureFind(const void* thumb, u32 bytes, u16* out);
 // The file a small picture's sharp one has (for the log and the data check).
-std::string Port_SavePicturePath(const void* small, u32 bytes);
+std::string Port_SavePicturePath(const void* thumb, u32 bytes);
 // The data check: a made-up capture in place of the frame's.
 void Port_SavePictureSetCaptureForCheck(const u16* rgba5551);

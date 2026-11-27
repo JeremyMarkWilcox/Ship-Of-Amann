@@ -30,9 +30,9 @@ u64 Hash(const void* data, u32 bytes) {   // FNV-1a 64
 void Port_SavePictureSetFolder(const std::string& folder) { sFolder = folder; }
 const std::string& Port_SavePictureFolder() { return sFolder; }
 
-std::string Port_SavePicturePath(const void* small, u32 bytes) {
+std::string Port_SavePicturePath(const void* thumb, u32 bytes) {
     char name[32];
-    snprintf(name, sizeof name, "%016llx.png", (unsigned long long)Hash(small, bytes));
+    snprintf(name, sizeof name, "%016llx.png", (unsigned long long)Hash(thumb, bytes));
     return sFolder.empty() ? std::string() : (std::filesystem::path(sFolder) / name).string();
 }
 
@@ -51,9 +51,9 @@ void Port_SavePictureSetCaptureForCheck(const u16* rgba5551) {
 
 void Port_SavePictureClear() { sKept.clear(); }
 
-bool Port_SavePictureStore(const void* small, u32 bytes) {
-    if (sKept.empty() || !small || !bytes) return false;
-    std::string path = Port_SavePicturePath(small, bytes);
+bool Port_SavePictureStore(const void* thumb, u32 bytes) {
+    if (sKept.empty() || !thumb || !bytes) return false;
+    std::string path = Port_SavePicturePath(thumb, bytes);
     if (path.empty()) return false;
     std::error_code ec;
     std::filesystem::create_directories(sFolder, ec);
@@ -70,9 +70,9 @@ bool Port_SavePictureStore(const void* small, u32 bytes) {
     return ok;
 }
 
-bool Port_SavePictureFind(const void* small, u32 bytes, u16* out) {
-    if (!small || !bytes || !out) return false;
-    std::string path = Port_SavePicturePath(small, bytes);
+bool Port_SavePictureFind(const void* thumb, u32 bytes, u16* out) {
+    if (!thumb || !bytes || !out) return false;
+    std::string path = Port_SavePicturePath(thumb, bytes);
     std::error_code ec;
     if (path.empty() || !std::filesystem::exists(path, ec)) return false;
     std::vector<u8> rgb;
