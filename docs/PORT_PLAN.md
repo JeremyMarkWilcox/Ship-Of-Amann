@@ -2757,6 +2757,7 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   characters drawn again on top in gold (176, 124, 16) or blue (40, 70, 160) (`JournalGuideLine`, a `WidgetClipText`
   whose `Render` adds the coloured prefix). Were "Next:" / "Also:" with the whole line gold or blue. The compass and the
   maps keep their marks. Linux: 459 checks; `quest-guide` passes (its screenshot quest-guide-03 changes).
+  **U56b** (Jeremy: "neater"): the label on a line of its own, the hint on the line under it ("<diamond> Main:\n<hint>").
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

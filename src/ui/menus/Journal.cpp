@@ -34,7 +34,7 @@
 
 // Start and end of the journal text block in the cartridge ROM (set by the linker).
 // PORT (U56, Jeremy 2026-11-26): a quest guide line in the journal: the text in the journal's own ink, its first
-// `prefix` characters ("<diamond> Main:" or "<diamond> Side:") drawn again on top in the step's colour (gold for the
+// `prefix` characters ("<diamond> Main:" or "<diamond> Side:", a line of their own above the hint) drawn again on top in the step's colour (gold for the
 // main quest, blue for a side one; the word too, for colour-blind players). The font's '_' is its diamond.
 class JournalGuideLine : public WidgetClipText {
 public:
@@ -121,7 +121,7 @@ void Journal::InitMenu(s16 newest) {
             const PortGuideStep* s = Port_GuideStep(cur[i]);
             const char* pre = s->main ? "_ Main:" : "_ Side:";
             char text[96];
-            snprintf(text, sizeof text, "%s %s", pre, s->hint);
+            snprintf(text, sizeof text, "%s\n%s", pre, s->hint);   // (the hint on the line under its label: Jeremy, neater)
             BaseWidget* line = s->main ? new JournalGuideLine(text, pre, 176, 124, 16) : new JournalGuideLine(text, pre, 40, 70, 160);
             line->SetColor(98, 70, 60, 0xFF);   // (the journal's ink, as its entries)
             scrollList->AddEntry(line);

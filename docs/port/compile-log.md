@@ -5030,3 +5030,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (its comment), `CHANGES.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 459 checks; `quest-guide` passes; `Journal.cpp` syntax-checked without `-fpermissive`. Not seen:
   Windows (the colours).
+
+## 2026-11-26: U56b, the guide's label on its own line in the journal
+- `src/ui/menus/Journal.cpp` (a newline after "<diamond> Main:" / "Side:"), `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `quest-guide` passes. Not seen: Windows.
