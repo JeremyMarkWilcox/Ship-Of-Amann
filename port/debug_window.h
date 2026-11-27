@@ -24,7 +24,7 @@ struct PortDebugFrame {
 };
 void Port_DebugSetFrame(const PortDebugFrame& frame);
 
-// The window, to add to libultraship's GUI (Gui::AddGuiWindow). Its visibility is saved in the CVar
-// gWindows.AmannDebug (shown the first time).
+// The window, to add to libultraship's GUI (Gui::AddGuiWindow). Hidden at every start (U55); F2 shows and hides it
+// (the CVar gWindows.AmannDebug follows it while the program runs).
 std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::ConsoleVariable> cvars,
                                                       std::shared_ptr<Ship::Window> window);

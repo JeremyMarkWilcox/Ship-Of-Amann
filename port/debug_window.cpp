@@ -569,6 +569,10 @@ std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::Cons
                                                       std::shared_ptr<Ship::Window> window) {
     gCvars = cvars;
     gWindow = window;
-    return std::make_shared<DebugWindow>(cvars, window, "gWindows.AmannDebug", true, "Ship Of Amann",
+    // U55 (Jeremy, 2026-11-26: "I would like the F2 menu not to open by default anymore"): hidden at every start, F2
+    // shows it. Its CVar is cleared first: closing it with its X left the CVar at 1 (ImGui sets the window's flag, not
+    // the CVar), so it came back open each time.
+    cvars->ClearVariable("gWindows.AmannDebug");
+    return std::make_shared<DebugWindow>(cvars, window, "gWindows.AmannDebug", false, "Ship Of Amann",
                                          ImVec2(340, 300), 0);
 }

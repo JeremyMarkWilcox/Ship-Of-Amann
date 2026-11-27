@@ -5020,3 +5020,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
 ## 2026-11-26: U54, the options pages' foot in the lines' colour
 - `src/ui/menus/options/OptionsConfig.cpp` (the help line, the ALL line, the rule), `docs/PORT_PLAN.md`.
 - Checked (Linux): 459 checks; `enhance-all`, `menus`, `mouse-menus` pass. Not seen: Windows.
+
+## 2026-11-26: U55, the F2 panel hidden at start
+- `port/debug_window.cpp` (hidden, its CVar cleared at start), `port/debug_window.h`, `docs/PORT_PLAN.md`.
+- Checked (Linux): `--syntax` (main, debug window, draw, pad bind) ok. Not seen: Windows.

@@ -2746,6 +2746,10 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   lists' brown on the pause menu's parchment (white would vanish there). Were `OPTIONS_ACCENT` (and U52b's dark purple
   for the ALL line). The page arrows keep the accent until the repaint. Linux: 459 checks; `enhance-all`, `menus`,
   `mouse-menus` pass.
+- [x] **U55. The F2 panel hidden at start** (2026-11-26; Jeremy: "I would like the F2 menu not to open by default
+  anymore ... and have to close it every time"). `Port_MakeDebugWindow` makes it hidden and clears its CVar
+  `gWindows.AmannDebug` first: closing it with its X had left the CVar at 1 (ImGui changes the window's flag, not the
+  CVar), so it opened again at every start. F2 shows and hides it as before. `--syntax` checks `port/debug_window.cpp`.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
