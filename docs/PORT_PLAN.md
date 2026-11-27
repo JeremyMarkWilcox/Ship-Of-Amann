@@ -2740,6 +2740,12 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   pause menu's Rename. New script `mouse-name` (New Game: `pointer 1` on the box, B pointed at and clicked, OK
   clicked, the FOR THIS GAME pages follow). Linux: 459 checks; `mouse-name`, `mouse-menus`, `game-settings`,
   `new-game` pass (its sound unchanged).
+- [x] **U54. The options pages' foot in the lines' colour** (2026-11-26; Jeremy: "the purple kind of breaks the vibe and
+  isn't as readable as white"). The help line, the ALL line (unlit) and the rule above them take the page's line
+  colour (`sub->red0..blue0`): white on the title's dark panel (the new-game pages, the title's Options), the scroll
+  lists' brown on the pause menu's parchment (white would vanish there). Were `OPTIONS_ACCENT` (and U52b's dark purple
+  for the ALL line). The page arrows keep the accent until the repaint. Linux: 459 checks; `enhance-all`, `menus`,
+  `mouse-menus` pass.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

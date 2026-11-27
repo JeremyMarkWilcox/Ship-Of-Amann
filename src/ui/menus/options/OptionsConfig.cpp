@@ -454,7 +454,9 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         // (stage I4: plain, not outlined: the outlined version was hard to read, Jeremy; the accent colour since K3)
         sub->HelpText = WClipTXTSafe((char*)"");
         sub->HelpText->SetCoords(OPTIONS_HELP_X, OPTIONS_HELP_Y);
-        sub->HelpText->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        // (U54, Jeremy 2026-11-26: "the purple kind of breaks the vibe and isn't as readable as white": the lines'
+        // own colour, white on the title's dark panel, the scroll lists' brown on the parchment; was OPTIONS_ACCENT)
+        sub->HelpText->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
         sub->HelpText->boundX1 = OPTIONS_HELP_X1;   // (B92: every help line is measured against this: the data check)
         Link(sub->HelpText);
     }
@@ -463,8 +465,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
         sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
         sub->AllHint->boundX1 = SCREEN_WIDTH - 8;
-        if (sub->fromTitle) sub->AllHint->SetColor(OPTIONS_ACCENT, sub->alpha0);   // (the title's dark panel: the light purple;
-        else sub->AllHint->SetColor(OPTIONS_ACCENT_DARK, sub->alpha0);         //  the parchment: the dark one, as the arrows)
+        sub->AllHint->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (U54: the lines' colour, as the help line)
         Link(sub->AllHint);
         OptionsConfig_RefreshAllHint(sub);
     }
@@ -533,8 +534,7 @@ void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portAllHover = lit;
     if (!sub->AllHint) return;
-    if (!lit && sub->fromTitle) sub->AllHint->SetColor(OPTIONS_ACCENT, col.A);
-    else if (!lit) sub->AllHint->SetColor(OPTIONS_ACCENT_DARK, col.A);
+    if (!lit) sub->AllHint->SetColor(sub->red0, sub->green0, sub->blue0, col.A);   // (U54: the lines' colour)
     else if (sub->fromTitle) sub->AllHint->SetColor(sub->red1, sub->green1, sub->blue1, col.A);
     else sub->AllHint->SetColor(255, 225, 150, col.A);
 }
@@ -620,9 +620,9 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         g = slider->Render(g, x0, y0, x1, y1);
         slider->boundX1 = right;
     }
-    // PORT (stage I4): a rule above the help line, the page's width, in the accent colour
+    // PORT (stage I4): a rule above the help line, the page's width, in the lines' colour (U54; was the accent)
     if (sub->HelpText)
-        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, OPTIONS_ACCENT,
+        g = DrawRectangle(g, OPTIONS_LEFT - 8, OPTIONS_HELP_Y - 5, SCREEN_WIDTH - 24, OPTIONS_HELP_Y - 4, sub->red0, sub->green0, sub->blue0,   // (U54)
                           (u8)(col.A * 3 / 4));
     // the highlighted line pulses from (red0, green0, blue0, alpha0) to
     // (red1, green1, blue1, alpha1) in blendSteps steps; blendStep is the step, blendDir the direction

@@ -5016,3 +5016,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/port/mouse_menu.cpp` (`PORT_MOUSE_NAME_KEY`), `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 459 checks; `mouse-name` (its clicks land on B and OK), `mouse-menus`, `game-settings`, `new-game`
   pass; the new-game sound unchanged; the changed files syntax-checked without `-fpermissive`. Not seen: Windows.
+
+## 2026-11-26: U54, the options pages' foot in the lines' colour
+- `src/ui/menus/options/OptionsConfig.cpp` (the help line, the ALL line, the rule), `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `enhance-all`, `menus`, `mouse-menus` pass. Not seen: Windows.
