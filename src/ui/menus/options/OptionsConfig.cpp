@@ -189,8 +189,8 @@ std::vector<std::string> Options_HelpLines() {
     return out;
 }
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
-// The page's accent (the group arrows, the rule and the help line): OPTIONS_ACCENT in optionsMenu.h (N10c: the save
-// pages' "More Files" arrow uses it too).
+// The group arrows: in the page's line colour since U57 (Jeremy, 2026-11-26), white on the title's dark panel, brown
+// on the parchment; the rule and the help line too since U54 (they were the accent, OPTIONS_ACCENT in optionsMenu.h).
 // PORT (Q58): on the pause menu's parchment the group arrows are the darker purple (OPTIONS_ACCENT_DARK: the light one
 // measured 1.0:1 over the blotches), lit under the pointer in the title's gold (as the calendar's arrow); from the
 // title, on the dark panel, the light purple, lit in the chosen line's gold (U45c)
@@ -198,10 +198,10 @@ static void OptionsArrowColor(OptionsConfigSubstruct* sub, WidgetBorg8* arrow, b
     if (!arrow) return;
     if (sub->fromTitle) {
         if (lit) arrow->SetColor(sub->red1, sub->green1, sub->blue1, sub->alpha0);
-        else arrow->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        else arrow->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (U57: the lines' colour, was OPTIONS_ACCENT)
     } else {
         if (lit) arrow->SetColor(255, 225, 150, sub->alpha0);
-        else arrow->SetColor(OPTIONS_ACCENT_DARK, sub->alpha0);
+        else arrow->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (U57: the lines' colour, was OPTIONS_ACCENT_DARK)
     }
 }
 

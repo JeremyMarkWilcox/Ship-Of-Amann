@@ -2758,6 +2758,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   whose `Render` adds the coloured prefix). Were "Next:" / "Also:" with the whole line gold or blue. The compass and the
   maps keep their marks. Linux: 459 checks; `quest-guide` passes (its screenshot quest-guide-03 changes).
   **U56b** (Jeremy: "neater"): the label on a line of its own, the hint on the line under it ("<diamond> Main:\n<hint>").
+- [x] **U57. The page arrows and "More Files" in the text colour** (2026-11-26; Jeremy: "The more files and other menu
+  arrows can probably be white as well", after U54). The options pages' group arrows take the lines' colour
+  (`OptionsArrowColor`: white on the title's dark panel, brown on the parchment; lit gold as before). The save pages'
+  "More Files" and its arrow take the panel's text colour (`PlaceMoreFiles`: `childCol` / `col94`, the colour of the
+  save's name: as the ROM had the arrow) instead of the dark purple. Linux: 459 checks; `menus`, `mouse-menus`,
+  `save-slots`, `autosave` pass.
+- [x] **U58. The save's picture, sharp** (2026-11-26; tracker Q66; Jeremy: "I am wondering if the screen shot from saves /
+  loads can be not compressed as well"; his pick: the whole screen, to tell saves apart, over the N64's zoom on the
+  middle). The game keeps a 64x32 RGBA16 picture of the middle quarter of the screen in each save (4,096 bytes,
+  stretched over the Load page's 104x78 box). It stays as it is (old saves, other builds, Eternal Chaos); beside it
+  `src/port/save_picture.cpp` writes the whole 4:3 screen at 416x312 (the box x 4), read from the same frame
+  (`QuestData::TakeSnapshot` -> `Port_SavePictureCapture`, `Port_GfxLastFrame`; written by `InitSaveFile` when the
+  save is made: the pause menu's saves and the autosave), as `saves/pictures/<FNV-1a of the small picture's
+  bytes>.png`. The Load and Save pages (`ControllerPakSliders::SetEntry`) show it as an HD picture (borg8.h: 104x78
+  at 4 times, RGBA16, still a photo: smooth) when one exists for the save's bytes, else the small picture; its
+  pixels are the port's memory (253 KB a panel), the texture cache told when they're freed. Without frames (Linux)
+  nothing is written. Data check (460): a made-up capture written and read back exactly, none for other bytes,
+  nothing without a capture. `save-slots`, `autosave`, `menus`, `game-settings`, `pause` pass (its sound unchanged).
+  Not kept tidy: a deleted save's picture stays in the folder (a few hundred KB each).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

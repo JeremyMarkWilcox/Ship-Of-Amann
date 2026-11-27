@@ -89,6 +89,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "port/spell_details.h"   // N5
 #include "port/battle_info.h"   // N6
 #include "port/data_patch.h"   // U6-U8
+#include "port/save_picture.h"   // U58
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
 #include "data/itemDB.h"
@@ -2332,6 +2333,35 @@ static void CheckButtonIcons() {
           why.empty() ? "" : ": ", why.c_str(), faces ? "right" : "wrong", missing);
 }
 
+// U58: the save's sharp picture: a made-up capture written for a made-up small picture, found again for the same
+// bytes (exactly: 5 bits a channel survive the PNG's 8), none for other bytes, nothing written without a capture
+// (as on Linux, which draws no frames). In a folder of its own under the system's temp folder (removed after).
+static void CheckSavePicture() {
+    std::filesystem::path dir = std::filesystem::temp_directory_path() / "amann-check-save-pictures";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::string folder = Port_SavePictureFolder();
+    Port_SavePictureSetFolder(dir.string());
+    std::vector<u16> capture((size_t)kSavePictureW * kSavePictureH), back(capture.size());
+    for (size_t i = 0; i < capture.size(); i++) capture[i] = (u16)((i * 2654435761u) >> 7) | 1;
+    u8 small[4096], other[4096];
+    for (int i = 0; i < 4096; i++) { small[i] = (u8)(i * 7); other[i] = (u8)(i * 7 + 1); }
+    Port_SavePictureClear();
+    bool noneWithout = !Port_SavePictureStore(small, sizeof small);
+    Port_SavePictureSetCaptureForCheck(capture.data());
+    bool written = Port_SavePictureStore(small, sizeof small);
+    bool found = Port_SavePictureFind(small, sizeof small, back.data());
+    bool same = found;
+    for (size_t i = 0; same && i < back.size(); i++) same = Port_Swap16(back[i]) == capture[i];
+    bool otherNone = !Port_SavePictureFind(other, sizeof other, back.data());
+    Port_SavePictureClear();
+    std::filesystem::remove_all(dir, ec);
+    Port_SavePictureSetFolder(folder);   // (the program's own again)
+    Check(noneWithout && written && same && otherNone, "U58 the save's sharp picture: nothing written without a capture "
+          "(%s); written (%s) and read back the same (%s) for its small picture; none for another's (%s)",
+          noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
+}
+
 static void CheckMouseMenus() {
     float x, y, lx, ly;
     Port_MouseWindowToGame(960, 540, 1920, 1080, &x, &y);
@@ -2619,6 +2649,7 @@ void CheckModList() {
     CheckModOrder();
     CheckMouseMenus();   // U45 (Q48)
     CheckButtonIcons();   // U50 (Q61)
+    CheckSavePicture();   // U58
 }
 
 void CheckMemoryLayout() {

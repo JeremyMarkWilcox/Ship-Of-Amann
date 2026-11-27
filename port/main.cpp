@@ -75,6 +75,7 @@
 #include "port/script.h"
 #include "port/gfx_walk.h"
 #include "port/screenshot.h"
+#include "port/save_picture.h"   // U58
 #include "port/audio_out.h"
 #include "port/image2d.h"
 #include "port/picture.h"
@@ -996,6 +997,7 @@ int main(int argc, char** argv) {
     Port_ScreenshotSetFolder((std::filesystem::path(exeDir) / "screens").string());
     Port_AudioDumpSetFolder((std::filesystem::path(exeDir) / "audio").string());   // WAV dumps (A6 S4)
     Port_ToolsSetSaveFolder((std::filesystem::path(exeDir) / "saves" / "library").string().c_str());   // T5
+    Port_SavePictureSetFolder((std::filesystem::path(exeDir) / "saves" / "pictures").string());   // U58: the saves' sharp pictures
     Port_StorySetDir(exeDir);   // (M16: logs/story-run.txt)
     Port_RecordStepsSetDir(exeDir);   // (M20: logs/recorded-step.txt)
 

@@ -21,6 +21,10 @@
 #include "globals.h"
 #include "ui/widgets/WidgetChild6.h"
 #include "ui/widgets/Utilities.h"
+#include "port/save_picture.h"   // PORT (U58): the save's sharp picture
+#include "port/tex_cache.h"
+#include "save/QuestData.h"
+#include <cstdlib>
 #include "port/image2d.h"   // PORT (stage G): the save picture is a photo, always smooth
 #include "ui/widgets/optionsMenu.h"   // PORT (N10c): OPTIONS_ACCENT
 
@@ -77,16 +81,18 @@ ControllerPakSliders::ControllerPakSliders(SaveDatPointers* dat, s16* bounds, Co
     SetCoords(fileBounds[0], fileBounds[1]);
 }
 
-// PORT (N10c/d, Jeremy): the arrow to the other save files with a "More Files" label on its left, in the menus'
-// purple (darker, on the parchment), right of the picture above the name (the panel's top band holds the page's
+// PORT (N10c/d, Jeremy): the arrow to the other save files with a "More Files" label on its left, in the panel's
+// text colour (U57, Jeremy 2026-11-26: white on the title's dark panel, as the name; was the menus' purple), right of
+// the picture above the name (the panel's top band holds the page's
 // title: "Load Game"; the empty space is beside the picture). Shared by both panel kinds.
-static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipText** label, u32 index, s16 x0, s16 y0) {
+static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipText** label, u32 index, s16 x0, s16 y0,
+                           const Color32& c) {
     if (*arrows) return;
     *label = Utilities::AddClipTextWidget(panel, "More Files", x0, y0, x0 + 120, y0 + 20, 16);
-    (*label)->SetColor(OPTIONS_ACCENT_DARK, panel->col.A);
+    (*label)->SetColor(c.R, c.G, c.B, panel->col.A);
     (*label)->Tick();
     *arrows = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0 + (*label)->GetWidth() + 6, y0 + 1);
-    (*arrows)->SetColor(OPTIONS_ACCENT_DARK, panel->col.A);
+    (*arrows)->SetColor(c.R, c.G, c.B, panel->col.A);
     SetWidgetBounds(*arrows, (*arrows)->posX, (*arrows)->posY, (*arrows)->posX + (*arrows)->GetWidth(),
                     (*arrows)->posY + (*arrows)->GetHeight());
 }
@@ -177,6 +183,20 @@ void ControllerPakSliders::SetEntry() {
     screenshotBorg8->dat.Height = 32;
     screenshotBorg8->dat.format = BORG8_RGBA16;
     screenshotBorg8->dat.offset = saveDat->screenshot;
+    // PORT (U58): the sharp picture saved beside it, when there is one: an HD picture (borg8.h: the box's 104x78 at 4
+    // times, the whole 4:3 screen), its pixels the panel's own (freed with it; the port's memory, not the game's
+    // heap: 253 KB a panel)
+    {
+        u16* sharp = (u16*)malloc(kSavePictureW * kSavePictureH * 2);
+        if (sharp && Port_SavePictureFind(saveDat->screenshot, SNAPSHOT_SIZE, sharp)) {
+            screenshotBorg8->dat.Width = kSavePictureW / 4;
+            screenshotBorg8->dat.Height = kSavePictureH / 4;
+            screenshotBorg8->dat.unk06 = 4;
+            screenshotBorg8->dat.offset = sharp;
+        } else {
+            free(sharp);
+        }
+    }
     Port_Image2DMarkPhoto(screenshotBorg8, true);   // PORT (stage G)
     screenshotWidget = WigetB8Blank;
     screenshotWidget->SetWidth(104);
@@ -207,6 +227,10 @@ void ControllerPakSliders::SetEntry() {
 void ControllerPakSliders::Free() {
     if (!isEntrySet) return;
     Port_Image2DMarkPhoto(screenshotBorg8, false);   // PORT (stage G)
+    if (Borg8_PortScale(&screenshotBorg8->dat) > 1) {   // PORT (U58): the sharp picture's pixels (the texture cache told)
+        Port_TexMemFreed(screenshotBorg8->dat.offset, kSavePictureW * kSavePictureH * 2);
+        free(screenshotBorg8->dat.offset);
+    }
     HFREE(screenshotBorg8, 174);
     screenshotBorg8 = NULL;
     Unlink(screenshotWidget);
@@ -259,7 +283,7 @@ void ControllerPakSliders::Free() {
 // Add the arrows picture `index` (once): above the picture with its "More Files" label (N10c; the ROM put it at
 // (x, y) = (116, 77), right of the picture under the name, in the panel's colour).
 void ControllerPakSliders::SetArrow(u32 index, s16 x, s16 y) {
-    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36);
+    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36, childCol);
 }
 
 // ---- WidgetBlankFile: an empty save slot ----
@@ -374,5 +398,5 @@ void WidgetBlankFile::Free() {
 // Add the arrows picture `index` (once): at the panel's top with its "More Files" label (N10c; the ROM centred it
 // above the text).
 void WidgetBlankFile::SetArrow(u32 index) {
-    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36);
+    PlaceMoreFiles(this, &arrows, &moreFiles, index, boundX0 + 116, boundY0 + 36, col94);
 }

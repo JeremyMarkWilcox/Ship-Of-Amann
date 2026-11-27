@@ -40,6 +40,7 @@
 #include "port/record_steps.h"   // (M20)
 #include "port/launch.h"   // (the test audit's item 6: the switches' runs, as the program builds them)
 #include "port/run_frame.h"   // (item 6: the program's frame of n retraces)
+#include "port/save_picture.h"
 #include <filesystem>
 #include <fstream>
 #include <sys/wait.h>
@@ -76,6 +77,7 @@ static int Boot(int frames, const std::string& exeDir) {
     // the throwaway paks for a script and every lead-in, the script or the lead-in loaded: as port/main.cpp (port/launch.h)
     if (!Port_ContPakOpen(Port_ContPakPath(exeDir, Port_LaunchThrowawayPaks(gLaunch)), &why)) Port_Log("Controller Pak: %s", why.c_str());
     if (!Port_ContPakOpenAuto(Port_ContPakAutoPath(exeDir, Port_LaunchThrowawayPaks(gLaunch)), &why)) Port_Log("Autosave Pak: %s", why.c_str());
+    Port_SavePictureSetFolder((std::filesystem::path(exeDir) / "saves" / "pictures").string());   // U58 (as port/main.cpp)
     bool skipSplash = false;
     if (!Port_LaunchLoad(gLaunch, &skipSplash, &why)) {
         Port_Log("%s", why.c_str());

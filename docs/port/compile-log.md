@@ -5034,3 +5034,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
 ## 2026-11-26: U56b, the guide's label on its own line in the journal
 - `src/ui/menus/Journal.cpp` (a newline after "<diamond> Main:" / "Side:"), `docs/PORT_PLAN.md`.
 - Checked (Linux): 459 checks; `quest-guide` passes. Not seen: Windows.
+
+## 2026-11-26: U57, the page arrows and "More Files" in the text colour
+- `src/ui/menus/options/OptionsConfig.cpp` (`OptionsArrowColor`), `src/save/contpak/ContPakSliders.cpp`
+  (`PlaceMoreFiles` takes the panel's colour), `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `menus`, `mouse-menus`, `save-slots`, `autosave` pass. Not seen: Windows.
+
+## 2026-11-26: U58, the save's picture, sharp (Q66)
+- New `include/port/save_picture.h`, `src/port/save_picture.cpp`; `src/save/QuestData.cpp` (the capture, the
+  write), `src/save/contpak/ContPakSliders.cpp` (the HD picture in the box), `port/main.cpp` and
+  `tools/port/linux_check/main.cpp` (the folder), `port/check_data.cpp` (`CheckSavePicture`), `CHANGES.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `save-slots`, `autosave`, `menus`, `game-settings`, `pause` pass; the pause sound
+  unchanged; the new and changed files syntax-checked without `-fpermissive`, `port/main.cpp` with `--syntax`. Not
+  seen: Windows (the pictures).

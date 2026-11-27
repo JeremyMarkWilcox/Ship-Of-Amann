@@ -36,6 +36,8 @@
 #include "world/ZoneEngine.h"
 #include "gameclasses/party.h"
 #include "engine/graphics.h"
+#include "port/save_picture.h"   // PORT (U58): the save's picture, sharp, beside the save
+extern gfxManager gGfxManager;   // PORT (U58): its frame-buffer choice (engine/Gfx.cpp)
 
 void selectResMode(u8 hiRes);   // switches between the low and high screen resolution
 
@@ -224,6 +226,7 @@ u8 QuestData::InitSaveFile(SaveDatStruct* save) {
     CLEAR(save);
     SaveToFile(&p, true);
     CopySnapshot(p.screenshot);
+    if (gQuestdataSnapshot) Port_SavePictureStore(p.screenshot, SNAPSHOT_SIZE);   // PORT (U58): its sharp picture beside it
     Port_SaveSetChecksum(save);   // PORT: over the save's N64 form (port/save_order.h)
     return true;
 }
@@ -304,6 +307,7 @@ void QuestData::TakeSnapshot(void) {
         right = (u16)(right * hScale);
         bottom = (u16)(bottom * vScale);
         Graphics::getGfxLastFrame(gQuestdataSnapshot, SNAPSHOT_H, SNAPSHOT_V, 0x10, left, top, right, bottom);
+        Port_SavePictureCapture(gGfxManager.bufferChoice);   // PORT (U58): the whole screen, sharp, from the same frame
         CLEAR(&gWeatherTemp);
         World::GetWeatherTemp(TerrainPointer, &gWeatherTemp);
     }
@@ -312,6 +316,7 @@ void QuestData::TakeSnapshot(void) {
 // Free the screen picture again.
 void QuestData::FreeSnapshot(void) {
     FREEPTR(gQuestdataSnapshot, 689);
+    Port_SavePictureClear();   // PORT (U58)
 }
 
 // Move the player to the saved map position (if `teleport`).
