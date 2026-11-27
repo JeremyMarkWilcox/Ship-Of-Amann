@@ -33,6 +33,41 @@
 #define FILENAME "./menus/journal.cpp"
 
 // Start and end of the journal text block in the cartridge ROM (set by the linker).
+// PORT (U56, Jeremy 2026-11-26): a quest guide line in the journal: the text in the journal's own ink, its first
+// `prefix` characters ("<diamond> Main:" or "<diamond> Side:") drawn again on top in the step's colour (gold for the
+// main quest, blue for a side one; the word too, for colour-blind players). The font's '_' is its diamond.
+class JournalGuideLine : public WidgetClipText {
+public:
+    char prefix[16];
+    u8 r, g, b;
+    JournalGuideLine(const char* text, const char* pre, u8 red, u8 green, u8 blue) : WidgetClipText(text, 400) {
+        snprintf(prefix, sizeof prefix, "%s", pre);
+        r = red;
+        g = green;
+        b = blue;
+    }
+    Gfx* Render(Gfx* gfx, s16 x0, s16 y0, s16 x1, s16 y1) override {
+        gfx = WidgetClipText::Render(gfx, x0, y0, x1, y1);   // the whole line in the ink
+        WidgetSubstruct_ClipText* sub = (WidgetSubstruct_ClipText*)substruct;
+        s32 left = boundX0 < x0 ? x0 : boundX0, right = x1 < boundX1 ? x1 : boundX1;
+        s32 top = boundY0 < y0 ? y0 : boundY0, bottom = y1 < boundY1 ? y1 : boundY1;
+        float a = col.A * fadeFloatMirror;
+        if (!font_pointer || a <= 0.0f || right < posX || sub->clipRight < left || bottom < posY) return gfx;
+        u8 keep[4] = { font_pointer->col.R, font_pointer->col.G, font_pointer->col.B, font_pointer->col.A };
+        font_pointer->col.R = (u8)(r * fadeFloatMirror);
+        font_pointer->col.G = (u8)(g * fadeFloatMirror);
+        font_pointer->col.B = (u8)(b * fadeFloatMirror);
+        font_pointer->col.A = (u8)a;
+        Font::PrintMain(font_pointer, &gfx, prefix, posX, posY, sub->clipLeft, sub->clipRight, left, top, right, bottom,
+                        sub->scale.x, sub->scale.y);
+        font_pointer->col.R = keep[0];
+        font_pointer->col.G = keep[1];
+        font_pointer->col.B = keep[2];
+        font_pointer->col.A = keep[3];
+        return gfx;
+    }
+};
+
 static u8* const journal_ROM_START = ROM_PTR(u8, journal_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 static u8* const journal_ROM_END = ROM_PTR(u8, journal_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
@@ -75,18 +110,20 @@ void Journal::InitMenu(s16 newest) {
         empty->SetColor(98, 70, 60, 0xFF);
         scrollList->AddEntry(empty);
     }
-    // PORT (V1, Q34): the quest guide's current steps after the newest entry: main ones gold, optional ones blue
+    // PORT (V1, Q34): the quest guide's current steps after the newest entry. U56 (Jeremy, 2026-11-26): in the
+    // journal's ink, each led by a diamond and "Main:" (gold) or "Side:" (blue); were "Next:" / "Also:", the whole line
+    // gold or blue
     if (Port_GuideOn()) {
         int cur[16];
         int n = Port_GuideCurrent(cur, 16);
         if (n) scrollList->AddEntry(WClipTXT("  "));
         for (int i = 0; i < n; i++) {
             const PortGuideStep* s = Port_GuideStep(cur[i]);
-            char text[64];
-            snprintf(text, sizeof text, "%s %s", s->main ? "Next:" : "Also:", s->hint);
-            BaseWidget* line = WClipTXT(text);
-            if (s->main) line->SetColor(150, 100, 10, 0xFF);
-            else line->SetColor(40, 70, 160, 0xFF);
+            const char* pre = s->main ? "_ Main:" : "_ Side:";
+            char text[96];
+            snprintf(text, sizeof text, "%s %s", pre, s->hint);
+            BaseWidget* line = s->main ? new JournalGuideLine(text, pre, 176, 124, 16) : new JournalGuideLine(text, pre, 40, 70, 160);
+            line->SetColor(98, 70, 60, 0xFF);   // (the journal's ink, as its entries)
             scrollList->AddEntry(line);
         }
     }

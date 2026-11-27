@@ -2750,6 +2750,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   anymore ... and have to close it every time"). `Port_MakeDebugWindow` makes it hidden and clears its CVar
   `gWindows.AmannDebug` first: closing it with its X had left the CVar at 1 (ImGui changes the window's flag, not the
   CVar), so it opened again at every start. F2 shows and hides it as before. `--syntax` checks `port/debug_window.cpp`.
+- [x] **U56. The quest guide's journal lines in the journal's ink, marked** (2026-11-26; Jeremy: a gold mark for the
+  main quest and a blue one for side quests, the word too, "because some players are colour blind ... and it will cue
+  normal players better as well"). `src/ui/menus/Journal.cpp`: each line reads "<diamond> Main: <hint>" or "<diamond>
+  Side: <hint>" (the font's `_` is a diamond), the whole line in the journal's ink (98, 70, 60), then its first
+  characters drawn again on top in gold (176, 124, 16) or blue (40, 70, 160) (`JournalGuideLine`, a `WidgetClipText`
+  whose `Render` adds the coloured prefix). Were "Next:" / "Also:" with the whole line gold or blue. The compass and the
+  maps keep their marks. Linux: 459 checks; `quest-guide` passes (its screenshot quest-guide-03 changes).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

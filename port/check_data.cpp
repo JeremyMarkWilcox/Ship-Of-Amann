@@ -924,7 +924,7 @@ void CheckGuide() {
             if ((own[0] != 'M' && own[0] != 'O') || (own[0] == 'M') != (s->id < 100) ||
                 atoi(own + 1) + (own[0] == 'O' ? 100 : 0) != s->id || own[3] != s->sub)
                 labels = false;
-            // (2026-11-23) the buffers hold 57 after "Next: " / "NEXT: " (guide.cpp, Journal.cpp: char[64]), and the map line
+            // (2026-11-23) the buffers hold 57 after "Next: " / "NEXT: " (guide.cpp: char[64]; Journal.cpp's "<diamond> Main: " has char[96], U56), and the map line
             // splits at most 16 words with its "NEXT:" (was 38, the first draft's rule; measured: 57 normal characters fit)
             int words = 0;
             for (const char* c = s->hint; *c; c++) words += (*c != ' ' && (c == s->hint || c[-1] == ' '));

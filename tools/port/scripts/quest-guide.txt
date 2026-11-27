@@ -3,8 +3,8 @@
 #    screen when the game starts walking (a new step), and again on D-pad Up: screenshot quest-guide-01.
 # 2. Flag 45 (the man talked to) set by hand: the step changes to M02, "Follow the forest road", and the line shows on its
 #    own: screenshot quest-guide-02.
-# 3. The journal (pause menu, the calendar page, "journal"): "Next: Follow the forest road" in gold after the entries,
-#    the optional "Also: Look around the forest road" in blue: screenshot quest-guide-03.
+# 3. The journal (pause menu, the calendar page, "journal"): the step after the entries in the journal's ink, led by a
+#    gold diamond and "Main:", the optional one by a blue diamond and "Side:" (U56): screenshot quest-guide-03.
 # 4. The controls pop-up's map page lists "Next step, quest guide": screenshot quest-guide-04.
 # 5. V2, + COMPASS: a gold mark on the compass ring toward the step (quest-guide-05), and with the throne room
 #    as the step, toward the castle's door on the way (quest-guide-06).

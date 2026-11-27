@@ -5024,3 +5024,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 ## 2026-11-26: U55, the F2 panel hidden at start
 - `port/debug_window.cpp` (hidden, its CVar cleared at start), `port/debug_window.h`, `docs/PORT_PLAN.md`.
 - Checked (Linux): `--syntax` (main, debug window, draw, pad bind) ok. Not seen: Windows.
+
+## 2026-11-26: U56, the quest guide's journal lines marked "Main:" / "Side:"
+- `src/ui/menus/Journal.cpp` (`JournalGuideLine`), `port/check_data.cpp` (a comment), `tools/port/scripts/quest-guide.txt`
+  (its comment), `CHANGES.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `quest-guide` passes; `Journal.cpp` syntax-checked without `-fpermissive`. Not seen:
+  Windows (the colours).
