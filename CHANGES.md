@@ -135,6 +135,7 @@ Twenty settings change how the game plays or what it shows; each starts at ORIGI
 
 - **Before a new game:** after you name the hero, three pages set what the new game starts with: BATTLE, RULES and HELPERS (C-left / C-right flips between them). Press A on BEGIN, which is on every page, or Start, to begin. Your choices are remembered for the next new game.
 - **During a game:** the pause menu's Options, the same three pages (BATTLE / RULES / HELPERS: THIS GAME). Changes apply to this game only and are stored in its saves, so two play styles never overwrite each other.
+- **All at once:** on any of the three pages, C-up (or a click on the line above the help) sets every setting there to ORIGINAL, then everything on (POTION PRICES at FAIR), then back to your own choices.
 - **Loading a save** brings back that game's own choices. Saves made before this feature take your new-game choices.
 
 | Setting | Choices (first = default) | What the other choices do |

@@ -4987,3 +4987,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `CHANGES.md`, `docs/BUGS.md`.
 - Checked (Linux): 459 checks; `turn-order` (its log lists the tags each turn), `enhance-options`, `game-settings`,
   `combat-speed` pass. Not run: Windows (the strip's look).
+
+## 2026-11-26: U52, the enhancement pages' ALL switch (Q65)
+- New `tools/port/scripts/enhance-all.txt` (on everything.txt); `include/port/enhance.h`, `src/port/enhance.cpp`
+  (`Port_EnhanceAllState` / `AllNext` / `AllHint`), `include/ui/widgets/optionsMenu.h`,
+  `src/ui/menus/options/OptionsConfig.cpp` (the line, its hover), `OptionsConfigControl.cpp` (`options_func_CUp`),
+  `OptionsControl.cpp` / `OptionsMenu.cpp` (`WidgetOptions_CUp`), `include/game/title/titleScreen.h`,
+  `src/ui/menus/title/IntroMenu.cpp` / `IntroMenuControl.cpp` (`IntroMenu_CUpFunc`), `include/port/mouse_menu.h`,
+  `src/port/mouse_menu.cpp` (`PORT_MOUSE_OPTION_ALL`), `tools/port/scripts/game-settings.txt`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`. CHANGES.md and this entry in a follow-up.
+- Checked (Linux): 459 checks; `enhance-all`, `game-settings`, `enhance-options`, `menus`, `mouse-menus` pass; the
+  five sound SHA-1s unchanged; the changed files syntax-checked without `-fpermissive`. Not run: Windows (the line's look).
