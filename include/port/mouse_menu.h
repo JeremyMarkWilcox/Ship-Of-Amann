@@ -34,6 +34,7 @@ enum Port_MouseKind : u8 {
     PORT_MOUSE_BATTLE_FIGHTER,  // (U46e) a fighter who may be chosen (index: the combat entity); src/port/mouse_battle.cpp
     PORT_MOUSE_BATTLE_GROUND,   // (U46e) an area spell's aim: the ground under the pointer
     PORT_MOUSE_OPTION_ALL,      // (Q65) the enhancement pages' ALL line: a click is C-UP; lit under the pointer
+    PORT_MOUSE_NAME_KEY,        // (B95) the name entry's keys (index: the key): pointing selects it, a click is A
 };
 
 // Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)

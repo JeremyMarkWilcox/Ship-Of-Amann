@@ -23,6 +23,7 @@
 #include "engine/heapN64.h"
 #include "ui/widgets/InputMenu.h"
 #include "ui/widgets/WidgetClipText.h"
+#include "port/mouse_menu.h"   // PORT (B95): the keys are the mouse's
 
 #define FILENAME "./menus/inputmenu.cpp"
 
@@ -153,7 +154,27 @@ Gfx* InputMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         x += (s16)Font::GetCharWidth(gGlobals.scene.font, c);
         prev = c;
     } while (i < IMNameLength);
+    // PORT (B95, Jeremy's playtest 2026-11-26: "I lost the cursor when the name selection comes up"): the keys are
+    // the mouse's (modal: the box is the only menu then), so the pointer shows and a key can be pointed at and clicked
+    Port_MouseModalBegin();
+    for (u16 k = 0; k < keys->entryCount; k++) {
+        BaseWidget* key = keys->entries[k];
+        if (!key) continue;
+        Port_MouseTarget(PORT_MOUSE_NAME_KEY, this, k, key->posX - 3, key->posY - 2, key->posX + key->GetWidth() + 3,
+                         key->posY + key->GetHeight() + 2);
+    }
+    Port_MouseModalEnd();
     return RenderChildren(g, x0, y0, x1, y1);
+}
+
+// PORT (B95): the mouse points at key `key`: selected as the D-pad would (the letter being typed follows it)
+void InputMenu::PortMouseKey(u16 key) {
+    InputWidgetSubStruct* sub = (InputWidgetSubStruct*)substruct;
+    WAMSub* keys = (WAMSub*)sub->arrayMenu->substruct;
+    if (key >= keys->entryCount || key == keys->entryPos || !keys->entries[key]) return;
+    keys->entryPos = key;
+    sub->entry[sub->entryIndex] = keys->entries[key]->varU16;
+    UpdateCursorPos(sub, keys);
 }
 
 // Pulse the colour between 100 and 225, then update the children.

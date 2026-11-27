@@ -25,6 +25,7 @@ class InputMenu: public WidgetMenu{
     Gfx * Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1);
     u8 Tick();
     u32 GetNumber();
+    void PortMouseKey(u16 key);   // PORT (B95): the mouse points at a key (as the D-pad to it: the cursor and the letter typed)
 };
 
 BaseWidget* InputMenu_LeftButton(BaseWidget* caller, BaseWidget* menu);

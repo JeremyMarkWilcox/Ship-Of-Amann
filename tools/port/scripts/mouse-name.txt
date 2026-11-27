@@ -1,0 +1,26 @@
+# B95 (Jeremy's playtest, 2026-11-26: "I lost the cursor when the name selection comes up when you start a new game"):
+# the name entry's keys are the mouse's. New Game from the title: on the name entry the pointer is up (`pointer 1`),
+# pointing at B selects it (screenshot mouse-name-01-hover: the cursor square on B, the name's last letter a B), a
+# click types it, a click on OK (the last key) takes the name and the FOR THIS GAME pages come up.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-name.txt
+
+skip-splash
+wait-until game 15 timeout 1800      # the title, after the intro
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300
+wait 120
+press A                              # New Game
+wait-until title 2 timeout 300       # the name entry
+wait 120
+mouse 79 115                         # over B (the first row: A to M, from x 60, 200 / 13 apart)
+wait 30
+expect pointer 1
+screenshot mouse-name-01-hover
+mouse 79 115 click                   # B typed
+wait 30
+mouse 249 160 click                  # OK (the fourth row's last key)
+wait-until title 12 timeout 300      # FOR THIS GAME: the name was taken
+wait 60
+expect title 12

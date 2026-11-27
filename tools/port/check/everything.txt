@@ -82,6 +82,7 @@ script hunt
 script item-details
 script lugash-scene
 script mouse-menus
+script mouse-name
 script mouse-shops
 script mouse-party
 script mouse-battle

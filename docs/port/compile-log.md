@@ -5009,3 +5009,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/port/button_icons.cpp` `kIconBits` (U50 labelled them swapped; its log line), the DETAILS key cap
   (`src/ui/menus/party/BigAssMenu.cpp`: 0x84, still the C-down binding), `port/check_data.cpp`'s cases.
 - Checked (Linux): 459 checks; `enhance-all`, `game-settings`, `menus`, `controls` pass. Not seen: Windows (the icon).
+
+## 2026-11-26: U53, the name entry with the mouse (B95)
+- New `tools/port/scripts/mouse-name.txt` (on everything.txt); `include/ui/widgets/InputMenu.h`,
+  `src/ui/menus/InputMenu.cpp` (the keys as targets, `PortMouseKey`), `include/port/mouse_menu.h`,
+  `src/port/mouse_menu.cpp` (`PORT_MOUSE_NAME_KEY`), `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `mouse-name` (its clicks land on B and OK), `mouse-menus`, `game-settings`, `new-game`
+  pass; the new-game sound unchanged; the changed files syntax-checked without `-fpermissive`. Not seen: Windows.

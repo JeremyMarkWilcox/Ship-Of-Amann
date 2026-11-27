@@ -2732,6 +2732,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   screenshots); `game-settings` goes round once on the new-game page. Linux: 459 checks; `enhance-all`,
   `game-settings`, `enhance-options`, `menus`, `mouse-menus` pass; the five sound SHA-1s unchanged. The enhancement
   pages' screenshots change (the new line).
+- [x] **U53. The name entry with the mouse** (2026-11-26; tracker B95, the playtest's first find: Jeremy, "I lost the
+  cursor when the name selection comes up when you start a new game"). The pointer shows only where a menu gives it
+  targets, and the name entry (`InputMenu`) gave none. Each key is now a target (`PORT_MOUSE_NAME_KEY`, modal while
+  the box is up): pointing selects it as the D-pad would (the cursor square and the letter being typed follow it,
+  `InputMenu::PortMouseKey`), a click is A (types it; backspace, cancel and OK as their keys). The same box serves the
+  pause menu's Rename. New script `mouse-name` (New Game: `pointer 1` on the box, B pointed at and clicked, OK
+  clicked, the FOR THIS GAME pages follow). Linux: 459 checks; `mouse-name`, `mouse-menus`, `game-settings`,
+  `new-game` pass (its sound unchanged).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

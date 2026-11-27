@@ -15,6 +15,7 @@
 #include "ui/widgets/WidgetBarter.h"
 #include "ui/widgets/WidgetTrainShop.h"
 #include "ui/widgets/Calendar.h"
+#include "ui/widgets/InputMenu.h"   // (B95)
 #include <cstdlib>
 #include <deque>
 #include <mutex>
@@ -166,6 +167,9 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
             return e.index < 0 ? kCLeft : kCRight;
         case PORT_MOUSE_OPTION_ALL:   // (Q65) only a click
             return click ? kCUp : 0;
+        case PORT_MOUSE_NAME_KEY:     // (B95) the name entry: the key pointed at, a click types it
+            ((InputMenu*)e.widget)->PortMouseKey((u16)e.index);
+            return click ? kA : 0;
         case PORT_MOUSE_FAST_LIST:   // (U46b)
             FastHighlight(e.widget, e.index);
             return kA;
