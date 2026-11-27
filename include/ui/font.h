@@ -17,8 +17,8 @@
 0x80 B Button
 0x81 C-Left
 0x82 C-Right
-0x83 C-Down
-0x84 C-Up
+0x83 C-Up (PORT, U52b: as the font draws it; this list had C-Down here)
+0x84 C-Down
 0x85 Start Button
 0x86 Directional Pad
 0x87 Z Trigger

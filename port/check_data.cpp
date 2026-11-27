@@ -2307,10 +2307,10 @@ void FreeDatabases(u32 usedBefore) {
 static void CheckButtonIcons() {
     struct Case { u8 chara; const char* text; int device; const char* want; };
     static const Case kCases[] = {
-        { 0x83, "X / K", 1, "X" }, { 0x83, "X / K", 0, "K" }, { 0x87, "LT / Z", 1, "LT" }, { 0x87, "LT / Z", 0, "Z" },
+        { 0x84, "X / K", 1, "X" }, { 0x84, "X / K", 0, "K" }, { 0x87, "LT / Z", 1, "LT" }, { 0x87, "LT / Z", 0, "Z" },
         { 0x85, "MENU / SPACE", 1, "MENU" }, { 0x85, "MENU / SPACE", 0, "SPC" }, { 0x7F, "A,X / X,ENTER", 1, "A" },
         { 0x7F, "A,X / X,ENTER", 0, "X" }, { 0x80, "- / -", 1, "" }, { 0x86, "DPAD / UP", 1, "" },
-        { 0x88, "LB / Q", 1, "LB" }, { 0x89, "RB / LEFT SHIFT", 0, "SHF" }, { 0x84, "Y / BACKSPACE", 0, "BKS" },
+        { 0x88, "LB / Q", 1, "LB" }, { 0x89, "RB / LEFT SHIFT", 0, "SHF" }, { 0x83, "Y / BACKSPACE", 0, "BKS" },
         { 0x81, "RIGHT STICK LEFT / J", 1, "RS" }, { 0x80, "(no pad on Linux)", 1, "" } };
     int bad = 0;
     std::string why;

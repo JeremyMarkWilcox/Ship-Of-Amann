@@ -15,8 +15,10 @@ namespace {
 bool sEnabled = false;
 void (*sSaver)(bool) = nullptr;
 
-// The N64 button of each icon character (0x7F A ... 0x89 R); 0: none (the D-pad's cross stays)
-const u16 kIconBits[11] = { 0x8000, 0x4000, 0x0002, 0x0001, 0x0004, 0x0008, 0x1000, 0, 0x2000, 0x0020, 0x0010 };
+// The N64 button of each icon character (0x7F A ... 0x89 R); 0: none (the D-pad's cross stays). 0x83 is C-up and 0x84
+// C-down, as the font draws them (U52b, 2026-11-26: 0x84 shows a down triangle on Windows; ui/font.h had them the
+// other way round, and U50 labelled them so)
+const u16 kIconBits[11] = { 0x8000, 0x4000, 0x0002, 0x0001, 0x0008, 0x0004, 0x1000, 0, 0x2000, 0x0020, 0x0010 };
 
 // The labels, per device, looked up once and again after a binding changes
 char sLabels[2][11][8];
@@ -47,8 +49,8 @@ void Build() {
         }
     sLabelsOk = true;
     Port_Log("button icons: pad A=%s B=%s C-down=%s C-up=%s Z=%s START=%s; keys A=%s B=%s C-down=%s START=%s",
-             sLabels[1][0], sLabels[1][1], sLabels[1][4], sLabels[1][5], sLabels[1][8], sLabels[1][6], sLabels[0][0],
-             sLabels[0][1], sLabels[0][4], sLabels[0][6]);
+             sLabels[1][0], sLabels[1][1], sLabels[1][5], sLabels[1][4], sLabels[1][8], sLabels[1][6], sLabels[0][0],
+             sLabels[0][1], sLabels[0][5], sLabels[0][6]);
 }
 
 }  // namespace

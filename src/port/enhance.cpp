@@ -258,7 +258,7 @@ const char* Port_EnhanceOptionHelp(u8 row, bool fromPause) {
 
 // ---- Q65: the ALL switch ----
 
-static const char* const kAllHints[3] = { "\x84: ALL ORIGINAL", "\x84: ALL ON", "\x84: YOUR CHOICES" };   // (0x84: the C-up icon)
+static const char* const kAllHints[3] = { "\x83: ALL ORIGINAL", "\x83: ALL ON", "\x83: YOUR CHOICES" };   // (0x83: the C-up icon)
 
 u8 Port_EnhanceAllOnLevel(u8 row) {
     if (row >= PORT_ENH_COUNT) return 0;

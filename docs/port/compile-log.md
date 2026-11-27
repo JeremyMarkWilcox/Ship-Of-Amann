@@ -5002,3 +5002,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
 ## 2026-11-26: U52b, the ALL line in the dark purple on the parchment
 - `src/ui/menus/options/OptionsConfig.cpp` (the line's colour and its unlit colour after hover), `docs/PORT_PLAN.md`.
 - Checked (Linux): 459 checks; `enhance-all`, `game-settings` pass.
+
+## 2026-11-26: U52c, C-up and C-down's icon characters
+- Windows showed the ALL line's icon (character 0x84) as a down triangle: the font draws 0x83 as C-up and 0x84 as
+  C-down, the other way round from `include/ui/font.h`'s list. Fixed: the list, the ALL line's hints (0x83),
+  `src/port/button_icons.cpp` `kIconBits` (U50 labelled them swapped; its log line), the DETAILS key cap
+  (`src/ui/menus/party/BigAssMenu.cpp`: 0x84, still the C-down binding), `port/check_data.cpp`'s cases.
+- Checked (Linux): 459 checks; `enhance-all`, `game-settings`, `menus`, `controls` pass. Not seen: Windows (the icon).
