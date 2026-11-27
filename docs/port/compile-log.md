@@ -4998,3 +4998,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/PORT_PLAN.md`. CHANGES.md and this entry in a follow-up.
 - Checked (Linux): 459 checks; `enhance-all`, `game-settings`, `enhance-options`, `menus`, `mouse-menus` pass; the
   five sound SHA-1s unchanged; the changed files syntax-checked without `-fpermissive`. Not run: Windows (the line's look).
+
+## 2026-11-26: U52b, the ALL line in the dark purple on the parchment
+- `src/ui/menus/options/OptionsConfig.cpp` (the line's colour and its unlit colour after hover), `docs/PORT_PLAN.md`.
+- Checked (Linux): 459 checks; `enhance-all`, `game-settings` pass.

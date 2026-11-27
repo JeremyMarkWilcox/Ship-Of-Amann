@@ -2722,7 +2722,8 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   choices, saved) sets every game rule at once: your mix -> all ORIGINAL -> all ON (each row's last setting, POTION
   PRICES FAIR) -> your mix back (kept by the first press; `port/enhance.h` `Port_EnhanceAllNext`). The Graphics row
   stays; from the pause menu a title-only row stays (none today). The line "<C-up icon>: ALL ORIGINAL / ALL ON / YOUR
-  CHOICES" (what the next press does) sits above the rule at the right; a click on it is C-UP and it lights under the
+  CHOICES" (what the next press does) sits above the rule at the right (the light purple on the title's dark panel,
+  the dark one on the pause menu's parchment, as the arrows: Jeremy, easier to read until his repaint); a click on it is C-UP and it lights under the
   pointer (`PORT_MOUSE_OPTION_ALL`). C-UP reaches the page from the pause menu (`WidgetOptions_CUp`) and the title
   (`IntroMenu_CUpFunc`: elsewhere on the title C-up is still Up, K4b). One log line a press ("enhancements: ALL (this
   game): all ON: ..."). The data check measures the three hints with the help lines. New script `enhance-all` (four

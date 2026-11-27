@@ -463,7 +463,8 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
         sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
         sub->AllHint->boundX1 = SCREEN_WIDTH - 8;
-        sub->AllHint->SetColor(OPTIONS_ACCENT, sub->alpha0);
+        if (sub->fromTitle) sub->AllHint->SetColor(OPTIONS_ACCENT, sub->alpha0);   // (the title's dark panel: the light purple;
+        else sub->AllHint->SetColor(OPTIONS_ACCENT_DARK, sub->alpha0);         //  the parchment: the dark one, as the arrows)
         Link(sub->AllHint);
         OptionsConfig_RefreshAllHint(sub);
     }
@@ -527,12 +528,13 @@ void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     OptionsArrowColor(sub, sub->arrowR, side > 0);
 }
 // PORT (Q65): the ALL line lit under the pointer (as the arrows: the chosen line's gold from the title, the light gold
-// on the parchment), else the accent
+// on the parchment), else the accent (the dark one on the parchment, Jeremy 2026-11-26: easier to read)
 void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portAllHover = lit;
     if (!sub->AllHint) return;
-    if (!lit) sub->AllHint->SetColor(OPTIONS_ACCENT, col.A);
+    if (!lit && sub->fromTitle) sub->AllHint->SetColor(OPTIONS_ACCENT, col.A);
+    else if (!lit) sub->AllHint->SetColor(OPTIONS_ACCENT_DARK, col.A);
     else if (sub->fromTitle) sub->AllHint->SetColor(sub->red1, sub->green1, sub->blue1, col.A);
     else sub->AllHint->SetColor(255, 225, 150, col.A);
 }
