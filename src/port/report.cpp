@@ -25,6 +25,8 @@ char sRing[kRing][256];
 int sRingNext = 0, sRingCount = 0;
 bool sPending = false;
 std::string sNote;   // (M23) the next F11 report's note
+bool sNoteBox = false;     // (U59) the "what happened?" box is open
+std::string sNoteFolder;   // (U59) its report's folder
 
 std::string TimeName() {
     time_t t = time(nullptr);
@@ -151,6 +153,26 @@ std::string sNotice;
 std::chrono::steady_clock::time_point sNoticeUntil;
 int sReportsThisRun = 0;
 } // namespace
+bool Port_ReportNoteBoxOpen() { return sNoteBox; }
+
+void Port_ReportNoteBoxDone(const char* tag, int weight, const char* text) {
+    if (!sNoteBox) return;
+    sNoteBox = false;
+    if (!tag || sNoteFolder.empty()) {
+        Port_Log("report: the note box skipped");
+        return;
+    }
+    if (weight < 1) weight = 1;
+    if (weight > 3) weight = 3;
+    std::string line = std::string("[") + tag + " " + std::to_string(weight) + "] " + (text ? text : "");
+    std::filesystem::path dir = sNoteFolder;
+    std::ofstream more(dir / "report.txt", std::ios::app);
+    more << "\n== the player's note ==\nnote: " << line << "\n";
+    std::ofstream note(dir / "note.txt");
+    note << line << "\n";
+    Port_Log("report: note %s", line.c_str());
+}
+
 void Port_ReportSetNote(const char* note) {   // (M23, from Eternal Chaos)
     sNote = note ? note : "";
 }
@@ -158,6 +180,7 @@ void Port_ReportTakePending() {
     if (!sPending) return;
     sPending = false;
     std::string what = "F11: a report asked for while playing";
+    bool hadNote = !sNote.empty();
     if (!sNote.empty()) what += "\nnote: " + sNote;   // (M23)
     sNote.clear();
     std::string folder = Port_ReportWrite("report", what.c_str(), nullptr);
@@ -166,6 +189,10 @@ void Port_ReportTakePending() {
     } else {
         Port_ScreenshotRequestPath((std::filesystem::path(folder) / "screen.png").string());
         sReportsThisRun++;
+        if (!hadNote && !Port_ScriptActive()) {   // (U59) the "what happened?" box
+            sNoteBox = true;
+            sNoteFolder = folder;
+        }
         sNotice = "BUG REPORT SAVED: reports\\" + std::filesystem::path(folder).filename().string() +
                   "\nZip that folder and send it to " PORT_REPORT_EMAIL " or Discord " PORT_REPORT_DISCORD
                   "\nThe reports folder opens when you quit the game.";

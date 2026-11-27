@@ -5054,3 +5054,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `port/main.cpp` on Windows (`rpcndr.h` defines `small` as `char`; Linux's `--syntax` has no Windows headers, so it
   passed there): renamed `thumb`. Keep `small`, `near`, `far`, `interface` out of the port's headers.
 - Checked (Linux): 460 checks, `--syntax` ok. Windows: the build failed at U58 (the old exe ran).
+
+## 2026-11-26: U59, F11 asks what happened (Q67)
+- `include/port/report.h`, `src/port/report.cpp` (`Port_ReportNoteBoxOpen`, `Port_ReportNoteBoxDone`: the note in
+  `report.txt` and `note.txt`), `port/debug_window.cpp` (`DrawNoteBox`), `port/main.cpp` (the pointer up, no capture,
+  no mouse look while it's open), `src/engine/Controller.cpp` (no input to the game while it's open), `CHANGES.md`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `tools/port/README-TESTERS.txt`.
+- Checked (Linux): 460 checks; `--syntax` ok for `port/main.cpp` and `port/debug_window.cpp`. Scripts never open the
+  box. Not seen: Windows (the box, the pointer).

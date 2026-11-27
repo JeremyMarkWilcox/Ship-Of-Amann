@@ -1177,7 +1177,8 @@ int main(int argc, char** argv) {
             Ship::Coords delta = window->GetMouseDelta();
             bool panel = sDebugPanel && sDebugPanel->IsVisible();
             bool walking = Port_PadFreeWalking();
-            bool capture = walking && !panel;
+            bool noteBox = Port_ReportNoteBoxOpen();   // (U59) F11's "what happened?" box: the pointer up, the mouse its
+            bool capture = walking && !panel && !noteBox;
             // Asserted every frame, not only when our rule changes: libultraship lets the mouse go by itself on Escape
             // and F1 (Gui::DrawMenu -> UpdateMouseCapture) and toggles it on Scroll Lock, which left the cursor free
             // while walking until something else changed (I5, third round: "the bool flips").
@@ -1189,7 +1190,7 @@ int main(int argc, char** argv) {
             // pointer clicks the entry it is on); else hidden. libultraship's idle timer (hide after 3 s, show on a
             // move) is held off by forcing, and the shown state is set here when it changes (a capture's end shows it).
             window->SetForceCursorVisibility(true);
-            bool wantCursor = !capture && (panel || Port_MouseMenuShown());
+            bool wantCursor = !capture && (panel || noteBox || Port_MouseMenuShown());
             if (wantCursor != panelShown || capture != wasCaptured) {
                 if (!capture) window->SetCursorVisibility(wantCursor);
                 panelShown = wantCursor;
@@ -1230,8 +1231,8 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            bool look = walking && !overGui;
-            bool forGame = capture || !overGui;
+            bool look = walking && !overGui && !noteBox;
+            bool forGame = (capture || !overGui) && !noteBox;
             bool left = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_LEFT);
             bool right = forGame && window->GetMouseState(Ship::LUS_MOUSE_BTN_RIGHT);
             Port_PadSetMouse(left, right, look, look ? delta.x : 0, look ? delta.y : 0);

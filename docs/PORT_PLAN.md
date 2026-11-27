@@ -2777,6 +2777,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   nothing is written. Data check (460): a made-up capture written and read back exactly, none for other bytes,
   nothing without a capture. `save-slots`, `autosave`, `menus`, `game-settings`, `pause` pass (its sound unchanged).
   Not kept tidy: a deleted save's picture stays in the folder (a few hundred KB each).
+- [x] **U59. F11 asks what happened** (2026-11-26; tracker Q67; Jeremy: "Should we make it so people can write about the
+  bug with a pop up after the F11 function does what it does already?", and "bring the mouse up automatically until
+  the report is finished and then turn it off afterward"). After F11's report is written, a box in the middle of the
+  screen (`port/debug_window.cpp` `DrawNoteBox`): the type (Bug, Feel, UI, Art, Text, Idea), how bad (1 polish,
+  2 a player would complain, 3 blocks play; 2 picked), a line of words (focused). Enter or "Add note" appends
+  `== the player's note ==` / `note: [bug 2] the words` to the report's `report.txt` and writes `note.txt`
+  (`Port_ReportNoteBoxDone`, `src/port/report.cpp`); Escape or "Skip" closes it. While it is open the pointer shows
+  and isn't captured, the mouse doesn't turn the camera (`port/main.cpp`), and the game's pad, keys and mouse buttons
+  read nothing (`Controller::ReadInput`); the game itself runs on, since the report's screenshot and save are taken
+  at its next frames. Not opened in a script, nor when the F2 panel's note box had a note. Linux: 460 checks (the box
+  is Windows-only drawing); not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

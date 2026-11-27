@@ -34,6 +34,7 @@
 #include "port/autosave.h"      // PORT (O2): the autosave
 #include "port/record_steps.h"  // PORT (M20, from Eternal Chaos): story steps recorded by playing
 #include "port/guide.h"         // PORT (V1): the quest guide
+#include "port/report.h"        // PORT (U59): F11's note box
 
 #define FILENAME "./src/controller.cpp"
 #define INPUT_LOG_SIZE 128     // inputs kept per port (a ring buffer)
@@ -160,6 +161,11 @@ void Controller::ReadInput() {
     pads[0].button |= Port_PadMouseButtons();   // PORT (layout 3): the right mouse button is C-down
     // PORT (S11): the controls pop-up open: B closes it, and the game gets nothing
     Port_ControlsPad(&pads[0].button, &pads[0].stick_x, &pads[0].stick_y, &pads[0].right_stick_x, &pads[0].right_stick_y);
+    if (Port_ReportNoteBoxOpen()) {   // PORT (U59): F11's "what happened?" box is open: the game gets nothing
+        pads[0].button = 0;
+        pads[0].stick_x = pads[0].stick_y = 0;
+        pads[0].right_stick_x = pads[0].right_stick_y = 0;
+    }
     Port_ToolsSkipPad(&pads[0].button);   // PORT (stage T2): the skip tool's presses
     Port_ToolsBattleTick(&pads[0].button);   // PORT (stage T3): win / lose the battle
     Port_ToolsBattleStick(&pads[0].stick_x, &pads[0].stick_y);   // PORT (the spell tour): `walk` in a battle

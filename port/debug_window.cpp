@@ -103,6 +103,55 @@ class DebugWindow : public Ship::GuiWindow {
   public:
     using GuiWindow::GuiWindow;
 
+  private:
+    char mNoteText[240] = "";
+    int mNoteTag = 0, mNoteWeight = 2;
+    bool mNoteFocus = true;
+    void DrawNoteBox() {
+        static const char* const kTags[6] = { "bug", "feel", "ui", "art", "text", "idea" };
+        static const char* const kTagNames[6] = { "Bug", "Feel", "UI", "Art", "Text", "Idea" };
+        static const char* const kWeights[3] = { "1: polish", "2: a player would complain", "3: blocks play" };
+        ImGuiIO& io = ImGui::GetIO();
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x * 0.42f < 460.0f ? 460.0f : io.DisplaySize.x * 0.42f, 0.0f), ImGuiCond_Always);
+        ImGui::SetNextWindowFocus();
+        bool done = false, skip = false;
+        if (ImGui::Begin("Bug report: what happened?", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+                                                                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
+            ImGui::TextWrapped("The report is saved (its screenshot and save too). A few words make it much easier to fix.");
+            ImGui::Spacing();
+            for (int i = 0; i < 6; i++) {
+                if (i) ImGui::SameLine();
+                ImGui::RadioButton(kTagNames[i], &mNoteTag, i);
+            }
+            for (int i = 0; i < 3; i++) {
+                if (i) ImGui::SameLine();
+                ImGui::RadioButton(kWeights[i], &mNoteWeight, i + 1);
+            }
+            ImGui::Spacing();
+            if (mNoteFocus) {
+                ImGui::SetKeyboardFocusHere();
+                mNoteFocus = false;
+            }
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::InputTextWithHint("##whathappened", "What happened? (Enter: add it, Escape: skip)", mNoteText,
+                                         sizeof mNoteText, ImGuiInputTextFlags_EnterReturnsTrue))
+                done = true;
+            ImGui::Spacing();
+            if (ImGui::Button("Add note (Enter)")) done = true;
+            ImGui::SameLine();
+            if (ImGui::Button("Skip (Esc)") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) skip = true;
+        }
+        ImGui::End();
+        if (done || skip) {
+            Port_ReportNoteBoxDone(skip ? nullptr : kTags[mNoteTag], mNoteWeight, mNoteText);
+            mNoteText[0] = '\0';
+            mNoteTag = 0;
+            mNoteWeight = 2;
+            mNoteFocus = true;
+        }
+    }
+
   protected:
     void UpdateElement() override {
         // runs every frame, shown or not: F2 shows or hides the panel
@@ -127,6 +176,9 @@ class DebugWindow : public Ship::GuiWindow {
                         IM_COL32(175, 130, 240, 255), size * 0.3f, 0, 2.0f);
             dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), notice);
         }
+        // U59 (Jeremy, 2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the
+        // report, Escape skips (port/report.h). The pointer is up meanwhile (port/main.cpp) and the game gets no input.
+        if (Port_ReportNoteBoxOpen()) DrawNoteBox();
         // Alt+Enter: full screen or a window (Q46; libultraship's F11 for it is moved off, port/main.cpp)
         if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && (ImGui::IsKeyDown(ImGuiKey_LeftAlt) || ImGui::IsKeyDown(ImGuiKey_RightAlt)))
             if (auto w = gWindow.lock()) w->ToggleFullscreen();

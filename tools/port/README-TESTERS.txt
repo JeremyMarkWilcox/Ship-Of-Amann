@@ -31,7 +31,8 @@ Send reports to:   Email: jeremymarkwilcox@gmail.com      Discord: jerichoblack
   and that folder opens. Zip it and send it.
 - Something looks wrong (a hole in the floor, a wall you walk through, a floating object, a quest
   hint that makes no sense): stand right on the spot and press F11. A note at the top of the screen
-  shows the report's name; keep playing. When you quit, the reports folder opens: zip the report
+  shows the report's name and a box asks what happened: pick a type and how bad, type a line,
+  Enter (Escape skips). Then keep playing. When you quit, the reports folder opens: zip the report
   folders and send them, with a line about what you saw.
 - A freeze of 10 seconds also writes a report in crashes\.
 - F12 takes a plain screenshot into screens\.
