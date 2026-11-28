@@ -2935,6 +2935,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   sit on the black ragged plate (U69): the quit question, the shops', the loot's. Linux: 461 checks; `battle-info`,
   `mouse-shops`, `quit-game`, `fight` pass. (The scripts' sound SHA-1s on Linux differ from the standing Windows
   ones before these changes too: U58b gives the same on Linux.) Not seen on Windows.
+  (B104, Jeremy: in the N64 game the battle's pause menu is how you equip items, and it takes the turn. That is the
+  other way in: Start on the member's own turn, at the action menu (`LZBStart_to_cancel_Turn`: combat state 14,
+  isCombatPause false), opens the party page with its arrow to the options page and back; untouched, and a script
+  checked it: the party page, L to the options, R back to the party page. Jeremy's report came from Start during the
+  rat's turn: `PauseCombat` (state 27, isCombatPause true), the options page alone, where the arrow led nowhere.)
+- [x] **U74. The quest guide's marks on the world map: half size, a shape each** (2026-11-28; tracker Q80; Jeremy's
+  report 2026-11-28-115832: "should the quest stars be smaller than the player star on the map?", then "half the
+  size and two different shapes ... I will create 2 more basic icons for them later"). `WidgetMenuWorldMap::ShowMap`
+  (V3's + MAPS marks): a main step the party's marker star at half its size in gold, an optional one a 3 x 3 blue
+  square, centred where the full-size marks were. **Stand-ins: Jeremy will draw two small icons for them** (then
+  each mark draws its icon). 461 checks; `quest-guide` passes. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

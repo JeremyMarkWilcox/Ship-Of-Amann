@@ -5162,3 +5162,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/ui/menus/options/OptionsMenu.cpp` (the arrow), `src/ui/widgets/ChoiceDia.cpp` (the plate), `docs/BUGS.md`,
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `battle-info`, `mouse-shops`, `quit-game`, `fight` pass. Not seen: Windows.
+
+## 2026-11-28: U74, the quest guide's world-map marks half size, a shape each (Q80)
+- `src/ui/menus/WorldMap.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md` (also B104's two ways into the battle's pause).
+- Checked (Linux): 461 checks; `quest-guide` passes; a throwaway: Start on the turn opens the party page, L to the
+  options, R back. Not seen: Windows.

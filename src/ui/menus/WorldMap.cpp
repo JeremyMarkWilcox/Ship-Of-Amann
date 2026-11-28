@@ -94,12 +94,25 @@ bool WidgetMenuWorldMap::Init() {
             int cx, cy;
             float px, pz;
             if (!Port_GuideMapPlace(cur[i], &cx, &cy, &px, &pz)) continue;
-            WidgetBorg8* mark = WidgetB8(BORG8_WorldMapMarker);
+            // (U74, Jeremy 2026-11-28: half the party's marker and a shape each, so the party's own reads first: a main
+            // step the marker's star at half size in gold, an optional one a small blue square; stand-ins until
+            // Jeremy's two icons)
+            WidgetBorg8* mark = WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel);
+            s16 size = 4;
+            if (s->main && mark->borg8) {
+                size = (s16)((mark->borg8->dat.Width + 1) / 2);
+                if (size < 3) size = 3;
+            } else size = 3;
+            mark->SetWidth(size);
+            mark->SetHeight(size);
             if (s->main) mark->SetColor(230, 200, 120, 255);
             else mark->SetColor(110, 150, 255, 255);
             Link(mark);
-            mark->posX = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35 - 3;   // (the marker's own corner: the party's
-            mark->posY = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29 - 3;   //  sits at its cell's corner)
+            // (centred where the full-size mark was: its corner 3 up and left of the place)
+            mark->posX = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35 - size / 2;
+            mark->posY = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29 - size / 2;
+            mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + size;
+            mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + size;
         }
     }
     return true;
