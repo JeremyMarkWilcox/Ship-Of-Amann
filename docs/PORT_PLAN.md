@@ -3020,6 +3020,39 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   row's list check has the next round); `turn-order`, `fight`, `enhance-all`, `aim-info`, `battle-info` pass; a
   throwaway of four rounds: each new round began as the row had shown it ("the round as shown" 4 times), no row
   after the win. Not seen on Windows.
+- [x] **U76f. The side portraits hidden in the battle's pause too** (2026-11-28; tracker Q81; Jeremy's report
+  2026-11-28-171749: "Did we want the portraits to come back up on the sides when paused?", then "I agree": hide them).
+  The pause menu draws the battle's widgets through the widget handler, not `combatgui_render`, so U76's hiding missed
+  it. `WidgetBorg8Combat::Render` (used only for the side portraits, their crossbones and blips) now draws nothing with
+  TURN ORDER on; `combatgui_render` only leaves out the health bars (U76's per-frame `visible` swap taken out). Linux:
+  462 checks; `turn-order`, `fight`, `battle-info` pass. Not seen on Windows.
+- [x] **U77. The stone portals: "Portal found", and a question to travel** (2026-11-28; tracker Q82; Jeremy's report
+  2026-11-28-123457, "We should add a popup when the portal is 'found'", then "You need to find all of the portals that
+  connect to one another or else you can't use them ... let them know that they found it", "the pop up would just be
+  letting you know you found it until you can access it then a popup to travel should come up", no setting). **How the
+  portals work** (the ROM's map objects, listed with a new research table: check_borg's `AMANN_CELL_OBJECTS=<file>`,
+  every object of every cell with its place, flags and what its kind holds): each gate (the swirl, Borg 5 #3156, 12
+  placed) has a set-flag trigger (tangible: walking in sets it) and a door to its twin (not tangible: used with A) that
+  works only while the twin's flag is set. Gwernia Castle (4, 17,3) sets 2135, its door needs 2136; Erromon (7, 3,12)
+  sets 2136 (and 1145), its door needs 2135; the keep's two arches (6, 1,5) set 2132, their doors need 4300 (Shamsuk's
+  Tower) and 3644 (the Jundar halls, 11, 13,1, which sets 3644 and needs 2132); Shamsuk's inner arch (12, 7,17) needs
+  5542 (2132 and not 458) and its way to the forest is open; Chaos Island's cave (15, 3,1) sets 3267, which the island's
+  door (0, 6,23) needs; the forest clearing (0, 9,8) sets 2134 (and 53), its door to the tower's foot (0, 16,17) needs
+  the story's 458. `src/port/portal.cpp`: the gates' table (place, found flag, door name); `trigger_vobject_func` tells
+  it when a set-flag trigger sets a flag that was clear: at a gate, the walking popup "Portal found. Find its twin, and
+  you can travel between them." (or "...Its twin is found too: step into it to travel between them." when its door
+  works now); `ProcessVoxelObjects` each frame: standing inside an open gate's door asks "Travel through the portal?"
+  (the one-way question's box: Travel runs the door as A does, Stay holds until the player steps out; arriving in a
+  cell inside an open door holds the same way, so the twin doesn't ask on arrival). A at the door travels at once, as
+  shipped. New script `portals` (in everything.txt): the castle's gate (its note), Erromon's ("its twin is found
+  too"), into Erromon's open door: Stay keeps the party there (with no question that A would have travelled), then A
+  travels to the castle. Linux: 462 checks; `portals`, `chest-lock`, `trek-popup`, `quest-guide`, `tools-world`,
+  `door-arrivals`, `guide-o19` pass. Not seen on Windows.
+  **Also (B108, Jeremy's report 2026-11-28-172906: "The black screen pops up a little early before the screen comes up
+  and it really sticks around too long after battle victory screen closes"):** Q64's black middle behind the after-
+  battle pages was drawn whenever the victory's picture was; now only between the rolls, from `scrollLocation[0]` to
+  `[1]` (the span the page slides open in and closes from), and not before the page exists. A throwaway log on the
+  `turn-order` fight: 160-160 growing to 0-320 as the page opened, shrinking to nothing as it closed.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

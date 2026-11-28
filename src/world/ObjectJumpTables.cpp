@@ -31,6 +31,7 @@
 #include "dialogue/dialoug.h"
 #include "borg/freeQueue.h"
 #include "port/no_return.h"   // PORT (N2)
+#include "port/portal.h"   // PORT (U77)
 #include "port/record_steps.h"   // PORT (M20, from Eternal Chaos)
 #include "port/cart_travel.h"   // PORT (U33, Q36)
 
@@ -319,11 +320,14 @@ void monsterpary_func(voxelObject *v, u16 A, u16 B) {
 void trigger_vobject_func(voxelObject *v, u16 A, u16 B) {
     Trigger_dat *trig = &v->trigger;
     switch ((u16)trig->triggertype) {
-        case VTrigger_SetFlag:
+        case VTrigger_SetFlag: {
+            bool portWasSet = getEventFlag(trig->flagA) != 0;   // PORT (U77)
             setEventFlag(trig->flagA, true);
+            Port_PortalTriggered(trig->flagA, portWasSet);   // PORT (U77): a stone portal's gate touched: a note
             UnkVoxelFlagCheck;
             set_refObj_flag(v);
             break;
+        }
         case VTrigger_ChangeAni: {
             Borg7Header *b7 = GetVoxelFromObjectLink(gGlobals.gameVars.borg9DatPointer, v, VOXEL_Scene)
                                   ->scene.borgArray[0].b7;

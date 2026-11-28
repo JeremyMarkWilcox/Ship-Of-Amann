@@ -2218,6 +2218,7 @@ void CheckRejection() {
 void ListCellSpots(const char* path);   // (the cell tour; below)
 void ListDoors(const char* path);       // (the door tour; below)
 void ListStoryObjects(const char* path);   // (the story tour; below)
+void ListCellObjects(const char* path);    // (U77, the portals: every object; below)
 
 void CheckPipeline() {
     Section("D6 asset pipeline");
@@ -2292,6 +2293,7 @@ void CheckPipeline() {
     if (const char* spots = getenv("AMANN_CELL_SPOTS")) ListCellSpots(spots);   // the cell tour
     if (const char* doors = getenv("AMANN_DOORS")) ListDoors(doors);   // the door tour
     if (const char* story = getenv("AMANN_STORY_OBJECTS")) ListStoryObjects(story);   // the story tour
+    if (const char* all = getenv("AMANN_CELL_OBJECTS")) ListCellObjects(all);   // U77: every map object
     CheckRejection();
 }
 
@@ -2666,6 +2668,65 @@ void ListStoryObjects(const char* path) {
     for (int k = 0; k < 13; k++)
         if (perKind[k]) snprintf(kinds + strlen(kinds), sizeof kinds - strlen(kinds), " %s %u", kKinds[k], perKind[k]);
     Line("    story objects: %u in %u cells (%u hidden or unusable at a new game);%s; table in %s", listed, cells, hiddenNew, kinds, path);
+}
+
+// U77 (research for the portals' "found" note): every map object of the playable regions, written as a table to the
+// file AMANN_CELL_OBJECTS names (the full run only): its place, kind, header flags and bits, and what its kind holds
+// (a door's or a dialogue spot's destination, a trigger's kind and flags, a scene's models).
+void ListCellObjects(const char* path) {
+    FILE* out = fopen(path, "w");
+    if (!out) {
+        Line("    cell objects: can't write %s", path);
+        return;
+    }
+    static const char* const kKinds[] = {"scene", "container", "light", "audio", "wandernode", "monster", "refpoint", "door",
+                                         "camera", "dialogue", "trigger", "savepoint", "code"};
+    fprintf(out, "region\tcellX\tcellY\tobject\tkind\tx\ty\tz\tsize\tbits\tflagA\tflagB\tflagC\tlink0\tlink1\twhat\n");
+    u32 listed = 0;
+    const u32 regionCount = sizeof(kTourRegions) / sizeof(kTourRegions[0]);
+    for (u32 r = 0; r < regionCount; r++)
+        for (u32 i = 0; i < kTourRegions[r].count; i++) {
+            const mapDataList& m = kTourRegions[r].list[i];
+            if (m.mapShortA == 0 && m.MapShortB == 0) break;
+            if (!m.borg5 || !m.borg9 || get_borg_listing_type(m.borg9) != 9) continue;
+            clearBorgFlag();
+            Borg9Header* h = (Borg9Header*)getBorgItem(m.borg9);
+            if (!h) continue;
+            for (u32 v = 0; v < h->dat.voxelObjCount; v++) {
+                const voxelObject& V = h->dat.voxelObjs[v];
+                u16 type = V.header.type;
+                char what[120] = "";
+                if (type == VOXEL_Teleporter) {
+                    char name[17];
+                    memcpy(name, V.teleport.name, 16);
+                    name[16] = 0;
+                    snprintf(what, sizeof what, "%s to %u (%u,%u) point %u", name, V.teleport.MapDatA, V.teleport.MapShort1,
+                             V.teleport.MapShort2, V.teleport.refPoint_Pos);
+                } else if (type == VOXEL_Dialouge) {
+                    char name[57];
+                    memcpy(name, V.dialoug.name, 56);
+                    name[56] = 0;
+                    snprintf(what, sizeof what, "dialogue %u to %u (%u,%u) point %u %s", V.dialoug.borg_13, V.dialoug.MapDatA,
+                             V.dialoug.MapShortA, V.dialoug.MapShortB, V.dialoug.RefPointID, name);
+                } else if (type == VOXEL_Trigger)
+                    snprintf(what, sizeof what, "trigger kind %d flags %u %u %u", V.trigger.triggertype, V.trigger.flagA,
+                             V.trigger.flagB, V.trigger.flagC);
+                else if (type == VOXEL_Scene)
+                    snprintf(what, sizeof what, "models %u: %u %u %u flags 0x%x", V.scene.BorgCount, V.scene.borgArray[0].borgIndex,
+                             V.scene.borgArray[1].borgIndex, V.scene.borgArray[2].borgIndex, V.scene.sceneflags);
+                else if (type == VOXEL_MonsterParty)
+                    snprintf(what, sizeof what, "%s %04X", V.monster.borg_13 ? "talker" : "party", (u16)V.monster.entityID);
+                for (char* x = what; *x; x++) if (*x == '\t' || *x == '\n') *x = ' ';
+                fprintf(out, "%u\t%u\t%u\t%u\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t0x%04x\t%u\t%u\t%u\t%u\t%u\t%s\n", r, m.mapShortA,
+                        m.MapShortB, v, type <= 12 ? kKinds[type] : "?", V.header.pos.x, V.header.pos.y, V.header.pos.z,
+                        V.header.size, V.header.Bitfeild, V.header.flagA, V.header.flagB, V.header.flagC, V.header.LinkID[0],
+                        V.header.LinkID[1], what);
+                listed++;
+            }
+            n64BorgCollisionZone_free(h);
+        }
+    fclose(out);
+    Line("    cell objects: %u; table in %s", listed, path);
 }
 
 // ---- D18: everything ----

@@ -60,6 +60,7 @@ script camera
 script cart-travel
 script chaos-tower
 script chest-lock
+script portals
 script combat-speed
 script continue
 script controls

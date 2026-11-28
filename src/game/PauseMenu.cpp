@@ -119,9 +119,16 @@ Gfx* draw_screenshot_background(Gfx* g, u8 state) {
             // PORT (Q64, Jeremy: the strips above and below the page black, as on the N64): the victory's picture
             // shows at the window's sides only; the middle (the N64's screen, behind the TRAIN and TREASURE pages) black
             // (two rectangles: one from x 0 to the screen's width would span the wide window, DrawRectangle's H2)
+            // (U77b, Jeremy's report 2026-11-28-172906: the black came up before the page and stayed after it closed:
+            // now only between the rolls, as wide as the page is open: scrollLocation, the span the page slides in)
             if (gPortSnapshotVictory) {
-                g = DrawRectangle(g, 1, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 0, 255);
-                g = DrawRectangle(g, 0, 0, 1, SCREEN_HEIGHT, 0, 0, 0, 255);
+                s16 bx0 = pause->scrollLocation[0], bx1 = pause->scrollLocation[1];
+                if (bx0 < 0) bx0 = 0;
+                if (bx1 > SCREEN_WIDTH) bx1 = SCREEN_WIDTH;
+                if (pause->BigAssMenu && bx1 > bx0 && bx1 > 1) {   // (no page yet: none)
+                    g = DrawRectangle(g, bx0 > 1 ? bx0 : 1, 0, bx1, SCREEN_HEIGHT, 0, 0, 0, 255);
+                    if (bx0 < 1) g = DrawRectangle(g, 0, 0, 1, SCREEN_HEIGHT, 0, 0, 0, 255);
+                }
             }
         }
     } else {

@@ -5206,3 +5206,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `turn-order`, `fight`, `enhance-all`, `aim-info`, `battle-info` pass; a throwaway of
   four rounds (each began as shown). Not seen: Windows.
 
+## 2026-11-28: U76f, the side portraits hidden in the battle's pause too (Q81)
+- `include/ui/widgets/WidgetBorg8Combat.h`, `src/combat/ui/Gui.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order`, `fight`, `battle-info` pass. Not seen: Windows.
+
+## 2026-11-28: U77, the stone portals: "Portal found", and a question to travel; the victory's black with its page (Q82, B108)
+- `src/game/PauseMenu.cpp` (B108), `include/port/portal.h`, `src/port/portal.cpp` (new), `src/world/ObjectJumpTables.cpp` (the trigger's hook),
+  `src/world/VoxelFuncs.cpp` (the frame), `port/check_borg.cpp` (`AMANN_CELL_OBJECTS`), `tools/port/scripts/portals.txt`
+  (new), `tools/port/check/everything.txt`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `portals`, `chest-lock`, `trek-popup`, `quest-guide`, `tools-world`, `door-arrivals`,
+  `guide-o19`, `fight`, `turn-order`, `battle-info` pass. Not seen: Windows.
+

@@ -1,0 +1,31 @@
+# U77 (Jeremy's report 2026-11-28-123457): the stone portals' notes. Gwernia Castle's gate (4, 17,3) and Erromon's
+# (7, 3,12) are twins: walking into a gate sets its flag (2135, 2136), and each gate's door works once its twin's is set.
+# Walked into the castle's gate first: "Portal found. Find its twin..."; then Erromon's: "...Its twin is found too";
+# standing in Erromon's open gate asks "Travel through the portal?": Stay keeps the party there, A at the door still
+# travels (as shipped), to the castle. No screenshots. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\portals.txt
+
+skip-splash
+start-game
+warp 4 17 3 30.8 19.1                 # Gwernia Castle's portal: its trigger (flag 2135)
+expect popup-text find its twin timeout 300
+expect flag 2135 on
+wait 60
+press A                               # the note
+wait 60
+warp 7 3 12 0.2 11.0                  # Erromon's portal: its trigger (flag 2136); the castle's found
+expect popup-text its twin is found too timeout 300
+expect flag 2136 on
+wait 60
+press A
+wait 60
+walk-to 7.6 6.9                       # into the gate's door (open: 2135 set)
+wait 90
+press DDown                           # the question's Stay
+press A
+wait 120
+expect region 7                       # still in Erromon (with no question this A would have travelled)
+press A                               # A at the door: travels, as shipped
+wait-until region 4 timeout 900
+wait 120
+quit

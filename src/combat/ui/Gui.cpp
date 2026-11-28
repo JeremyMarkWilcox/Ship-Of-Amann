@@ -53,7 +53,6 @@ CombatPortrait* gCombatPortraits;  // PORT: was extern (N64 data block). zero in
 CombatRadarBlip* gCombatRadarBlips;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D8C)
 GuiAnimationManager* combat_gui_substruct;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D90)
 u32 combat_gui_flag;  // PORT: was extern (N64 data block). initial values from ROM 0xE3D94, filled at start-up (port/data_image.h)
-static u16 sPortBlipCount = 0;   // PORT (U76): the blips made (combat_gui_init_2), for TURN ORDER's hiding
 u8 combat_gui_incrementer;  // PORT: was extern (N64 data block). zero in the ROM too (0xE3D98)
 
 // Move the byte *p from its value now to <target> in <speed> frames.
@@ -289,36 +288,10 @@ Gfx * combatgui_render(Gfx *g,u8 delta){
   RSPFUNC6(g);
   three_combat_gui_funcs(delta);
   g = CombatTextboxWidget_Tick(g,delta);
-  // PORT (U76, Jeremy 2026-11-28: "new row replace them"): with TURN ORDER on the portraits at the sides, their blips
-  // and health bars are not drawn (only hidden for the frame: they keep moving and changing as the game has them)
-  if (Port_TurnOrderHidesSides()) {
-    u32 keepP[64], keepO[64], keepB[64];
-    u16 np = gCombatPortraitCount < 64 ? gCombatPortraitCount : 64;
-    for (u16 i = 0; i < np; i++) {
-      CombatPortrait *p = &gCombatPortraits[i];
-      keepP[i] = p->basePortait ? p->basePortait->visible : 0;
-      keepO[i] = p->Overlay ? p->Overlay->visible : 0;
-      keepB[i] = 0;
-      if (p->basePortait) p->basePortait->visible = 0;
-      if (p->Overlay) p->Overlay->visible = 0;
-    }
-    u16 nb = 0;
-    for (; gCombatRadarBlips && nb < 64 && nb < sPortBlipCount; nb++) {
-      CombatRadarBlip *b = &gCombatRadarBlips[nb];
-      keepB[nb] = b->widget ? b->widget->visible : 0;
-      if (b->widget) b->widget->visible = 0;
-    }
-    g = tick_and_render_widgets(g);
-    for (u16 i = 0; i < np; i++) {
-      CombatPortrait *p = &gCombatPortraits[i];
-      if (p->basePortait) p->basePortait->visible = keepP[i];
-      if (p->Overlay) p->Overlay->visible = keepO[i];
-    }
-    for (u16 i = 0; i < nb; i++)
-      if (gCombatRadarBlips[i].widget) gCombatRadarBlips[i].widget->visible = keepB[i];
-    return g;
-  }
+  // PORT (U76, Jeremy 2026-11-28: "new row replace them"): with TURN ORDER on the side portraits and their blips are
+  // not drawn (WidgetBorg8Combat::Render, U76f: the pause menu too) nor their health bars
   g = tick_and_render_widgets(g);
+  if (Port_TurnOrderHidesSides()) return g;
   return CombatDrawHealthbar(g,delta);
 }
 
@@ -345,7 +318,6 @@ void combat_gui_init_2(BaseWidget *parent,u8 enemies,u8 partySize){
   u8 i;
   u32 size = (u8)(enemies + partySize + SUMMON_PLACES) * sizeof(CombatRadarBlip);
   ALLOCS(gCombatRadarBlips,size,652);
-  sPortBlipCount = (u8)(enemies + partySize + SUMMON_PLACES);   // PORT (U76)
   N64memset(gCombatRadarBlips,0,size);
   // the party, right side
   for (i = 0; i < partySize; i++) {

@@ -30,6 +30,8 @@ If you played the first test build, start here. Each change is described in full
 - **The right stick in battle** turns the camera; press it in for the C buttons.
 - **Aiming** a bow, a thrown weapon or a flask steps from target to target.
 
+**The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
+
 **52 more bug fixes** (83 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes

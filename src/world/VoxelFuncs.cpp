@@ -16,6 +16,7 @@
 #include "globals.h"
 #include "world/vobjects.h"
 #include "port/no_return.h"   // PORT (U21): the one-way warning
+#include "port/portal.h"   // PORT (U77): the stone portals
 #include "port/cart_travel.h"   // PORT (U33, Q36)
 #include "port/pad.h"   // PORT (U35): the room cameras
 
@@ -45,6 +46,7 @@ void ProcessVoxelObjects(playerData* player) {
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     player->voxelReach = 100.0f;
     Port_NoReturnFrame(player);   // PORT (U21): a one-way spot answered Stay holds until the player steps off it
+    Port_PortalFrame(player);   // PORT (U77): standing in an open portal asks whether to travel
     Port_CartFrame();   // PORT (U33, Q36): a cart trip chosen starts once the carter's box has closed
     getZonePositionShorts(map, &player->collision.pos, &x, &z);
     CollideSection* section = getCollideSection(map, x, z);
