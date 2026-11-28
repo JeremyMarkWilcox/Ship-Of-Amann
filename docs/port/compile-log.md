@@ -5136,3 +5136,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `include/port/shadow_plate.h`, `src/port/shadow_plate.cpp`, `src/port/mouse_menu.cpp`, `src/port/button_icons.cpp`,
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `mouse-back` passes. Not seen: Windows.
+
+## 2026-11-28: U70, DETAILS without the painted C button, the player's button bare in brown (Q76)
+- `include/port/button_icons.h`, `src/port/button_icons.cpp` (the badge bare and brown),
+  `src/ui/menus/party/BigAssMenu.cpp` (the parchment patch), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `mouse-party` passes. Not seen: Windows (YOURS draws only there).

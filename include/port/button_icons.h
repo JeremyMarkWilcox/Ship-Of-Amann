@@ -16,8 +16,9 @@
 bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, float scaleX, float scaleY, u8 alpha);
 
 // An icon painted into a picture (the party pages' background, BORG8_PauseBGStats, has "DETAILS" with the C-down
-// button at (282-290, 211-219)): with YOURS a dark key cap over it, from (x0, y0) to (x1, y1) in the game's screen,
-// with the player's button for `chara` in it; nothing with ORIGINAL or without a name.
+// button at (282-290, 211-219)): with YOURS the player's button for `chara`, bare, in the page's brown, centred in
+// (x0, y0)-(x1, y1) in the game's screen (the caller covers the painted button first: U70); nothing with ORIGINAL or
+// without a name.
 Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1);
 
 // The setting (Controls: BUTTON ICONS: ORIGINAL / YOURS)

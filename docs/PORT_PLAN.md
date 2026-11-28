@@ -2896,6 +2896,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   black; #229's own use in the Controller Pak window untouched: no copy of the picture needed), its edges measured
   side by side (17 / 20 across, 11 / 15 down) so the solid middle is centred on the box; BACK's word 4 down (was 2);
   the DETAILS key cap (BUTTON ICONS: YOURS) drawn on the plate. 461 checks; `mouse-back` passes.
+- [x] **U70. DETAILS: the painted C button gone, the player's button bare in brown** (2026-11-28; tracker Q76;
+  Jeremy's report 2026-11-28-111410: "We should remove the C button icons because they serve no purpose. The k isn't
+  centered either. We can make the K with no bg if the c is gone and use brown color"). With BUTTON ICONS: YOURS, on
+  the party pages' background (`BORG8_PauseBGStats`: the party page, shops, lessons, results, loot) the C-down button
+  painted beside DETAILS (282-290, 211-219) is covered with the picture's own parchment from 13 px to its right
+  (`PauseWidget::Render`), and `Port_ButtonIconBadge` draws the player's button bare, in DETAILS' brown (127, 71, 61,
+  measured), centred on the button's place (was a dark key cap). ORIGINAL keeps the N64's painted button. 461
+  checks; `mouse-party` passes (Linux starts at ORIGINAL). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

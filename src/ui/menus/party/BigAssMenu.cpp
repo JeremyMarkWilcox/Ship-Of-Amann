@@ -29,6 +29,7 @@
 #include "port/picture.h"   // PORT (stage H3)
 #include "port/button_icons.h"   // PORT (U50, Q61)
 #include "port/mouse_menu.h"     // PORT (U60)
+#include "port/image2d.h"        // PORT (U70): the patch over the painted C button
 #include "port/port_log.h"
 
 // The sounds of the pause menu opening and closing.
@@ -279,7 +280,15 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                     Port_Log("button icons: the DETAILS key cap at (%d, %d), the page's picture %d", w->posX + 281,
                              w->posY + 210, w->borg8 ? (int)w->borg8->head.index : -2);
                 }
-                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 292, w->posY + 220);
+                // (U70, Jeremy: "remove the C button icons because they serve no purpose"): with YOURS the painted
+                // C-down button is covered with the page's own parchment (the picture's part 13 px to its right), then
+                // the player's button drawn bare in its place
+                if (Port_ButtonIconsEnabled() && w->borg8) {
+                    Port_Image2DScope port2d(PORT_2D_MENU);
+                    g = N64BorgImageDraw(g, w->borg8, w->posX + 281, w->posY + 210, 294, 210, 305, 221, 1.0f, 1.0f,
+                                         w->col.R, w->col.G, w->col.B, w->col.A);
+                }
+                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 292, w->posY + 221);
             }
         } else {
             // PORT (U60): only the page shown, at rest, gives the mouse its targets

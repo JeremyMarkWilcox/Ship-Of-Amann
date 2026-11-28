@@ -4,7 +4,6 @@
 #include "port/controls_help.h"
 #include "port/image2d.h"
 #include "port/port_log.h"
-#include "port/shadow_plate.h"   // U69b
 #include "borg/borg8.h"
 #include "globals.h"
 #include <cctype>
@@ -129,15 +128,15 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1) {
         labelW += font->kerning[Port_FontCellOf((u8)*p)];
     }
     if (labelW <= 0) return g;
-    // (the key cap: the game's ragged shadow in black, U69b, Jeremy: "that texture we added for back could be good for
-    // what K is on"; was a plain box as dark as the question boxes)
-    g = Port_ShadowPlate(g, x0, y0, x1, y1, 255);
+    // (U70, Jeremy 2026-11-28: "remove the C button icons ... make the K with no bg ... and use brown color": the caller
+    // has covered the painted button with the page's own parchment; the player's button is drawn bare, in the brown
+    // of the page's DETAILS, centred where the C-down button was. Was a dark key cap: U50, U69b's plate)
     float w = (float)(x1 - x0 - 2), h = (float)(y1 - y0 - 2);
     float s = w / labelW;
     if (h / font->charH < s) s = h / font->charH;
     float left = x0 + 1 + (w - labelW * s) / 2.0f, top = y0 + 1 + (h - font->charH * s) / 2.0f;
     u8 r, gr, b;
-    if (!Port_ButtonIconFaceColour(label, &r, &gr, &b)) r = gr = b = 235;   // (on the dark cap: white)
+    r = 127, gr = 71, b = 61;   // (U70: the brown of DETAILS, measured on Jeremy's screenshot)
     int rows = font->substruct0[font->fontIndex].rows;
     Port_Image2DScope port2d(PORT_2D_TEXT);
     for (const char* p = label; *p; p++) {

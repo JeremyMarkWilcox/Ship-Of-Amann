@@ -237,6 +237,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q73 | "BATTLE: THIS GAME" and the like push the left arrow under the scroll's roll | QoL | port | Low | Pause menu > Options: BATTLE, RULES, HELPERS | (none) | Done (U65): the titles BATTLE, RULES, HELPERS | `OptionsText_PageBattle` and the others. F11 report 2026-11-27-214209 | menus |
 | Q74 | A redrawn main font leaves the narrow font's spots (party lists, item details, save panels) in the old letters | QoL | port | Low | With a mod that redraws the main font | (none) | Done (U68): the narrow face made from the main one, its letters shrunk evenly (x 0.818) | `Port_FontSlimFromMain` (`font_slim.cpp`) | data check |
 | Q75 | The port's notes sit on plain square boxes | QoL | port | Low | BACK, Autosaving, the skip bar, the quest guide's hint, the controls pop-up | (none) | Done (U69): drawn on the game's ragged shadow picture (#229 ContPakBGShad) | `Port_ShadowPlate` (`shadow_plate.cpp`) | controls, conversation-skip, quest-guide |
+| Q76 | With BUTTON ICONS: YOURS, DETAILS still shows the N64's painted C button, the player's key off-centre on a dark cap | QoL | port | Low | The party pages (party page, shops, lessons, results, loot) | (none) | Done (U70): the painted button covered with the page's parchment, the player's button bare in DETAILS' brown, centred | `PauseWidget::Render`, `Port_ButtonIconBadge`. F11 report 2026-11-28-111410 | by hand |
 
 ## Details
 
