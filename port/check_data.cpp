@@ -91,6 +91,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "port/data_patch.h"   // U6-U8
 #include "port/save_picture.h"   // U58
 #include "port/font_slim.h"      // U68
+#include "port/turn_order.h"     // U76
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
 #include "data/itemDB.h"
@@ -2363,6 +2364,28 @@ static void CheckSavePicture() {
           noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
 }
 
+// PORT (U76): TURN ORDER's row: the round's turns from the one acting now, then the round again until 5 (a fighter's
+// second turn shows twice), the fallen left out; a made-up round (fighters 0 and 1, 1 with two turns).
+static void CheckTurnOrderList() {
+    const u8 round[3] = { 1, 0, 1 };
+    bool standing[256] = {};
+    standing[0] = standing[1] = true;
+    std::vector<u8> row;
+    Port_TurnOrderList(round, 3, 0, standing, 5, &row);
+    bool full = row == std::vector<u8>{ 1, 0, 1, 1, 0 };
+    Port_TurnOrderList(round, 3, 2, standing, 5, &row);
+    bool late = row == std::vector<u8>{ 1, 1, 0, 1, 1 };
+    standing[0] = false;
+    Port_TurnOrderList(round, 3, 1, standing, 5, &row);
+    bool fallen = row == std::vector<u8>{ 1, 1, 1, 1, 1 };
+    standing[1] = false;
+    Port_TurnOrderList(round, 3, 0, standing, 5, &row);
+    bool none = row.empty();
+    Check(full && late && fallen && none, "U76 TURN ORDER's row: from the round's start 1 0 1 then again to 5 (%s); from "
+          "its last turn 1, then the round (%s); a fallen fighter left out (%s); no one standing: empty (%s)",
+          full ? "yes" : "no", late ? "yes" : "no", fallen ? "yes" : "no", none ? "yes" : "no");
+}
+
 // PORT (U68): the narrow face made from a redrawn main sheet: a made-up HD sheet (k 4, IA16, two cells 8 x 10, the
 // first letter 6 wide, solid), shrunk by half into cells 6 x 5: the letter half as big (3 wide, marked to its width
 // with see-through white), the empty cell empty.
@@ -2694,6 +2717,7 @@ void CheckModList() {
     CheckButtonIcons();   // U50 (Q61)
     CheckSavePicture();   // U58
     CheckFontSlim();      // U68
+    CheckTurnOrderList();   // U76
 }
 
 void CheckMemoryLayout() {

@@ -1,9 +1,19 @@
-// Q57 (U51, the art audit; from Eternal Chaos's T4d): TURN ORDER (ORIGINAL / SHOWN). The round's coming turns drawn as
-// name tags along the top of the battle screen, from the fighter acting now (highlighted) to the round's last turn;
-// the party's names in blue, the enemies' in orange; the fallen left out. The order is the game's own (CombatTurn's,
-// drawn at the round's start): the strip only shows it. A text stand-in for a portrait strip (Jeremy's art, later).
-// Code: src/port/turn_order.cpp; called from Combat_Render (src/combat/GameCombat.cpp) after the battle's HUD.
+// Q57 (U51, the art audit; from Eternal Chaos's T4d): TURN ORDER (ORIGINAL / PORTRAITS). U76 (Jeremy 2026-11-28: "make
+// turns scroll with the icons of the heros and enemies across the top ... the text is just ugly"): the coming turns as
+// the fighters' portraits along the top, the one acting now leftmost (a little bigger), each on the black ragged plate
+// tinted blue (the party) or red (enemies). When a turn ends the row slides left. At least 5 portraits: past the round's
+// last turn the round's order repeats (so a fighter's second turn shows), though the game draws the next round's order
+// at random when it starts. With it on the game's own portraits at the sides (and their health bars) are hidden; the
+// fallen are left out. The order is the game's own (CombatTurn's): the row only shows it.
+// Code: src/port/turn_order.cpp; called from Combat_Render (src/combat/GameCombat.cpp) after the battle's HUD;
+// combatgui_render (src/combat/ui/Gui.cpp) asks Port_TurnOrderHidesSides.
 #pragma once
 #include "typedefs.h"
+#include <vector>
 
 Gfx* Port_TurnOrderDraw(Gfx* g);
+bool Port_TurnOrderHidesSides();   // TURN ORDER is on: the side portraits and their bars are not drawn
+// The row's fighters (combat entity indexes): order[current..count) whose `standing` is true, then the round's
+// order from its start again until there are at least `atLeast` (stops if no one in the round stands). The data check
+// tests it.
+void Port_TurnOrderList(const u8* order, int count, int current, const bool* standing, int atLeast, std::vector<u8>* out);

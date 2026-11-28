@@ -10,3 +10,6 @@
 // The plate over (x0, y0)-(x1, y1) in the game's screen pixels (its solid middle there, the soft edge past it), in
 // black (the picture's grey multiplied by black: U69b, Jeremy "closer to black") at `alpha` (0-255). Inside the caller's 2D drawing; the side scope moves it as any picture.
 Gfx* Port_ShadowPlate(Gfx* g, float x0, float y0, float x1, float y1, u8 alpha);
+// (U76) The same plate in a colour: drawn from a white copy of the picture (its see-through kept), so the colour shows
+// as itself (TURN ORDER's rims: the party blue, enemies red).
+Gfx* Port_ShadowPlateTinted(Gfx* g, float x0, float y0, float x1, float y1, u8 r, u8 gr, u8 b, u8 alpha);

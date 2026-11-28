@@ -44,7 +44,7 @@ wait 30
 expect enhance enemy-turns faster
 expect enhance potion-prices fair
 expect enhance aim-info full
-expect enhance turn-order shown
+expect enhance turn-order portraits
 expect enhance quest-guide 3
 expect enhance cart-travel on
 expect enhance draw-distance original

@@ -2962,6 +2962,23 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   characters (report 123554's was cut): 1,024. Linux: 461 checks; `quest-guide`, `guide-o19`, `chest-lock`,
   `mouse-back`, `mouse-menus`, `mouse-party`, `mouse-battle` pass. Not covered by a script: the walking click (a
   script's `mouse` clicks go to the menus' queue). Not seen on Windows.
+- [x] **U76. TURN ORDER as portraits along the top** (2026-11-28; tracker Q81; Jeremy's report 2026-11-28-123554:
+  "make turns scroll with the icons of the heros and enemies across the top ... The text is just ugly", then: the new
+  row replaces the side portraits, a toggle for one or the other; scroll right to left, the one going leftmost; at
+  least 5, repeating even with 2 fighters, so a double turn shows; nothing about targets (later); blue plates for the
+  heroes, red for enemies; allies' HP / stamina another way, later). TURN ORDER is now ORIGINAL / PORTRAITS (was
+  SHOWN: the name tags, gone; a saved 1 is PORTRAITS). `src/port/turn_order.cpp`: `Port_TurnOrderList` (the round's
+  turns from the one acting now, the fallen left out, then the round's order again until 5; the data check tests it)
+  and the draw: each fighter's portrait (the side portrait's loaded picture, by combat entity) 20 px, the leftmost 26,
+  on the black ragged plate in a colour (`Port_ShadowPlateTinted`: a white IA16 copy of #229, its alpha kept, so the
+  colour shows; party 70,120,235, enemies 205,45,40), from the window's left edge to its right; when the turn moves on
+  the row slides one place left in 10 frames, the one who acted sliding out and fading. The repeated part is this
+  round's order: the game shuffles the next round at its start (`CombatTurn::Init`), so past the round's end it shows
+  who has how many turns, not their exact order. `combatgui_render` (`Gui.cpp`): with it on, the side portraits,
+  crossbones, blips and health bars are hidden for the frame (their `visible` put back after: the game's animation and
+  state untouched). Help line: "THE NEXT TURNS AS PORTRAITS UP TOP" (the page's 272 px). Linux: 462 checks;
+  `turn-order` (its log rows: "Alaron, Giant Rat, Giant Rat, Giant Rat, Alaron" ...), `enhance-all`, `fight`,
+  `aim-info`, `battle-info` pass. Not seen: the row itself (the Linux check draws nothing) and Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

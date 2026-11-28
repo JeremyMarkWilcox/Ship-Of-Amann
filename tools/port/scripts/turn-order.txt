@@ -1,20 +1,21 @@
-# U51 (Q57, from Eternal Chaos's T4d): TURN ORDER: SHOWN. The round's coming turns as name tags along the top of the
-# battle screen: Alaron's tag (blue) and the rats' (orange), the one acting now highlighted. The order is the game's
-# own: the strip only shows it (the log's "turn order: ..." lines list the tags each time they change). A fight
-# against three Giant Rats, a screenshot on Alaron's turn, then a round on, then won. About a minute.
+# U51 (Q57, from Eternal Chaos's T4d), U76: TURN ORDER: PORTRAITS. The coming turns as portraits along the top of the
+# battle screen, the one acting now leftmost: Alaron's on a blue plate, the rats' on red; at least 5 (the round's order
+# repeats); the side portraits hidden. The order is the game's own: the row only shows it (the log's "turn order: ..."
+# lines list the row each time it changes). A fight against three Giant Rats, a screenshot on Alaron's turn, then a
+# round on, then won. About a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\turn-order.txt
 
 skip-splash
 start-game
-enhance turn-order shown
+enhance turn-order portraits
 god on
 encounter GiantRat GiantRat GiantRat
 wait-until game 2 timeout 600
 wait 240
-wait-until combat 1 timeout 1800     # Alaron's turn: the strip from him to the round's end
+wait-until combat 1 timeout 1800     # Alaron's turn: the row from him
 wait 60
 screenshot turn-order-01-strip
-press Z                              # end the turn: the rats act, the strip shortens
+press Z                              # end the turn: the rats act, the row slides left
 wait-until combat 1 timeout 3000
 wait 60
 screenshot turn-order-02-next-round

@@ -1,54 +1,148 @@
-// PORT (U51, Q57): TURN ORDER (port/turn_order.h), Eternal Chaos's T4d strip without its own rules.
+// PORT (U51, Q57; U76): TURN ORDER (port/turn_order.h): the coming turns as portraits along the top.
 #include "port/turn_order.h"
 #include "port/enhance.h"
 #include "port/picture.h"
+#include "port/image2d.h"
+#include "port/shadow_plate.h"
 #include "port/port_log.h"
 #include "globals.h"
 #include "combat/CombatStruct.h"
 #include "combat/CombatEntity.h"
+#include "combat/CombatGui.h"
 #include "combat/turn.h"
 #include "gameclasses/entity.h"
 #include "ui/font.h"
-#include "ui/widgets/BaseWidget.h"
+#include "ui/widgets/WidgetBorg8Combat.h"
 #include "borg/borg8.h"
 #include <cstdio>
 #include <string>
 
+extern u8 gCombatPortraitCount;
+extern CombatPortrait* gCombatPortraits;
+
+namespace {
+const int kAtLeast = 5;                 // (Jeremy: "the icons will always repeat (5) minimum")
+const float kBig = 26.0f, kSmall = 20.0f, kGap = 6.0f;   // the portraits' sizes (game pixels) and the space between
+const float kLeft = 8.0f, kTop = 6.0f;
+const int kSlideFrames = 10;            // a turn's slide
+const u8* sLastOrder = nullptr;         // the turn the row last showed
+int sLastCurrent = -1;
+u8 sLastHead = 0xFF;                    // its leftmost fighter (drawn sliding out)
+u32 sSlideStart = 0;
+bool sSliding = false;
+
+Borg8Header* PortraitOf(u8 index) {    // the fighter's portrait, as the game's side portraits have it loaded
+    for (u16 i = 0; i < gCombatPortraitCount; i++) {
+        CombatPortrait* p = &gCombatPortraits[i];
+        if (p->cEntIndex == index && p->basePortait && p->basePortait->borg8) return p->basePortait->borg8;
+    }
+    return nullptr;
+}
+
+// A slot's place along the row, p = 0 the leftmost (bigger), p fractional while sliding, p < 0 sliding out
+void Slot(float p, float* x, float* size) {
+    if (p < 1.0f) {
+        *size = kBig;
+        if (p > 0.0f) *size = kBig + (kSmall - kBig) * p;
+        *x = kLeft + p * (kBig + kGap);
+    } else {
+        *size = kSmall;
+        *x = kLeft + kBig + kGap + (p - 1.0f) * (kSmall + kGap);
+    }
+}
+
+Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
+    CombatEntity* e = index < 18 ? gCombatP->combatEnts[index] : nullptr;
+    if (!e) return g;
+    bool party = index < gCombatP->partyCount;
+    float y = kTop + (kBig - size) * 0.5f;
+    // the plate a little past the portrait: its rim shows the side (Jeremy: blue for the heroes, red for enemies)
+    float rim = 2.0f;
+    if (party) g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 70, 120, 235, alpha);
+    else g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 205, 45, 40, alpha);
+    Borg8Header* pic = PortraitOf(index);
+    if (pic && pic->dat.Width && pic->dat.Height) {
+        Port_Image2DScope port2d(PORT_2D_COMBAT);
+        g = Borg8_DrawSimple(g, pic, x, y, size / pic->dat.Width, size / pic->dat.Height, 255, 255, 255, alpha);
+    } else if (font_pointer && e->charSheetP) {   // (no portrait: the name's first letter)
+        char letter[2] = { e->charSheetP->name[0], 0 };
+        Color32 keep = font_pointer->col;
+        font_pointer->col.R = font_pointer->col.G = font_pointer->col.B = 255;
+        font_pointer->col.A = alpha;
+        Font::PrintMain(font_pointer, &g, letter, (s32)(x + size * 0.3f), (s32)(y + size * 0.2f), 0, 320, 0, 0, 320, 240,
+                        1.0f, 1.0f);
+        font_pointer->col = keep;
+    }
+    return g;
+}
+} // namespace
+
+void Port_TurnOrderList(const u8* order, int count, int current, const bool* standing, int atLeast, std::vector<u8>* out) {
+    out->clear();
+    if (!order || count <= 0) return;
+    for (int i = current; i < count; i++)
+        if (standing[order[i]]) out->push_back(order[i]);
+    bool any = false;
+    for (int i = 0; i < count; i++) any = any || standing[order[i]];
+    while (any && (int)out->size() < atLeast)
+        for (int i = 0; i < count && (int)out->size() < atLeast; i++)
+            if (standing[order[i]]) out->push_back(order[i]);
+}
+
+bool Port_TurnOrderHidesSides() {
+    return Port_Enhanced(PORT_ENH_TURN_ORDER) && gCombatP != nullptr;
+}
+
 Gfx* Port_TurnOrderDraw(Gfx* g) {
-    if (!Port_Enhanced(PORT_ENH_TURN_ORDER) || !gCombatP || !font_pointer) return g;
+    if (!Port_Enhanced(PORT_ENH_TURN_ORDER) || !gCombatP) return g;
     CombatTurn_s* t = &gCombatP->turn;
     if (!t->order || t->count == 0 || t->current >= t->count) return g;
-    const float scale = 0.55f;
-    const int y0 = 4;
-    int x = 6;
-    Port_PictureSideScope portSide(Port_PictureEdgeSide(-1));   // (at the window's left edge when wide)
-    Color32 keep = font_pointer->col;
-    std::string logLine;
-    for (int i = t->current; i < t->count && x < 300; i++) {
-        u8 index = t->order[i];
-        CombatEntity* e = index < 18 ? gCombatP->combatEnts[index] : nullptr;
-        if (!e || !e->charSheetP || Entity::isDead(e->charSheetP)) continue;
-        char name[24];
-        snprintf(name, sizeof name, "%.9s", e->charSheetP->name);
-        int w = Font::GetWidthScaled(font_pointer, name, scale);
-        if (x + w + 6 > 314) break;
-        bool party = index < gCombatP->partyCount;
-        bool now = i == t->current;
-        g = DrawRectangle(g, x, y0, x + w + 4, y0 + 10, now ? 90 : 0, now ? 70 : 0, 0, 170);   // (now: a warm tag)
-        font_pointer->col.R = party ? 120 : 235;
-        font_pointer->col.G = party ? 200 : 110;
-        font_pointer->col.B = party ? 255 : 90;
-        font_pointer->col.A = 255;
-        Font::PrintMain(font_pointer, &g, name, x + 2, y0, 0, 320, 0, 0, 320, 240, scale, scale);
-        x += w + 7;
-        logLine += logLine.empty() ? "" : ", ";
-        logLine += name;
+    bool standing[256] = {};
+    for (int i = 0; i < 18 && i < gCombatP->EntCount; i++) {
+        CombatEntity* e = gCombatP->combatEnts[i];
+        standing[i] = e && e->charSheetP && !Entity::isDead(e->charSheetP);
     }
-    font_pointer->col = keep;
+    std::vector<u8> row;
+    Port_TurnOrderList(t->order, t->count, t->current, standing, kAtLeast, &row);
+    if (row.empty()) return g;
+    // a turn on: the row slides one place left, the one who acted sliding out
+    u32 now = gCombatP->renderTicker;
+    if (t->order != sLastOrder || t->current != sLastCurrent) {
+        if (sLastCurrent >= 0 && sLastHead != 0xFF) {
+            sSliding = true;
+            sSlideStart = now;
+        }
+        sLastOrder = t->order;
+        sLastCurrent = t->current;
+    }
+    float f = 0.0f;   // 1 at a slide's start, 0 at rest
+    if (sSliding) {
+        u32 n = now - sSlideStart;
+        if (n >= (u32)kSlideFrames) sSliding = false;
+        else f = 1.0f - (float)n / kSlideFrames;
+    }
+    Port_PictureSideScope portSide(Port_PictureEdgeSide(-1));   // (at the window's left edge when wide)
+    float right = 320.0f + 2.0f * Port_PictureWideExtra() - 8.0f;   // (the window's width in game pixels)
+    if (sSliding && sLastHead != 0xFF && standing[sLastHead]) {
+        float x, size;
+        Slot(f - 1.0f, &x, &size);
+        g = DrawOne(g, sLastHead, x, size, (u8)(255.0f * f));
+    }
+    std::string logLine;
+    for (size_t i = 0; i < row.size(); i++) {
+        float x, size;
+        Slot((float)i + f, &x, &size);
+        if (x + size > right) break;
+        g = DrawOne(g, row[i], x, size, 255);
+        CombatEntity* e = gCombatP->combatEnts[row[i]];
+        logLine += logLine.empty() ? "" : ", ";
+        logLine += e->charSheetP->name;
+    }
+    if (!sSliding) sLastHead = row[0];
     static std::string lastLog;   // (the log: once per change of the coming turns)
     if (logLine != lastLog) {
         lastLog = logLine;
-        if (!logLine.empty()) Port_Log("turn order: %s", logLine.c_str());
+        Port_Log("turn order: %s", logLine.c_str());
     }
     return g;
 }

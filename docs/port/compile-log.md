@@ -5175,3 +5175,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `quest-guide`, `guide-o19`, `chest-lock`, `mouse-back`, `mouse-menus`, `mouse-party`,
   `mouse-battle` pass. Not seen: Windows.
+
+## 2026-11-28: U76, TURN ORDER as portraits along the top (Q81)
+- `include/port/turn_order.h`, `src/port/turn_order.cpp` (the row), `include/port/shadow_plate.h`,
+  `src/port/shadow_plate.cpp` (`Port_ShadowPlateTinted`), `src/combat/ui/Gui.cpp` (the side portraits hidden),
+  `include/port/enhance.h`, `src/port/enhance.cpp` (ORIGINAL / PORTRAITS), `port/check_data.cpp` (the row's list),
+  `tools/port/scripts/turn-order.txt`, `tools/port/scripts/enhance-all.txt`, `CHANGES.md`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order`, `enhance-all`, `fight`, `aim-info`, `battle-info` pass. Not seen: Windows.
+
