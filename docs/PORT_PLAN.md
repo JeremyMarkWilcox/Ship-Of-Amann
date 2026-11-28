@@ -2804,6 +2804,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Q58's darker brown; the slider and the arrows follow (they use the lines' colour); the highlight still pulses to the
   darker purple. The help line under the rule is white (225) in the pause menu, where it sits under the parchment's
   torn edge. Linux: 460 checks; `menus`, `pause` pass. The approved pause-options screenshots change.
+- [x] **U62. A way back from the name entry; the F11 box bigger; the pointer half the size; the input blocks logged**
+  (2026-11-27; tracker B97, Q69; Jeremy: "you cannot go back once you enter the rename page ... add a 'Back <-'";
+  the F11 box "was very small"; "shrink the cursor's two images in half"). The name entry (New Game, Rename) shows
+  "<B> BACK" under the keys in their colour (`InputMenu::portBack`); B or a click on it leaves the box as the cancel key
+  does (`PORT_MOUSE_BACK`: a click is B, lit gold under the pointer). The F11 box is half the window wide and its text
+  scaled to the window (twice ImGui's at 1440 high), with bigger buttons. The pointer pictures are drawn at half the
+  game pixel (`Port_CursorFactor`: 3 at 1440 high, was 6). Jeremy's report 2026-11-27-205851: two minutes on the
+  title's name entry with no click and no key reaching the game (the log has no button for that time; the pointer
+  still moved the key cursor), freed by the F11 box taking ImGui's focus. Not reproduced on Linux (B and the pause
+  menu's Rename close it there: `options: the name entry opened / closed` in the log now); as on 2026-11-25 (U50),
+  so the input-block line (`input blocks: window in front, keys, pad, mouse, active, focused`) is now always logged
+  when it changes (at most 300 lines; the hovered window with `AMANN_MOUSE_LOG`). Data check (460: the pointer's
+  sizes). `mouse-name` also clicks BACK first; `mouse-menus` passes.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

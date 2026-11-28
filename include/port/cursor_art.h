@@ -14,7 +14,7 @@
 
 // Each pixel of an RGBA picture (w x h) made a factor x factor block (hard edges). False for a bad size.
 bool Port_CursorScale(const u8* rgba, int w, int h, int factor, std::vector<u8>* out);
-// The game pixel's size in window pixels for a window this high (the 240 lines; at least 1)
+// The pointer pictures' pixel size in window pixels for a window this high: half the game pixel's (U62; at least 1)
 int Port_CursorFactor(int windowHeight);
 // Where the picture `name` (cursor.png, cursor-press.png) is looked for, in order
 std::vector<std::string> Port_CursorPaths(const std::string& exeDir, const std::string& name);

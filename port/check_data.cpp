@@ -2417,8 +2417,8 @@ static void CheckMouseMenus() {
                   big[(1 * 6 + 5) * 4 + 3] == 128 && big[(0 * 6 + 3) * 4] == 0;
     bool refused = !Port_CursorScale(tiny, 0, 1, 3, &big) && !Port_CursorScale(tiny, 2, 1, 0, &big);
     int f1440 = Port_CursorFactor(1440), f1080 = Port_CursorFactor(1080), f100 = Port_CursorFactor(100);
-    Check(blocks && refused && f1440 == 6 && f1080 == 5 && f100 == 1,
-          "mouse in menus (U46f): the pointer's picture in hard blocks at the game's pixel size (%s); a window 1440 high: "
+    Check(blocks && refused && f1440 == 3 && f1080 == 2 && f100 == 1,
+          "mouse in menus (U46f, U62): the pointer's picture in hard blocks at half the game's pixel size (%s); a window 1440 high: "
           "%d, 1080: %d, 100: %d", blocks ? "yes" : "no", f1440, f1080, f100);
 }
 

@@ -35,6 +35,7 @@ enum Port_MouseKind : u8 {
     PORT_MOUSE_BATTLE_GROUND,   // (U46e) an area spell's aim: the ground under the pointer
     PORT_MOUSE_OPTION_ALL,      // (Q65) the enhancement pages' ALL line: a click is C-UP; lit under the pointer
     PORT_MOUSE_NAME_KEY,        // (B95) the name entry's keys (index: the key): pointing selects it, a click is A
+    PORT_MOUSE_BACK,            // (U62) a "BACK" line: a click is B; lit under the pointer
 };
 
 // Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)

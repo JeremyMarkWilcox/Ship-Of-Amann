@@ -61,7 +61,7 @@ bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line
 void (*sSaver)(bool) = nullptr;
 
 const u16 kA = 0x8000, kDUp = 0x0800, kDDown = 0x0400, kDLeft = 0x0200, kDRight = 0x0100, kCLeft = 0x0002, kCRight = 0x0001,
-          kL = 0x0020, kR = 0x0010, kCUp = 0x0008;
+          kL = 0x0020, kR = 0x0010, kCUp = 0x0008, kB = 0x4000;
 const u8 kTint[4] = {255, 225, 150, 255};   // (the title's gold: a lit arrow, as U45c's)
 
 // (U46b) The party menu (the pause menu's party page, a shop, a trainer), when it is open
@@ -168,6 +168,8 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
             return e.index < 0 ? kCLeft : kCRight;
         case PORT_MOUSE_OPTION_ALL:   // (Q65) only a click
             return click ? kCUp : 0;
+        case PORT_MOUSE_BACK:         // (U62) only a click
+            return click ? kB : 0;
         case PORT_MOUSE_NAME_KEY:     // (B95) the name entry: the key pointed at, a click types it
             ((InputMenu*)e.widget)->PortMouseKey((u16)e.index);
             return click ? kA : 0;
@@ -392,7 +394,7 @@ void Port_MouseFrameDone() {
         // (U46c) the party page's page arrows and list title light up under the pointer (their own colour back after;
         // only while the picture is still a target, so never on a freed one)
         BaseWidget* lit = hit >= 0 && ((targets[hit].kind == PORT_MOUSE_PARTY && targets[hit].index >= 200) ||
-                                       targets[hit].kind == PORT_MOUSE_PAGE_ARROW)
+                                       targets[hit].kind == PORT_MOUSE_PAGE_ARROW || targets[hit].kind == PORT_MOUSE_BACK)
                               ? targets[hit].widget : nullptr;
         if (lit != sTinted) {
             if (sTinted)

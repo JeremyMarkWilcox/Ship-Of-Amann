@@ -112,12 +112,19 @@ class DebugWindow : public Ship::GuiWindow {
         static const char* const kTagNames[6] = { "Bug", "Feel", "UI", "Art", "Text", "Idea" };
         static const char* const kWeights[3] = { "1: polish", "2: a player would complain", "3: blocks play" };
         ImGuiIO& io = ImGui::GetIO();
+        // (U62, Jeremy 2026-11-27: "very small"): sized to the window, its text too (twice ImGui's at 1440 high)
+        float scale = io.DisplaySize.y / 720.0f;
+        if (scale < 1.0f) scale = 1.0f;
+        float width = io.DisplaySize.x * 0.5f;
+        if (width < 460.0f * scale) width = 460.0f * scale;
+        if (width > io.DisplaySize.x * 0.9f) width = io.DisplaySize.x * 0.9f;
         ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x * 0.42f < 460.0f ? 460.0f : io.DisplaySize.x * 0.42f, 0.0f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
         ImGui::SetNextWindowFocus();
         bool done = false, skip = false;
         if (ImGui::Begin("Bug report: what happened?", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
                                                                   ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
+            ImGui::SetWindowFontScale(scale);
             ImGui::TextWrapped("The report is saved (its screenshot and save too). A few words make it much easier to fix.");
             ImGui::Spacing();
             for (int i = 0; i < 6; i++) {
@@ -138,9 +145,10 @@ class DebugWindow : public Ship::GuiWindow {
                                          sizeof mNoteText, ImGuiInputTextFlags_EnterReturnsTrue))
                 done = true;
             ImGui::Spacing();
-            if (ImGui::Button("Add note (Enter)")) done = true;
+            ImVec2 button(ImGui::GetFontSize() * 9.0f, ImGui::GetFrameHeight() * 1.4f);
+            if (ImGui::Button("Add note (Enter)", button)) done = true;
             ImGui::SameLine();
-            if (ImGui::Button("Skip (Esc)") || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) skip = true;
+            if (ImGui::Button("Skip (Esc)", button) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) skip = true;
         }
         ImGui::End();
         if (done || skip) {

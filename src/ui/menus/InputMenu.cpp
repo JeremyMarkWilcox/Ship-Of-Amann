@@ -79,6 +79,13 @@ void InputMenu::InitMenu(char* name) {
         k++;
     }
     sub->arrayMenu->Tick();
+    // PORT (U62, Jeremy 2026-11-27: "you cannot go back once you enter the rename page ... add a 'Back <-'"): the way
+    // out shown under the keys, in their colour: B (the font's B button) or a click on it, as the cancel key does
+    portBack = WClipTXTSafe((char*)"\x80 BACK");
+    portBack->SetCoords(SCREEN_CENTERW - portBack->GetWidth() / 2, 184);
+    if (gGlobals.pause.BigAssMenu == NULL) portBack->SetColor(225, 225, 225, col.A);
+    else portBack->SetColor(130, 80, 80, col.A);
+    Link(portBack);
 
     ALLOCS(sub->entry, IMNameLength + 1, 0x77);
     sub->cursor = WidgetB8(BORG8_WhiteSquare15px);
@@ -163,6 +170,9 @@ Gfx* InputMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         Port_MouseTarget(PORT_MOUSE_NAME_KEY, this, k, key->posX - 3, key->posY - 2, key->posX + key->GetWidth() + 3,
                          key->posY + key->GetHeight() + 2);
     }
+    if (portBack)   // (U62)
+        Port_MouseTarget(PORT_MOUSE_BACK, portBack, 0, portBack->posX - 4, portBack->posY - 2,
+                         portBack->posX + portBack->GetWidth() + 4, portBack->posY + portBack->GetHeight() + 2);
     Port_MouseModalEnd();
     return RenderChildren(g, x0, y0, x1, y1);
 }

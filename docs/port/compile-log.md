@@ -5069,3 +5069,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   line in the pause menu), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 460 checks; `mouse-menus`, `mouse-party`, `menus`, `pause` pass. Not seen: Windows. The note box
   (U59) hadn't been seen either: the exe Jeremy ran was built before it.
+
+## 2026-11-27: U62, BACK on the name entry, the F11 box bigger, the pointer half, the input blocks logged (B97, Q69)
+- `include/ui/widgets/InputMenu.h`, `src/ui/menus/InputMenu.cpp` (BACK), `include/port/mouse_menu.h`,
+  `src/port/mouse_menu.cpp` (`PORT_MOUSE_BACK`), `port/debug_window.cpp` (the box's size and text),
+  `include/port/cursor_art.h`, `src/port/cursor_art.cpp`, `port/check_data.cpp` (the pointer at half),
+  `port/main.cpp` (the input-block line always), `src/ui/menus/options/OptionsConfigControl.cpp` (the name entry's
+  opening and closing logged), `tools/port/scripts/mouse-name.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `mouse-name` (BACK clicked), `mouse-menus` pass; `--syntax` ok. Not seen: Windows.

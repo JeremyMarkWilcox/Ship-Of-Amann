@@ -1206,12 +1206,16 @@ int main(int argc, char** argv) {
             }
             bool overGui = !capture && deck && deck->MouseGameInputBlocked();
             {   // (2026-11-25, Jeremy: switching between the pad and the mouse, no input reached the game any more)
-                // AMANN_MOUSE_LOG: libultraship's input blocks and the ImGui windows that hold the input, when they change
+                // libultraship's input blocks and the ImGui windows that hold the input, when they change: always since
+                // U62 (2026-11-27: on the title's name entry no click and no key reached the game for two minutes, the
+                // pointer still moving the key; the F11 box's focus freed it). The window under the pointer only with
+                // AMANN_MOUSE_LOG (it changes at every edge); at most 300 lines a run.
                 static const bool blockLog = getenv("AMANN_MOUSE_LOG") != nullptr;
-                if (blockLog && deck) {
+                static int blockLines = 0;
+                if (deck && blockLines < 300) {
                     ImGuiContext* ctx = ImGui::GetCurrentContext();
                     std::string active = ctx && ctx->ActiveIdWindow ? ctx->ActiveIdWindow->Name : "-";
-                    std::string hovered = ctx && ctx->HoveredWindow ? ctx->HoveredWindow->Name : "-";
+                    std::string hovered = !blockLog ? "(AMANN_MOUSE_LOG)" : ctx && ctx->HoveredWindow ? ctx->HoveredWindow->Name : "-";
                     std::string focused = ctx && ctx->NavWindow ? ctx->NavWindow->Name : "-";
                     char state[512];
                     int osFocus = -1;   // (the window has Windows' focus: keys and pads go to the window in front)
@@ -1227,6 +1231,7 @@ int main(int argc, char** argv) {
                     static std::string last;
                     if (last != state) {
                         last = state;
+                        blockLines++;
                         Port_Log("input blocks: %s", state);
                     }
                 }

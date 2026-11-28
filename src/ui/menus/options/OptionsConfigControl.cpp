@@ -22,6 +22,7 @@
 #include "port/picture.h"   // PORT (stage H): the picture line
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
+#include "port/port_log.h"  // PORT (U62): the name entry opened and closed, in the log
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
@@ -42,12 +43,14 @@ void selectResMode(u8 mode) {
 // The name entry was closed.
 void OptionsConfig_NameEntryClosed(BaseWidget* w) {
     ((OptionsConfigSubstruct*)w->substruct)->renameOpen = false;
+    Port_Log("options: the name entry closed");   // PORT (U62)
 }
 
 // Open the name entry for the hero's name.
 u8 Options_RenameMenu(BaseWidget* w) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)w->substruct;
     sub->renameOpen = true;
+    Port_Log("options: the name entry opened");   // PORT (U62)
     if (sub->nameEntry == NULL) {
         sub->nameEntry = new InputMenu(PARTY->Members[0]->name);
         Utilities::MoveWidget2(sub->nameEntry, w->posX, w->posY);
