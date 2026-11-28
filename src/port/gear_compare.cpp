@@ -201,16 +201,19 @@ void WidgetItemDetail::PortGearCompare(ItemInstance* item, u16 contentEnd, u16 f
     }
     // who else in the party can
     std::string also;
-    int others = 0;
+    int others = 0, members = 0;
     char reason[48];
     for (int m = 0; m < MAXPARTY; m++) {
         CharSheet* o = PARTY->Members[m];
+        if (o && o != c) members++;
         if (!o || o == c || o == owner || Wears(o, item) || Port_GearWhyNot(o, item, reason)) continue;
         also += also.empty() ? "Also: " : ", ";
         also += o->name;
         others++;
     }
-    {
+    // (U71, Jeremy's report 2026-11-28-113745: "Does the 'No one else can' line really have to be there?": not when
+    // there is no one else in the party)
+    if (members) {
         Line l;
         if (others) snprintf(l.left, sizeof l.left, "%s", also.c_str());
         else snprintf(l.left, sizeof l.left, "No one else can");

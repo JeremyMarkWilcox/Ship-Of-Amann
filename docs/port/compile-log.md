@@ -5146,3 +5146,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/ui/menus/party/BigAssMenu.cpp` (no patch), `src/port/button_icons.cpp`, `include/port/button_icons.h`
   (comments), `src/port/guide.cpp` (the lines 3 down), `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `quest-guide` passes. Not seen: Windows.
+
+## 2026-11-28: U71, GEAR COMPARE's "No one else can" only with others in the party (Q77)
+- `src/port/gear_compare.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `gear-compare`, `gear-slots` pass. Not seen: Windows.

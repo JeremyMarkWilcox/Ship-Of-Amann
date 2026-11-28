@@ -2909,6 +2909,10 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   found with Jeremy); the player's button stays bare and brown. The quest guide's hint lines 3 down in their plate
   (was 1; Jeremy's report 2026-11-28-111956: "center the quest lines in the black png box"). 461 checks;
   `quest-guide` passes.
+- [x] **U71. GEAR COMPARE: no "No one else can" with no one else** (2026-11-28; tracker Q77; Jeremy's report
+  2026-11-28-113745: "Does the 'No one else can' line really have to be there?"). The item details' last line (who
+  else in the party can equip it) is left out while the party is one member (`gear_compare.cpp`); with others it
+  stays ("Also: ..." or "No one else can"). 461 checks; `gear-compare`, `gear-slots` pass.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
