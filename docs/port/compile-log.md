@@ -5184,3 +5184,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `turn-order`, `enhance-all`, `fight`, `aim-info`, `battle-info` pass. Not seen: Windows.
 
+## 2026-11-28: U76b, the portrait row centred, spaced, filling the top (Q81)
+- `include/port/turn_order.h`, `src/port/turn_order.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order` passes; a throwaway fight with 8 rats. Not seen: Windows.
+

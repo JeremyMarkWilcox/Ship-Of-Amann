@@ -2979,6 +2979,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   state untouched). Help line: "THE NEXT TURNS AS PORTRAITS UP TOP" (the page's 272 px). Linux: 462 checks;
   `turn-order` (its log rows: "Alaron, Giant Rat, Giant Rat, Giant Rat, Alaron" ...), `enhance-all`, `fight`,
   `aim-info`, `battle-info` pass. Not seen: the row itself (the Linux check draws nothing) and Windows.
+- [x] **U76b. The portrait row centred, spaced, filling the top** (2026-11-28; tracker Q81; Jeremy's report
+  2026-11-28-134116, "spaced more ... the border/bg about half of what sticks out", and: "centered and (5) in the min.
+  It should take up the entire top with about half a portrait space in larger battles"). Half a portrait (10 px)
+  between portraits and at the window's ends; the row centred; as many as the round's turns or the fighters standing
+  (a slow fighter acts every other round), at least 5, at most what fits (14 in Jeremy's 2560 x 1369 window, 10 in
+  4:3); the plate the portrait's own size (only its soft edge shows: about half the rim before); while sliding the last
+  one fades in at the row's end. The log's row lines add the round's turns, the fighters standing and what fits.
+  Linux: 462 checks; `turn-order` passes; a throwaway with 8 rats (5 in the fight, a round of 5). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
