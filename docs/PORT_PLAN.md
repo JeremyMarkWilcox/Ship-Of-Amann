@@ -2788,6 +2788,22 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   read nothing (`Controller::ReadInput`); the game itself runs on, since the report's screenshot and save are taken
   at its next frames. Not opened in a script, nor when the F2 panel's note box had a note. Linux: 460 checks (the box
   is Windows-only drawing); not seen on Windows.
+- [x] **U60. The pause menu's other pages took the mouse on the party page** (2026-11-27; tracker B96; Jeremy's F11
+  reports 2026-11-27-201906 and -202112: the double arrow worked only as a right arrow, a hidden left arrow lit above
+  it, and clicking in the inventory list "switches the section" while its highlight stayed put). The pause menu draws
+  all three pages and moves the hidden ones aside, but not all their widgets move: the calendar's mouse arrow (U46d) is
+  not linked, and the options page's list is unlinked while a setting page is open. Their targets stood on the party
+  page, drawn after it, so they won: the options arrow (R) over the double arrow's right, the calendar arrow (L) above
+  it, the options list (Load, Save, ...) over the inventory list. Now only the page shown, at rest, adds targets
+  (`PauseWidget::Render` around each other page: `Port_MouseTargetsOff`). Linux: 460 checks; `mouse-menus`,
+  `mouse-party`, `menus`, `pause` pass. Not seen on Windows.
+- [x] **U61. The pause menu's options in the party page's colour, the help line white** (2026-11-27; tracker Q68; Jeremy's
+  F11 report 2026-11-27-202006: "the font in the options is a very dark brown ... it should be the same color on the
+  character menu screen and the bottom should be white since it is mostly off of the page"). The pause menu's options
+  lines go back to COLOR_RED1 (130, 80, 80), the colour of the party page's lists and the game's own for them, over
+  Q58's darker brown; the slider and the arrows follow (they use the lines' colour); the highlight still pulses to the
+  darker purple. The help line under the rule is white (225) in the pause menu, where it sits under the parchment's
+  torn edge. Linux: 460 checks; `menus`, `pause` pass. The approved pause-options screenshots change.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

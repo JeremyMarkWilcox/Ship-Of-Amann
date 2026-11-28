@@ -339,6 +339,14 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         col.G = 42;
         sub->blue0 = 34;
         col.B = 34;
+        // PORT (U61, Jeremy 2026-11-27: "it should be the same color on the character menu screen"): back to the party
+        // page's list colour (COLOR_RED1, the game's own for these lines), over Q58's darker brown
+        sub->red0 = 130;
+        col.R = 130;
+        sub->green0 = 80;
+        col.G = 80;
+        sub->blue0 = 80;
+        col.B = 80;
         sub->red1 = 103;
         sub->green1 = 70;
         sub->blue1 = 60;
@@ -457,6 +465,9 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         // (U54, Jeremy 2026-11-26: "the purple kind of breaks the vibe and isn't as readable as white": the lines'
         // own colour, white on the title's dark panel, the scroll lists' brown on the parchment; was OPTIONS_ACCENT)
         sub->HelpText->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
+        // (U61, Jeremy 2026-11-27: "the bottom should be white since it is mostly off of the page": in the pause menu the
+        // line sits under the parchment's torn edge, so white there too)
+        if (!sub->fromTitle) sub->HelpText->SetColor(225, 225, 225, sub->alpha0);
         sub->HelpText->boundX1 = OPTIONS_HELP_X1;   // (B92: every help line is measured against this: the data check)
         Link(sub->HelpText);
     }

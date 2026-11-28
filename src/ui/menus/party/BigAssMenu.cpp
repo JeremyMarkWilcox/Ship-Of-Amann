@@ -28,6 +28,7 @@
 #include "ui/widgets/Utilities.h"
 #include "port/picture.h"   // PORT (stage H3)
 #include "port/button_icons.h"   // PORT (U50, Q61)
+#include "port/mouse_menu.h"     // PORT (U60)
 #include "port/port_log.h"
 
 // The sounds of the pause menu opening and closing.
@@ -281,7 +282,13 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                 g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 292, w->posY + 220);
             }
         } else {
+            // PORT (U60): only the page shown, at rest, gives the mouse its targets
+            bool offPage = false;
+            for (u8 i = 0; i < 3; i++)
+                if (w == sub->pauseMenuSections[i]) offPage = i != sub->PauseMenuSection || sub->isScrolling;
+            if (offPage) Port_MouseTargetsOff(true);
             g = w->Render(g, cx0, y0, cx1, y1);
+            if (offPage) Port_MouseTargetsOff(false);
         }
     }
     {

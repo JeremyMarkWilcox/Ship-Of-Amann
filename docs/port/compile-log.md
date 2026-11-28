@@ -5062,3 +5062,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`, `tools/port/README-TESTERS.txt`.
 - Checked (Linux): 460 checks; `--syntax` ok for `port/main.cpp` and `port/debug_window.cpp`. Scripts never open the
   box. Not seen: Windows (the box, the pointer).
+
+## 2026-11-27: U60 + U61, the pause pages' mouse targets (B96); the options' colours (Q68)
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`Port_MouseTargetsOff`), `src/ui/menus/party/BigAssMenu.cpp`
+  (the pages not shown add no targets), `src/ui/menus/options/OptionsConfig.cpp` (COLOR_RED1 lines, the white help
+  line in the pause menu), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `mouse-menus`, `mouse-party`, `menus`, `pause` pass. Not seen: Windows. The note box
+  (U59) hadn't been seen either: the exe Jeremy ran was built before it.

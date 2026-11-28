@@ -56,6 +56,7 @@ BaseWidget* sDragWidget = nullptr;
 int sDragLine = -1;
 u32 sLeftDone = 0;
 bool sEnabled = true;
+int sTargetsOff = 0;   // (U60) a pause page off screen is being drawn
 bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line, so the other scripts and their sounds are as before)
 void (*sSaver)(bool) = nullptr;
 
@@ -246,7 +247,7 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
 void Port_MouseScriptUse() { sScriptUsed = true; }
 
 void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1) {
-    if (!sEnabled || x1 <= x0 || y1 <= y0) return;
+    if (!sEnabled || sTargetsOff || x1 <= x0 || y1 <= y0) return;
     float shift = Port_PictureSideShift();
     // (U46b) nothing off the window: the pause menu draws its other pages beside the shown one, off screen (their
     // lists counted, the pointer stayed up in a shop whose own lists weren't targets)
@@ -323,6 +324,8 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
 }
 
 bool Port_MouseIsLit(BaseWidget* picture) { return picture && picture == sTinted; }
+
+void Port_MouseTargetsOff(bool off) { sTargetsOff += off ? 1 : -1; }
 
 void Port_MouseModalBegin() {
     if (sModalDepth++ == 0) sModalCurrent = ++sModalCount;
