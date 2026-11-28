@@ -5223,3 +5223,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `mouse-battle`, `mouse-battle-2`, `aim-info` pass. Not seen: Windows.
 
+## 2026-11-28: U78b, the victory's darkening at 90% (B108)
+- `src/game/PauseMenu.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks. Not seen: Windows.
+

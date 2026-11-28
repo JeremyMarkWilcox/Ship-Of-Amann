@@ -91,7 +91,8 @@ bool set_screenshot_tint() {
 
 // Draw the paused picture behind the menu (only its top and bottom when the menu covers the rest).
 // (The ROM masks the width again, as if it went through a signed short: hence the casts.)
-static const float kPortVictoryDim = 153.0f;   // PORT (U78): the victory's darkening at its fullest (60% of 255)
+static const float kPortVictoryDim = 230.0f;   // PORT (U78, U78b): the victory's darkening at its fullest (90% of 255:
+                                               // Jeremy, it hides the change from the battle's place to the map's)
 Gfx* draw_screenshot_background(Gfx* g, u8 state) {
     Port_Image2DScope port2d(PORT_2D_PICTURE);   // PORT (stage F): the 2D filter's kind
     PauseVars* pause = &gGlobals.pause;
@@ -127,7 +128,7 @@ Gfx* draw_screenshot_background(Gfx* g, u8 state) {
                 if (bx0 < 0) bx0 = 0;
                 if (bx1 > SCREEN_WIDTH) bx1 = SCREEN_WIDTH;
                 // (U78, Jeremy: "the black bg should cover the entire screen ... Having only the middle is jarring",
-                // "not sure if 40 - 70% alpha would look better": the whole window darkened, 60% black with the page fully
+                // "not sure if 40 - 70% alpha would look better", then 90%: the whole window darkened, 90% black with the page fully
                 // open, fading in and out as it opens and closes; a rectangle from x 0 to the screen's width spans the
                 // wide window)
                 if (pause->BigAssMenu && bx1 > bx0) {   // (no page yet: none)

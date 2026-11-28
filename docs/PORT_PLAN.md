@@ -3059,7 +3059,8 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   pressing the gamepad buttons when it should change when the controller connects"; in battle "hover over and left
   click an enemy ... feel redundant rather than selecting with a click and attacking with the next like usual").
   `draw_screenshot_background`: the victory's picture darkened over the whole window (one rectangle from 0 to the
-  screen's width spans it), 60% black (`kPortVictoryDim` 153) with the page fully open, in step with how far it is open
+  screen's width spans it), 90% black (`kPortVictoryDim` 230; first 60%, then Jeremy: "make it like 90% alpha because
+  it is hiding the transition between the battle level and the world") with the page fully open, in step with how far it is open
   (`scrollLocation`). `port/main.cpp`: the controls' input read counts the pads on port 0 each frame: one connecting
   (or there at the first frame) sets the labels to the pad's, the last one going to the keyboard's (logged; a key or a
   button pressed still decides after). `Port_MouseBattleApply`: pointing at a fighter no longer aims; a click aims at it,
