@@ -1,7 +1,8 @@
 // PORT (U46e, the mouse's second round): choosing a battle target with the mouse (port/mouse_menu.h). While the
 // player chooses whom an attack, a one-target spell or a throw / shot is for (combat states 9, 10, 18), every fighter
-// who may be chosen is a target on the screen: pointing at one chooses it (the cursor, the attacker facing it and, for
-// a throw, the marker; the camera stays put, so the fighters don't slide under the pointer), a click confirms it (A).
+// who may be chosen is a target on the screen: a click on one chooses it (the cursor, the attacker facing it and, for
+// a throw, the marker; the camera stays put, so the fighters don't slide under the pointer), a click on the one chosen
+// confirms it (A) (U78: pointing alone chose it before).
 // While an area spell is aimed (state 11) the whole screen is a target: the marker follows the point of the ground
 // under the pointer, held within the spell's range as the stick holds it, and a click casts.
 //
@@ -174,7 +175,12 @@ u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click) {
         u8 state = 0;
         CombatSubstructB* list = ChoosingList(&state);
         if (!list || index < 0 || index >= 18 || !list->canTarget[index]) return 0;
-        if (list->cursor != (u8)index && Targets_SetCursor(list, index)) {
+        // (U78, Jeremy 2026-11-28: pointing and clicking "feel redundant rather than selecting with a click and attacking
+        // with the next like usual": pointing no longer aims; a click on a fighter aims at it, a click on the one aimed at
+        // confirms, as A)
+        if (!click) return 0;
+        if (list->cursor == (u8)index) return kA;
+        if (Targets_SetCursor(list, index)) {
             CombatEntity* me = gCombatP->current_Ent;
             CombatEntity* target = Ent((u32)index);
             playerData* mine = me && me->index < 14 ? gGlobals.combatActors[me->index] : nullptr;
@@ -187,7 +193,7 @@ u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click) {
             sAimHeld = true;
             Port_Log("battle: the mouse's target -> fighter %d", index);
         }
-        return click ? kA : 0;
+        return 0;
     }
     if (kind == PORT_MOUSE_BATTLE_GROUND) {
         CombatEntity* me = gCombatP ? gCombatP->current_Ent : nullptr;

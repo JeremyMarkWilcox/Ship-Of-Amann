@@ -1,6 +1,7 @@
 # U46e (the mouse's second round): choosing a battle target with the mouse. Alaron with a Great Bow against three
 # Giant Rats: while he aims (state 18) each rat the bow may reach is a target on the screen; pointing at one chooses it
-# (the marker and his facing follow, the camera stays), pointing at empty ground changes nothing, a click shoots.
+# with a click (the marker and his facing follow, the camera stays), a click on empty ground or pointing alone changes
+# nothing, a click on the rat chosen shoots (U78: pointing chose before).
 # Then the battle is won. About half a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-battle.txt
 
@@ -19,12 +20,15 @@ press A                              # attack: with a bow, the aim (state 18)
 wait-until combat 18 timeout 60
 wait 180                             # (the camera pulls back to the aim's distance first)
 expect target 1
-mouse 234 134                        # the rat on the right
+mouse 234 134                        # pointing at the rat on the right: nothing (U78)
 wait 10
 expect pointer 1
+expect target 1
+mouse 234 134 click                  # a click chooses it
+wait 10
 expect target 3
 screenshot mouse-battle-01-aim
-mouse 190 178                        # the one in front
+mouse 190 178 click                  # the one in front
 wait 10
 expect target 2
 mouse 40 40                          # the sky: nothing changes

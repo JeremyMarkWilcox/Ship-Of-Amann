@@ -1254,6 +1254,19 @@ int main(int argc, char** argv) {
             bool view = keyboardFree && key == (int32_t)Ship::KbScancode::LUS_KB_TAB;
             if (key != -1 && keyboardFree) device = 0;
             if (deck) {
+                // (U78, Jeremy: "The details only changes to X when you are pressing the gamepad buttons when it should
+                // change when the controller connects"): a pad connecting shows its labels at once; the last one going
+                // shows the keyboard's (a key or a button pressed after still decides, as before)
+                static size_t padsBefore = (size_t)-1;
+                size_t pads = deck->GetConnectedPhysicalDeviceManager()->GetConnectedSDLGamepadsForPort(0).size();
+                if (padsBefore == (size_t)-1) {   // (a pad already there at the start: its labels; a key press changes them)
+                    if (pads > 0) device = 1;
+                } else if (pads != padsBefore) {
+                    if (pads > padsBefore) device = 1;
+                    else if (pads == 0) device = 0;
+                    Port_Log("controls: %zu pad(s) connected: %s labels", pads, device == 1 ? "the pad's" : device == 0 ? "the keyboard's" : "the same");
+                }
+                padsBefore = pads;
                 for (auto& [id, pad] : deck->GetConnectedPhysicalDeviceManager()->GetConnectedSDLGamepadsForPort(0)) {
                     if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK)) view = true;
                     bool used = false;

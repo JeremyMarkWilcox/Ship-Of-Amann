@@ -3053,6 +3053,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   battle pages was drawn whenever the victory's picture was; now only between the rolls, from `scrollLocation[0]` to
   `[1]` (the span the page slides open in and closes from), and not before the page exists. A throwaway log on the
   `turn-order` fight: 160-160 growing to 0-320 as the page opened, shrinking to nothing as it closed.
+- [x] **U78. The victory's darkening over the whole window; pad labels on connecting; a click to aim, a click to
+  attack** (2026-11-28; tracker B108, B109, Q83; Jeremy: "the black bg should cover the entire screen ... Having only the
+  middle is jarring ... not sure if 40 - 70% alpha would look better"; "The details only changes to X when you are
+  pressing the gamepad buttons when it should change when the controller connects"; in battle "hover over and left
+  click an enemy ... feel redundant rather than selecting with a click and attacking with the next like usual").
+  `draw_screenshot_background`: the victory's picture darkened over the whole window (one rectangle from 0 to the
+  screen's width spans it), 60% black (`kPortVictoryDim` 153) with the page fully open, in step with how far it is open
+  (`scrollLocation`). `port/main.cpp`: the controls' input read counts the pads on port 0 each frame: one connecting
+  (or there at the first frame) sets the labels to the pad's, the last one going to the keyboard's (logged; a key or a
+  button pressed still decides after). `Port_MouseBattleApply`: pointing at a fighter no longer aims; a click aims at it,
+  a click on the one aimed at is A (the area spell's ground marker still follows the pointer). The three mouse battle
+  scripts click to choose. Linux: 462 checks; `mouse-battle`, `mouse-battle-2`, `aim-info` pass (the pad count: not
+  testable here). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

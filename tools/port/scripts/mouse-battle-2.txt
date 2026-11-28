@@ -17,7 +17,7 @@ wait-until combat 1 timeout 1800     # Alaron's turn
 press-until combat 9 A,Z every 60 timeout 6000   # end the turn until a rat is in reach; A: choose whom to strike
 wait 300
 expect target 1
-mouse 280 217                        # the rat on the right
+mouse 280 217 click                  # the rat on the right (U78: a click chooses)
 wait 10
 expect pointer 1
 expect target 3
@@ -64,7 +64,7 @@ release CDown
 wait 300
 expect combat 10
 expect target 3
-mouse 30 235                         # the rat at the bottom left
+mouse 30 235 click                   # the rat at the bottom left (U78: a click chooses)
 wait 10
 expect target 1
 mouse 160 60                         # the sky: nothing changes

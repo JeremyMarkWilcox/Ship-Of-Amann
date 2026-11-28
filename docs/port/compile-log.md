@@ -5217,3 +5217,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `portals`, `chest-lock`, `trek-popup`, `quest-guide`, `tools-world`, `door-arrivals`,
   `guide-o19`, `fight`, `turn-order`, `battle-info` pass. Not seen: Windows.
 
+## 2026-11-28: U78, the victory's darkening over the whole window; pad labels on connecting; a click to aim, a click to attack (B108, B109, Q83)
+- `src/game/PauseMenu.cpp`, `port/main.cpp`, `src/port/mouse_battle.cpp`, `tools/port/scripts/mouse-battle.txt`,
+  `tools/port/scripts/mouse-battle-2.txt`, `tools/port/scripts/aim-info.txt`, `CHANGES.md`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `mouse-battle`, `mouse-battle-2`, `aim-info` pass. Not seen: Windows.
+

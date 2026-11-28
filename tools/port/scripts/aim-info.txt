@@ -21,7 +21,7 @@ expect text begins action            # ORIGINAL: as shipped
 enhance aim-info name
 wait 10
 expect text Aiming at Giant Rat:
-mouse 280 217                        # the rat on the right
+mouse 280 217 click                  # the rat on the right (U78: a click chooses)
 wait 10
 expect target 3
 expect text Aiming at Giant Rat:
