@@ -276,7 +276,8 @@ Gfx* Port_GuideDraw(Gfx* g) {
             font_pointer->col.G = 200;
             font_pointer->col.B = 120;
             font_pointer->col.A = a;
-            Font::PrintMain(font_pointer, &g, words[i], x, y + 1, 0, 320, 0, 0, 320, 240, scale, scale);
+            // (U70, Jeremy's report 2026-11-28-111956: "center the quest lines in the black png box": 3 down, was 1)
+            Font::PrintMain(font_pointer, &g, words[i], x, y + 3, 0, 320, 0, 0, 320, 240, scale, scale);
             x += Font::GetWidthScaled(font_pointer, words[i], scale) + gap;
         }
     }

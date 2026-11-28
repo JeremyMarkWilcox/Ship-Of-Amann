@@ -5141,3 +5141,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `include/port/button_icons.h`, `src/port/button_icons.cpp` (the badge bare and brown),
   `src/ui/menus/party/BigAssMenu.cpp` (the parchment patch), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `mouse-party` passes. Not seen: Windows (YOURS draws only there).
+
+## 2026-11-28: U70b, the parchment patch out; the guide's lines centred in their plate
+- `src/ui/menus/party/BigAssMenu.cpp` (no patch), `src/port/button_icons.cpp`, `include/port/button_icons.h`
+  (comments), `src/port/guide.cpp` (the lines 3 down), `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `quest-guide` passes. Not seen: Windows.

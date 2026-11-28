@@ -2904,6 +2904,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   (`PauseWidget::Render`), and `Port_ButtonIconBadge` draws the player's button bare, in DETAILS' brown (127, 71, 61,
   measured), centred on the button's place (was a dark key cap). ORIGINAL keeps the N64's painted button. 461
   checks; `mouse-party` passes (Linux starts at ORIGINAL). Not seen on Windows.
+  **U70b** (Jeremy: "we just need to remove the C UI Icon not add another parchment over the c button it is a separate
+  game element"): the parchment patch taken out (the C button to be removed as its own element: which one, to be
+  found with Jeremy); the player's button stays bare and brown. The quest guide's hint lines 3 down in their plate
+  (was 1; Jeremy's report 2026-11-28-111956: "center the quest lines in the black png box"). 461 checks;
+  `quest-guide` passes.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

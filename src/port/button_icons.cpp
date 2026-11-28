@@ -128,9 +128,8 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1) {
         labelW += font->kerning[Port_FontCellOf((u8)*p)];
     }
     if (labelW <= 0) return g;
-    // (U70, Jeremy 2026-11-28: "remove the C button icons ... make the K with no bg ... and use brown color": the caller
-    // has covered the painted button with the page's own parchment; the player's button is drawn bare, in the brown
-    // of the page's DETAILS, centred where the C-down button was. Was a dark key cap: U50, U69b's plate)
+    // (U70, Jeremy 2026-11-28: "make the K with no bg ... and use brown color": the player's button drawn bare, in the
+    // brown of the page's DETAILS, centred in its place. Was a dark key cap: U50, U69b's plate)
     float w = (float)(x1 - x0 - 2), h = (float)(y1 - y0 - 2);
     float s = w / labelW;
     if (h / font->charH < s) s = h / font->charH;
