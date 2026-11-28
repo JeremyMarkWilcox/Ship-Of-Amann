@@ -48,22 +48,16 @@ static const char* OptionsText_Graphics() { return gGlobals.CommonStrings[0xA6];
 static const char* OptionsText_Game() { return gGlobals.CommonStrings[0xAA]; }
 static const char* OptionsText_Rename() { return gGlobals.CommonStrings[0xAB]; }
 static const char* OptionsText_Controls() { return "CONTROLS"; }
-// PORT (U63, Jeremy 2026-11-27: a way back for those who miss B; "as a last row on every options page"): BACK, the
-// last row of every page; A or a click on it presses B, so each page goes back as its B does
-static const char* OptionsText_Back() { return "BACK"; }
-#define OPTIONS_BACK_LINE { OptionsLine_Action, OptionsText_Back, NULL, NULL, Options_BackAction, "B: BACK" }
 static const OptionsLineDef kAudioLines[] = {
     { OptionsLine_Slider, OptionsText_Master, NULL, &gAmannVolMaster, 0, "EVERY SOUND'S VOLUME" },
     { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
     { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
     { OptionsLine_Slider, OptionsText_Ambience, NULL, &gAmannVolAmbience, 0, "BACKGROUND SOUNDS: WATER, WIND" },
-    OPTIONS_BACK_LINE,
 };
 static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {
     { OptionsLine_Toggle, Port_Image2DOptionText, Port_Image2DOptionFlip, NULL, 0, "UPSCALED 4X, CRISP PIXELS, N64 BLUR" },
     { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, PORT_ENH_DRAW_DISTANCE, NULL },   // PORT (N1): a table row shown here (its text and help from the table)
-    OPTIONS_BACK_LINE,
 };
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
@@ -80,7 +74,6 @@ static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12, NULL }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14, NULL },
     { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction, "THE PAD AND THE KEYS AS SHIPPED" },
-    OPTIONS_BACK_LINE,
 };
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
@@ -131,16 +124,15 @@ static constexpr bool OptionsPagesCoverRows() {
     return std::size(kPageBattle) + std::size(kPageRules) + std::size(kPageHelpers) == PORT_ENH_FIRST_GRAPHICS;
 }
 static_assert(OptionsPagesCoverRows(), "every enhancement row (before the Graphics ones) must be on exactly one page");
-static_assert(std::size(kPageHelpers) + 2 <= OPTIONS_ROWS, "a page (with BEGIN and BACK) must fit without scrolling");
+static_assert(std::size(kPageHelpers) + 1 <= OPTIONS_ROWS, "a page (with BEGIN) must fit without scrolling");
 template <size_t N, size_t... I>
-static constexpr std::array<OptionsLineDef, N + 1> OptionsPageLines(const u8 (&rows)[N], std::index_sequence<I...>) {
-    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, rows[I], NULL }..., OPTIONS_BACK_LINE }};
+static constexpr std::array<OptionsLineDef, N> OptionsPageLines(const u8 (&rows)[N], std::index_sequence<I...>) {
+    return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, rows[I], NULL }... }};
 }
 template <size_t N, size_t... I>
-static constexpr std::array<OptionsLineDef, N + 2> OptionsPageLinesBegin(const u8 (&rows)[N], std::index_sequence<I...>) {
+static constexpr std::array<OptionsLineDef, N + 1> OptionsPageLinesBegin(const u8 (&rows)[N], std::index_sequence<I...>) {
     return {{ { OptionsLine_Enhance, OptionsText_Bind, NULL, NULL, rows[I], NULL }...,
-              { OptionsLine_Action, OptionsText_Begin, NULL, NULL, Options_BeginAction, "A OR START: BEGIN. B: THE NAME" },
-              { OptionsLine_Action, OptionsText_Back, NULL, NULL, Options_BackAction, "B: BACK TO THE NAME" } }};
+              { OptionsLine_Action, OptionsText_Begin, NULL, NULL, Options_BeginAction, "A OR START: BEGIN. B: THE NAME" } }};
 }
 #define OPTIONS_PAGE(rows) OptionsPageLines(rows, std::make_index_sequence<std::size(rows)>())
 #define OPTIONS_PAGE_BEGIN(rows) OptionsPageLinesBegin(rows, std::make_index_sequence<std::size(rows)>())
@@ -158,7 +150,6 @@ static const char* OptionsLineText(const OptionsLineDef* line, bool listening, b
 }
 static const OptionsLineDef kGameLines[] = {
     { OptionsLine_Action, OptionsText_Rename, NULL, NULL, Options_RenameAction, "A NEW NAME FOR THE HERO" },
-    OPTIONS_BACK_LINE,
 };
 static const OptionsGroupDef kGroups[] = {   // (N10: `where` says which pages show a group)
     // (Q46: the counts from the arrays themselves: a hand-written 3 outlived the Picture line and read past the end)
@@ -575,9 +566,7 @@ void WidgetOptionsConfig::PortMouseSlider(u8 line, float value) {
 u16 WidgetOptionsConfig::PortMouseButton(u8 line) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     if (line >= sub->lineCount) return 0;
-    const OptionsLineDef* def = &OptionsConfig_Group(sub)->lines[line];
-    if (def->kind == OptionsLine_Action && def->action == Options_BackAction) return 0x4000;   // (U63: BACK is B)
-    OptionsLineKind kind = def->kind;
+    OptionsLineKind kind = OptionsConfig_Group(sub)->lines[line].kind;
     return kind == OptionsLine_Toggle || kind == OptionsLine_Slider ? 0x0100 : 0x8000;
 }
 

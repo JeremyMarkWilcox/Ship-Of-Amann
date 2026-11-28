@@ -2,7 +2,7 @@
 # the name entry's keys are the mouse's. New Game from the title: on the name entry the pointer is up (`pointer 1`),
 # pointing at B selects it (screenshot mouse-name-01-hover: the cursor square on B, the name's last letter a B), a
 # click types it, a click on OK (the last key) takes the name and the FOR THIS GAME pages come up.
-# (U62) First a click on "<B> BACK" under the keys goes back to the start menu, and New Game again.
+# (U64) First a click on BACK in the bottom-left corner goes back to the start menu, and New Game again.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-name.txt
 
 skip-splash
@@ -15,7 +15,9 @@ wait 120
 press A                              # New Game
 wait-until title 2 timeout 300       # the name entry
 wait 120
-mouse 160 189 click                  # (U62) "<B> BACK" under the keys: back to the start menu
+mouse 25 227                         # (U64) BACK in the bottom-left corner (it shows once the pointer is up)
+wait 30
+mouse 25 227 click                   # (U64) BACK in the bottom-left corner: back to the start menu
 wait-until title 1 timeout 120
 wait 60
 press A                              # New Game again

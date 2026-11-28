@@ -5085,3 +5085,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/port/dialog_skip.cpp`, `port/debug_window.cpp`, `port/main.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 460 checks; `menus`, `game-settings`, `enhance-all`, `mouse-name`, `mouse-menus`, `new-game` pass;
   `--syntax` ok. Not seen: Windows.
+
+## 2026-11-27: U64, one BACK button for every menu, bottom-left (Q71)
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`Port_MouseBackDraw`, `Port_MouseBackShown`, the modal
+  rule, `AnyTarget`), `src/engine/Gfx.cpp` (drawn in `EndList`), `port/debug_window.cpp` (side button, Escape),
+  `include/ui/widgets/InputMenu.h`, `src/ui/menus/InputMenu.cpp`, `include/ui/widgets/optionsMenu.h`,
+  `src/ui/menus/options/OptionsConfig.cpp`, `OptionsConfigControl.cpp` (U62's and U63's BACKs out), new
+  `tools/port/scripts/mouse-back.txt`, `tools/port/scripts/mouse-name.txt`, `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `mouse-back`, `mouse-name`, `menus`, `game-settings`, `enhance-all`, `mouse-menus`,
+  `mouse-party`, `mouse-shops`, `mouse-battle`, `mouse-battle-2`, `new-game` pass; `--syntax` ok. Not seen: Windows
+  (the side button and Escape, the wide margin).

@@ -23,7 +23,6 @@
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
 #include "port/port_log.h"  // PORT (U62): the name entry opened and closed, in the log
-#include "port/mouse_menu.h"  // PORT (U63): BACK presses B
 
 // The options page's own data (w1 is the options page).
 #define OptionsSub ((OptionsConfigSubstruct*)w1->substruct)
@@ -191,8 +190,7 @@ BaseWidget* options_func_AButton(BaseWidget* w0, BaseWidget* w1) {
     }
     if (sub->selected < sub->lineCount) {   // PORT (stage I3): the line's action
         const OptionsLineDef* line = &OptionsConfig_Group(sub)->lines[sub->selected];
-        if (line->kind == OptionsLine_Action && line->action == Options_BackAction) Port_MousePressButton(0x4000);   // (U63: as B)
-        else if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
+        if (line->kind == OptionsLine_Action && line->action == Options_RenameAction) Options_RenameMenu(w1);
         else if (line->kind == OptionsLine_Action && line->action == Options_BeginAction) {   // (N10: the new-game page)
             w1->varU16 = 1;
             return w1;   // (closed: the title menu starts the game)

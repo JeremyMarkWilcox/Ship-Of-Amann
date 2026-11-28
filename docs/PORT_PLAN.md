@@ -2828,6 +2828,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   input-block line no longer counts the game's own window being active at a click. Linux: 460 checks; `menus`,
   `game-settings`, `enhance-all`, `mouse-name`, `mouse-menus`, `new-game` pass; a throwaway: Audio's BACK row back to
   the list. The approved screenshots of the options pages, the controls pop-up and the skip bar change.
+- [x] **U64. One BACK button for every menu, bottom-left** (2026-11-27; tracker Q71; Jeremy: "a physical button in the
+  same location where it works everywhere is best even if it needs more testing", bottom-left, white "to make it
+  stand out from the other lines"; U62's and U63's BACKs moved there). `Port_MouseBackDraw` (`src/port/mouse_menu.cpp`,
+  from `Graphics::EndList`, over everything): BACK in white on a dark plate, yellow under the pointer, at the left edge
+  keeping the game's margin (the left margin when wide, as the autosave note on the right). Shown on every frame the
+  menu pointer is up, but where B does nothing: the title's press-Start and first menus, a conversation's answers.
+  Its target is taken with any modal box's (`modalGroup` -1) and doesn't put the pointer up by itself; a click is B,
+  so each screen goes back as its B does. The mouse's side button (back) and Escape press B while BACK shows
+  (`port/debug_window.cpp`, through ImGui; `Port_MousePressButton`). U63's BACK rows and U62's BACK under the name
+  entry's keys are gone. Shows only with MOUSE IN MENUS on. New script `mouse-back` (none on the title's menu; the
+  pause settings back to the list; the list's BACK closes the pause menu); `mouse-name` clicks it on the name entry.
+  Linux: 460 checks; `menus`, `game-settings`, `enhance-all`, `mouse-menus`, `mouse-party`, `mouse-shops`,
+  `mouse-battle`, `mouse-battle-2`, `new-game` pass. The mouse scripts' approved screenshots change (BACK in them).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

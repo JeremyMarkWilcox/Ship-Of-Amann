@@ -1,0 +1,56 @@
+# U64: the menus' BACK button, in the bottom-left corner (white, yellow under the pointer): a click is B. None on the
+# title's menu (B does nothing there); on the pause menu's settings (back to the list) and its list (the pause menu
+# closes); the name entry's: mouse-name. The side button and Escape aren't scripted (they come through ImGui).
+# Screenshots mouse-back-*.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-back.txt
+
+skip-splash
+wait-until game 15 timeout 1800      # the title, after the intro
+wait-until title 0 timeout 600
+wait 180
+press Start
+wait-until title 1 timeout 300       # the title's menu: no BACK here (B does nothing)
+wait 120
+mouse 300 20                         # (the pointer up, over no entry)
+wait 30
+screenshot mouse-back-01-title-none
+press A                              # New Game
+wait-until title 2 timeout 300
+wait 120
+press Start
+wait 60
+press A
+wait-until title 12 timeout 300      # FOR THIS GAME
+wait 90
+press Start                          # BEGIN
+wait-until title 6 timeout 600
+wait-until game 14 timeout 600       # the opening cinematic: skipped
+wait 120
+press Start
+wait-until game 12 timeout 1200
+press-until game 1 A every 120 timeout 7200   # through the first conversation, to the map
+wait 300
+press Start                          # the pause menu, on its list
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 120
+press DDown                          # Options: the settings page
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait-until options 1 timeout 120
+wait 90
+mouse 25 227
+wait 30
+screenshot mouse-back-03-settings
+mouse 25 227 click                   # back to the list
+wait-until options 0 timeout 120
+wait 60
+expect options 0
+mouse 25 227 click                   # the list's B: the pause menu closes
+wait-until game 1 timeout 300
+wait 60
+expect game 1

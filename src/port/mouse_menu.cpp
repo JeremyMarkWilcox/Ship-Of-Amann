@@ -16,6 +16,9 @@
 #include "ui/widgets/WidgetTrainShop.h"
 #include "ui/widgets/Calendar.h"
 #include "ui/widgets/InputMenu.h"   // (B95)
+#include "ui/font.h"                 // (U64) BACK
+#include "borg/borg8.h"              // (U64) its plate
+#include "game/title/titleScreen.h"  // (U64) the title's first menus: no BACK
 #include <cstdlib>
 #include <deque>
 #include <mutex>
@@ -28,7 +31,7 @@ struct Target {
     BaseWidget* widget;
     int index;
     float x0, y0, x1, y1;
-    int modalGroup;   // 0: none; else the modal widget's number this frame
+    int modalGroup;   // 0: none; else the modal widget's number this frame; -1: with every group (U64's BACK)
 };
 
 std::mutex sLock;   // (the pointer is set by the program's loop, the press read by the controller's)
@@ -142,13 +145,15 @@ int Pick(const std::vector<Target>& t, float x, float y) {
         if (e.modalGroup > top) top = e.modalGroup;
     for (int i = (int)t.size() - 1; i >= 0; i--) {
         const Target& e = t[i];
-        if (top && e.modalGroup != top) continue;
+        if (top && e.modalGroup != top && e.modalGroup != -1) continue;
         if (x >= e.x0 && x < e.x1 && y >= e.y0 && y < e.y1) return i;
     }
     return -1;
 }
-bool AnyTarget(const std::vector<Target>& t) {
-    return !t.empty();
+bool AnyTarget(const std::vector<Target>& t) {   // (U64: BACK alone doesn't put the pointer up)
+    for (const Target& e : t)
+        if (e.modalGroup != -1) return true;
+    return false;
 }
 
 // Highlight the target's entry; the button a click then presses
@@ -330,6 +335,48 @@ bool Port_MouseIsLit(BaseWidget* picture) { return picture && picture == sTinted
 
 void Port_MouseTargetsOff(bool off) { sTargetsOff += off ? 1 : -1; }
 
+bool sBackShown = false, sBackHover = false;   // (U64)
+
+// (U64) Where B does nothing: the title's press-Start and first menus, a conversation's answers
+static bool BackUseless() {
+    if (gGlobals.gameStateA == GameStateA_Initalize && gGlobals.title.titleScreen && gGlobals.title.titleScreen->substruct) {
+        int state = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
+        if (state == IntroM_StartGameMenu || state == IntroM_processIntoMenu) return true;
+    }
+    return gGlobals.gameStateA == GameStateA_Dialog && isDialougeMode();
+}
+
+Gfx* Port_MouseBackDraw(Gfx* g) {
+    bool show = sShown && !BackUseless() && font_pointer;
+    if (show != sBackShown)
+        Port_Log("mouse: BACK %s (pointer %d, game state %d, title %d)", show ? "shown" : "hidden", (int)sShown,
+                 (int)gGlobals.gameStateA, gGlobals.title.titleScreen && gGlobals.title.titleScreen->substruct ?
+                 (int)((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState : -1);
+    sBackShown = show;
+    if (!show) {
+        sBackHover = false;
+        return g;
+    }
+    // at the left edge, keeping the game's margin (the autosave note's way, O3b), under everything else's last row
+    Port_PictureSideScope side(Port_PictureEdgeSide(-1));
+    const char* text = "BACK";
+    const float scale = 0.8f;
+    int w = Font::GetWidthScaled(font_pointer, text, scale);
+    int x0 = 12, y0 = 220, x1 = x0 + w + 10, y1 = y0 + 14;
+    g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, 170);
+    font_pointer->col.R = sBackHover ? 255 : 240;
+    font_pointer->col.G = sBackHover ? 220 : 240;
+    font_pointer->col.B = sBackHover ? 60 : 240;
+    font_pointer->col.A = 255;
+    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 5, y0 + 2, 0, 320, 0, 0, 320, 240, scale, scale);
+    if (sEnabled && !sTargetsOff)
+        sBuilding.push_back({PORT_MOUSE_BACK, nullptr, 1, x0 - 2 + Port_PictureSideShift(), (float)y0 - 2,
+                             x1 + 2 + Port_PictureSideShift(), (float)y1 + 2, -1});
+    return g;
+}
+
+bool Port_MouseBackShown() { return sBackShown; }
+
 void Port_MousePressButton(u16 button) {   // (U63)
     std::lock_guard<std::mutex> g(sLock);
     sQueue.push_back(button);
@@ -383,6 +430,7 @@ void Port_MouseFrameDone() {
     std::vector<u16> queue;
     if (shown) {
         int hit = Pick(targets, x, y);
+        sBackHover = hit >= 0 && targets[hit].kind == PORT_MOUSE_BACK && !targets[hit].widget;   // (U64) yellow
         // (U45c) the options page's arrows light up while the pointer is on one, moved or not
         for (const Target& e : targets)
             if (e.kind == PORT_MOUSE_OPTION_ARROW) {

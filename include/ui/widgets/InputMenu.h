@@ -26,7 +26,6 @@ class InputMenu: public WidgetMenu{
     u8 Tick();
     u32 GetNumber();
     void PortMouseKey(u16 key);   // PORT (B95): the mouse points at a key (as the D-pad to it: the cursor and the letter typed)
-    BaseWidget* portBack = nullptr;   // PORT (U62, U63): a white "BACK" under the keys (B, or a click on it, leaves the box)
 };
 
 BaseWidget* InputMenu_LeftButton(BaseWidget* caller, BaseWidget* menu);

@@ -20,6 +20,7 @@
 #include "port/sprint.h"
 #include "port/enhance.h"
 #include "port/report.h"
+#include "port/mouse_menu.h"   // (U64) the side button and Escape on menus
 #include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/tools.h"
 #include "port/mods.h"
@@ -187,6 +188,10 @@ class DebugWindow : public Ship::GuiWindow {
         // U59 (Jeremy, 2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the
         // report, Escape skips (port/report.h). The pointer is up meanwhile (port/main.cpp) and the game gets no input.
         if (Port_ReportNoteBoxOpen()) DrawNoteBox();
+        // U64 (Jeremy 2026-11-27): on a menu with BACK showing, the mouse's side button (back) and Escape press B
+        else if (Port_MouseBackShown() && !Port_ScriptActive() &&
+                 (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsMouseClicked(ImGuiMouseButton(3), false)))
+            Port_MousePressButton(0x4000);
         // Alt+Enter: full screen or a window (Q46; libultraship's F11 for it is moved off, port/main.cpp)
         if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && (ImGui::IsKeyDown(ImGuiKey_LeftAlt) || ImGui::IsKeyDown(ImGuiKey_RightAlt)))
             if (auto w = gWindow.lock()) w->ToggleFullscreen();
