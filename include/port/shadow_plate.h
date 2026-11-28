@@ -7,6 +7,6 @@
 
 #include "typedefs.h"
 
-// The plate over (x0, y0)-(x1, y1) in the game's screen pixels (its solid middle there, the soft edge past it), the
-// picture's own grey at `alpha` (0-255). Inside the caller's 2D drawing; the side scope moves it as any picture.
+// The plate over (x0, y0)-(x1, y1) in the game's screen pixels (its solid middle there, the soft edge past it), in
+// black (the picture's grey multiplied by black: U69b, Jeremy "closer to black") at `alpha` (0-255). Inside the caller's 2D drawing; the side scope moves it as any picture.
 Gfx* Port_ShadowPlate(Gfx* g, float x0, float y0, float x1, float y1, u8 alpha);

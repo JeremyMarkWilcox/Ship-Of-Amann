@@ -2891,6 +2891,11 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   warm), the guide's map marks, the step recorder's note (a tool), the F11 box and notice (ImGui). Linux: 461
   checks; `controls`, `conversation-skip`, `mouse-back`, `quest-guide`, `autosave` pass. Their approved screenshots
   change. Not seen on Windows.
+  **U69b** (Jeremy's report 2026-11-28-110242: "the png should be closer to black", "the BACK isn't centered", "that
+  texture we added for back could be good for what K is on"): the plate drawn black (the picture's grey times
+  black; #229's own use in the Controller Pak window untouched: no copy of the picture needed), its edges measured
+  side by side (17 / 20 across, 11 / 15 down) so the solid middle is centred on the box; BACK's word 4 down (was 2);
+  the DETAILS key cap (BUTTON ICONS: YOURS) drawn on the plate. 461 checks; `mouse-back` passes.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

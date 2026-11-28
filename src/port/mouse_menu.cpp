@@ -374,7 +374,8 @@ Gfx* Port_MouseBackDraw(Gfx* g) {
     font_pointer->col.G = sBackHover ? 220 : 240;
     font_pointer->col.B = sBackHover ? 60 : 240;
     font_pointer->col.A = 255;
-    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 5, y0 + 2, 0, 320, 0, 0, 320, 240, scale, scale);
+    // (U69b, Jeremy: "the BACK isn't centered": the capitals' middle on the box's, 4 down; was 2)
+    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 5, y0 + 4, 0, 320, 0, 0, 320, 240, scale, scale);
     if (sEnabled && !sTargetsOff)
         sBuilding.push_back({PORT_MOUSE_BACK, nullptr, 1, x0 - 2 + Port_PictureSideShift(), (float)y0 - 2,
                              x1 + 2 + Port_PictureSideShift(), (float)y1 + 2, -1});

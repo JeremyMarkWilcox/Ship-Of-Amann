@@ -4,6 +4,7 @@
 #include "port/controls_help.h"
 #include "port/image2d.h"
 #include "port/port_log.h"
+#include "port/shadow_plate.h"   // U69b
 #include "borg/borg8.h"
 #include "globals.h"
 #include <cctype>
@@ -128,7 +129,9 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1) {
         labelW += font->kerning[Port_FontCellOf((u8)*p)];
     }
     if (labelW <= 0) return g;
-    g = DrawRectangle(g, x0, y0, x1, y1, 24, 18, 14, 255);   // (the key cap: as dark as the question boxes)
+    // (the key cap: the game's ragged shadow in black, U69b, Jeremy: "that texture we added for back could be good for
+    // what K is on"; was a plain box as dark as the question boxes)
+    g = Port_ShadowPlate(g, x0, y0, x1, y1, 255);
     float w = (float)(x1 - x0 - 2), h = (float)(y1 - y0 - 2);
     float s = w / labelW;
     if (h / font->charH < s) s = h / font->charH;

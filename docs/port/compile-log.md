@@ -5131,3 +5131,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `controls`, `conversation-skip`, `mouse-back`, `quest-guide`, `autosave` pass.
   Not seen: Windows.
+
+## 2026-11-28: U69b, the plate black and centred, BACK centred, the DETAILS key cap on it
+- `include/port/shadow_plate.h`, `src/port/shadow_plate.cpp`, `src/port/mouse_menu.cpp`, `src/port/button_icons.cpp`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `mouse-back` passes. Not seen: Windows.
