@@ -90,6 +90,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "port/battle_info.h"   // N6
 #include "port/data_patch.h"   // U6-U8
 #include "port/save_picture.h"   // U58
+#include "port/font_slim.h"      // U68
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
 #include "data/itemDB.h"
@@ -2362,6 +2363,48 @@ static void CheckSavePicture() {
           noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
 }
 
+// PORT (U68): the narrow face made from a redrawn main sheet: a made-up HD sheet (k 4, IA16, two cells 8 x 10, the
+// first letter 6 wide, solid), shrunk by half into cells 6 x 5: the letter half as big (3 wide, marked to its width
+// with see-through white), the empty cell empty.
+static void CheckFontSlim() {
+    const int k = 4, cw = 8, ch = 10;
+    std::vector<u8> px((size_t)cw * k * ch * 2 * k * 2, 0);
+    for (int y = 0; y < ch * k; y++)
+        for (int x = 0; x < cw * k; x++) {
+            u8* p = &px[((size_t)y * cw * k + x) * 2];
+            if (x < 6 * k) p[0] = 255, p[1] = 255;   // the letter: white, solid, to its width
+        }
+    Borg8Header main;
+    memset(&main, 0, sizeof main);
+    main.dat.format = BORG8_IA16;
+    main.dat.Width = cw;
+    main.dat.Height = ch * 2;
+    main.dat.unk06 = k;
+    main.dat.offset = px.data();
+    u16 widths[2] = {6, 0};
+    Port_FontSlimSheet slim;
+    bool built = Port_FontSlimBuild(&main, widths, 2, 1, 6, 5, 2, 1, 0.5f, &slim);
+    bool header = built && slim.header.dat.Width == 6 && slim.header.dat.Height == 10 && slim.header.dat.unk06 == k &&
+                  slim.header.dat.format == BORG8_IA16 && slim.header.dat.offset == slim.pixels.data();
+    int W = 6 * k, widest = 0, solid = 0, inSecond = 0;
+    for (int y = 0; built && y < 5 * k; y++)
+        for (int x = 0; x < W; x++) {
+            const u8* p = &slim.pixels[((size_t)y * W + x) * 2];
+            if (p[0] || p[1]) widest = x + 1 > widest ? x + 1 : widest;
+            if (p[1] == 255) solid++;
+        }
+    for (int y = 5 * k; built && y < 10 * k; y++)
+        for (int x = 0; x < W; x++) inSecond += slim.pixels[((size_t)y * W + x) * 2] | slim.pixels[((size_t)y * W + x) * 2 + 1];
+    Borg8Header plain = main;
+    plain.dat.unk06 = 0;
+    bool refused = !Port_FontSlimBuild(&plain, widths, 2, 1, 6, 5, 2, 1, 0.5f, &slim) &&
+                   !Port_FontSlimBuild(&main, widths, 2, 1, 6, 5, 2, 1, 1.5f, &slim);
+    Check(header && widest == 3 * k && solid == 3 * k * 5 * k && inSecond == 0 && refused,
+          "the narrow face from a redrawn main one (U68): a 6-wide letter shrunk by half is %d wide (12), %d solid "
+          "pixels (240), the empty cell empty (%s), an ordinary picture and a scale past 1 refused (%s)", widest, solid,
+          inSecond ? "no" : "yes", refused ? "yes" : "no");
+}
+
 static void CheckMouseMenus() {
     float x, y, lx, ly;
     Port_MouseWindowToGame(960, 540, 1920, 1080, &x, &y);
@@ -2650,6 +2693,7 @@ void CheckModList() {
     CheckMouseMenus();   // U45 (Q48)
     CheckButtonIcons();   // U50 (Q61)
     CheckSavePicture();   // U58
+    CheckFontSlim();      // U68
 }
 
 void CheckMemoryLayout() {

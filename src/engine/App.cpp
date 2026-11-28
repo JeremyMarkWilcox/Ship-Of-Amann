@@ -29,6 +29,7 @@
 #include "save/contpak/ContPakInit.h"
 #include "port/threads.h"   // PORT: the app thread as a step (A4 M1)
 #include "port/draw_distance.h"   // PORT (N1): the display list's size
+#include "port/font_slim.h"   // PORT (U68): the narrow face from a redrawn main one
 
 #define FILENAME "./src/app.cpp"
 #define APP_MESGS 180   // size of the app thread's message queue
@@ -181,6 +182,7 @@ void appProc_init() {
         FontFace *face = &font_face[j];
         Font::LoadFace(gGlobals.scene.font, face->borg8, face->rows, face->cols);
     }
+    Port_FontSlimFromMain(gGlobals.scene.font);   // PORT (U68): the narrow face from a redrawn main one
     NormalFont;
     ALLOC(WHANDLE, 447);
     WHANDLE->Init(gGlobals.scene.font);

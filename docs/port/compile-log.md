@@ -5117,3 +5117,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 460 checks (a first try ending the rectangles where the picture does broke three checks that hold
   the vanilla draw's edges: dropped). Not seen: Windows.
+
+## 2026-11-28: U68, the narrow font made from a redrawn main one (Q74)
+- New `include/port/font_slim.h`, `src/port/font_slim.cpp`; `src/engine/App.cpp` (made after the faces load),
+  `src/ui/Font.cpp` (`Font::Free` leaves it), `port/check_data.cpp` (`CheckFontSlim`), `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `mouse-party`, `menus` pass (no mod in scripts: the narrow face as shipped); a
+  throwaway built the narrow sheet from the Lettering mod's main sheet. Not seen: Windows.

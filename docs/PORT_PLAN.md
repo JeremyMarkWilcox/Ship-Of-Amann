@@ -2871,6 +2871,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   column: a square stub where a stroke reaches the letter's edge. `Port_PictureSideShift` is now rounded to whole
   game pixels (`src/port/picture.cpp`): the moved text lands on whole pixels, as everywhere else. Linux: 460 checks
   (Linux draws 4:3: no shift there). Not seen on Windows.
+- [x] **U68. The narrow font made from a redrawn main one** (2026-11-28; tracker Q74; Jeremy: "do we need the slim
+  version like they needed on N64 ... we could just do a x2 - x3 scale instead of x4 and it should fit"). The game
+  draws the party page's lists, the portraits' names and numbers, an item's details, crafting, the save panels and
+  the level-up lines in its narrow sheet (`BORG8_SlimFont`; both sheets' cells are 12 x 9, the narrow letters
+  narrower: 314 / 384 over A-Z and a-z). When a mod has redrawn the main sheet and not the narrow one,
+  `Port_FontSlimFromMain` (`src/port/font_slim.cpp`, from `App.cpp` after the faces load) makes the narrow face from
+  the main one: each letter shrunk evenly by that amount (x 0.818, width and height), standing on its cell's floor,
+  at the main sheet's HD factor, its width marked as an HD sheet marks it (measured by `SetupBorg8` as any HD
+  sheet's). Without such a mod nothing changes. Data check (461): a made-up HD sheet shrunk by half. A throwaway
+  with Jeremy's Lettering mod's sheet: the shrunk letters look right. Not seen in the game on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

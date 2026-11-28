@@ -23,6 +23,7 @@
 #include "unkStructs.h"
 #include "port/image2d.h"   // PORT: text is a kind of 2D for the filter toggle (stage F)
 #include "port/button_icons.h"   // PORT (U50, Q61): BUTTON ICONS
+#include "port/font_slim.h"      // PORT (U68): a narrow face made from the main one isn't a Borg
 
 #define FILENAME "./src/fontengine.cpp"
 
@@ -82,7 +83,7 @@ bool Font::Init(FontStruct* font, u8 faces) {
 void Font::Free(FontStruct* font) {
     for (int i = 0; i < font->fontsLoaded; i++) {
         if (font->substruct0[i].borgP) {
-            borg8_free_ofunc(font->substruct0[i].borgP);
+            if (!Port_FontSlimOwns(font->substruct0[i].borgP)) borg8_free_ofunc(font->substruct0[i].borgP);
             font->substruct0[i].borgP = NULL;
             font->substruct0[i].borgIndex = 0;
             HFREE(font->substruct0[i].rowsCols, 114);

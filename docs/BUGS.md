@@ -235,6 +235,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q71 | No way back with the mouse that works the same on every menu | QoL | port | Low | Every menu with the pointer up | (none) | Done (U64): BACK bottom-left on every menu (white, yellow under the pointer; a click is B); the side button and Escape too | `Port_MouseBackDraw` (`mouse_menu.cpp`, from `Graphics::EndList`) | mouse-back, mouse-name |
 | Q72 | BEGIN on the new-game pages doesn't stand out | QoL | port | Low | New Game > FOR THIS GAME | (none) | Done (U65): a skull either side (the font's) | `OptionsText_Begin`. F11 report 2026-11-27-213140 | new-game |
 | Q73 | "BATTLE: THIS GAME" and the like push the left arrow under the scroll's roll | QoL | port | Low | Pause menu > Options: BATTLE, RULES, HELPERS | (none) | Done (U65): the titles BATTLE, RULES, HELPERS | `OptionsText_PageBattle` and the others. F11 report 2026-11-27-214209 | menus |
+| Q74 | A redrawn main font leaves the narrow font's spots (party lists, item details, save panels) in the old letters | QoL | port | Low | With a mod that redraws the main font | (none) | Done (U68): the narrow face made from the main one, its letters shrunk evenly (x 0.818) | `Port_FontSlimFromMain` (`font_slim.cpp`) | data check |
 
 ## Details
 
