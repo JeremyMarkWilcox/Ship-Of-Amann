@@ -288,6 +288,28 @@ inline s32 RectEnd(float v) {
 
 } // namespace
 
+bool Port_Image2DDecode(const Borg8Header* borg8, std::vector<u8>* rgba, int* w, int* h) {   // (U72)
+    if (!borg8 || !borg8->dat.offset || !rgba || !w || !h) return false;
+    int k = Borg8_PortScale(&borg8->dat);
+    if (k > 1) {   // an HD picture: IA16 or RGBA32, k times the size
+        int W = borg8->dat.Width * k, H = borg8->dat.Height * k;
+        const u8* p = (const u8*)borg8->dat.offset;
+        rgba->resize((size_t)W * H * 4);
+        for (size_t i = 0; i < (size_t)W * H; i++) {
+            u8* o = rgba->data() + i * 4;
+            if (borg8->dat.format == BORG8_IA16) o[0] = o[1] = o[2] = p[i * 2], o[3] = p[i * 2 + 1];
+            else if (borg8->dat.format == BORG8_RBGA32) memcpy(o, p + i * 4, 4);
+            else return false;
+        }
+        *w = W, *h = H;
+        return true;
+    }
+    bool white;
+    if (!DecodeRgba(borg8, rgba, &white)) return false;
+    *w = borg8->dat.Width, *h = borg8->dat.Height;
+    return true;
+}
+
 void Port_Image2DSetFrameScale(float x, float y) {
     if (x > 0 && y > 0) {
         sFrameScaleX = x;

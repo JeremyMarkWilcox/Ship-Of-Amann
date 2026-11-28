@@ -24,6 +24,7 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "port/battle_info.h"   // PORT (N6)
+#include "port/image2d.h"       // PORT (U72): the stamina rope's draw
 #include "gameclasses/CharStats.h"
 
 #define BIG_PORTRAIT 40            // the chosen member's portrait size
@@ -44,12 +45,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
     this->portChara = chara;
     this->portStamina = NULL;
-    if (Port_BattleInfoOn()) {
-        this->portStamina = WidgetBorg8At(this, BORG8_Pixel, 220, 30, 220, 33);
-        Color32 c;
-        Port_BattleInfoStaminaColor(&c);
-        this->portStamina->SetColor(c.R, c.G, c.B, 0xD0);
-    }
+    // (U72: drawn in Render as the rope itself in the stamina colour, not a flat band: portStamina stays NULL)
     sprintf(buff, "%u", Entity::GetLevel(chara));
     this->LevelText = new WidgetClipText(buff, 5);
     this->LevelText->SetCoords(223, 55);
@@ -143,24 +139,34 @@ u8 WidgetHealthGold::Tick() {
     this->aniManage.Tick(1);
     this->HPBar->boundX0 = this->HPBar->posX;
     this->HPBar->boundX1 = this->HPBar->posX + this->HpPercent;
-    if (this->portStamina && this->portChara) {   // PORT (N6): the slice follows the bar's end
-        s16 stamW = (s16)((float)CharStats::getModded(this->portChara->Stats, STAT_STAM) / Entity::getHPMax(this->portChara) * this->HPBar->GetWidth());
-        if (stamW > this->HpPercent) stamW = this->HpPercent;
-        s16 x1 = this->HPBar->posX + this->HpPercent;
-        this->portStamina->SetCoords(x1 - stamW, this->HPBar->posY + 3);
-        this->portStamina->SetWidth(stamW > 0 ? stamW : 0);
-        this->portStamina->SetHeight(4);
-        this->portStamina->boundX0 = x1 - stamW;
-        this->portStamina->boundX1 = x1;
-        this->portStamina->boundY0 = this->HPBar->posY + 3;
-        this->portStamina->boundY1 = this->HPBar->posY + 7;
-    }
     return TickChildren();
 }
 
-// Draws the children.
+// Draws the children; PORT (N6, U72): with BATTLE INFO the rope's stamina part (its right end: damage takes the
+// stamina first) drawn again in the stamina colour (pale blue), from a grey copy of the rope so its braid stays.
 Gfx* WidgetHealthGold::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
-    RENDERCHILDREN();
+    g = RenderChildren(g, x0, y0, x1, y1);
+    WidgetBorg8* bar = this->HPBar;
+    if (Port_BattleInfoOn() && this->portChara && bar && bar->borg8 && bar->borg8->dat.Width && bar->borg8->dat.Height) {
+        float stam = (float)CharStats::getModded(this->portChara->Stats, STAT_STAM) / Entity::getHPMax(this->portChara);
+        float stamW = stam * bar->GetWidth();
+        if (stamW > this->HpPercent) stamW = this->HpPercent;
+        if (stamW >= 1.0f) {
+            if (Borg8Header* rope = Port_BattleInfoStaminaRope(bar->borg8)) {
+                float sx = (float)bar->GetWidth() / bar->borg8->dat.Width, sy = (float)bar->GetHeight() / bar->borg8->dat.Height;
+                float end = this->HpPercent, start = end - stamW;   // (from the bar's left, in screen pixels)
+                u16 u0 = (u16)(start / sx), u1 = (u16)(end / sx + 0.5f);
+                if (u1 > bar->borg8->dat.Width) u1 = bar->borg8->dat.Width;
+                Color32 c;
+                Port_BattleInfoStaminaColor(&c);
+                Port_Image2DScope port2d(PORT_2D_MENU);
+                if (u1 > u0)
+                    g = N64BorgImageDraw(g, rope, bar->posX + u0 * sx, bar->posY, u0, 0, u1, bar->borg8->dat.Height, sx, sy,
+                                         c.R, c.G, c.B, bar->col.A);
+            }
+        }
+    }
+    return g;
 }
 
 // Are the fades still running?

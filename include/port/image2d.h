@@ -19,6 +19,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 #include "typedefs.h"   // (Gfx: typedefs.h brings gbi.h)
 
 enum Port_Image2DKind : u8 {
@@ -101,6 +102,9 @@ struct Port_Image2DCopy {   // (the checks)
     const u16* palette;     // CI: 256 entries (the source's own for CI8, a widened one for CI4)
 };
 const Port_Image2DCopy* Port_Image2DGetCopy(Borg8Header* borg8, u8 kx, u8 ky);   // made if needed; nullptr if it can't be
+// (U72) A picture's pixels as red, green, blue, alpha bytes, row by row (an HD picture's own k-times pixels; `w`, `h`
+// set to their size). False for a format it can't read.
+bool Port_Image2DDecode(const Borg8Header* borg8, std::vector<u8>* rgba, int* w, int* h);
 struct Port_Image2DSharpStats {
     u32 copies;     // kept now
     u64 bytes;      // their pixels

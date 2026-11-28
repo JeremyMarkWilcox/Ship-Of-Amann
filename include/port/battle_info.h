@@ -21,6 +21,11 @@ struct Color32;
 bool Port_BattleInfoOn();
 // The stamina slice's colour.
 void Port_BattleInfoStaminaColor(Color32* out);
+// (U72) The party page's health rope (`bar`, BORG8_HealthBar, a mod's painted one too) in grey, its brightest at
+// white (an IA16 picture of the same size and HD factor, made once per picture and kept): drawn tinted in the stamina
+// colour over the rope's stamina part, the rope's braid kept. nullptr if it can't be read.
+struct Borg8Header;
+Borg8Header* Port_BattleInfoStaminaRope(Borg8Header* bar);
 // The stamina cost of `spell` for `chara` cast from the book (the cast level is the spell's level capped by the
 // Wizard skill).
 int Port_BattleInfoSpellCost(CharSheet* chara, SpellInstance* spell);

@@ -1339,7 +1339,7 @@ void CheckEnhancements() {
         snprintf(wantLine, sizeof wantLine, "Spice x0, %d ST", spell.stamina);   // (no owner found: the spell's own stamina)
         Color32 c;
         Port_BattleInfoStaminaColor(&c);
-        bool ok = cost == wantCost && !strcmp(entry, wantEntry) && canPay == wantPay && !strcmp(line, wantLine) && c.R > c.B && c.G > c.B;
+        bool ok = cost == wantCost && !strcmp(entry, wantEntry) && canPay == wantPay && !strcmp(line, wantLine) && c.B > c.R && c.B > c.G;   // (U72: pale blue, was yellow)
         Entity::Free(chara);
         HFREE(chara, __LINE__);
         clear_gamestatefunnel();

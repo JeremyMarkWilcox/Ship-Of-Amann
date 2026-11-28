@@ -5150,3 +5150,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 ## 2026-11-28: U71, GEAR COMPARE's "No one else can" only with others in the party (Q77)
 - `src/port/gear_compare.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `gear-compare`, `gear-slots` pass. Not seen: Windows.
+
+## 2026-11-28: U72, stamina in pale blue, on the party page as the rope itself (Q78)
+- `include/port/battle_info.h`, `src/port/battle_info.cpp` (the colour, `Port_BattleInfoStaminaRope`),
+  `include/port/image2d.h`, `src/port/image2d_sharp.cpp` (`Port_Image2DDecode`), `src/ui/menus/party/HealthGold.cpp`,
+  `port/check_data.cpp` (the colour's check), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `battle-info` passes. Not seen: Windows.

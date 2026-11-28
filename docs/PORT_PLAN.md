@@ -2913,6 +2913,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   2026-11-28-113745: "Does the 'No one else can' line really have to be there?"). The item details' last line (who
   else in the party can equip it) is left out while the party is one member (`gear_compare.cpp`); with others it
   stays ("Also: ..." or "No one else can"). 461 checks; `gear-compare`, `gear-slots` pass.
+- [x] **U72. Stamina in pale blue, on the party page as the rope itself** (2026-11-28; tracker Q78; Jeremy's report
+  2026-11-28-113631, his pick: "rendered the Stamina as a pale blue ... one universal color", "the rope texture as
+  brown vs pale blue ... depending on how much stamina vs hp"). BATTLE INFO's stamina colour is pale blue (150, 200,
+  245; was yellow, lost in the rope's own yellow): the battle portraits' slices take it. On the party page the flat
+  band over the rope's end is gone: the rope's stamina part (its right end, damage takes stamina first) is drawn again
+  from a grey copy of the rope (`Port_BattleInfoStaminaRope`: IA16, the brightest at white, a painted rope's too; a
+  picture decoded by `Port_Image2DDecode`) tinted pale blue, so the braid stays and the split follows stamina and HP
+  (`WidgetHealthGold::Render`). Off with BATTLE INFO off. Data check (461: the colour now blue); `battle-info`
+  passes. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
