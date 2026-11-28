@@ -2987,6 +2987,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   4:3); the plate the portrait's own size (only its soft edge shows: about half the rim before); while sliding the last
   one fades in at the row's end. The log's row lines add the round's turns, the fighters standing and what fits.
   Linux: 462 checks; `turn-order` passes; a throwaway with 8 rats (5 in the fight, a round of 5). Not seen on Windows.
+- [x] **U76c. The row's bars, no plate; the world map's quest marks in colours that show** (2026-11-28; tracker Q81,
+  Q80; Jeremy's reports 2026-11-28-135106: "The stamina/health should still be displayed to the right of both the
+  enemies and heroes. We don't need that off L shaped frame either", -134835: "With the UI quest marker being smaller
+  we will probably need to change the coloring"). The plate is gone (its soft edge showed on two sides only; Jeremy's
+  portraits carry the side's colour); `Port_ShadowPlateTinted` taken out again. Each portrait gets the side portraits'
+  bar at its right (`CombatDrawHealthbar`'s: 3 px, black, the health in `getHPColor` from the bottom, with BATTLE INFO
+  the stamina slice at its top; faded with a sliding portrait). The world map's marks: a main step red (225,35,25), an
+  optional one deep blue (30,80,230), each over a black copy a pixel wider all round (stand-ins still: Jeremy's
+  icons). Linux: 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -5188,3 +5188,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `include/port/turn_order.h`, `src/port/turn_order.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `turn-order` passes; a throwaway fight with 8 rats. Not seen: Windows.
 
+## 2026-11-28: U76c, the row's bars, no plate; the world map's quest marks in colours that show (Q81, Q80)
+- `include/port/turn_order.h`, `src/port/turn_order.cpp` (the bars, no plate), `include/port/shadow_plate.h`,
+  `src/port/shadow_plate.cpp` (the tinted plate taken out), `src/ui/menus/WorldMap.cpp` (the marks), `CHANGES.md`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen: Windows.
+

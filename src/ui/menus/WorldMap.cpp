@@ -97,22 +97,31 @@ bool WidgetMenuWorldMap::Init() {
             // (U74, Jeremy 2026-11-28: half the party's marker and a shape each, so the party's own reads first: a main
             // step the marker's star at half size in gold, an optional one a small blue square; stand-ins until
             // Jeremy's two icons)
-            WidgetBorg8* mark = WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel);
-            s16 size = 4;
-            if (s->main && mark->borg8) {
-                size = (s16)((mark->borg8->dat.Width + 1) / 2);
+            // (U76c, Jeremy's report 2026-11-28-134835: smaller, they need colours that show: a strong red and a deep
+            // blue, each on a black outline a pixel wider all round, drawn first)
+            WidgetBorg8* marks[2] = { WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel),
+                                      WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel) };
+            s16 size = 3;
+            if (s->main && marks[0]->borg8) {
+                size = (s16)((marks[0]->borg8->dat.Width + 1) / 2);
                 if (size < 3) size = 3;
-            } else size = 3;
-            mark->SetWidth(size);
-            mark->SetHeight(size);
-            if (s->main) mark->SetColor(230, 200, 120, 255);
-            else mark->SetColor(110, 150, 255, 255);
-            Link(mark);
-            // (centred where the full-size mark was: its corner 3 up and left of the place)
-            mark->posX = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35 - size / 2;
-            mark->posY = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29 - size / 2;
-            mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + size;
-            mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + size;
+            }
+            s16 x = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35, y = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29;
+            for (int layer = 0; layer < 2; layer++) {
+                WidgetBorg8* mark = marks[layer];
+                s16 sz = layer == 0 ? size + 2 : size;
+                mark->SetWidth(sz);
+                mark->SetHeight(sz);
+                if (layer == 0) mark->SetColor(0, 0, 0, 255);
+                else if (s->main) mark->SetColor(225, 35, 25, 255);
+                else mark->SetColor(30, 80, 230, 255);
+                Link(mark);
+                // (centred where the full-size mark was: its corner 3 up and left of the place)
+                mark->posX = x - sz / 2;
+                mark->posY = y - sz / 2;
+                mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + sz;
+                mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + sz;
+            }
         }
     }
     return true;

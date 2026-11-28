@@ -3,7 +3,9 @@
 #include "port/enhance.h"
 #include "port/picture.h"
 #include "port/image2d.h"
-#include "port/shadow_plate.h"
+#include "port/battle_info.h"   // (U76c) the stamina
+#include "gameclasses/CharStats.h"
+#include "ui/portraits.h"
 #include "port/port_log.h"
 #include "globals.h"
 #include "combat/CombatStruct.h"
@@ -58,11 +60,8 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
     if (!e) return g;
     bool party = index < gCombatP->partyCount;
     float y = kTop + (kBig - size) * 0.5f;
-    // the plate under the portrait: its soft edge shows the side (Jeremy: blue for the heroes, red for enemies; U76b:
-    // "the border about half of what sticks out": the plate the portrait's own size, only its soft edge past it)
-    float rim = 0.0f;
-    if (party) g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 70, 120, 235, alpha);
-    else g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 205, 45, 40, alpha);
+    (void)party;   // (U76c, Jeremy: "We don't need that off L shaped frame": no plate; his portraits carry the side's
+                   // colour, red behind the enemies, blue behind the heroes)
     Borg8Header* pic = PortraitOf(index);
     if (pic && pic->dat.Width && pic->dat.Height) {
         Port_Image2DScope port2d(PORT_2D_COMBAT);
@@ -75,6 +74,33 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
         Font::PrintMain(font_pointer, &g, letter, (s32)(x + size * 0.3f), (s32)(y + size * 0.2f), 0, 320, 0, 0, 320, 240,
                         1.0f, 1.0f);
         font_pointer->col = keep;
+    }
+    // (U76c, Jeremy: "The stamina/health should still be displayed to the right of both the enemies and heroes"): the
+    // side portraits' bar, beside the portrait: black, the health in its colour from the bottom, with BATTLE INFO the
+    // stamina (lost first) at the top of it in its own colour, as CombatDrawHealthbar (Gui.cpp)
+    CharSheet* chara = e->charSheetP;
+    if (chara && x >= 0.0f && Entity::getHPMax(chara) > 0) {
+        u16 bx = (u16)(x + size + 1.0f), by = (u16)y, bb = (u16)(y + size);
+        float frac = (float)Entity::getHPCurrent(chara) / (float)Entity::getHPMax(chara);
+        if (frac > 1.0f) frac = 1.0f;
+        if (frac < 0.0f) frac = 0.0f;
+        u16 top = (u16)(bb - (bb - by) * frac);
+        if (top == bb && frac > 0.0f) top--;
+        Color32 hp = getHPColor(chara), hpB;
+        Portraits::BlendColors(&hp, &hpB, gGlobals.brightness);
+        g = DrawRectangle(g, bx, by, bx + 3, bb, 0, 0, 0, alpha);
+        g = DrawRectangle(g, bx, top, bx + 3, bb, hpB.R, hpB.G, hpB.B, alpha);
+        if (Port_BattleInfoOn()) {
+            float stam = (float)CharStats::getModded(chara->Stats, STAT_STAM) / (float)Entity::getHPMax(chara);
+            if (stam > frac) stam = frac;
+            u16 sb = (u16)(top + (bb - by) * stam);
+            if (sb > top) {
+                Color32 sc, scB;
+                Port_BattleInfoStaminaColor(&sc);
+                Portraits::BlendColors(&sc, &scB, gGlobals.brightness);
+                g = DrawRectangle(g, bx, top, bx + 3, sb, scB.R, scB.G, scB.B, alpha);
+            }
+        }
     }
     return g;
 }
