@@ -51,6 +51,9 @@ void Port_MouseModalEnd();
 // targets. Their widgets aren't all moved with the page (the calendar's arrow isn't linked, the options page's list
 // is unlinked while a setting page is open), so they stood over the party page: its list, its page arrows.
 void Port_MouseTargetsOff(bool off);
+// (U63) A press of `button` (the N64's bits) at the next controller read, as a click's: the options pages' BACK row
+// presses B, so each page goes back the way its B does.
+void Port_MousePressButton(u16 button);
 // The frame's display list ends (Graphics::EndList): pick, hover, click
 void Port_MouseFrameDone();
 

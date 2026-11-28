@@ -157,11 +157,11 @@ void Build(int page, int device) {
     // read as "ORB", Jeremy's screenshots)
     const char* footWords[4] = { device ? "VIEW" : "TAB", "/", "B:", "CLOSE" };   // (Jeremy: "View / B")
     const s16 wordGap = 6;
-    WidgetText* tt = Text(sPanel, title, 0, 0, OPTIONS_ACCENT);
+    WidgetText* tt = Text(sPanel, title, 0, 0, 225, 225, 225);   // (U63: white, was the purple OPTIONS_ACCENT)
     WidgetText* ft[4];
     s16 footW = -wordGap;
     for (int i = 0; i < 4; i++) {
-        ft[i] = Text(sPanel, footWords[i], 0, 0, OPTIONS_ACCENT);
+        ft[i] = Text(sPanel, footWords[i], 0, 0, 225, 225, 225);   // (U63)
         footW += ft[i]->GetWidth() + wordGap;
     }
     s16 whatW = 0, keysW = 0;

@@ -1214,7 +1214,8 @@ int main(int argc, char** argv) {
                 static int blockLines = 0;
                 if (deck && blockLines < 300) {
                     ImGuiContext* ctx = ImGui::GetCurrentContext();
-                    std::string active = ctx && ctx->ActiveIdWindow ? ctx->ActiveIdWindow->Name : "-";
+                    // (the game's own window active at each click doesn't block: not logged, U63)
+                    std::string active = ctx && ctx->ActiveIdWindow && strcmp(ctx->ActiveIdWindow->Name, "Main Game") ? ctx->ActiveIdWindow->Name : "-";
                     std::string hovered = !blockLog ? "(AMANN_MOUSE_LOG)" : ctx && ctx->HoveredWindow ? ctx->HoveredWindow->Name : "-";
                     std::string focused = ctx && ctx->NavWindow ? ctx->NavWindow->Name : "-";
                     char state[512];

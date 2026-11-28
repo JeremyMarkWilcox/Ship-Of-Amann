@@ -87,9 +87,9 @@ Gfx* Port_DialogSkipDraw(Gfx* g) {
     float fill = sSkipping ? 1.0f : (float)(sHold - kShowAfter) / (PORT_DIALOG_SKIP_HOLD - kShowAfter);
     const int x0 = 90, x1 = 230, y0 = 12, y1 = 36, barY0 = 29, barY1 = 32;
     g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, 160);
-    g = DrawRectangle(g, x0 + 8, barY0, x1 - 8, barY1, 60, 50, 80, 255);
+    g = DrawRectangle(g, x0 + 8, barY0, x1 - 8, barY1, 60, 60, 60, 255);   // (U63: grey and white, was purple)
     int fillX = x0 + 8 + (int)((x1 - x0 - 16) * fill);
-    if (fillX > x0 + 8) g = DrawRectangle(g, x0 + 8, barY0, fillX, barY1, 175, 130, 240, 255);   // (OPTIONS_ACCENT)
+    if (fillX > x0 + 8) g = DrawRectangle(g, x0 + 8, barY0, fillX, barY1, 225, 225, 225, 255);
     if (font_pointer) {
         int w = Font::GetWidthScaled(font_pointer, text, 1.0f);
         int x = 160 - w / 2;

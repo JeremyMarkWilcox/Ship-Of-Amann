@@ -81,10 +81,10 @@ void InputMenu::InitMenu(char* name) {
     sub->arrayMenu->Tick();
     // PORT (U62, Jeremy 2026-11-27: "you cannot go back once you enter the rename page ... add a 'Back <-'"): the way
     // out shown under the keys, in their colour: B (the font's B button) or a click on it, as the cancel key does
-    portBack = WClipTXTSafe((char*)"\x80 BACK");
+    // (U63, Jeremy: "just a white Back that turns yellow on hover": no button icon)
+    portBack = WClipTXTSafe((char*)"BACK");
     portBack->SetCoords(SCREEN_CENTERW - portBack->GetWidth() / 2, 184);
-    if (gGlobals.pause.BigAssMenu == NULL) portBack->SetColor(225, 225, 225, col.A);
-    else portBack->SetColor(130, 80, 80, col.A);
+    portBack->SetColor(225, 225, 225, col.A);
     Link(portBack);
 
     ALLOCS(sub->entry, IMNameLength + 1, 0x77);

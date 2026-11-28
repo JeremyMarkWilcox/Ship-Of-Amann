@@ -144,9 +144,9 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
     int x1 = 306, y0 = 10, x0 = x1 - w - 6, y1 = y0 + 12;
     u8 a = sShow < 30 ? (u8)(sShow * 255 / 30) : 255;   // fades out over the last half second
     g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, (u8)(a * 160 / 255));
-    font_pointer->col.R = 175;   // (OPTIONS_ACCENT)
-    font_pointer->col.G = 130;
-    font_pointer->col.B = 240;
+    font_pointer->col.R = 225;   // (U63, Jeremy 2026-11-27: white, was the purple OPTIONS_ACCENT)
+    font_pointer->col.G = 225;
+    font_pointer->col.B = 225;
     font_pointer->col.A = a;
     Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 1, 0, 320, 0, 0, 320, 240, scale, scale);
     return g;

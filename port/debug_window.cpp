@@ -179,9 +179,9 @@ class DebugWindow : public Ship::GuiWindow {
             ImVec2 pos((io.DisplaySize.x - text.x) * 0.5f, io.DisplaySize.y * 0.06f);
             ImDrawList* dl = ImGui::GetForegroundDrawList();
             dl->AddRectFilled(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
-                              IM_COL32(20, 12, 30, 230), size * 0.3f);
+                              IM_COL32(16, 16, 16, 230), size * 0.3f);   // (U63: grey and white, was purple)
             dl->AddRect(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
-                        IM_COL32(175, 130, 240, 255), size * 0.3f, 0, 2.0f);
+                        IM_COL32(225, 225, 225, 255), size * 0.3f, 0, 2.0f);
             dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), notice);
         }
         // U59 (Jeremy, 2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the

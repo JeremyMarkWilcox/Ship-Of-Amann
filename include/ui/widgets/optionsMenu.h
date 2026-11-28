@@ -85,7 +85,8 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 std::vector<std::string> Options_HelpLines();
 enum OptionsLineKind : u8 { OptionsLine_Slider, OptionsLine_Toggle, OptionsLine_Action, OptionsLine_Bind,
                             OptionsLine_Enhance };   // (stage L0: an enhancement, `action` its row in port/enhance.h)
-enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction, Options_BeginAction };   // (N10: the new-game page's "BEGIN")
+enum OptionsAction : u8 { Options_RenameAction = 1, Options_DefaultsAction, Options_BeginAction,
+                          Options_BackAction };   // (U63: every page's last row, "BACK": as B)   // (N10: the new-game page's "BEGIN")
 // N10 (Q20): the pages that show a group. The title's Options page (the global settings), the pause menu's (all), and
 // the "FOR THIS GAME" page after a new game's name (the enhancements only, with BEGIN).
 enum OptionsWhere : u8 { OptionsWhere_Title = 1, OptionsWhere_Pause = 2, OptionsWhere_NewGame = 4 };

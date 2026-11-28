@@ -63,6 +63,7 @@ void (*sSaver)(bool) = nullptr;
 const u16 kA = 0x8000, kDUp = 0x0800, kDDown = 0x0400, kDLeft = 0x0200, kDRight = 0x0100, kCLeft = 0x0002, kCRight = 0x0001,
           kL = 0x0020, kR = 0x0010, kCUp = 0x0008, kB = 0x4000;
 const u8 kTint[4] = {255, 225, 150, 255};   // (the title's gold: a lit arrow, as U45c's)
+const u8 kTintBack[4] = {255, 220, 60, 255};   // (U63: a BACK line under the pointer: yellow)
 
 // (U46b) The party menu (the pause menu's party page, a shop, a trainer), when it is open
 WidgetDollMenu* DollMenu() {
@@ -329,6 +330,11 @@ bool Port_MouseIsLit(BaseWidget* picture) { return picture && picture == sTinted
 
 void Port_MouseTargetsOff(bool off) { sTargetsOff += off ? 1 : -1; }
 
+void Port_MousePressButton(u16 button) {   // (U63)
+    std::lock_guard<std::mutex> g(sLock);
+    sQueue.push_back(button);
+}
+
 void Port_MouseModalBegin() {
     if (sModalDepth++ == 0) sModalCurrent = ++sModalCount;
 }
@@ -406,7 +412,8 @@ void Port_MouseFrameDone() {
             sTinted = lit;
             if (lit) {
                 sTintedColor = lit->col;
-                lit->SetColor(kTint[0], kTint[1], kTint[2], lit->col.A);
+                const u8* tint = targets[hit].kind == PORT_MOUSE_BACK ? kTintBack : kTint;
+                lit->SetColor(tint[0], tint[1], tint[2], lit->col.A);
             }
         }
         float dx = x - sLastX, dy = y - sLastY;

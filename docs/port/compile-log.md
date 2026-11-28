@@ -5077,3 +5077,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `port/main.cpp` (the input-block line always), `src/ui/menus/options/OptionsConfigControl.cpp` (the name entry's
   opening and closing logged), `tools/port/scripts/mouse-name.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 460 checks; `mouse-name` (BACK clicked), `mouse-menus` pass; `--syntax` ok. Not seen: Windows.
+
+## 2026-11-27: U63, BACK rows on the options pages, the name entry's BACK white, the purples white (Q70)
+- `include/ui/widgets/optionsMenu.h`, `src/ui/menus/options/OptionsConfig.cpp`, `OptionsConfigControl.cpp` (the BACK
+  rows), `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (`Port_MousePressButton`, the yellow), 
+  `include/ui/widgets/InputMenu.h`, `src/ui/menus/InputMenu.cpp`, `src/port/autosave.cpp`, `src/port/controls_help.cpp`,
+  `src/port/dialog_skip.cpp`, `port/debug_window.cpp`, `port/main.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `menus`, `game-settings`, `enhance-all`, `mouse-name`, `mouse-menus`, `new-game` pass;
+  `--syntax` ok. Not seen: Windows.

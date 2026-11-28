@@ -2817,6 +2817,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   so the input-block line (`input blocks: window in front, keys, pad, mouse, active, focused`) is now always logged
   when it changes (at most 300 lines; the hovered window with `AMANN_MOUSE_LOG`). Data check (460: the pointer's
   sizes). `mouse-name` also clicks BACK first; `mouse-menus` passes.
+- [x] **U63. BACK as every options page's last row; the name entry's BACK white; the last purples white** (2026-11-27;
+  tracker Q70; Jeremy: "That green C is pretty ugly ... just a white 'Back' that turns yellow on hover"; BACK "as a
+  last row on every options page"; "the purple color for the auto save and the alike ... just use white"). The name
+  entry's BACK is the word alone, white, yellow (255, 220, 60) under the pointer (the green disc was BUTTON ICONS'
+  stand-in for B). Every options page (Audio, Graphics, Controls, BATTLE, RULES, HELPERS, Game; the new-game pages
+  after BEGIN) ends with a BACK row (`OPTIONS_BACK_LINE`, `Options_BackAction`): A on it, or a click, presses B at the
+  next read (`Port_MousePressButton`), so each page goes back as its B does. White now: the controls pop-up's title
+  and foot, the "Autosaving" note, the conversation skip bar (on grey), the F11 notice's frame (on dark grey). The
+  input-block line no longer counts the game's own window being active at a click. Linux: 460 checks; `menus`,
+  `game-settings`, `enhance-all`, `mouse-name`, `mouse-menus`, `new-game` pass; a throwaway: Audio's BACK row back to
+  the list. The approved screenshots of the options pages, the controls pop-up and the skip bar change.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
