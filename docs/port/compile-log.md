@@ -5096,3 +5096,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 460 checks; `mouse-back`, `mouse-name`, `menus`, `game-settings`, `enhance-all`, `mouse-menus`,
   `mouse-party`, `mouse-shops`, `mouse-battle`, `mouse-battle-2`, `new-game` pass; `--syntax` ok. Not seen: Windows
   (the side button and Escape, the wide margin).
+
+## 2026-11-27: U65, the triage's fixes (B98-B101, Q72, Q73)
+- `include/port/mouse_menu.h`, `src/port/mouse_menu.cpp` (the tint back at a click, `PORT_MOUSE_BUTTON`, BACK once a
+  frame), `src/ui/widgets/WidgetHandler.cpp` (BACK drawn there), `src/engine/Gfx.cpp` (no longer), 
+  `include/ui/widgets/WidgetChild6.h`, `src/save/contpak/ContPakSliders.cpp` (MORE FILES), 
+  `src/ui/menus/options/OptionsMenu.cpp` (no 25 px), `src/ui/menus/options/OptionsConfig.cpp` (titles, BEGIN),
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; 10 scripts pass (`menus`, `mouse-back`, `mouse-name`, `game-settings`, `enhance-all`,
+  `mouse-menus`, `mouse-party`, `new-game`, `save-slots`, `autosave`); MORE FILES clicked in a throwaway. Not seen:
+  Windows (BACK's plate, the gold back after a click).

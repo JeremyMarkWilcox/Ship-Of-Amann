@@ -218,7 +218,8 @@ void WidgetOptionsMenu::InitConfigMenu() {
     }
     if (!sub->optionsConfig) {
         sub->optionsConfig = new WidgetOptionsConfig(OptionsPage_Pause);
-        Utilities::MoveWidget(sub->optionsConfig, 25, 0);
+        // PORT (U65, B101): not moved 25 right any more (the game's layout): the port lays the page out at its own
+        // places (stage I3/I4), so the rows jumped back left at the first move or scroll ("shift to the left aburtly")
     }
     sub->selected = 1;
     sub->page = sub->optionsConfig;

@@ -84,6 +84,7 @@ class WidgetBlankFile: public WidgetSaveFile {
     u16 offsetY;
     WidgetBorg8* arrows;
     WidgetClipText* moreFiles;   // PORT (N10c)
+    Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);   // PORT (U65): More Files for the mouse
     WidgetBlankFile(const char* text,u16 (*bounds)[4],Color32 *color,u16 offsetX,u16 offsetY);
     ~WidgetBlankFile();
     void Free();

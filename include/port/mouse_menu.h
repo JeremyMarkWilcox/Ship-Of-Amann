@@ -36,6 +36,7 @@ enum Port_MouseKind : u8 {
     PORT_MOUSE_OPTION_ALL,      // (Q65) the enhancement pages' ALL line: a click is C-UP; lit under the pointer
     PORT_MOUSE_NAME_KEY,        // (B95) the name entry's keys (index: the key): pointing selects it, a click is A
     PORT_MOUSE_BACK,            // (U62, U64) the BACK button in the window's bottom-left corner: a click is B
+    PORT_MOUSE_BUTTON,          // (U65) a click presses the button in `index` (the N64's bits): the save page's More Files
 };
 
 // Drawing: a target (x0, y0, x1, y1 in the game's screen pixels, before the side scope's shift, which is added here)
@@ -57,8 +58,9 @@ void Port_MousePressButton(u16 button);
 // (U64, Jeremy 2026-11-27: "a physical button in the same location where it works everywhere") BACK, white on a
 // dark plate, yellow under the pointer, in the window's bottom-left corner (the left margin when wide) on every menu
 // the pointer is up for, but where B does nothing (the title's first menus, a conversation's answers): a click is B,
-// so each screen goes back as its B does. Drawn last in the frame (Graphics::EndList), its target taken with any
-// modal box's. The mouse's side button (back) and Escape press B on those menus too (port/debug_window.cpp).
+// so each screen goes back as its B does. Drawn after the menus (WidgetHandler::Render, once a frame: U65, in the
+// widgets' 2D state; at the frame's very end its plate came out white), its target taken with any modal box's. The
+// mouse's side button (back) and Escape press B on those menus too (port/debug_window.cpp).
 Gfx* Port_MouseBackDraw(Gfx* g);
 bool Port_MouseBackShown();   // BACK was drawn last frame (the side button and Escape go by it)
 // The frame's display list ends (Graphics::EndList): pick, hover, click

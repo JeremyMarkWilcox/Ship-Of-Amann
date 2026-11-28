@@ -2841,6 +2841,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   pause settings back to the list; the list's BACK closes the pause menu); `mouse-name` clicks it on the name entry.
   Linux: 460 checks; `menus`, `game-settings`, `enhance-all`, `mouse-menus`, `mouse-party`, `mouse-shops`,
   `mouse-battle`, `mouse-battle-2`, `new-game` pass. The mouse scripts' approved screenshots change (BACK in them).
+- [x] **U65. The 2026-11-27 triage's fixes** (tracker B98-B101, Q72, Q73; Jeremy's F11 reports 2026-11-27-21xx/22xx).
+  B98: BACK came out a white box (drawn at the frame's very end, `Graphics::EndList`, where the 2D state draws the
+  rectangle's texture, not its colour): now drawn after the menus by the game's own widget handler
+  (`WidgetHandler::Render`, once a frame; not a page's handler for its message boxes). B99: a lit arrow or list title
+  stayed gold after a click (the page or list moved it away, and its colour was given back only while it was a
+  target): given back at the click. B100: the save pages' MORE FILES wasn't clickable: it and its arrows are now
+  mouse targets (`PORT_MOUSE_BUTTON`: a click presses Left or Right as the arrows show; both: the arrow's left half
+  Left), on a file's panel and the empty file's (`WidgetBlankFile::Render`). B101: the pause menu's settings opened
+  25 pixels right (the game's own offset, `InitConfigMenu`) and the rows jumped back at the first move: not moved.
+  Q72: BEGIN with a skull either side (the font's '<'). Q73: the pages' titles BATTLE, RULES, HELPERS (": THIS
+  GAME" pushed the left arrow under the roll). Linux: 460 checks; `menus`, `mouse-back`, `mouse-name`,
+  `game-settings`, `enhance-all`, `mouse-menus`, `mouse-party`, `new-game`, `save-slots`, `autosave` pass; a
+  throwaway: a save made, then MORE FILES clicked on the Save page slides to the empty file. Screenshots of the
+  options pages, the new-game pages and the pause settings change.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

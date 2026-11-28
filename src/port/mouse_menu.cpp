@@ -176,6 +176,8 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
             return click ? kCUp : 0;
         case PORT_MOUSE_BACK:         // (U62) only a click
             return click ? kB : 0;
+        case PORT_MOUSE_BUTTON:       // (U65) only a click
+            return click ? (u16)e.index : 0;
         case PORT_MOUSE_NAME_KEY:     // (B95) the name entry: the key pointed at, a click types it
             ((InputMenu*)e.widget)->PortMouseKey((u16)e.index);
             return click ? kA : 0;
@@ -336,6 +338,7 @@ bool Port_MouseIsLit(BaseWidget* picture) { return picture && picture == sTinted
 void Port_MouseTargetsOff(bool off) { sTargetsOff += off ? 1 : -1; }
 
 bool sBackShown = false, sBackHover = false;   // (U64)
+bool sBackDrawn = false;   // (U65) drawn this frame (the widget handler may draw more than once)
 
 // (U64) Where B does nothing: the title's press-Start and first menus, a conversation's answers
 static bool BackUseless() {
@@ -347,6 +350,8 @@ static bool BackUseless() {
 }
 
 Gfx* Port_MouseBackDraw(Gfx* g) {
+    if (sBackDrawn) return g;
+    sBackDrawn = true;
     bool show = sShown && !BackUseless() && font_pointer;
     if (show != sBackShown)
         Port_Log("mouse: BACK %s (pointer %d, game state %d, title %d)", show ? "shown" : "hidden", (int)sShown,
@@ -390,6 +395,12 @@ void Port_MouseModalEnd() {
 }
 
 void Port_MouseFrameDone() {
+    if (!sBackDrawn && sBackShown) {   // (U65) no menu drawn this frame: BACK isn't up
+        sBackShown = false;
+        sBackHover = false;
+        Port_Log("mouse: BACK hidden (no menu drawn)");
+    }
+    sBackDrawn = false;
     // (U46e) a battle's fighters (or its ground) while a target is chosen (no battle menu is up then)
     if (sEnabled && gGlobals.gameStateA == GameStateA_Combat) Port_MouseBattleTargets();
     std::vector<Target> targets;
@@ -492,6 +503,12 @@ void Port_MouseFrameDone() {
                 page->PortMouseSlider((u8)e.index, Port_MouseSliderValue(e.x0, e.x1 - e.x0, x));
                 Port_Log("mouse: slider %d pressed at (%.0f, %.0f)", e.index, x, y);
                 continue;
+            }
+            // (U65, B99) a lit picture clicked: its own colour back now, before the page or the list moves it away
+            // (it stops being a target, and the colour was only given back while it was one)
+            if (sTinted && targets[hit].widget == sTinted) {
+                sTinted->SetColor(sTintedColor.R, sTintedColor.G, sTintedColor.B, sTintedColor.A);
+                sTinted = nullptr;
             }
             u16 button = Apply(targets[hit], true, x, y);
             Port_Log("mouse: click on entry %d (kind %d) at (%.0f, %.0f)", targets[hit].index, targets[hit].kind, x, y);

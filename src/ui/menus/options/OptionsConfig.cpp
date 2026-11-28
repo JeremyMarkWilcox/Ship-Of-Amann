@@ -100,10 +100,12 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
 // the Options groups are, so each fits without scrolling: BATTLE, RULES, HELPERS, on the pause menu (this game's) and
 // on the new-game page (with BEGIN on each; Start begins from any line). A new row must be put on one of the pages:
 // the static_assert below counts them.
-static const char* OptionsText_PageBattle() { return "BATTLE: THIS GAME"; }
-static const char* OptionsText_PageRules() { return "RULES: THIS GAME"; }
-static const char* OptionsText_PageHelpers() { return "HELPERS: THIS GAME"; }
-static const char* OptionsText_Begin() { return "BEGIN"; }
+// (U65, Q73, Jeremy: "Not sure why we need the 'This game' in the headers?": the left arrow went under the roll; each
+// page is only ever the pause menu's (this game) or the new game's)
+static const char* OptionsText_PageBattle() { return "BATTLE"; }
+static const char* OptionsText_PageRules() { return "RULES"; }
+static const char* OptionsText_PageHelpers() { return "HELPERS"; }
+static const char* OptionsText_Begin() { return "< BEGIN <"; }   // (U65, Q72: a skull either side, the font's '<')
 static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES, PORT_ENH_BATTLE_TEXT,
                                       PORT_ENH_AIM_INFO, PORT_ENH_TURN_ORDER, PORT_ENH_BATTLE_INFO,
                                       PORT_ENH_SPELL_DETAILS, PORT_ENH_MOVE_EDGE };

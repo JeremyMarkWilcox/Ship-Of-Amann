@@ -311,7 +311,6 @@ Gfx *Graphics::EndList(Gfx *gfx) {
         gfx = DrawRectangle(gfx, SCREEN_WIDTH - 18, 0, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
         gfx = DrawRectangle(gfx, 0, SCREEN_HEIGHT - 12, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLACK);
     }
-    gfx = Port_MouseBackDraw(gfx);   // PORT (U64): the menus' BACK, bottom-left, over everything
     gDPFullSync(gfx++);
     gSPEndDisplayList(gfx++);
     Port_MouseFrameDone();   // PORT (U45, Q48): the frame's lists are drawn: the mouse's hover and click

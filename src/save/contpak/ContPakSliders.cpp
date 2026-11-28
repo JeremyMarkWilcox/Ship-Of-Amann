@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include "port/image2d.h"   // PORT (stage G): the save picture is a photo, always smooth
 #include "ui/widgets/optionsMenu.h"   // PORT (N10c): OPTIONS_ACCENT
+#include "port/mouse_menu.h"   // PORT (U65): More Files for the mouse
 
 // the slider arrows: left only, both, right only
 #define ARROW_LEFT BORG8_SliderArrowL
@@ -92,9 +93,28 @@ static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipTe
     (*label)->SetColor(c.R, c.G, c.B, panel->col.A);
     (*label)->Tick();
     *arrows = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0 + (*label)->GetWidth() + 6, y0 + 1);
+    (*arrows)->varU16 = (u16)index;   // PORT (U65): which arrows, for the mouse (MoreFilesTargets)
     (*arrows)->SetColor(c.R, c.G, c.B, panel->col.A);
     SetWidgetBounds(*arrows, (*arrows)->posX, (*arrows)->posY, (*arrows)->posX + (*arrows)->GetWidth(),
                     (*arrows)->posY + (*arrows)->GetHeight());
+}
+
+// PORT (U65, B100, Jeremy: "I cannot click on more files to save in a new file"): MORE FILES and its arrows for the
+// mouse: a click is Left or Right as the arrows show (both: the arrow's left half Left, the rest Right)
+static void MoreFilesTargets(BaseWidget* panel, WidgetBorg8* arrows, WidgetClipText* label) {
+    if (!arrows || !label) return;
+    u32 kind = arrows->varU16;   // (PlaceMoreFiles keeps the picture's number there: the loaded picture's own is -1)
+    const u16 kLeft = 0x0200, kRight = 0x0100;
+    float y0 = label->posY - 2, y1 = label->posY + label->GetHeight() + 2;
+    float ax0 = arrows->posX, ax1 = arrows->posX + arrows->GetWidth();
+    if (kind == ARROW_BOTH) {
+        float mid = (ax0 + ax1) / 2;
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kRight, label->posX - 3, y0, ax0, y1);
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kLeft, ax0, y0, mid, y1);
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kRight, mid, y0, ax1 + 3, y1);
+    } else {
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kind == ARROW_LEFT ? kLeft : kRight, label->posX - 3, y0, ax1 + 3, y1);
+    }
 }
 
 // Free the panel and its child widgets.
@@ -105,6 +125,7 @@ ControllerPakSliders::~ControllerPakSliders() {
 // Draw the panel (the screenshot widget borrows the screenshot picture).
 Gfx* ControllerPakSliders::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     Gfx* result;
+    MoreFilesTargets(this, arrows, moreFiles);   // PORT (U65, B100)
     if (isEntrySet) {
         screenshotWidget->borg8 = screenshotBorg8;
         result = WidgetMenu::Render(g, x0, y0, x1, y1);
@@ -373,6 +394,12 @@ void WidgetBlankFile::SetEntry() {
     s32 right = (u16)boundX1 - dx;
     clipTxt->boundX1 = right;
     Utilities::SetTextWidgetBoundsX(clipTxt, x, right);
+}
+
+// PORT (U65, B100): the panel with its More Files for the mouse
+Gfx* WidgetBlankFile::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    MoreFilesTargets(this, arrows, moreFiles);
+    return WidgetMenu::Render(g, x0, y0, x1, y1);
 }
 
 // Free the text and the arrows.
