@@ -5124,3 +5124,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `mouse-party`, `menus` pass (no mod in scripts: the narrow face as shipped); a
   throwaway built the narrow sheet from the Lettering mod's main sheet. Not seen: Windows.
+
+## 2026-11-28: U69, the port's dark boxes as the game's ragged shadow (Q75)
+- New `include/port/shadow_plate.h`, `src/port/shadow_plate.cpp`; `src/port/mouse_menu.cpp` (BACK),
+  `src/port/autosave.cpp`, `src/port/dialog_skip.cpp`, `src/port/guide.cpp`, `src/port/controls_help.cpp`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `controls`, `conversation-skip`, `mouse-back`, `quest-guide`, `autosave` pass.
+  Not seen: Windows.

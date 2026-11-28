@@ -18,6 +18,7 @@
 #include "ui/widgets/InputMenu.h"   // (B95)
 #include "ui/font.h"                 // (U64) BACK
 #include "borg/borg8.h"              // (U64) its plate
+#include "port/shadow_plate.h"       // (U69)
 #include "game/title/titleScreen.h"  // (U64) the title's first menus: no BACK
 #include <cstdlib>
 #include <deque>
@@ -368,7 +369,7 @@ Gfx* Port_MouseBackDraw(Gfx* g) {
     const float scale = 0.8f;
     int w = Font::GetWidthScaled(font_pointer, text, scale);
     int x0 = 12, y0 = 220, x1 = x0 + w + 10, y1 = y0 + 14;
-    g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, 170);
+    g = Port_ShadowPlate(g, x0, y0, x1, y1, 220);   // (U69: the game's ragged shadow picture, not a plain box)
     font_pointer->col.R = sBackHover ? 255 : 240;
     font_pointer->col.G = sBackHover ? 220 : 240;
     font_pointer->col.B = sBackHover ? 60 : 240;

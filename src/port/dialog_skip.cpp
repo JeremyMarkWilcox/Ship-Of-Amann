@@ -2,6 +2,7 @@
 #include "port/dialog_skip.h"
 #include "port/boot.h"
 #include "port/port_log.h"
+#include "port/shadow_plate.h"   // U69
 #include "globals.h"
 #include "dialogue/dialoug.h"
 #include "ui/font.h"
@@ -86,7 +87,7 @@ Gfx* Port_DialogSkipDraw(Gfx* g) {
     snprintf(text, sizeof text, "%s", sSkipping ? "SKIPPING TO THE NEXT CHOICE" : "HOLD START TO SKIP");
     float fill = sSkipping ? 1.0f : (float)(sHold - kShowAfter) / (PORT_DIALOG_SKIP_HOLD - kShowAfter);
     const int x0 = 90, x1 = 230, y0 = 12, y1 = 36, barY0 = 29, barY1 = 32;
-    g = DrawRectangle(g, x0, y0, x1, y1, 0, 0, 0, 160);
+    g = Port_ShadowPlate(g, x0, y0, x1, y1, 220);   // (U69: the game's ragged shadow, not a box)
     g = DrawRectangle(g, x0 + 8, barY0, x1 - 8, barY1, 60, 60, 60, 255);   // (U63: grey and white, was purple)
     int fillX = x0 + 8 + (int)((x1 - x0 - 16) * fill);
     if (fillX > x0 + 8) g = DrawRectangle(g, x0 + 8, barY0, fillX, barY1, 225, 225, 225, 255);

@@ -4,6 +4,7 @@
 #include "port/port_log.h"
 #include "port/boot.h"
 #include "port/guide.h"
+#include "port/shadow_plate.h"   // U69
 #include "globals.h"
 #include "game/game.h"
 #include "unkStructs.h"
@@ -81,6 +82,15 @@ int sDevice = 0;           // 0 keyboard, 1 pad
 bool sViewHeld = false;
 bool sBHeld = true;        // (B is taken on a press: down when the panel opened doesn't close it)
 u16 sSwallow = 0;          // buttons held when it closed: kept from the game until let go (no press reaches it)
+// (U69) the panel: the game's ragged shadow picture over its box, then its lines
+class PlatePanel : public WidgetDebugBG {
+  public:
+    PlatePanel() : WidgetDebugBG(10, 8, 6, 225) {}
+    Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) override {
+        g = Port_ShadowPlate(g, posX, posY, posX + width, posY + height, 235);
+        return RenderChildren(g, x0, y0, x1, y1);
+    }
+};
 BaseWidget* sPanel = NULL;
 int sBuiltPage = -1, sBuiltDevice = -1;
 
@@ -150,7 +160,7 @@ void Build(int page, int device) {
         keys[n] = k;
         n++;
     }
-    sPanel = new WidgetDebugBG(10, 8, 6, 225);
+    sPanel = new PlatePanel();   // (U69: the game's ragged shadow picture behind the lines, was a plain box)
     std::vector<WidgetText*> w(n), k(n);
     std::string title = std::string("CONTROLS: ") + p.title;
     // the foot, a text per word with a real gap: the font's space is narrow and a second one adds little ("OR B"

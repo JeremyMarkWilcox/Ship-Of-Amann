@@ -2881,6 +2881,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   at the main sheet's HD factor, its width marked as an HD sheet marks it (measured by `SetupBorg8` as any HD
   sheet's). Without such a mod nothing changes. Data check (461): a made-up HD sheet shrunk by half. A throwaway
   with Jeremy's Lettering mod's sheet: the shrunk letters look right. Not seen in the game on Windows.
+- [x] **U69. The port's dark boxes as the game's ragged shadow** (2026-11-28; tracker Q75; Jeremy: "you generate a
+  clean square box sometimes when we could always use this png instead so it looks more interesting", with
+  `00229_ContPakBGShad`). `Port_ShadowPlate` (`src/port/shadow_plate.cpp`): picture #229 (the Controller Pak
+  window's soft shadow, 234 x 214, dark grey) stretched over a box, its half see-through edge on the box's edge
+  (measured: 17 px across, 12 down), at an alpha; a painted #229 is drawn the same way. Used by the menus' BACK,
+  "Autosaving", the conversation skip bar, the quest guide's hint on the map (one plate under all its lines) and
+  the controls pop-up (`PlatePanel`). Left as they were: the battle's turn-order tags (10 px tags, the acting one
+  warm), the guide's map marks, the step recorder's note (a tool), the F11 box and notice (ImGui). Linux: 461
+  checks; `controls`, `conversation-skip`, `mouse-back`, `quest-guide`, `autosave` pass. Their approved screenshots
+  change. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

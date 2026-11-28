@@ -3,6 +3,7 @@
 #include "port/enhance.h"
 #include "port/boot.h"
 #include "port/port_log.h"
+#include "port/shadow_plate.h"   // U69
 #include "globals.h"
 #include "dialogue/dialoug.h"
 #include "game/eventFlag.h"
@@ -247,6 +248,18 @@ Gfx* Port_GuideDraw(Gfx* g) {
     // the game's font has a narrow space that all but vanishes at this size ("Talk toEdur"): each word is drawn on its
     // own with a gap (as the controls pop-up's foot, S11b)
     const int gap = 4;
+    {   // (U69) one plate under all the lines: the game's ragged shadow picture, as wide as the widest line
+        int widest = 0;
+        for (int k = 0; k < n; k++) {
+            char text[64];
+            snprintf(text, sizeof text, "NEXT: %s", kSteps[cur[k]].hint);
+            int w = 0, count = 0;
+            for (char* t = strtok(text, " "); t; t = strtok(nullptr, " "), count++)
+                w += Font::GetWidthScaled(font_pointer, t, scale) + (count ? gap : 0);
+            if (w > widest) widest = w;
+        }
+        g = Port_ShadowPlate(g, 160 - widest / 2 - 5, y0 - 1, 160 + widest / 2 + 5, y0 + 11 * n + 1, (u8)(a * 220 / 255));
+    }
     for (int k = 0; k < n; k++) {
         char text[64];
         snprintf(text, sizeof text, "NEXT: %s", kSteps[cur[k]].hint);
@@ -256,7 +269,7 @@ Gfx* Port_GuideDraw(Gfx* g) {
         int w = 0;
         for (int i = 0; i < count; i++) w += Font::GetWidthScaled(font_pointer, words[i], scale) + (i ? gap : 0);
         int x0 = 160 - w / 2 - 3, x1 = 160 + w / 2 + 3, y = y0 + 11 * k;
-        g = DrawRectangle(g, x0, y, x1, y + 11, 0, 0, 0, (u8)(a * 160 / 255));
+        (void)x1;
         int x = x0 + 3;
         for (int i = 0; i < count; i++) {
             font_pointer->col.R = 230;   // gold: the main path
