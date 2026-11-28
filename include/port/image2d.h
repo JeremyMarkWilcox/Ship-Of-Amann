@@ -137,6 +137,10 @@ Gfx* Port_Image2DDrawHD(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, 
 Port_Image2DFilter Port_Image2DHDFilterFor(Port_Image2DKind kind);
 void Port_Image2DSetHDFilter(int filter);   // PORT_2D_SMOOTH or PORT_2D_CRISP; anything else: back to the default
 u32 Port_Image2DHDDrawCount();              // HD draws since the start (the checks, the log)
+// (U66) Every HD draw of the next whole frame written to `path` (one line each: the part of the picture, where and
+// how big on screen, the side shift, the copy's size): an F11 report takes one (text-draws.txt), to compare how the
+// same letter is drawn on two screens.
+void Port_Image2DTraceNextFrame(const std::string& path);
 
 // `render <height>` (port/script.h): the frame height a script asked for, for screenshots at several sizes (0: the
 // window's own); the program takes it before the next frame and sets libultraship's "advanced resolution" CVars.

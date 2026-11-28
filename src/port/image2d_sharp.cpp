@@ -13,6 +13,9 @@
 #include "port/tex_cache.h"
 #include "port/upscale.h"
 #include "port/gfx_readback.h"
+#include "port/picture.h"   // (U66) the side shift, in the trace
+#include <cstdio>
+#include <string>
 
 extern float sImageHScale, sImageVScale;   // src/borg/Image.cpp: screen size / 320x240
 
@@ -37,6 +40,9 @@ float sFrameScaleX = 4.5f, sFrameScaleY = 4.5f;   // 1080p-like until the progra
 u32 sRetrace = 0;
 Port_Image2DSharpStats sStats = {};
 u32 sHDDraws = 0;            // HD pictures drawn (Port_Image2DDrawHD), since the start
+std::string sTracePath;      // (U66) the next frame's HD draws go to this file
+FILE* sTrace = nullptr;
+int sTraceState = 0;         // 0 none; 1 waiting for a frame's start; 2 writing this frame
 int sHDFilterOverride = -1;   // Port_Image2DSetHDFilter (the checks and scripts); -1: none
 bool sDropping = false;   // reentry guard: dropping a copy reports its memory to the texture cache, which calls us
 
@@ -442,6 +448,11 @@ Gfx* Port_Image2DDrawHD(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, 
     Port_Image2DCopy hd;
     if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff || !Port_Image2DDescribeHD(borg8, &hd)) return nullptr;
     sHDDraws++;
+    if (sTrace && sTraceState == 2)   // (U66)
+        fprintf(sTrace, "borg %d k %d x %.3f y %.3f part (%u,%u)-(%u,%u) scale %.4f x %.4f screen-per-pixel %.4f x %.4f "
+                        "wide %d side %.3f left10.2 %d colour %u,%u,%u,%u\n",
+                (int)borg8->head.index, (int)hd.kx, x, y, xOff, yOff, h, v, xScale, yScale, sx, sy, (int)wide,
+                Port_PictureSideShift(), (int)(x * sImageHScale * 4.0f), red, green, blue, alpha);
     return DrawBlocks(g, &hd, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, wide);
 }
 
@@ -487,8 +498,24 @@ void Port_Image2DTexMemChanged(const void* p, size_t bytes) {
     }
 }
 
+void Port_Image2DTraceNextFrame(const std::string& path) {   // (U66)
+    sTracePath = path;
+    sTraceState = 1;
+}
+
 void Port_Image2DRetrace() {
     sRetrace++;
+    if (sTraceState == 2) {   // (U66) the traced frame is over
+        if (sTrace) fclose(sTrace);
+        sTrace = nullptr;
+        sTraceState = 0;
+        Port_Log("2D: the frame's HD draws written to %s", sTracePath.c_str());
+    } else if (sTraceState == 1) {
+        sTrace = fopen(sTracePath.c_str(), "w");
+        if (sTrace) fprintf(sTrace, "image hscale %.4f vscale %.4f, wide extra %.3f\n", sImageHScale, sImageVScale,
+                            Port_PictureWideExtra());
+        sTraceState = sTrace ? 2 : 0;
+    }
     for (size_t i = 0; i < sCopies.size();) {
         if (sRetrace - sCopies[i]->lastUsed > (sCopies[i]->upscaled ? kIdleUpscaled : kIdleRetraces)) Drop(i);
         else i++;

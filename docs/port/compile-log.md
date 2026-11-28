@@ -5106,3 +5106,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 460 checks; 10 scripts pass (`menus`, `mouse-back`, `mouse-name`, `game-settings`, `enhance-all`,
   `mouse-menus`, `mouse-party`, `new-game`, `save-slots`, `autosave`); MORE FILES clicked in a throwaway. Not seen:
   Windows (BACK's plate, the gold back after a click).
+
+## 2026-11-27: U66, an F11 report records the frame's HD draws
+- `include/port/image2d.h`, `src/port/image2d_sharp.cpp` (`Port_Image2DTraceNextFrame`), `src/port/report.cpp`
+  (`text-draws.txt` in each report), `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks; `report-save` passes.

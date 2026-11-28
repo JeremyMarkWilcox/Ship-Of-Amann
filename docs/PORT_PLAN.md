@@ -2855,6 +2855,12 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `game-settings`, `enhance-all`, `mouse-menus`, `mouse-party`, `new-game`, `save-slots`, `autosave` pass; a
   throwaway: a save made, then MORE FILES clicked on the Save page slides to the empty file. Screenshots of the
   options pages, the new-game pages and the pause settings change.
+- [x] **U66. An F11 report records the frame's HD draws** (2026-11-27; for Jeremy's "they are being rendered
+  completely differently": the painted letters show square stubs in conversations, not on the paper pages).
+  `Port_Image2DTraceNextFrame` (`src/port/image2d_sharp.cpp`): every HD picture drawn in the next whole frame, one
+  line each (the picture, the part of it, where and how big on screen, the side shift, the rectangle's left in 10.2,
+  the colour), into the report's `text-draws.txt`. Two reports, a conversation's and a paper page's, show how the
+  same letter is drawn on each. Linux: 460 checks; `report-save` passes (the file written, no HD draws there).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

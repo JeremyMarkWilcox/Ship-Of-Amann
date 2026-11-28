@@ -188,6 +188,7 @@ void Port_ReportTakePending() {
         sNotice = "THE BUG REPORT COULDN'T BE SAVED\n(is the game's folder read-only? Put it in Documents or on the Desktop)";
     } else {
         Port_ScreenshotRequestPath((std::filesystem::path(folder) / "screen.png").string());
+        Port_Image2DTraceNextFrame((std::filesystem::path(folder) / "text-draws.txt").string());   // (U66)
         sReportsThisRun++;
         if (!hadNote && !Port_ScriptActive()) {   // (U59) the "what happened?" box
             sNoteBox = true;
