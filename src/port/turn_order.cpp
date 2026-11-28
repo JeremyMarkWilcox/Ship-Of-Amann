@@ -4,6 +4,7 @@
 #include "port/picture.h"
 #include "port/image2d.h"
 #include "port/battle_info.h"   // (U76c) the stamina
+#include "port/shadow_plate.h"
 #include "gameclasses/CharStats.h"
 #include "ui/portraits.h"
 #include "port/port_log.h"
@@ -60,8 +61,12 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
     if (!e) return g;
     bool party = index < gCombatP->partyCount;
     float y = kTop + (kBig - size) * 0.5f;
-    (void)party;   // (U76c, Jeremy: "We don't need that off L shaped frame": no plate; his portraits carry the side's
-                   // colour, red behind the enemies, blue behind the heroes)
+    // the plate a pixel past the portrait all round: its ragged rim shows the side (Jeremy: blue for the heroes, red for
+    // enemies; U76d: "a border around it with the colored png like before just not solid"; U76c's plate with no
+    // margin showed its soft edge on two sides only, an L)
+    float rim = 1.0f;
+    if (party) g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 70, 120, 235, alpha);
+    else g = Port_ShadowPlateTinted(g, x - rim, y - rim, x + size + rim, y + size + rim, 205, 45, 40, alpha);
     Borg8Header* pic = PortraitOf(index);
     if (pic && pic->dat.Width && pic->dat.Height) {
         Port_Image2DScope port2d(PORT_2D_COMBAT);
@@ -80,7 +85,7 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
     // stamina (lost first) at the top of it in its own colour, as CombatDrawHealthbar (Gui.cpp)
     CharSheet* chara = e->charSheetP;
     if (chara && x >= 0.0f && Entity::getHPMax(chara) > 0) {
-        u16 bx = (u16)(x + size + 1.0f), by = (u16)y, bb = (u16)(y + size);
+        u16 bx = (u16)(x + size + 3.0f), by = (u16)y, bb = (u16)(y + size);   // (past the plate's rim)
         float frac = (float)Entity::getHPCurrent(chara) / (float)Entity::getHPMax(chara);
         if (frac > 1.0f) frac = 1.0f;
         if (frac < 0.0f) frac = 0.0f;
@@ -95,8 +100,9 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
             if (stam > frac) stam = frac;
             u16 sb = (u16)(top + (bb - by) * stam);
             if (sb > top) {
-                Color32 sc, scB;
-                Port_BattleInfoStaminaColor(&sc);
+                // (U76d, Jeremy: "stamina needs to be slightly dark blue or else it looks like the bar is empty": the
+                // pale blue of the party page's rope reads as an empty bar this thin)
+                Color32 sc = { 60, 110, 205, 255 }, scB;
                 Portraits::BlendColors(&sc, &scB, gGlobals.brightness);
                 g = DrawRectangle(g, bx, top, bx + 3, sb, scB.R, scB.G, scB.B, alpha);
             }

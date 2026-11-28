@@ -5194,3 +5194,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen: Windows.
 
+## 2026-11-28: U76d, the row's rims back, a pixel wide; the bars' stamina darker; the main quest mark amber (Q81, Q80)
+- `include/port/turn_order.h`, `src/port/turn_order.cpp`, `include/port/shadow_plate.h`, `src/port/shadow_plate.cpp`
+  (the tinted plate back), `src/ui/menus/WorldMap.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen: Windows.
+

@@ -1,7 +1,7 @@
 // Q57 (U51, the art audit; from Eternal Chaos's T4d): TURN ORDER (ORIGINAL / PORTRAITS). U76 (Jeremy 2026-11-28: "make
 // turns scroll with the icons of the heros and enemies across the top ... the text is just ugly"): the coming turns as
 // the fighters' portraits along the top, the one acting now leftmost (a little bigger), each with the side portraits'
-// health bar (and stamina) at its right (U76c), centred along the top with half a portrait between them (U76b). When a turn
+// health bar (and stamina, a darker blue) at its right (U76c), on its side's ragged plate, blue or red (U76d), centred along the top with half a portrait between them (U76b). When a turn
 // ends the row slides left. A round's turns, at least 5, at most what fits across the window: past the round's
 // last turn the round's order repeats (so a fighter's second turn shows), though the game draws the next round's order
 // at random when it starts. With it on the game's own portraits at the sides (and their health bars) are hidden; the

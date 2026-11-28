@@ -2996,6 +2996,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   the stamina slice at its top; faded with a sliding portrait). The world map's marks: a main step red (225,35,25), an
   optional one deep blue (30,80,230), each over a black copy a pixel wider all round (stand-ins still: Jeremy's
   icons). Linux: 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen on Windows.
+- [x] **U76d. The row's rims back, a pixel wide; the bars' stamina darker; the main quest mark amber** (2026-11-28;
+  tracker Q81, Q80; Jeremy's report 2026-11-28-135928: "The Potraits should have a border around it with the colored
+  png like before just not solid like the one picture. I think stamina needs to be slightly dark blue or else it looks
+  like the bar is empty", and: the quest mark not red, "a darker yellow, maybe lean a tad to the orange side"). The
+  tinted plate is back (`Port_ShadowPlateTinted`, as U76) a pixel past the portrait on every side (U76: 2; U76b's 0
+  left its soft edge on two sides only, the L); the bar moved past it (+3). The row's stamina (60,110,205): the party
+  page's pale blue looked like an empty bar this thin (the rope and the side bars keep it). The world map's main step
+  amber (215,150,30) on its black outline. Linux: 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not
+  seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

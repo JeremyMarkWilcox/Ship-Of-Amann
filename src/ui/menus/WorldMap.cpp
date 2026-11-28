@@ -97,7 +97,7 @@ bool WidgetMenuWorldMap::Init() {
             // (U74, Jeremy 2026-11-28: half the party's marker and a shape each, so the party's own reads first: a main
             // step the marker's star at half size in gold, an optional one a small blue square; stand-ins until
             // Jeremy's two icons)
-            // (U76c, Jeremy's report 2026-11-28-134835: smaller, they need colours that show: a strong red and a deep
+            // (U76c, Jeremy's report 2026-11-28-134835: smaller, they need colours that show: a dark amber and a deep
             // blue, each on a black outline a pixel wider all round, drawn first)
             WidgetBorg8* marks[2] = { WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel),
                                       WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel) };
@@ -113,7 +113,7 @@ bool WidgetMenuWorldMap::Init() {
                 mark->SetWidth(sz);
                 mark->SetHeight(sz);
                 if (layer == 0) mark->SetColor(0, 0, 0, 255);
-                else if (s->main) mark->SetColor(225, 35, 25, 255);
+                else if (s->main) mark->SetColor(215, 150, 30, 255);   // (U76d: "a darker yellow ... a tad to the orange")
                 else mark->SetColor(30, 80, 230, 255);
                 Link(mark);
                 // (centred where the full-size mark was: its corner 3 up and left of the place)
