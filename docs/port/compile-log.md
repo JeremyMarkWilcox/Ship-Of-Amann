@@ -5156,3 +5156,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `include/port/image2d.h`, `src/port/image2d_sharp.cpp` (`Port_Image2DDecode`), `src/ui/menus/party/HealthGold.cpp`,
   `port/check_data.cpp` (the colour's check), `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 461 checks; `battle-info` passes. Not seen: Windows.
+
+## 2026-11-28: U73, the stamina rope with its page; no right arrow in the battle's pause menu; question boxes on the plate (B103, B104, Q79)
+- `src/ui/menus/party/HealthGold.cpp` (the rope a child again), `src/port/battle_info.cpp` (the ropes kept),
+  `src/ui/menus/options/OptionsMenu.cpp` (the arrow), `src/ui/widgets/ChoiceDia.cpp` (the plate), `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `battle-info`, `mouse-shops`, `quit-game`, `fight` pass. Not seen: Windows.

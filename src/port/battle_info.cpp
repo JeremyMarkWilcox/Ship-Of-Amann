@@ -32,12 +32,14 @@ struct GreyRope {
     Borg8Header header;
     std::vector<u8> pixels;
 };
-GreyRope* sRope = nullptr;
+std::vector<GreyRope*> sRopes;   // (U72b) every one made, kept: a page fading out may still draw the one before
 }
 
 Borg8Header* Port_BattleInfoStaminaRope(Borg8Header* bar) {   // (U72)
     if (!bar) return nullptr;
-    if (sRope && sRope->from == bar) return &sRope->header;
+    for (GreyRope* r : sRopes)
+        if (r->from == bar && r->header.dat.Width == bar->dat.Width && r->header.dat.Height == bar->dat.Height)
+            return &r->header;
     std::vector<u8> rgba;
     int w = 0, h = 0;
     if (!Port_Image2DDecode(bar, &rgba, &w, &h) || w <= 0 || h <= 0) return nullptr;
@@ -64,8 +66,7 @@ Borg8Header* Port_BattleInfoStaminaRope(Borg8Header* bar) {   // (U72)
     int k = Borg8_PortScale(&bar->dat);
     r->header.dat.unk06 = k > 1 ? (u16)k : 0;
     r->header.dat.offset = r->pixels.data();
-    delete sRope;   // (a picture made for another bar: a mod's rope loaded after; the old one isn't drawn any more)
-    sRope = r;
+    sRopes.push_back(r);   // (a few hundred bytes each; one per health-rope picture the game has loaded)
     Port_Log("battle info: the stamina rope made from the health rope (%d x %d, factor %d)", w, h, k);
     return &r->header;
 }

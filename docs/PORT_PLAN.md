@@ -2922,6 +2922,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   picture decoded by `Port_Image2DDecode`) tinted pale blue, so the braid stays and the split follows stamina and HP
   (`WidgetHealthGold::Render`). Off with BATTLE INFO off. Data check (461: the colour now blue); `battle-info`
   passes. Not seen on Windows.
+- [x] **U73. The stamina rope with its page; the battle's pause menu without the right arrow; question boxes on the
+  plate** (2026-11-28; tracker B103, B104, Q79; Jeremy's reports 2026-11-28-115804, -120059, -120156: the blue
+  stamina showed on the camp page, before everything else on the black screen after a battle, and alone when a menu
+  closed; -115944: "I cannot move to the right" in the battle's pause menu; -120244: the quit question "with the
+  better black png bg"). The stamina rope is a child widget after the bar again (`portStamina`: the grey rope's
+  picture, `WidgetBorg8`), its bounds the stamina part, its alpha the bar's each Tick: it is clipped with its page and
+  fades with the bar (U72 drew it by hand in Render, past the page's clip and at full alpha); its picture isn't freed
+  with it (battle_info keeps every grey rope made: a page fading out may still draw the one before). In a battle the
+  pause menu is the options page only (BigAssMenu builds no party page or calendar; R does nothing): its right arrow
+  is left out (`InitOptionsMenu`'s list). Question boxes with a question (`WidgetChoiceDia::Render`, Q44's dark fill)
+  sit on the black ragged plate (U69): the quit question, the shops', the loot's. Linux: 461 checks; `battle-info`,
+  `mouse-shops`, `quit-game`, `fight` pass. (The scripts' sound SHA-1s on Linux differ from the standing Windows
+  ones before these changes too: U58b gives the same on Linux.) Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

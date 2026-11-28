@@ -150,11 +150,15 @@ void WidgetOptionsMenu::MakeScrollList() {
         WidgetBorg8* title = WidgetB8(BORG8_TitleMenui);
         title->SetCoords(SCREEN_CENTER_X - (title->GetWidth() / 2), 70);
         sub->ScrollMenu->Link(title);
-        WidgetBorg8* arrow = WidgetB8(BORG8_SliderArrowR);
-        arrow->SetCoords(170, 204);
-        arrow->SetColor(COLOR_RED1);
-        sub->ScrollMenu->Link(arrow);
-        sub->portArrow = arrow;   // PORT (U46d)
+        // PORT (U73, Jeremy's report 2026-11-28-115944: "I cannot move to the right"): in a battle the pause menu is
+        // only this page (BigAssMenu: no party page, no calendar; R does nothing), so its arrow to the right is left out
+        if (!gGlobals.pause.isCombatPause) {
+            WidgetBorg8* arrow = WidgetB8(BORG8_SliderArrowR);
+            arrow->SetCoords(170, 204);
+            arrow->SetColor(COLOR_RED1);
+            sub->ScrollMenu->Link(arrow);
+            sub->portArrow = arrow;   // PORT (U46d)
+        }
         if (gGlobals.gameStateA != GameStateA_Pause) {
             entry = WClipTXT(Cstring(OptionsLoadGame));
             entry->varU16 = OptionN_LoadGame;
