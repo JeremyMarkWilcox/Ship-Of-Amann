@@ -22,6 +22,9 @@
 #include "combat/markers.h"
 #include "ui/widgets/WidgetCombatTextbox.h"
 #include "port/enhance.h"   // PORT (Q21): Alaron's fall
+#include "port/turn_order.h"   // PORT (U76e): TURN ORDER's look at the next round
+#include "port/port_log.h"
+#include <vector>
 
 // Combat entity number i.
 static inline CombatEntity* CombatEnt(u32 i) {
@@ -34,6 +37,81 @@ static inline CombatEntity* CombatEnt(u32 i) {
 // code below keeps that address in `state`. combatActors was this many bytes
 // after it on the N64 (PORT: not on PC: ClearShownDamage uses the field).
 #define ACTORS_AFTER_COMBATBYTES 0x34
+
+// PORT (U76e, Jeremy 2026-11-28: "Alaron went twice in a row and it didn't show that he was going to. That is really
+// the advantage of having this system"): with TURN ORDER on, the next round's order is drawn when a round's is (the
+// same rules and the same random picks as below, with the round's oddness flipped), shown after this round's turns,
+// and used when the next round starts if its fighters' turns are still the same (the fallen left out); otherwise that
+// round is drawn afresh as the game does. With it off nothing changes (the game's random draws as shipped).
+static void PortRoundMembers(u32 oddRound, s32* thrice, s32* twice, s32* once, s32* everyOther) {
+    u8 entCount = gCombatP->EntCount;
+    u32 keep = gCombatP->turn.oddRound;
+    gCombatP->turn.oddRound = oddRound;   // (DEXCheck reads it)
+    for (u8 i = 0; i < entCount && i < 32; i++) {
+        thrice[i] = twice[i] = once[i] = everyOther[i] = 0;
+        CombatEntity* ent = CombatEnt(i);
+        if (ent == NULL || Entity::isDead(ent->charSheetP) || ent->Flag6() || !ent->Flag1()) continue;
+        switch (ent->DEXCheck()) {
+            case 3: thrice[i] = 1;   // (falls through: three turns are a third, a second and a first)
+            case 2: twice[i] = 1;
+            case 1: once[i] = 1; break;
+            case 0: if (oddRound) everyOther[i] = 1; break;
+        }
+    }
+    gCombatP->turn.oddRound = keep;
+}
+static void PortDrawRound(const s32* thriceIn, const s32* twiceIn, const s32* onceIn, const s32* everyOtherIn,
+                          std::vector<u8>* out) {
+    u8 entCount = gCombatP->EntCount;
+    s32 lists[4][32];
+    const s32* in[4] = { everyOtherIn, thriceIn, twiceIn, onceIn };   // (the game's order of the lists)
+    out->clear();
+    for (int l = 0; l < 4; l++) {
+        u32 left = 0;
+        for (u8 i = 0; i < 32; i++) {
+            lists[l][i] = i < entCount ? in[l][i] : 0;
+            left += lists[l][i] ? 1 : 0;
+        }
+        while (left) {
+            u8 i = rand_range(0, entCount - 1);
+            if (lists[l][i]) {
+                out->push_back(i);
+                lists[l][i] = 0;
+                left--;
+            }
+        }
+    }
+}
+static void PortPredictNextRound(CombatTurn_s* turn) {
+    s32 thrice[32], twice[32], once[32], everyOther[32];
+    PortRoundMembers(turn->oddRound ^ 1, thrice, twice, once, everyOther);
+    std::vector<u8> next;
+    PortDrawRound(thrice, twice, once, everyOther, &next);
+    Port_TurnOrderSetNext(next, turn->oddRound ^ 1);
+}
+// The kept order for this round if it gives every fighter the turns the round gives them now (the fallen taken out);
+// written into turn->order (total entries). False: draw it as the game does.
+static bool PortUseKeptRound(CombatTurn_s* turn, u8 total, const s32* thrice, const s32* twice, const s32* once,
+                             const s32* everyOther) {
+    std::vector<u8> kept;
+    if (!Port_Enhanced(PORT_ENH_TURN_ORDER) || !Port_TurnOrderTakeNext(&kept, turn->oddRound)) return false;
+    u8 want[32] = {};
+    for (int i = 0; i < 32 && i < gCombatP->EntCount; i++) want[i] = (u8)(thrice[i] + twice[i] + once[i] + everyOther[i]);
+    std::vector<u8> order;
+    for (u8 i : kept)
+        if (i < 32 && want[i]) order.push_back(i);
+    u8 have[32] = {};
+    for (u8 i : order) have[i]++;
+    bool same = order.size() == total;
+    for (int i = 0; i < 32; i++) same = same && have[i] == want[i];
+    if (!same) {
+        Port_Log("turn order: the next round drawn again (its fighters' turns changed)");
+        return false;
+    }
+    for (u8 n = 0; n < total; n++) turn->order[n] = order[n];
+    Port_Log("turn order: the round as shown (%u turns)", (unsigned)total);
+    return true;
+}
 
 // Free the turn order list.
 void CombatTurn::FreeArray(CombatTurn_s* turn) {
@@ -109,6 +187,10 @@ void CombatTurn::Init(CombatTurn_s* turn) {
     // pick the fighters at random, one list after the other (i is now the
     // picked fighter, n counts the turns given out)
     n = 0;
+    if (PortUseKeptRound(turn, total, thrice, twice, once, everyOther)) {   // PORT (U76e)
+        everyOtherCount = thriceCount = twiceCount = onceCount = 0;
+        n = total;
+    }
     while (everyOtherCount) {
         i = rand_range(0, entCount - 1);
         if (everyOther[i]) {
@@ -144,6 +226,7 @@ void CombatTurn::Init(CombatTurn_s* turn) {
     turn->count = total;
     turn->current = i = 0;   // (i = 0: see the top)
     gCombatP->current_Ent = CombatEnt(turn->order[0]);
+    if (Port_Enhanced(PORT_ENH_TURN_ORDER)) PortPredictNextRound(turn);   // PORT (U76e)
 }
 
 // The fighter's turn is over: clear its actor's flag 4 (if it still fights).

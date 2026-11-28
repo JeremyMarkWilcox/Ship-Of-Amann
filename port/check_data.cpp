@@ -2375,15 +2375,19 @@ static void CheckTurnOrderList() {
     bool full = row == std::vector<u8>{ 1, 0, 1, 1, 0 };
     Port_TurnOrderList(round, 3, 2, standing, 5, &row);
     bool late = row == std::vector<u8>{ 1, 1, 0, 1, 1 };
+    const std::vector<u8> next = { 0, 1, 1 };   // (U76e) the next round as drawn: 1's turn at this round's end, then
+    Port_TurnOrderList(round, 3, 2, standing, 6, &row, &next);   // 1 again two turns on: shown
+    bool ahead = row == std::vector<u8>{ 1, 0, 1, 1, 0, 1 };
     standing[0] = false;
     Port_TurnOrderList(round, 3, 1, standing, 5, &row);
     bool fallen = row == std::vector<u8>{ 1, 1, 1, 1, 1 };
     standing[1] = false;
     Port_TurnOrderList(round, 3, 0, standing, 5, &row);
     bool none = row.empty();
-    Check(full && late && fallen && none, "U76 TURN ORDER's row: from the round's start 1 0 1 then again to 5 (%s); from "
-          "its last turn 1, then the round (%s); a fallen fighter left out (%s); no one standing: empty (%s)",
-          full ? "yes" : "no", late ? "yes" : "no", fallen ? "yes" : "no", none ? "yes" : "no");
+    Check(full && late && ahead && fallen && none, "U76 TURN ORDER's row: from the round's start 1 0 1 then again to 5 (%s); "
+          "from its last turn 1, then the round (%s); U76e: with the next round kept, that round and again (%s); a fallen "
+          "fighter left out (%s); no one standing: empty (%s)", full ? "yes" : "no", late ? "yes" : "no",
+          ahead ? "yes" : "no", fallen ? "yes" : "no", none ? "yes" : "no");
 }
 
 // PORT (U68): the narrow face made from a redrawn main sheet: a made-up HD sheet (k 4, IA16, two cells 8 x 10, the

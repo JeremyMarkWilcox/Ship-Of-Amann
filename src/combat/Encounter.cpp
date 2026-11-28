@@ -27,6 +27,7 @@
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/battle_grid.h"    // PORT (BT-05): Port_BattleFreeStart
 #include "port/battle_text.h"    // PORT (U36, Q38): BATTLE TEXT
+#include "port/turn_order.h"     // PORT (U76e): TURN ORDER's next round
 #include <cstdio>                // PORT (BT-05): the log's name
 
 #define FILENAME "../combatengine/combat.cpp"
@@ -380,6 +381,7 @@ void Combat_InitEncounter(CombatStruct* combat, EncounterDat* enc) {
     Combat_CreateEnemies(total, ambush);
     check_battlefeild_fleeing_refpoints(combat);
     combat->turn.oddRound = 0;
+    Port_TurnOrderReset();   // PORT (U76e): no next round kept from another battle
     CombatTurn::Init(&combat->turn);
     combat->SpellMarkerPos.x = combat->current_Ent->GetCoordX();
     float y = combat->current_Ent->GetCoordY();

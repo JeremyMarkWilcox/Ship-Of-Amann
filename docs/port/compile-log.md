@@ -5199,3 +5199,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (the tinted plate back), `src/ui/menus/WorldMap.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not seen: Windows.
 
+## 2026-11-28: U76e, TURN ORDER shows the next round as it will be; the row closes when the battle ends (Q81)
+- `src/combat/Turn.cpp` (the next round drawn ahead and used), `src/combat/Encounter.cpp` (forgotten at a battle's
+  start), `include/port/turn_order.h`, `src/port/turn_order.cpp`, `port/check_data.cpp`, `CHANGES.md`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `turn-order`, `fight`, `enhance-all`, `aim-info`, `battle-info` pass; a throwaway of
+  four rounds (each began as shown). Not seen: Windows.
+

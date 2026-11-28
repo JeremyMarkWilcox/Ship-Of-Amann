@@ -3005,6 +3005,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   page's pale blue looked like an empty bar this thin (the rope and the side bars keep it). The world map's main step
   amber (215,150,30) on its black outline. Linux: 462 checks; `turn-order`, `quest-guide`, `battle-info` pass. Not
   seen on Windows.
+- [x] **U76e. TURN ORDER shows the next round as it will be; the row closes when the battle ends** (2026-11-28;
+  tracker Q81; Jeremy: "Alaron went twice in a row and it didn't show that he was going to. That is really the
+  advantage of having this system", and "At the end of the battle it fills 5 full of Alaron ... better if it just
+  closed"). The cause: past the round's end the row repeated this round's order, but `CombatTurn::Init` shuffles each
+  round at its start, so the last turn of one round and the first of the next could both be Alaron's without the row
+  saying so. Now, with TURN ORDER on, `Init` also draws the next round when it draws a round (`PortRoundMembers`: the
+  same rules with the oddness flipped, `DEXCheck` reading it; `PortDrawRound`: the same random picks, list by list) and
+  keeps it (`Port_TurnOrderSetNext`); the row shows it after this round's turns (`Port_TurnOrderList`'s `next`). When
+  that round starts `PortUseKeptRound` takes it if every fighter's turns are still what the round gives them (the
+  fallen taken out), else the round is drawn as the game does (logged: "the round as shown" / "drawn again"). The
+  random draws move a round earlier, the same count; with TURN ORDER off nothing changes. A battle's start forgets a
+  kept round (`Encounter.cpp`). The row is not drawn once no party member or no enemy stands. Linux: 462 checks (the
+  row's list check has the next round); `turn-order`, `fight`, `enhance-all`, `aim-info`, `battle-info` pass; a
+  throwaway of four rounds: each new round began as the row had shown it ("the round as shown" 4 times), no row
+  after the win. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

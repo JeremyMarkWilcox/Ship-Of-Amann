@@ -112,11 +112,41 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
 }
 } // namespace
 
-void Port_TurnOrderList(const u8* order, int count, int current, const bool* standing, int atLeast, std::vector<u8>* out) {
+namespace {
+std::vector<u8> sNext;      // (U76e) the next round's order
+bool sHaveNext = false;
+u32 sNextOdd = 0;
+}
+void Port_TurnOrderSetNext(const std::vector<u8>& order, u32 oddRound) {
+    sNext = order;
+    sHaveNext = true;
+    sNextOdd = oddRound;
+}
+bool Port_TurnOrderTakeNext(std::vector<u8>* order, u32 oddRound) {
+    if (!sHaveNext || sNextOdd != oddRound) return false;
+    *order = sNext;
+    sHaveNext = false;
+    return true;
+}
+void Port_TurnOrderReset() {
+    sHaveNext = false;
+    sNext.clear();
+}
+
+void Port_TurnOrderList(const u8* order, int count, int current, const bool* standing, int atLeast, std::vector<u8>* out,
+                        const std::vector<u8>* next) {
     out->clear();
     if (!order || count <= 0) return;
     for (int i = current; i < count; i++)
         if (standing[order[i]]) out->push_back(order[i]);
+    if (next) {   // (U76e) the next round as it will be, then again
+        bool anyNext = false;
+        for (u8 i : *next) anyNext = anyNext || standing[i];
+        while (anyNext && (int)out->size() < atLeast)
+            for (size_t i = 0; i < next->size() && (int)out->size() < atLeast; i++)
+                if (standing[(*next)[i]]) out->push_back((*next)[i]);
+        if (anyNext) return;
+    }
     bool any = false;
     for (int i = 0; i < count; i++) any = any || standing[order[i]];
     while (any && (int)out->size() < atLeast)
@@ -148,8 +178,19 @@ Gfx* Port_TurnOrderDraw(Gfx* g) {
     int want = roundTurns > kAtLeast ? roundTurns : kAtLeast;
     if (fighters > want) want = fighters;
     if (want > fits) want = fits;
+    // (U76e, Jeremy: "At the end of the battle ... it would be better if it just closed"): no row once a side is down
+    bool partyUp = false, enemyUp = false;
+    for (int i = 0; i < 18 && i < gCombatP->EntCount; i++) {
+        if (!standing[i]) continue;
+        if (i < gCombatP->partyCount) partyUp = true;
+        else enemyUp = true;
+    }
+    if (!partyUp || !enemyUp) {
+        sLastCurrent = -1, sLastHead = 0xFF, sSliding = false;
+        return g;
+    }
     std::vector<u8> row;
-    Port_TurnOrderList(t->order, t->count, t->current, standing, want, &row);
+    Port_TurnOrderList(t->order, t->count, t->current, standing, want, &row, sHaveNext ? &sNext : nullptr);
     if (row.empty()) return g;
     if ((int)row.size() > want) row.resize(want);
     sLeft = (width - (kBig + (float)(row.size() - 1) * (kSmall + kGap))) * 0.5f;
