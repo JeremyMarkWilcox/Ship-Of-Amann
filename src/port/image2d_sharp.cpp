@@ -361,10 +361,22 @@ static Gfx* DrawBlocks(Gfx* g, const Port_Image2DCopy* c, float x, float y, u16 
         // (the far edges rounded up to a whole pixel as the vanilla draw does: a picture starting part-way into a pixel
         // is drawn up to 3/4 of a pixel wider, its last column smeared by the clamp; the side shift is whole since U67)
         s32 bottom = by1 == cy1 ? RectEnd(t1) : (s32)t1;
+        // (U75, B105: the quest guide's 0.65 text: a glyph 4.55 pixels wide drawn 5 wide smeared its last column, an
+        // "e" with a square tail. A part in one block is now stretched to its rounded edge, the rectangle unchanged)
+        s32 stepT = dtdy;
+        if (by == cy0 && by1 == cy1 && bottom > (s32)t0) {
+            stepT = (s32)((float)(by1 - by) * 4096.0f / (float)(bottom - (s32)t0) + 0.5f);
+            if (stepT > 0x7FFF) stepT = 0x7FFF;
+        }
         for (int bx = cx0; bx < cx1; bx += kBlock) {
             int bx1 = bx + kBlock < cx1 ? bx + kBlock : cx1;
             float l0 = left + (float)(bx - cx0) * pxX * 4.0f, l1 = left + (float)(bx1 - cx0) * pxX * 4.0f;
             s32 right = bx1 == cx1 ? RectEnd(l1) : (s32)l1;
+            s32 stepS = dsdx;
+            if (bx == cx0 && bx1 == cx1 && right > (s32)l0) {
+                stepS = (s32)((float)(bx1 - bx) * 4096.0f / (float)(right - (s32)l0) + 0.5f);
+                if (stepS > 0x7FFF) stepS = 0x7FFF;
+            }
             // the block is loaded from its own row, at most 8 texels before its first (an even address: a marked one
             // would be read as a segment address; the tile's coordinates stay small), rows the copy's width apart
             int uls = bx & 7;
@@ -385,9 +397,9 @@ static Gfx* DrawBlocks(Gfx* g, const Port_Image2DCopy* c, float x, float y, u16 
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (bx1 - bx - 1) << G_TEXTURE_IMAGE_FRAC,
                            (by1 - by - 1) << G_TEXTURE_IMAGE_FRAC);
             if (wide) {
-                gSPWideTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+                gSPWideTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, stepS, stepT);
             } else {
-                gSPScisTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, dsdx, dtdy);
+                gSPScisTextureRectangle(g++, (s32)l0, (s32)t0, right, bottom, G_TX_RENDERTILE, 0, 0, stepS, stepT);
             }
             sStats.blocks++;
         }

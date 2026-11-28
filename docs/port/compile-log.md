@@ -5167,3 +5167,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/ui/menus/WorldMap.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md` (also B104's two ways into the battle's pause).
 - Checked (Linux): 461 checks; `quest-guide` passes; a throwaway: Start on the turn opens the party page, L to the
   options, R back. Not seen: Windows.
+
+## 2026-11-28: U75, the quest line's letter stubs; the K with its page; a left click is A walking; a longer F11 note (B105-B107)
+- `src/port/image2d_sharp.cpp` (a part's texels fill its rounded rectangle), `port/check_gfx.cpp` (the three steps),
+  `include/port/button_icons.h`, `src/port/button_icons.cpp`, `src/ui/menus/party/BigAssMenu.cpp` (the K clipped),
+  `src/port/pad.cpp` (the walking click), `port/debug_window.cpp` (the note's length), `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 461 checks; `quest-guide`, `guide-o19`, `chest-lock`, `mouse-back`, `mouse-menus`, `mouse-party`,
+  `mouse-battle` pass. Not seen: Windows.

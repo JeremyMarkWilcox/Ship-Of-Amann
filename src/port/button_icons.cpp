@@ -116,7 +116,7 @@ bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, flo
     return true;
 }
 
-Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1) {
+Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int clipX0, int clipX1) {
     FontStruct* font = gGlobals.scene.font;
     if (!sEnabled || chara < 0x7F || chara > 0x89 || !font || !font->currFont || x1 <= x0 || y1 <= y0) return g;
     if (!sLabelsOk) Build();
@@ -141,8 +141,18 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1) {
     for (const char* p = label; *p; p++) {
         int index = Port_FontCellOf((u8)*p);
         int u = (index / rows) * font->charW, v = (index % rows) * font->charH;
-        g = N64BorgImageDraw(g, font->currFont, left, top, u, v, font->kerning[index] + u, v + font->charH, s, s, r, gr, b,
-                             255);
+        // (U75, B106: clipped to the page's span, as the page's own widgets: the K showed alone on the black screen
+        // before the after-battle page and as the menu closed)
+        float gl = left, gr0 = left + font->kerning[index] * s;
+        int u0 = u, u1 = font->kerning[index] + u;
+        if (gl < clipX0) {
+            int cut = (int)((clipX0 - gl) / s + 0.999f);
+            u0 += cut;
+            gl += cut * s;
+        }
+        if (gr0 > clipX1) u1 -= (int)((gr0 - clipX1) / s + 0.999f);
+        if (u1 > u0)
+            g = N64BorgImageDraw(g, font->currFont, gl, top, u0, v, u1, v + font->charH, s, s, r, gr, b, 255);
         left += font->kerning[index] * s;
     }
     return g;

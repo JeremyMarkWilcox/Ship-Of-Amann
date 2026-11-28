@@ -105,7 +105,7 @@ class DebugWindow : public Ship::GuiWindow {
     using GuiWindow::GuiWindow;
 
   private:
-    char mNoteText[240] = "";
+    char mNoteText[1024] = "";   // (U75: 240 cut Jeremy's note of 2026-11-28-123554)
     int mNoteTag = 0, mNoteWeight = 2;
     bool mNoteFocus = true;
     void DrawNoteBox() {

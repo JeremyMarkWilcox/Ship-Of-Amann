@@ -2946,6 +2946,22 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   (V3's + MAPS marks): a main step the party's marker star at half its size in gold, an optional one a 3 x 3 blue
   square, centred where the full-size marks were. **Stand-ins: Jeremy will draw two small icons for them** (then
   each mark draws its icon). 461 checks; `quest-guide` passes. Not seen on Windows.
+- [x] **U75. The quest line's letter stubs; the K with its page; a left click is A walking; a longer F11 note**
+  (2026-11-28; tracker B105-B107; Jeremy's reports 2026-11-28-123347, -123836, -123928). **B105:** the HUD's quest
+  line is drawn at 0.65, so a glyph's rectangle ends part-way into a pixel; the far edge is rounded up (as the vanilla
+  draw does) and the clamped texture smeared its last column across the extra: an "e" with a square tail, an "h" like
+  a "b" (the report's text-draws.txt: whole x positions, scale 0.65; not U67's side shift). `DrawBlocks`
+  (`image2d_sharp.cpp`, the HD and sharp draws) now steps a part that fits one block so its texels fill the rounded
+  rectangle (a picture starting part-way into a pixel is a fraction of a texel wider, not smeared); the rectangle's
+  edges are unchanged, so the vanilla-edge checks hold (`check_gfx.cpp`'s three steps now expect the fill).
+  **B106:** BUTTON ICONS' K beside DETAILS (U70) is drawn by `PauseWidget::Render` after the page's picture, without
+  the page's live span: it showed on the black screen before the after-battle page and alone as the menu closed.
+  `Port_ButtonIconBadge` takes a clip span (the page's `scrollLocation`, as the page's widgets get) and cuts each
+  letter to it. **B107:** a left click while walking free was left out of A since I5 (layout 3); `CHANGES.md` already
+  said a click is A when walking. Now it opens a chest, talks, opens a door, as X. **The F11 note** held 240
+  characters (report 123554's was cut): 1,024. Linux: 461 checks; `quest-guide`, `guide-o19`, `chest-lock`,
+  `mouse-back`, `mouse-menus`, `mouse-party`, `mouse-battle` pass. Not covered by a script: the walking click (a
+  script's `mouse` clicks go to the menus' queue). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -739,6 +739,11 @@ void CheckSharpCopies() {
 
 // ---- HD pictures ----
 
+// (U75, B105) the step that fills a rectangle's span (10.2) with a part's texels
+static u32 fillStep(int texels, int a0, int a1) {
+    return (u32)((float)texels * 4096.0f / (float)(a1 - a0) + 0.5f);
+}
+
 // The rectangles of a list, ordinary and wide: how many, the outer edges (10.2), the first one's dsdx/dtdy.
 Rects ScanAnyRects(const Gfx* g, const Gfx* end) {
     Rects r;
@@ -843,7 +848,8 @@ void CheckHDPictures() {
     Port_PictureSetSetting(PORT_PICTURE_4_3);
     static Gfx hdList[400], plainList[4000];   // (an ordinary RGBA32 page: 120 strips of 11 commands)
     u32 draws0 = Port_Image2DHDDrawCount();
-    // the whole picture: one rectangle where the original's strips would be, k texels to a pixel
+    // the whole picture: one rectangle where the original's strips would be, k texels to a pixel; (U75, B105) the
+    // far edges rounded up to whole pixels, the texels stretched to fill them (no smeared last column)
     {
         HeapPicture hd(BORG8_IA8, 42, 17, 4), plain(BORG8_IA8, 42, 17, 0);
         Gfx* end = N64BorgImageDraw(hdList, &hd.header, 100.25f, 50.5f, 0, 0, 42, 17, 1.0f, 1.0f, 255, 255, 255, 255);
@@ -852,15 +858,17 @@ void CheckHDPictures() {
         gSPEndDisplayList(end);
         Walk(hdList, (u32)((end + 1 - hdList) * sizeof(Gfx)));
         u32 findings = Port_GfxWalkFindingCount();
-        Check(a.count == 1 && SameEdges(a, b) && a.dsdx == 4096 && a.dtdy == 4096 && b.dsdx == 1024 && findings == 0,
+        Check(a.count == 1 && SameEdges(a, b) && a.dsdx == fillStep(168, a.minX, a.maxX) &&
+                  a.dtdy == fillStep(68, a.minY, a.maxY) && a.dsdx < 4096 && b.dsdx == 1024 && findings == 0,
               "HD pictures: a 42x17 picture at factor 4 (168x68 pixels) is one rectangle with the ordinary picture's "
-              "edges (%d,%d-%d,%d vs %d,%d-%d,%d), 4 texels a pixel (dsdx %u, dtdy %u); the list walks clean (%u)",
+              "edges (%d,%d-%d,%d vs %d,%d-%d,%d), its texels filling them (dsdx %u, dtdy %u: 4 a pixel, a little less "
+              "as it starts part-way into a pixel); the list walks clean (%u)",
               a.minX, a.minY, a.maxX, a.maxY, b.minX, b.minY, b.maxX, b.maxY, a.dsdx, a.dtdy, findings);
         // scaled, as a widget stretches a picture
         end = N64BorgImageDraw(hdList, &hd.header, 10.0f, 20.0f, 0, 0, 42, 17, 2.0f, 1.5f, 255, 255, 255, 255);
         pend = N64BorgImageDraw(plainList, &plain.header, 10.0f, 20.0f, 0, 0, 42, 17, 2.0f, 1.5f, 255, 255, 255, 255);
         a = ScanAnyRects(hdList, end), b = ScanAnyRects(plainList, pend);
-        Check(SameEdges(a, b) && a.dsdx == 2048 && a.dtdy == 2731, "HD pictures: stretched 2 by 1.5 it fills the same "
+        Check(SameEdges(a, b) && a.dsdx == 2048 && a.dtdy == fillStep(68, a.minY, a.maxY), "HD pictures: stretched 2 by 1.5 it fills the same "
               "rectangle (%d,%d-%d,%d vs %d,%d-%d,%d; dsdx %u, dtdy %u)", a.minX, a.minY, a.maxX, a.maxY, b.minX,
               b.minY, b.maxX, b.maxY, a.dsdx, a.dtdy);
     }
@@ -1067,7 +1075,7 @@ void CheckUpscaled() {
         const Port_Image2DCopy* c = Port_Image2DGetUpscaled(&white.header);
         bool copy = c && c->fmt == G_IM_FMT_IA && c->siz == G_IM_SIZ_16b && c->width == 168 && c->height == 68 &&
                     c->pixels[0] == 0xFF && c->pixels[1] == 0xFF;
-        Check(copy && a.count == 1 && SameEdges(a, b) && a.dsdx == 4096 && findings == 0 &&
+        Check(copy && a.count == 1 && SameEdges(a, b) && a.dsdx == fillStep(168, a.minX, a.maxX) && findings == 0 &&
               Port_Image2DSharpGetStats().copies == 1,
               "upscaled: a white 42x17 IA8 picture is drawn from a 168x68 IA16 copy (%s), one rectangle with the "
               "smooth draw's edges (%d,%d-%d,%d vs %d,%d-%d,%d), 4 texels a pixel (%u); the list walks clean (%u)",

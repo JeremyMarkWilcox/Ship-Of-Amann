@@ -92,7 +92,8 @@ u16 Port_PadMouseButtons() {
     u16 bits = sMouseRight ? 0x0004 : 0;               // C-down
     // A (conversations, combat), as before, unless the pointer is up for a menu (U45: then a click chooses the entry
     // it is on, and a click on empty space does nothing)
-    if (sMouseLeft && !Port_PadFreeWalking() && !Port_MouseMenuShown()) bits |= 0x8000;
+    // (U75, B107, Jeremy 2026-11-28: "Left clk should open chests like x does": walking free too)
+    if (sMouseLeft && !Port_MouseMenuShown()) bits |= 0x8000;
     bits |= Port_MouseMenuButtons();   // (U45: a click's or the wheel's press, one read each)
     return bits;
 }
