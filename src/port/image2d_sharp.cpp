@@ -336,6 +336,8 @@ static Gfx* DrawBlocks(Gfx* g, const Port_Image2DCopy* c, float x, float y, u16 
     for (int by = cy0; by < cy1; by += kBlock) {
         int by1 = by + kBlock < cy1 ? by + kBlock : cy1;
         float t0 = top + (float)(by - cy0) * pxY * 4.0f, t1 = top + (float)(by1 - cy0) * pxY * 4.0f;
+        // (the far edges rounded up to a whole pixel as the vanilla draw does: a picture starting part-way into a pixel
+        // is drawn up to 3/4 of a pixel wider, its last column smeared by the clamp; the side shift is whole since U67)
         s32 bottom = by1 == cy1 ? RectEnd(t1) : (s32)t1;
         for (int bx = cx0; bx < cx1; bx += kBlock) {
             int bx1 = bx + kBlock < cx1 ? bx + kBlock : cx1;

@@ -76,7 +76,9 @@ float Port_PictureSide() {
 const float kSideTuck = 10.0f;
 float Port_PictureSideShift() {
     float extra = Port_PictureWideExtra();
-    return extra > 0.0f ? sSide * (extra + kSideTuck) : 0.0f;
+    // (U67) whole game pixels: the window's extra is rarely whole (64.397 at 2560 x 1369), and text moved part-way
+    // into a pixel came out with smeared edges (Jeremy's painted letters in the conversation box, 2026-11-27)
+    return extra > 0.0f ? roundf(sSide * (extra + kSideTuck)) : 0.0f;
 }
 
 float Port_PictureEdgeSide(int dir) {

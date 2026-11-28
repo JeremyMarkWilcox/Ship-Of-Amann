@@ -2861,6 +2861,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   line each (the picture, the part of it, where and how big on screen, the side shift, the rectangle's left in 10.2,
   the colour), into the report's `text-draws.txt`. Two reports, a conversation's and a paper page's, show how the
   same letter is drawn on each. Linux: 460 checks; `report-save` passes (the file written, no HD draws there).
+- [x] **U67. Text at the window's side on whole pixels** (2026-11-27; tracker B102; Jeremy: in conversations and
+  cutscene captions his painted letters had square stubs, "they are being rendered completely differently"). U66's
+  traces (reports 2026-11-27-232205/232232 right, 232305/232334 wrong): on the paper pages every letter starts on a
+  whole game pixel; in the conversation box and the captions the side shift (H5: the box's text moved to the window's
+  left edge) is the window's extra plus the tuck, 74.397 or 63.333, so every letter started part-way into a pixel
+  (x 3.603, 12.603 ...). A picture's rectangle ends rounded up to a whole pixel (as the N64 draw does, which the data
+  check holds), so each letter was drawn up to 3/4 of a pixel wider than its texture and the clamp smeared its last
+  column: a square stub where a stroke reaches the letter's edge. `Port_PictureSideShift` is now rounded to whole
+  game pixels (`src/port/picture.cpp`): the moved text lands on whole pixels, as everywhere else. Linux: 460 checks
+  (Linux draws 4:3: no shift there). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

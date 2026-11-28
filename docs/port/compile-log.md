@@ -5111,3 +5111,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `include/port/image2d.h`, `src/port/image2d_sharp.cpp` (`Port_Image2DTraceNextFrame`), `src/port/report.cpp`
   (`text-draws.txt` in each report), `docs/PORT_PLAN.md`.
 - Checked (Linux): 460 checks; `report-save` passes.
+
+## 2026-11-27: U67, text at the window's side on whole pixels (B102)
+- `src/port/picture.cpp` (`Port_PictureSideShift` rounded), `src/port/image2d_sharp.cpp` (a comment at the edges),
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 460 checks (a first try ending the rectangles where the picture does broke three checks that hold
+  the vanilla draw's edges: dropped). Not seen: Windows.
