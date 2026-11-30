@@ -44,7 +44,8 @@ namespace {
 const PortGuideStep kSteps[] = {
     {1, true, "Someone is on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
     {2, true, "Follow the forest road", {45}, {47}, 0, 0, 8, 8, 61.0f, 5.0f},   // M02 verified
-    {3, true, "Leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified
+    {3, true, "Speak to Oriana, then leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified (U79: Jeremy,
+    // "Should be Speak to her and then leave the hut": talking to her, dialogue 917, sets 51 as the door's trigger does)
     {4, true, "Return to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
     {5, true, "See the King in the throne room", {63}, {67}, 0, 4, 9, 1, 8.0f, 8.0f},   // M05 verified
     {6, true, "Find two companions in the castle", {67}, {5004, 122}, 0, 4, 7, 1, 13.0f, 10.0f},   // M06 verified

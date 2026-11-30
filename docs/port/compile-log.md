@@ -5227,3 +5227,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/game/PauseMenu.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks. Not seen: Windows.
 
+## 2026-11-30: U79, the camera smoothed near objects; the hut's quest line (B110, B111)
+- `src/engine/camera/Camera.cpp` (`Port_CameraViewPos`), `src/port/guide.cpp`, `CHANGES.md`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `quest-guide`
+  pass; throwaway walks in Gwernia Castle (7, 5) and the Overworld (11, 8) with the view's step logged. Not seen:
+  Windows.
+

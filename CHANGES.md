@@ -26,7 +26,7 @@ If you played the first test build, start here. Each change is described in full
 - **The controls panel:** View on the pad or Tab on the keyboard shows the current screen's controls, with your bindings.
 
 **Controls and camera:**
-- **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls.
+- **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls. It glides in and out past pillars, furniture and trees instead of jumping.
 - **The right stick in battle** turns the camera; press it in for the C buttons.
 - **Aiming** a bow, a thrown weapon or a flask steps from target to target.
 

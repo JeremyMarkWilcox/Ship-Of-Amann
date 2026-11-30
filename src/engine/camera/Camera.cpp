@@ -152,65 +152,86 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
     out->z = cam->aim.z + out->z * cam->distance;
 }
 
-// PORT (B89; U35f replaces U35b/U35c/U35e): indoors, where the picture is drawn from. The game's rooms framed
-// themselves with fixed room cameras; with them off while walking (port/pad.h) the follow camera is the player's and
-// in a small room turns out through the walls. The camera itself is left to the game (moving it fought the game's
-// follow every frame: the view jittered); only the view point changes: on the line from the aim to the camera,
-// stopped 0.3 before the nearest wall (every triangle, also flag 0x200's; also on lines turned 12.5 and 25 degrees
-// either way, so a corner the turn swings into is felt early; and not out over no floor, through a door's opening),
-// the distance eased (in quickly, out slowly),
-// and the closer it comes the higher it rises (to 1.3 at 0.6) to look down over the player's head, not through a
-// ceiling. On the Overworld, in battle and off the map: the camera's own position, as shipped. (U35g, B90: every other
-// map, also its open-air cells: Ehud's Tower's top, Gwernia Castle's, Terminor's and Ugarit's courtyards; they had
-// the outdoor sky and the view swung out through their walls.)
+// PORT (B89; U35f replaces U35b/U35c/U35e; U79 the smoothing): where the picture is drawn from while walking. The
+// game's rooms framed themselves with fixed room cameras; with them off while walking (port/pad.h) the follow camera
+// is the player's and in a small room turns out through the walls. The camera itself is left to the game (moving it
+// fought the game's follow every frame: the view jittered); only the view point changes: on the line from the aim to
+// the camera, at an eased distance (the arm).
+// Indoors (every map but the Overworld, also its open-air cells: U35g, B90) the arm stops 0.3 before the nearest wall
+// on the camera's line and 0.5 past the nearest on two lines beside it, 0.2 to either side (the view's edges; every triangle, also flag
+// 0x200's; not out over no floor, through a door's opening), and the closer it comes the higher it rises (to 1.3 at
+// 0.6) to look down over the player's head, not through a ceiling.
+// U79 (Jeremy 2026-11-30: "the camera pulling from objects ... pretty much impossible in the castle", "the trees ...
+// really jerk the camera around"): U35f also looked along lines turned 12.5 and 25 degrees either way; a pillar or a
+// table off to the side then pulled the view from 4.9 to 1.5 in six frames with the camera's own line clear (measured
+// in Gwernia Castle's (7, 5)); those lines are gone (the two beside the line keep its edges off the walls). And the arm
+// now moves at most 0.15 a frame in and 0.08 out (eased within that), so nothing snaps; it may come in faster (1.2 a
+// frame) only when a wall crosses the camera's own line. On the Overworld the arm follows the game's own distance the
+// same way: its follow camera stops dead at a tree's trunk and jumps back out (5.2 to 7.1 in one frame, measured at
+// (11, 8)); the view now glides instead. In battle, a scene's camera or off the map: the camera's own place, as shipped.
 void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
-    static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: not indoors last frame)
+    static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: start again)
     static float lift = 0.0f;
+    static vec3f lastAim;
     *out = cam->pos;
     float dx = cam->pos.x - cam->aim.x, dy = cam->pos.y - cam->aim.y, dz = cam->pos.z - cam->aim.z;
     float full = _sqrtf(dx * dx + dy * dy + dz * dz);
-    if ((s16)gGlobals.gameVars.mapDatA == MAPA_Overworld || gGlobals.gameStateA != GameStateA_1 || !cam->borg_9 ||
-        full < 0.35f) {
+    if (gGlobals.gameStateA != GameStateA_1 || !cam->borg_9 || full < 0.35f || gGlobals.scene.scriptcamera.counter1 != 0) {
         arm = -1.0f;
         lift = 0.0f;
         return;
     }
-    // how far the view can go: the nearest wall on the line, and on lines turned 12 and 25 degrees either way (so a
-    // wall the turn is about to swing into pulls the view in before the line reaches it: no sudden jump at a corner)
-    float clear = full, centre = full;   // the nearest of all five lines; the camera's own line
-    for (int i = -2; i <= 2; i++) {
-        float ang = i * 12.5f * DTOR_F, c = __cosf(ang), sn = __sinf(ang);
-        vec3f to = {cam->aim.x + dx * c - dz * sn, cam->pos.y, cam->aim.z + dx * sn + dz * c};
-        float d = Port_CollisionNearest(cam->borg_9, &cam->aim, &to) * full;
-        // and not out over no floor (a door's opening: beyond it the map has nothing to draw)
-        for (float step = 0.2f; step < d; step += 0.2f) {
-            float f = step / full;
-            vec3f p = {cam->aim.x + (to.x - cam->aim.x) * f, cam->aim.y + (to.y - cam->aim.y) * f,
-                       cam->aim.z + (to.z - cam->aim.z) * f};
-            vec3f below = {p.x, p.y - 3.0f, p.z};
-            if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) {
-                d = step;
-                break;
+    bool indoors = (s16)gGlobals.gameVars.mapDatA != MAPA_Overworld;
+    if (arm >= 0.0f && Vec3Dist(&lastAim, &cam->aim) > 3.0f) arm = -1.0f;   // a door, a warp: start again
+    lastAim = cam->aim;
+    float clear = full, centre = full;   // how far the view may go; on the camera's own line
+    if (indoors) {
+        float fx = -dz, fz = dx, fl = _sqrtf(fx * fx + fz * fz);   // across the line, flat
+        if (fl > 0.001f) fx /= fl, fz /= fl;
+        else fx = 1.0f, fz = 0.0f;
+        for (int i = -1; i <= 1; i++) {
+            float o = 0.2f * i;
+            vec3f from = {cam->aim.x + fx * o, cam->aim.y, cam->aim.z + fz * o};
+            vec3f to = {cam->pos.x + fx * o, cam->pos.y, cam->pos.z + fz * o};
+            float d = Port_CollisionNearest(cam->borg_9, &from, &to) * full;
+            // and not out over no floor (a door's opening: beyond it the map has nothing to draw)
+            for (float step = 0.2f; step < d; step += 0.2f) {
+                float f = step / full;
+                vec3f p = {from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f};
+                vec3f below = {p.x, p.y - 3.0f, p.z};
+                if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) {
+                    d = step;
+                    break;
+                }
             }
+            d -= 0.3f;
+            if (i == 0) centre = d;
+            else d += 0.5f;   // (a line beside: only the view's edge would touch it there; a post or a doorway's edge beside
+                              // the line lets the view a little past it)
+            if (d < clear) clear = d;
         }
-        d -= 0.3f;
-        if (d < clear) clear = d;
-        if (i == 0) centre = d;
+        if (clear < 0.3f) clear = 0.3f;
+        if (centre < 0.3f) centre = 0.3f;
     }
-    if (clear < 0.3f) clear = 0.3f;
-    if (centre < 0.3f) centre = 0.3f;
     if (delta > 4.0f) delta = 4.0f;
     if (arm < 0.0f) arm = clear;
     else {
-        float k = (clear < arm ? 0.25f : 0.06f) * delta;   // in quickly (a wall coming), out slowly
+        float k = (clear < arm ? 0.15f : 0.06f) * delta;   // in sooner (a wall coming), out slowly
         if (k > 1.0f) k = 1.0f;
-        arm += (clear - arm) * k;
-        if (arm > centre + 0.3f) arm = centre + 0.3f;       // never past the wall's face on its own line
+        float move = (clear - arm) * k;
+        float maxIn = (indoors && arm > centre + 0.3f ? 1.2f : 0.15f) * delta, maxOut = 0.08f * delta;
+        if (move < -maxIn) move = -maxIn;
+        if (move > maxOut) move = maxOut;
+        arm += move;
     }
     float r = arm / full;
     out->x = cam->aim.x + dx * r;
     out->y = cam->aim.y + dy * r;
     out->z = cam->aim.z + dz * r;
+    if (!indoors) {
+        lift = 0.0f;
+        return;
+    }
     // over the head: by the eased ground distance (nothing at 1.8 and beyond, 1.3 at 0.6), under any ceiling
     float ground = _sqrtf(dx * dx + dz * dz) * r;
     float t = (1.8f - ground) / 1.2f;

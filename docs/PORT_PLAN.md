@@ -3068,6 +3068,23 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   scripts click to choose. Linux: 462 checks; `mouse-battle`, `mouse-battle-2`, `aim-info` pass (the pad count: not
   testable here). Not seen on Windows.
 
+- [x] **U79. The camera smoothed near objects; the hut's quest line** (2026-11-30; tracker B110, B111; Jeremy's reports
+  2026-11-30-171025 "The trees or something really jerk the camera around in this area", -172039 "we need to fix the
+  camera pulling from objects, I am going to stop playing because it is pretty much impossible in the castle",
+  -170144 "It gives the objective to leave the hut before speaking to Oriana"). **Measured first (throwaway logs on
+  Linux):** in Gwernia Castle's (7, 5) U35f's view point came in from 4.9 to 1.5 in six frames while the camera's own
+  line was clear: one of the lines turned 12.5 or 25 degrees off it (U35f's early warning for corners) met a pillar
+  or a table; on the Overworld at (11, 8) the game's own follow camera stopped at a trunk and jumped back out, 5.2 to
+  7.1 in one frame. `Port_CameraViewPos` (`Camera.cpp`): the turned lines are gone; two lines 0.2 to either side of the
+  camera's own keep its edges off the walls (a hit there lets the view 0.5 past it); the arm eases in at 0.15 and out
+  at 0.06 of the gap a frame, and moves at most 0.15 a frame in (1.2 when a wall crosses the camera's own line) and 0.08
+  out; on the Overworld the arm follows the game's distance the same way (no walls of its own there, no lift); a jump of
+  the aim over 3 (a door, a warp) or a scene's camera starts it again. After: the castle walk's largest step 0.15 a
+  frame with its own line clear (0.26 with a wall across it), the Overworld walk's 0.02. **The hut:** M03's line
+  "Speak to Oriana, then leave the hut" (her talk, dialogue 917, sets flag 51 as the door's trigger does, so one step
+  says both); the tracker's Quest Guide tab updated. Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`,
+  `chaos-tower`, `bug-b84`, `quest-guide` pass. Not seen on Windows.
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
