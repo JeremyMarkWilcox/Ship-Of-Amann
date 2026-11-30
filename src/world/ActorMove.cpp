@@ -127,7 +127,8 @@ void Actor::Move(playerData *p, controller_aidyn *controller) {
     if ((p->flags & ACTOR_ISPLAYER) && !portCamera) {   // (not while the camera stick holds the camera)
         if (handler->camera->holdCamera) handler->camera->holdCamera = 3;
         handler->camera->yaw = 0.0f;
-        if (handler->camera->camera_mode)
+        if (Port_CameraFree()) {}   // PORT (U81): the tilt stays where the camera stick left it
+        else if (handler->camera->camera_mode)
             handler->camera->pitch = 0.0f;
         else
             handler->camera->pitch = handler->camera->pitchDefault;

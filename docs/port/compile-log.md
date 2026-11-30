@@ -5234,3 +5234,19 @@ no-op on PC (measured on the A5 screenshots; written up there).
   pass; throwaway walks in Gwernia Castle (7, 5) and the Overworld (11, 8) with the view's step logged. Not seen:
   Windows.
 
+## 2026-11-30: U79b, U80: the camera round pillars; a conversation's far plane with DRAW DISTANCE (B110, B112)
+- `src/engine/camera/Camera.cpp`, `src/world/ZoneEngine.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`
+  pass; throwaway walks round Gwernia Castle's pillars with the view's step logged. Not seen: Windows.
+
+## 2026-11-30: U79c, the camera not so close, not straight down (B110)
+- `src/engine/camera/Camera.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84` pass. Not seen:
+  Windows.
+
+## 2026-11-30: U81, a free camera: the N64's one-stick helpers taken out (B110)
+- `include/engine/camera/Camera.h`, `src/engine/camera/Camera.cpp` (`Port_CameraFree`, Mode0, Mode1), `src/world/Actor.cpp`,
+  `src/world/ActorMove.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`,
+  `quest-guide`, `fight`, `tools-world` pass. Not seen: Windows.
+

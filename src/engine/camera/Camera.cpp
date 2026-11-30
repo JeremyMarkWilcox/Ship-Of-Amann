@@ -158,15 +158,17 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // fought the game's follow every frame: the view jittered); only the view point changes: on the line from the aim to
 // the camera, at an eased distance (the arm).
 // Indoors (every map but the Overworld, also its open-air cells: U35g, B90) the arm stops 0.3 before the nearest wall
-// on the camera's line and 0.5 past the nearest on two lines beside it, 0.2 to either side (the view's edges; every triangle, also flag
-// 0x200's; not out over no floor, through a door's opening), and the closer it comes the higher it rises (to 1.3 at
-// 0.6) to look down over the player's head, not through a ceiling.
+// on the camera's line and 1.0 past the nearest on two lines beside it, 0.2 to either side (the view's edges; a post
+// across the line that ends within 1.6 of it on both sides doesn't count, U79b; every triangle, also flag
+// 0x200's; not out over no floor, through a door's opening), and the closer it comes the higher it rises (to 0.5 at
+// 0.6, never steeper than 55 degrees: U79c) to look down over the player's head, not through a ceiling.
 // U79 (Jeremy 2026-11-30: "the camera pulling from objects ... pretty much impossible in the castle", "the trees ...
 // really jerk the camera around"): U35f also looked along lines turned 12.5 and 25 degrees either way; a pillar or a
 // table off to the side then pulled the view from 4.9 to 1.5 in six frames with the camera's own line clear (measured
 // in Gwernia Castle's (7, 5)); those lines are gone (the two beside the line keep its edges off the walls). And the arm
-// now moves at most 0.15 a frame in and 0.08 out (eased within that), so nothing snaps; it may come in faster (1.2 a
-// frame) only when a wall crosses the camera's own line. On the Overworld the arm follows the game's own distance the
+// now moves at most 0.15 a frame in and 0.08 out (eased within that), so nothing snaps; it may come in faster (0.4 a
+// frame; 1.2 at first: U79b, it still snapped round pillars) only when a wall crosses the camera's own line.
+// On the Overworld the arm follows the game's own distance the
 // same way: its follow camera stops dead at a tree's trunk and jumps back out (5.2 to 7.1 in one frame, measured at
 // (11, 8)); the view now glides instead. In battle, a scene's camera or off the map: the camera's own place, as shipped.
 void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
@@ -189,26 +191,39 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         float fx = -dz, fz = dx, fl = _sqrtf(fx * fx + fz * fz);   // across the line, flat
         if (fl > 0.001f) fx /= fl, fz /= fl;
         else fx = 1.0f, fz = 0.0f;
-        for (int i = -1; i <= 1; i++) {
-            float o = 0.2f * i;
+        // how far a line beside the camera's own (offset o across it) runs before a wall, less 0.3; and not out over
+        // no floor (a door's opening: beyond it the map has nothing to draw)
+        auto reach = [&](float o) {
             vec3f from = {cam->aim.x + fx * o, cam->aim.y, cam->aim.z + fz * o};
             vec3f to = {cam->pos.x + fx * o, cam->pos.y, cam->pos.z + fz * o};
             float d = Port_CollisionNearest(cam->borg_9, &from, &to) * full;
-            // and not out over no floor (a door's opening: beyond it the map has nothing to draw)
             for (float step = 0.2f; step < d; step += 0.2f) {
                 float f = step / full;
                 vec3f p = {from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f};
                 vec3f below = {p.x, p.y - 3.0f, p.z};
-                if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) {
-                    d = step;
-                    break;
-                }
+                if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) return step - 0.3f;
             }
-            d -= 0.3f;
-            if (i == 0) centre = d;
-            else d += 0.5f;   // (a line beside: only the view's edge would touch it there; a post or a doorway's edge beside
-                              // the line lets the view a little past it)
-            if (d < clear) clear = d;
+            return d - 0.3f;
+        };
+        centre = reach(0.0f);
+        // (a line 0.2 to either side: only the view's edge would touch a wall there; one beside the line lets the view
+        // 1.0 past it; 0.5 before U79c: the walls beside the line drew the view in close)
+        float edge = reach(-0.2f), edge2 = reach(0.2f);
+        if (edge2 < edge) edge = edge2;
+        clear = centre < edge + 1.0f ? centre : edge + 1.0f;
+        // U79b (Jeremy's report 2026-11-30-175806: "going around pillars like these it still snaps the camera harshly"):
+        // something across the camera's own line that ends on both sides within 1.6 of it (a line beside it, 0.6, 1.1 or
+        // 1.6 across, on each side, runs on past it by 1) is a pillar or a post, not a wall: the view stays out, behind it,
+        // for the moment the post hides the player (a doorway's jamb or a wall's end has wall on one side: it still counts)
+        if (centre < full - 0.5f) {
+            float side[2] = {-1.0f, -1.0f};   // each side's farthest line among the three
+            for (int sgn = 0; sgn < 2; sgn++)
+                for (int k = 0; k < 3; k++) {
+                    float d = reach((sgn ? 1.0f : -1.0f) * (0.6f + 0.5f * k));
+                    if (d > side[sgn]) side[sgn] = d;
+                }
+            if (side[0] > centre + 1.0f && side[1] > centre + 1.0f)
+                clear = centre = side[0] < side[1] ? side[0] : side[1];
         }
         if (clear < 0.3f) clear = 0.3f;
         if (centre < 0.3f) centre = 0.3f;
@@ -219,7 +234,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         float k = (clear < arm ? 0.15f : 0.06f) * delta;   // in sooner (a wall coming), out slowly
         if (k > 1.0f) k = 1.0f;
         float move = (clear - arm) * k;
-        float maxIn = (indoors && arm > centre + 0.3f ? 1.2f : 0.15f) * delta, maxOut = 0.08f * delta;
+        float maxIn = (indoors && arm > centre + 0.3f ? 0.4f : 0.15f) * delta, maxOut = 0.08f * delta;   // (U79b: 1.2 snapped)
         if (move < -maxIn) move = -maxIn;
         if (move > maxOut) move = maxOut;
         arm += move;
@@ -232,10 +247,14 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         lift = 0.0f;
         return;
     }
-    // over the head: by the eased ground distance (nothing at 1.8 and beyond, 1.3 at 0.6), under any ceiling
+    // over the head: by the eased ground distance (nothing at 1.2 and beyond, 0.5 at 0.6), under any ceiling, and never
+    // so high that the view looks down more steeply than 55 degrees (U79c, Jeremy's report 2026-11-30-182103: "The
+    // camera still zooms in on him too much. Sometimes almost straight down": it rose 1.3 at 0.6, U35c)
     float ground = _sqrtf(dx * dx + dz * dz) * r;
-    float t = (1.8f - ground) / 1.2f;
-    float want = t <= 0.0f ? 0.0f : t >= 1.0f ? 1.3f : t * 1.3f;
+    float t = (1.2f - ground) / 0.6f;
+    float want = t <= 0.0f ? 0.0f : t >= 1.0f ? 0.5f : t * 0.5f;
+    float steepest = ground * 1.43f - dy * r;   // (tan 55: the height over the aim at most 1.43 x the ground distance)
+    if (want > steepest) want = steepest < 0.0f ? 0.0f : steepest;
     if (want > 0.0f) {
         vec3f up = {out->x, out->y + want + 0.3f, out->z};
         float room = Port_CollisionNearest(cam->borg_9, out, &up) * (want + 0.3f) - 0.3f;
@@ -245,6 +264,11 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     if (k > 1.0f) k = 1.0f;
     lift += (want - lift) * k;
     out->y += lift;
+}
+
+bool Port_CameraFree() {   // (U81) see Camera.h
+    return gGlobals.gameStateA == GameStateA_1 && gGlobals.gameVars.gamemodeType == GameMode_Trek &&
+           gGlobals.scene.scriptcamera.counter1 == 0;
 }
 
 // Camera mode 1: follow `aim` at a distance between minDist and maxDist.
@@ -331,7 +355,8 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
         if (cam->wallTimer < 0) cam->wallTimer = 0;
     }
     // stuck behind a wall: try a new place behind the player (then wait 300 frames)
-    if (keepDistance && cam->wallTimer == 0 && Vec3Dist(&cam->pos, &cam->posTarget) < 1.0f
+    // PORT (U81): not while the camera is free (the view point comes in to the player instead: Port_CameraViewPos)
+    if (keepDistance && cam->wallTimer == 0 && !Port_CameraFree() && Vec3Dist(&cam->pos, &cam->posTarget) < 1.0f
         && CheckCollision(cam->borg_9, &cam->aim, &cam->posTarget, 0.25f, NULL, NULL, 1)) {
         cam->wallTimer = 300;
         Vec2Set(&away, dir->x, dir->z);
@@ -379,7 +404,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
     float distance = Vec3Length(&diff);
     if (cam->restRadius < distance) cam->leftRest = 1;
     if (distance > 0.25) {
-        ResetAngles(cam);
+        if (!Port_CameraFree()) ResetAngles(cam);   // PORT (U81): a free camera keeps its tilt
         cam->leftRest = 0;
     }
     Orient(cam);
@@ -395,7 +420,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
     if (cam->snapCount) {
         float toTarget = Vec3Dist(&cam->posTarget, &target);
         speed = 5.0f;
-        if (toTarget < 0.5 && --cam->snapCount <= 0) ResetAngles(cam);
+        if (toTarget < 0.5 && --cam->snapCount <= 0 && !Port_CameraFree()) ResetAngles(cam);   // PORT (U81)
     }
     AdjustAim(&cam->posTarget, &target, speed, steps, 5.0f);
     // not closer than distanceMin on the ground
@@ -420,7 +445,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
             cam->canSeeAim = true;
     }
     if (CheckCollision(cam->borg_9, &oldPos, &cam->pos, 0.25f, NULL, NULL, 1) && cam->snapCount == 1
-        && cam->canSeeAim) {
+        && cam->canSeeAim && !Port_CameraFree()) {   // PORT (U81)
         ResetAngles(cam);
     }
     Orient(cam);

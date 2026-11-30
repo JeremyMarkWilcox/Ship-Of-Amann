@@ -1272,7 +1272,12 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     STACK_PAD(neighbours);
     Gfx *g = *GG;
     Scene::UnsetFlag40(vars->ZoneDatMtx[1][1].sceneDat0x4);
-    if (gGlobals.gameStateA == GameStateA_Dialog) Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 0.1f, 125.0f);
+    // PORT (U80, Jeremy's report 2026-11-30-171147: the land past the menu gone after a conversation gave him items):
+    // a conversation draws to 125, the walking view to 180 as shipped; DRAW DISTANCE's far cells reach 240 or 330, so
+    // in a conversation (and in the menu's picture taken from it) everything past 125 vanished. Its far plane now
+    // grows with the setting: 125 x far / 180 (125 at ORIGINAL)
+    if (gGlobals.gameStateA == GameStateA_Dialog)
+        Scene::SetNearFarPlanes(vars->ZoneDatMtx[1][1].sceneDat0x4, 0.1f, 125.0f * Port_DrawDistanceFar() / 180.0f);
     // PORT (U35d, B89): indoors the free camera can rest 0.6 from a wall; a near plane of 1.0 cut the side walls
     // away and showed the void behind them. Off the Overworld (U35g: also the walled open-air cells, Ehud's Tower's
     // top, courtyards) on the map it is 0.2 (dialogue already uses 0.1); on the Overworld 1.0.

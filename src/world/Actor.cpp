@@ -421,6 +421,11 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
             facing.x = target->facing.x;
             facing.y = 0.0f;
             facing.z = target->facing.y;
+            if (Port_CameraFree()) {   // PORT (U81): followed from the camera's own side, not behind the facing
+                float cx = handler->camera->pos.x - handler->camera->aim.x, cz = handler->camera->pos.z - handler->camera->aim.z;
+                float cl = _sqrtf(cx * cx + cz * cz);
+                if (cl > 0.01f) facing.x = cx / cl, facing.z = cz / cl;
+            }
             Camera::ProcessGameCamera(handler->camera, &target->collision.pos, &facing, delta, 1);
         } else if (gGlobals.gameVars.camPtrArraySize) {
             // no actor to follow: aim at the middle of the listed positions

@@ -3085,6 +3085,41 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   says both); the tracker's Quest Guide tab updated. Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`,
   `chaos-tower`, `bug-b84`, `quest-guide` pass. Not seen on Windows.
 
+- [x] **U79b. The camera round pillars; U80, a conversation's far plane with DRAW DISTANCE** (2026-11-30; tracker B110,
+  B112; Jeremy's reports 2026-11-30-175806, "The camera is much better in smaller rooms ... But going around pillars
+  like these it still snaps the camera harshly", and -171147, "The entire landscape past the UI menu unrendered ...
+  because of the chest being opened"). **Pillars:** U79 let the arm come in at 1.2 a frame once a wall crossed the
+  camera's own line, which a pillar does as the camera swings past it: now 0.4. And something across the line that ends
+  within 1.6 of it on both sides (of six lines beside it, 0.6, 1.1 and 1.6 across each way, the farthest on each side
+  runs past it by 1) is a post: the view stays out behind it for the moment it hides the player (a wall's end or a
+  door's jamb has wall on one side and still counts). Throwaway walks: Gwernia Castle (9, 7) round the report's pillar,
+  the largest step 0.12 a frame; (7, 5) 0.38 with a wall across the line. **The far plane:** the report's log shows no
+  chest: dialogue 920 (Gwernia's castle grounds, (12, 8)) gave the items, and the loot page's picture was a conversation
+  frame. The game draws conversations to 125 (the walk to 180); with DRAW DISTANCE FARTHER (Jeremy's setting) the land
+  and far cells past 125 were cut away, so the picture (and every conversation) lost the distance. `RenderZones`: a
+  conversation's far plane is 125 x the setting's far / 180 (125, 167, 229). Linux: 462 checks; `camera`, `room-camera`,
+  `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed` pass. Not seen on Windows.
+
+- [x] **U79c. The camera not so close, not straight down** (2026-11-30; tracker B110; Jeremy's report 2026-11-30-182103:
+  "The camera still zooms in on him too much. Sometimes almost straight down. It is definitely better going around
+  pillars though"). `Port_CameraViewPos`: a wall on the lines beside the camera's own lets the view 1.0 past it (was
+  0.5, which drew it in along walls); the lift over the head starts at 1.2 and reaches 0.5 at 0.6 (was 1.8 and 1.3,
+  U35c), and never makes the view look down more steeply than 55 degrees. Linux: 462 checks; `camera`, `room-camera`,
+  `door-arrivals`, `chaos-tower`, `bug-b84` pass. Not seen on Windows.
+- [x] **U81. A free camera: the N64's one-stick helpers taken out** (2026-11-30; tracker B110; Jeremy's report
+  2026-11-30-182215, "The camera still snaps around in rooms like this, usually in the way you don't want it to. Maybe
+  it is legacy camera movement, left hidding in the code?", then "Free camera, always"). Found: mode 0 (most of the game,
+  rooms too) puts the camera behind Alaron's facing whenever the camera stick isn't held (`ActorMove.cpp` set yaw 0 and
+  the default tilt each frame then; `Actor.cpp` handed mode 0 his facing, `GetTurnedFollowPos`), and resets its angles
+  as he walks off and on a bump with a wall; mode 1 (the dark interiors) jumps to a new place behind him every 300 frames
+  when its line is blocked. `Port_CameraFree` (walking the map, no scene's camera): `Actor.cpp` hands mode 0 the camera's
+  own side instead of the facing, `ActorMove.cpp` keeps the tilt when the stick is let go, mode 0 skips its three
+  `ResetAngles`, mode 1 skips the jump; scenes, conversations' cameras and battles are as shipped. Measured (a
+  throwaway walk round Gwernia Castle's (1, 3) without touching the camera): the camera turned 131 degrees in all as
+  shipped, 84 now (what's left is it trailing behind as he walks across its view), at most 0.8 a frame. Linux: 462
+  checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `quest-guide`, `fight`,
+  `tools-world` pass. Not seen on Windows.
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
