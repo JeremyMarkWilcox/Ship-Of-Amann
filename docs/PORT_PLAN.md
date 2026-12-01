@@ -3197,6 +3197,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   ... turn ... view ...`). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`,
   `cutscene-speed` pass; the castle's (15, 7) and (15, 9) walks as before (the dive behind (15, 9)'s tall statue too).
   Not seen on Windows.
+- [x] **U87. OLD CONTROLLERS: SDL's DirectInput off by default** (2026-12-01; tracker Q84; Jeremy: "The game lags quite a bit
+  when you connect the gamepad controller"; his pick of three: "Def #2"). Measured on his PC with temporary timing in
+  `port/main.cpp`, libultraship's device handler and its WASAPI player, then a stack catcher in the watchdog (a frame
+  over 100 ms: the main thread's stack): libultraship's connect 1 ms, the sound never slow; the stall (246-287 ms, then
+  90-170 ms stalls over the next seconds) is SDL's `SDL_UpdateJoysticks` from `SDL_PumpEventMaintenance` at each device
+  change: `SDL_DINPUT_JoystickDetect` (DirectInput asking each HID device its product string, `HidD_GetProductString`)
+  about 190 ms and again about 100 ms, `HIDAPI_UpdateDeviceList` (`HidD_GetAttributes`) about 105 ms. SDL must pump on
+  the main thread (the window's), so the scan can't move. `include/port/old_pads.h`, `src/port/old_pads.cpp`: the
+  Controls page's last line OLD CONTROLLERS (off; help "FOR OLD USB PADS. TAKES A RESTART"; CVar `gAmannOldControllers`);
+  `port/main.cpp` sets `SDL_HINT_JOYSTICK_DIRECTINPUT` from it before the game's `osContInit` starts SDL's controllers
+  (a script: off). Xbox, PlayStation and Switch pads come through XInput, WGI, raw input and HIDAPI. The temporary
+  timing and the catcher taken out. The catcher also found the first opening of a menu making the UPSCALED pictures
+  (`upscale.cpp`'s `Enlarge`, 100-170 ms): not changed. Linux: 462 checks; `menus` passes. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

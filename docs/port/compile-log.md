@@ -5280,3 +5280,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`
   pass. Not seen: Windows.
 
+## 2026-12-01: U87, OLD CONTROLLERS: SDL's DirectInput off by default (Q84)
+- `include/port/old_pads.h` (new), `src/port/old_pads.cpp` (new), `src/ui/menus/options/OptionsConfig.cpp`,
+  `port/main.cpp` (also the temporary timing taken out), `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `menus` passes; `port/main.cpp` syntax. Not seen: Windows.
+

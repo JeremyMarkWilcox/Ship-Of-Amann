@@ -98,6 +98,7 @@
 #include <stb_image.h>          // (U46f: libultraship's PNG reader)
 #include "port/cursor_art.h"
 #include "port/button_icons.h"   // (U50, Q61)
+#include "port/old_pads.h"   // (U87, Q84)
 #include "libultraship/bridge/audiobridge.h"
 
 #ifdef _WIN32
@@ -707,17 +708,10 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
 
 // The game's sound goes to libultraship's audio player (WASAPI on Windows), through the bridge (A6 S3).
 int32_t SinkBuffered() {
-    auto a = std::chrono::steady_clock::now();   // TEMPORARY (U84, the pad-connect hitch): a slow audio call logged
-    int32_t n = AudioPlayerBuffered();
-    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
-    if (ms > 10.0) Port_Log("TIMING: the audio player's Buffered %.1f ms (%d frames)", ms, n);
-    return n;
+    return AudioPlayerBuffered();
 }
 void SinkPlay(const uint8_t* buf, size_t len) {
-    auto a = std::chrono::steady_clock::now();   // TEMPORARY (as above)
     AudioPlayerPlayFrame(buf, len);
-    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
-    if (ms > 10.0) Port_Log("TIMING: the audio player's Play %.1f ms (%zu bytes)", ms, len);
 }
 
 #ifdef _WIN32
@@ -1073,6 +1067,16 @@ int main(int argc, char** argv) {
         });
         // sprinting (port/sprint.h, stage I0): allowed unless the CVar says no (the options line, stage I3); off
         // until the key
+        // OLD CONTROLLERS (port/old_pads.h, U87): SDL's DirectInput off unless the CVar says on; set before the game's
+        // osContInit starts SDL's controllers (a script: off, as the default)
+        Port_OldPadsSet(!scripted && sCvars2d->GetInteger("gAmannOldControllers", 0) != 0);
+        SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, Port_OldPadsOn() ? "1" : "0");
+        Port_Log("controls: old controllers (DirectInput) %s", Port_OldPadsOn() ? "on" : "off");
+        Port_OldPadsSetSaver([](bool on) {
+            if (Port_EnhanceIsScripted()) return;
+            sCvars2d->SetInteger("gAmannOldControllers", on ? 1 : 0);
+            sCvars2d->Save();
+        });
         // the mouse in menus (port/mouse_menu.h, U45): on unless the CVar says no (the Controls page's line)
         Port_MouseMenuSetEnabled(scripted || sCvars2d->GetInteger("gAmannMouseMenus", 1) != 0);
         Port_MouseMenuSetSaver([](bool on) {
@@ -1173,17 +1177,9 @@ int main(int argc, char** argv) {
     Port_DrawCounts frameLogDraws = Port_GetDrawCounts();
     while (window->IsRunning()) {
         auto loopStart = std::chrono::steady_clock::now();
-        // TEMPORARY (U84, the pad-connect hitch): a slow frame, its events and Tick logged; take out once measured
-        static auto tmpLoopPrev = loopStart;
-        double tmpLoopMs = std::chrono::duration<double, std::milli>(loopStart - tmpLoopPrev).count();
-        tmpLoopPrev = loopStart;
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
-        auto tmpEvents = std::chrono::steady_clock::now();
         context->Tick();
-        auto tmpTick = std::chrono::steady_clock::now();
-        double tmpEvMs = std::chrono::duration<double, std::milli>(tmpEvents - loopStart).count();
-        double tmpTickMs = std::chrono::duration<double, std::milli>(tmpTick - tmpEvents).count();
         {   // The mouse (layout 3, port/pad.h): walking free its movement turns the camera, captured (the cursor
             // hidden); with the F2 panel showing it is not captured (the panel stays usable) and turns the camera
             // unless the cursor is over the panel (first try: no mouse look at all with the panel, Jeremy: "the mouse
@@ -1340,19 +1336,7 @@ int main(int argc, char** argv) {
             Port_DrawEndRetrace(retrace);
             retraceEnd = std::chrono::steady_clock::now();
         };
-        auto tmpRunStart = std::chrono::steady_clock::now();
         bool scriptEnded = !Port_RunFrame(sched, &status, hooks);
-        {   // TEMPORARY (U84, the pad-connect hitch): where a slow frame's time went
-            auto tmpRunEnd = std::chrono::steady_clock::now();
-            auto ms = [](std::chrono::steady_clock::time_point a, std::chrono::steady_clock::time_point b) {
-                return std::chrono::duration<double, std::milli>(b - a).count();
-            };
-            double inputMs = ms(tmpTick, tmpRunStart), runMs = ms(tmpRunStart, tmpRunEnd);
-            if (tmpLoopMs > 50.0 || tmpEvMs > 20.0 || tmpTickMs > 20.0 || inputMs > 20.0 || runMs > 50.0)
-                Port_Log("TIMING: retrace %u: frame %.1f ms since the last; HandleEvents %.1f, Tick %.1f, input %.1f, "
-                         "RunFrame %.1f (game %.1f, draw %.1f) ms", sched->retraceCount, tmpLoopMs, tmpEvMs, tmpTickMs,
-                         inputMs, runMs, ms(retraceStart, retraceEnd), Port_GetDrawCounts().lastDrawMs);
-        }
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         if (frameLog) {

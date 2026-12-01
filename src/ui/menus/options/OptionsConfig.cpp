@@ -31,6 +31,7 @@
 #include "port/volume.h"    // PORT: MASTER, AMBIENCE
 #include "port/mouse_menu.h"   // PORT (U45): the mouse in menus
 #include "port/button_icons.h"   // PORT (U50, Q61): BUTTON ICONS
+#include "port/old_pads.h"   // PORT (U87, Q84): OLD CONTROLLERS
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -74,6 +75,7 @@ static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12, NULL }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14, NULL },
     { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction, "THE PAD AND THE KEYS AS SHIPPED" },
+    { OptionsLine_Toggle, Port_OldPadsOptionText, Port_OldPadsOptionFlip, NULL, 0, "FOR OLD USB PADS. TAKES A RESTART" },   // (U87, Q84)
 };
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
