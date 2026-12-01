@@ -114,6 +114,9 @@ void Port_CameraViewPos(Camera_struct *cam, float delta, vec3f *out);
 // where it was turned: Actor.cpp follows from the camera's own side instead of behind the player's facing, ActorMove.cpp
 // keeps the tilt when the camera stick is let go, Mode0 doesn't reset its angles and Mode1 doesn't jump behind him.
 bool Port_CameraFree();
+// (U82) degrees a frame the free camera turns round Alaron to get out from behind something (0: nothing in the way);
+// Actor.cpp turns the side it follows from by it.
+float Port_CameraAvoidTurn();
 
 
 #define gCamera gGlobals.gameVars.camera //shorthand for camera object

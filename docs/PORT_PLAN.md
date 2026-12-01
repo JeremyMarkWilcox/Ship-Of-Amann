@@ -3120,6 +3120,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `quest-guide`, `fight`,
   `tools-world` pass. Not seen on Windows.
 
+- [x] **U82. The free camera slides round what's in its way; the AUTOSAVING note centred** (2026-11-30; tracker B110,
+  B113; Jeremy's reports 2026-11-30-210059, "the camera is still pulling around as you move around with objects around
+  ... It is pretty agressive still", -210451, "AutoSaving label needs to be centered"). **Measured** (throwaway, Gwernia
+  Castle (15, 9), the report's room, walking with the stick, the view logged): no swing left (at most 0.8 degrees a
+  frame, no mode 1, no wall stops), but the free camera (U81) came to rest behind a statue (object 14, Borg 5 #3094) as
+  Alaron walked on and the view dived from 4 to 0.45 and back out in two seconds. `Port_CameraViewPos`: still blocked
+  after the post test, it looks 25 and 50 degrees round him either way, and the side that runs farther clear (by 1 or
+  more) turns the camera that way at up to 1.5 degrees a frame (eased; `Port_CameraAvoidTurn`), which `Actor.cpp` adds
+  to the side the free camera follows from (not while the stick turns it). The same walk: the dive stops at 0.86 and
+  ends sooner (3 degrees a frame tried: no better there, the second dip was something beside Alaron himself).
+  `Port_AutosaveDraw`: the letters 3 below the plate's top (were 1). Linux: 462 checks; `autosave`, `camera`,
+  `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `quest-guide`, `fight` pass. Not seen on
+  Windows.
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

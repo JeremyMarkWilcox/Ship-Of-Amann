@@ -425,6 +425,14 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                 float cx = handler->camera->pos.x - handler->camera->aim.x, cz = handler->camera->pos.z - handler->camera->aim.z;
                 float cl = _sqrtf(cx * cx + cz * cz);
                 if (cl > 0.01f) facing.x = cx / cl, facing.z = cz / cl;
+                // (U82) turned round him, away from something in the view's way (as Port_CameraViewPos looked: x' =
+                // x cos - z sin, z' = x sin + z cos)
+                float turn = Port_CameraAvoidTurn() * delta * 0.017453f;   // (degrees to radians)
+                if (turn != 0.0f && handler->camera->holdCamera == 0) {
+                    float c = __cosf(turn), sn = __sinf(turn), fx = facing.x;
+                    facing.x = fx * c - facing.z * sn;
+                    facing.z = fx * sn + facing.z * c;
+                }
             }
             Camera::ProcessGameCamera(handler->camera, &target->collision.pos, &facing, delta, 1);
         } else if (gGlobals.gameVars.camPtrArraySize) {

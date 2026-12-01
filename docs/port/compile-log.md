@@ -5250,3 +5250,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`,
   `quest-guide`, `fight`, `tools-world` pass. Not seen: Windows.
 
+## 2026-11-30: U82, the free camera slides round what's in its way; the AUTOSAVING note centred (B110, B113)
+- `include/engine/camera/Camera.h`, `src/engine/camera/Camera.cpp`, `src/world/Actor.cpp`, `src/port/autosave.cpp`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `autosave`, `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`,
+  `cutscene-speed`, `quest-guide`, `fight` pass; a throwaway walk in Gwernia Castle (15, 9) with the view logged. Not
+  seen: Windows.
+

@@ -171,6 +171,7 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // On the Overworld the arm follows the game's own distance the
 // same way: its follow camera stops dead at a tree's trunk and jumps back out (5.2 to 7.1 in one frame, measured at
 // (11, 8)); the view now glides instead. In battle, a scene's camera or off the map: the camera's own place, as shipped.
+static float sAvoidTurn = 0.0f;   // (U82) degrees a frame the free camera turns round an obstacle (+: towards +angle)
 void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: start again)
     static float lift = 0.0f;
@@ -225,6 +226,26 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
             if (side[0] > centre + 1.0f && side[1] > centre + 1.0f)
                 clear = centre = side[0] < side[1] ? side[0] : side[1];
         }
+        // U82 (Jeremy's report 2026-11-30-210059: "the camera is still pulling around as you move around with objects
+        // around ... It is pretty agressive still"): the free camera (U81) comes to rest behind a statue or a table as
+        // Alaron walks on, and the view then dives in to him (measured in Gwernia Castle's (15, 9): 4 to 0.5 and back
+        // out in two seconds behind object 14). Still blocked: look 25 and 50 degrees round him either way; the side
+        // that runs farther clear (by 1 or more) turns the camera that way, gently (Port_CameraAvoidTurn, used by
+        // Actor.cpp), so it slides round the thing instead of diving in
+        float turnWant = 0.0f;
+        if (clear < full - 0.5f) {
+            float best[2] = {0.0f, 0.0f};
+            for (int sgn = 0; sgn < 2; sgn++)
+                for (int k = 1; k <= 2; k++) {
+                    float ang = (sgn ? 1.0f : -1.0f) * 25.0f * k * DTOR_F, c = __cosf(ang), sn = __sinf(ang);
+                    vec3f to = {cam->aim.x + dx * c - dz * sn, cam->pos.y, cam->aim.z + dx * sn + dz * c};
+                    float d = Port_CollisionNearest(cam->borg_9, &cam->aim, &to) * full - 0.3f;
+                    if (d > best[sgn]) best[sgn] = d;
+                }
+            int sgn = best[1] > best[0] ? 1 : 0;
+            if (best[sgn] > clear + 1.0f) turnWant = (sgn ? 1.0f : -1.0f) * 1.5f;
+        }
+        sAvoidTurn += (turnWant - sAvoidTurn) * 0.1f;
         if (clear < 0.3f) clear = 0.3f;
         if (centre < 0.3f) centre = 0.3f;
     }
@@ -265,6 +286,8 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     lift += (want - lift) * k;
     out->y += lift;
 }
+
+float Port_CameraAvoidTurn() { return Port_CameraFree() ? sAvoidTurn : 0.0f; }   // (U82) see Camera.h
 
 bool Port_CameraFree() {   // (U81) see Camera.h
     return gGlobals.gameStateA == GameStateA_1 && gGlobals.gameVars.gamemodeType == GameMode_Trek &&

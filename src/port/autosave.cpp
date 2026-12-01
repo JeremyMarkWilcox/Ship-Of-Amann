@@ -149,7 +149,9 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
     font_pointer->col.G = 225;
     font_pointer->col.B = 225;
     font_pointer->col.A = a;
-    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 1, 0, 320, 0, 0, 320, 240, scale, scale);
+    // (U82, Jeremy's report 2026-11-30-210451: "AutoSaving label needs to be centered": it sat at the plate's top; the
+    // letters, 9 x 0.65 high, now in the middle of its 12)
+    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 3, 0, 320, 0, 0, 320, 240, scale, scale);
     return g;
 }
 
