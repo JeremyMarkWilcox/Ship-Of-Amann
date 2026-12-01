@@ -59,7 +59,7 @@ float sLastX = -1000.0f, sLastY = -1000.0f;
 BaseWidget* sDragWidget = nullptr;
 int sDragLine = -1;
 u32 sLeftDone = 0;
-bool sEnabled = true;
+bool sEnabled = true;   // MOUSE IN MENUS (U85: only whether the pointer stays while a pad is in use; port/main.cpp)
 int sTargetsOff = 0;   // (U60) a pause page off screen is being drawn
 bool sScriptUsed = false;   // (a script's run: off until its first `mouse` line, so the other scripts and their sounds are as before)
 void (*sSaver)(bool) = nullptr;
@@ -258,7 +258,7 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
 void Port_MouseScriptUse() { sScriptUsed = true; }
 
 void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0, float x1, float y1) {
-    if (!sEnabled || sTargetsOff || x1 <= x0 || y1 <= y0) return;
+    if (sTargetsOff || x1 <= x0 || y1 <= y0) return;
     float shift = Port_PictureSideShift();
     // (U46b) nothing off the window: the pause menu draws its other pages beside the shown one, off screen (their
     // lists counted, the pointer stayed up in a shop whose own lists weren't targets)
@@ -268,7 +268,7 @@ void Port_MouseTarget(u8 kind, BaseWidget* widget, int index, float x0, float y0
 }
 
 void Port_MouseTargetList(BaseWidget* w, bool combat) {
-    if (!sEnabled || !w || !w->substruct) return;
+    if (!w || !w->substruct) return;
     WSMSub* sub = (WSMSub*)w->substruct;
     if (!sub->items || sub->numChoices == 0) return;
     // (a list whose highlight doesn't pulse isn't the one the buttons move: a shop's other side, an empty trainer)
@@ -289,7 +289,7 @@ void Port_MouseTargetList(BaseWidget* w, bool combat) {
 }
 
 void Port_MouseTargetFastList(BaseWidget* w) {   // (U46b)
-    if (!sEnabled || !w || !w->substruct) return;
+    if (!w || !w->substruct) return;
     WSMSub* sub = (WSMSub*)w->substruct;
     if (!sub->items || sub->numChoices == 0) return;
     FastRole role = RoleOf(w);
@@ -309,7 +309,7 @@ void Port_MouseTargetFastList(BaseWidget* w) {   // (U46b)
 }
 
 void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
-    if (!sEnabled || !doll) return;
+    if (!doll) return;
     if (DollMenuPortraits* p = doll->portraits)
         for (int i = 0; i < p->partySize && i < 4; i++)
             if (BaseWidget* w = p->portraits[i])
@@ -376,7 +376,7 @@ Gfx* Port_MouseBackDraw(Gfx* g) {
     font_pointer->col.A = 255;
     // (U69b, Jeremy: "the BACK isn't centered": the capitals' middle on the box's, 4 down; was 2)
     Font::PrintMain(font_pointer, &g, (char*)text, x0 + 5, y0 + 4, 0, 320, 0, 0, 320, 240, scale, scale);
-    if (sEnabled && !sTargetsOff)
+    if (!sTargetsOff)
         sBuilding.push_back({PORT_MOUSE_BACK, nullptr, 1, x0 - 2 + Port_PictureSideShift(), (float)y0 - 2,
                              x1 + 2 + Port_PictureSideShift(), (float)y1 + 2, -1});
     return g;
@@ -404,7 +404,7 @@ void Port_MouseFrameDone() {
     }
     sBackDrawn = false;
     // (U46e) a battle's fighters (or its ground) while a target is chosen (no battle menu is up then)
-    if (sEnabled && gGlobals.gameStateA == GameStateA_Combat) Port_MouseBattleTargets();
+    if (gGlobals.gameStateA == GameStateA_Combat) Port_MouseBattleTargets();
     std::vector<Target> targets;
     targets.swap(sBuilding);
     sModalDepth = 0;
@@ -421,7 +421,7 @@ void Port_MouseFrameDone() {
         presses = sLeftPresses;
         held = sHeldReal || sHeldScript;
     }
-    bool enabled = sEnabled && (sScriptUsed || !Port_ScriptActive());
+    bool enabled = sScriptUsed || !Port_ScriptActive();
     bool shown = enabled && AnyTarget(targets) && !Port_PadFreeWalking();
     // AMANN_MOUSE_LOG=1: the targets, each time their number changes (to find a script's coordinates)
     // (=2: also every two seconds, for menus that slide into place)

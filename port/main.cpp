@@ -1211,11 +1211,12 @@ int main(int argc, char** argv) {
             }
             static int cursorDevice = -1;
             static u32 cursorFrames = 0;
-            // (U85, Jeremy's report 2026-12-01-165302: still no pointer after the pad went; his MOUSE IN MENUS is off,
-            // so no menu ever had the mouse): with that option off, the plain arrow shows whenever the mouse isn't
-            // captured and the mouse and keyboard are in use (it was only ever shown by a menu that takes the mouse)
-            bool menuMouse = Port_MouseMenuEnabled() ? Port_MouseMenuShown() : !Port_PadFreeWalking();
-            bool wantCursor = !capture && (panel || noteBox || (menuMouse && Port_ControlsDevice() == 0));
+            // (U85, Jeremy's report 2026-12-01-165302: still no pointer after the pad went. His MOUSE IN MENUS was off,
+            // which turned the menus' mouse off altogether; Jeremy: it is "simply a setting to show the mouse WHEN the
+            // gamepad is on"): a menu always takes the mouse; the pointer shows with the mouse and keyboard in use,
+            // and with the pad in use only when MOUSE IN MENUS is on
+            bool wantCursor = !capture && (panel || noteBox ||
+                              (Port_MouseMenuShown() && (Port_ControlsDevice() == 0 || Port_MouseMenuEnabled())));
             if (wantCursor != panelShown || capture != wasCaptured || Port_ControlsDevice() != cursorDevice ||
                 ++cursorFrames % 15 == 0) {
                 if (!capture) window->SetCursorVisibility(wantCursor);

@@ -5271,6 +5271,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `sprint`, `mouse-menus`, `mouse-back` pass. Not seen: Windows.
 
 ## 2026-12-01: U85, the sprint note's space; the pointer with MOUSE IN MENUS off (Q85, B114)
-- `src/port/sprint.cpp`, `port/main.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
-- Checked (Linux): 462 checks; `port/main.cpp` syntax. Not seen: Windows.
+- `src/port/sprint.cpp`, `src/port/mouse_menu.cpp`, `include/port/mouse_menu.h`,
+  `src/ui/menus/options/OptionsConfig.cpp`, `port/main.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `mouse-menus`, `mouse-back`, `menus` pass; `port/main.cpp` syntax. Not seen: Windows.
 

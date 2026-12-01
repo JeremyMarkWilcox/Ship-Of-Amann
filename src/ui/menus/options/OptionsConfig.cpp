@@ -63,7 +63,7 @@ static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON: TWICE AS FAST" },
-    { OptionsLine_Toggle, Port_MouseMenuOptionText, Port_MouseMenuOptionFlip, NULL, 0, "POINT AND CLICK IN MENUS. OFF: PAD ONLY" },   // (U45, Q48)
+    { OptionsLine_Toggle, Port_MouseMenuOptionText, Port_MouseMenuOptionFlip, NULL, 0, "SHOW THE MOUSE IN MENUS WITH A PAD ON" },   // (U45, Q48)
     { OptionsLine_Toggle, Port_ButtonIconsOptionText, Port_ButtonIconsOptionFlip, NULL, 0, "N64 ICONS, OR THE BUTTONS YOU PRESS" },   // (U50, Q61)
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 0, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 1, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 2, NULL },  { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 3, NULL },

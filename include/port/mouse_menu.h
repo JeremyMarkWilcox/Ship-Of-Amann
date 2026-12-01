@@ -4,7 +4,9 @@
 // a left click on empty space does nothing, the wheel steps the list (D-pad up / down). Walking, in conversations
 // (a click moves the talk on, as before) and in battle outside its menus the pointer hides and a left click is A as
 // before. A conversation's answers are a menu: the pointer shows for them, with a chirp. MOUSE IN MENUS (Options,
-// Controls; on by default) off: never shown, every click as before (a pure gamepad experience).
+// Controls; on by default): whether the pointer stays in menus while a pad is in use (U85, Jeremy: "simply a setting
+// to show the mouse WHEN the gamepad is on. It shouldn't do anything if there is no gamepad"); off, it hides while the
+// pad is the device in use and comes back when the mouse moves. With the mouse and keyboard the menus always take it.
 //
 // How: every list drawn this frame registers its entries' rectangles (WidgetScrollMenu and the battle's
 // WidgetCombatScrollMenu entries, the options page's lines and its page arrows), in the game's screen pixels with the
@@ -79,10 +81,10 @@ u32 Port_MouseLeftPresses();   // (the data check: the presses counted so far)
 void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy);
 
 void Port_MouseScriptUse();      // a script's `mouse` line: the mouse in menus on for the run (scripts start without it)
-bool Port_MouseMenuShown();     // the pointer shows (a menu is on screen, the setting on, not walking)
+bool Port_MouseMenuShown();     // a menu takes the mouse (a menu is on screen, not walking)
 u16 Port_MouseMenuButtons();    // the controller read's queued press (one read pressed, the next released)
 
-// The setting (MOUSE IN MENUS): on unless the CVar says no; the options line
+// The setting (MOUSE IN MENUS): the pointer stays in menus while a pad is in use (U85); on unless the CVar says no
 bool Port_MouseMenuEnabled();
 void Port_MouseMenuSetEnabled(bool on);
 const char* Port_MouseMenuOptionText();

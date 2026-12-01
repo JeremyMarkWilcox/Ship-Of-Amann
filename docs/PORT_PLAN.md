@@ -3175,12 +3175,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   reports 2026-12-01-165135, "SprintON / SprintOff should have a space", and -165302, still no pointer after the pad
   went). `Port_SprintDraw`: the game's font draws a space as next to nothing at 0.65, so "SPRINT" and "ON" / "OFF" are
   drawn apart with a 4-pixel gap, as the quest line does (`guide.cpp`). The pointer: his report's settings have
-  `gAmannMouseMenus` 0 (MOUSE IN MENUS off), so no menu ever took the mouse and U84's rule (a menu with the mouse and
-  the keyboard and mouse in use) never showed it; with the option off, the arrow now shows whenever the mouse isn't
-  captured (not walking free) and the keyboard and mouse are in use (`port/main.cpp`). Also, the pad-connect hitch
+  `gAmannMouseMenus` 0 (MOUSE IN MENUS off), which turned the menus' mouse off altogether, so U84's rule never showed
+  it. Jeremy: MOUSE IN MENUS is "simply a setting to show the mouse WHEN the gamepad is on. It shouldn't do anything if
+  there is no gamepad". So the menus always take the mouse (`mouse_menu.cpp`: the setting no longer gates the targets);
+  the pointer shows with the keyboard and mouse in use, and with the pad in use only when the setting is on
+  (`port/main.cpp`); its help line "SHOW THE MOUSE IN MENUS WITH A PAD ON". Also, the pad-connect hitch
   measured with a temporary timing build (uncommitted): libultraship's connect is 1.0 ms (`SDL_OpenGamepad` 0.1 ms) and
   its disconnect 1.4 ms; the main loop's events and Tick under 1 ms; the slow frames (264-287 ms, the frame before the
-  pad is seen) are spent elsewhere in the frame. Linux: 462 checks. Not seen on Windows.
+  pad is seen) are spent elsewhere in the frame. Linux: 462 checks; `mouse-menus`, `mouse-back`, `menus` pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
