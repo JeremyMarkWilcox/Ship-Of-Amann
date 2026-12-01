@@ -18,6 +18,8 @@
 #include <fstream>
 #include <vector>
 
+std::string Port_CameraRecentText();   // (U89, src/engine/camera/Camera.cpp)
+
 namespace {
 std::string sBase, sPortLog, sLusLog, sConfig, sBuild, sLast;
 constexpr int kRing = 120;
@@ -205,6 +207,10 @@ void Port_ReportTakePending() {
             std::ofstream f(dir / "flags.txt");
             f << "# The event flags set at this moment (names: include/game/Flagindecies.h): flag <number> <name>; "
                  "computed ones are worked out from others.\n" << flags;
+        }
+        {   // (U89) the camera's last 10 seconds
+            std::ofstream cam(dir / "camera.txt");
+            cam << Port_CameraRecentText();
         }
         std::ofstream more(dir / "report.txt", std::ios::app);
         more << "\n== the save ==\n";

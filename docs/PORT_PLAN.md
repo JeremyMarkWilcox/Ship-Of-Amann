@@ -3224,6 +3224,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   the same bytes as before (FNV hash); a debug-style build 236 to 155 ms. Linux: 462 checks; `menus` and `mouse-menus`
   pass; `menus` run with async on (a throwaway switch in the harness): passes, 99 copies made by the helper. Not seen on
   Windows.
+- [x] **U89. Every report holds the camera's last 10 seconds** (2026-12-01; tracker B115; Jeremy's report
+  2026-12-01-182410: "Camera spins quickly to the sides when movign straight accross the room", Gwernia Castle's
+  (11, 7)). Not reproduced on Linux from the report's save: twelve headings forward and back and eleven walks across
+  the room with `AMANN_CAMERA_LOG`: at most 0.9 degrees a frame (the log's 2-decimal places had shown a false 2-degree
+  jitter with the view at 0.3: the log now has 3 for the places), no avoiding turn. So `Camera.cpp` keeps the view's
+  numbers for the last 600 calls (aim, the game's camera, full, centre, clear, arm, edge frames, away, turn, between,
+  the view) and `report.cpp` writes them into each F11 report as `camera.txt` (`Port_CameraRecentText`). Linux: 462
+  checks; a scripted `report` writes it. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

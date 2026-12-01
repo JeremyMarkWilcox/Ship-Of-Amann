@@ -5291,3 +5291,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `menus`, `mouse-menus` pass; `menus` with async on passes; `upscale.cpp`'s output the
   same bytes as before (40 random pictures). Not seen: Windows.
 
+## 2026-12-01: U89, every report holds the camera's last 10 seconds (B115)
+- `src/engine/camera/Camera.cpp`, `src/port/report.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; a scripted `report` writes `camera.txt`. Not seen: Windows.
+

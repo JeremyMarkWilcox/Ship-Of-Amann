@@ -28,6 +28,8 @@
 #include "engine/crash.h"
 #include "port/port_log.h"
 #include <stdlib.h>
+#include <stdio.h>
+#include <string>
 
 // Degrees to radians, as a float (mathN64.h's dtor is a double).
 #define DTOR_F 0.017453f
@@ -173,6 +175,34 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // On the Overworld the arm follows the game's own distance the
 // same way: its follow camera stops dead at a tree's trunk and jumps back out (5.2 to 7.1 in one frame, measured at
 // (11, 8)); the view now glides instead. In battle, a scene's camera or off the map: the camera's own place, as shipped.
+// (U89) the last 10 seconds of the view's numbers, written into every F11 report (camera.txt): a camera that misbehaves
+// is reported right after, so the report holds what it did (Jeremy's report 2026-12-01-182410, a spin in a small room
+// not seen again on Linux; AMANN_CAMERA_LOG needs the environment, which didn't reach the game)
+struct CamRec {
+    u32 n;
+    float aim[3], pos[3], view[3], full, centre, clear, arm, away, turn;
+    s16 edge;
+    u8 indoors, between;
+};
+static CamRec sCamRecs[600];
+static u32 sCamRecCount = 0;
+std::string Port_CameraRecentText() {
+    std::string out = "# The view's last frames (Port_CameraViewPos, oldest first): aim (Alaron) x y z; the game's camera x y z; "
+                      "full: their distance; centre / clear: how far the view may go (its own line / with the edge lines); "
+                      "arm: the eased distance; edge: frames held by the edge lines only; away: Alaron running off; turn: "
+                      "the avoiding turn (degrees a frame); between: something between; view: where it is drawn from\n";
+    u32 have = sCamRecCount < 600 ? sCamRecCount : 600;
+    char line[400];
+    for (u32 i = sCamRecCount - have; i < sCamRecCount; i++) {
+        const CamRec& r = sCamRecs[i % 600];
+        snprintf(line, sizeof line, "%u%s aim %.3f %.3f %.3f cam %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.3f "
+                 "edge %d away %.3f turn %.2f between %d view %.3f %.3f %.3f\n", r.n, r.indoors ? "" : " (outdoors)",
+                 r.aim[0], r.aim[1], r.aim[2], r.pos[0], r.pos[1], r.pos[2], r.full, r.centre, r.clear, r.arm, r.edge,
+                 r.away, r.turn, r.between, r.view[0], r.view[1], r.view[2]);
+        out += line;
+    }
+    return out;
+}
 static float sAvoidTurn = 0.0f;   // (U82) degrees a frame the free camera turns round an obstacle (+: towards +angle)
 void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: start again)
@@ -197,6 +227,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     if (away < 0.0f) away = 0.0f;
     lastAim = cam->aim;
     float clear = full, centre = full;   // how far the view may go; on the camera's own line
+    bool between = false;
     if (indoors) {
         // (U84, Jeremy 2026-12-01: "I think I want the camera to go through the non-wall objects ... better than the
         // bouncing it still does near the crates and the table with flasks": an upright shape whose top is under 0.3
@@ -254,7 +285,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         // own wall, turns nothing)
         vec3f backTo = cam->aim;
         vec3f camFloor = {cam->pos.x, cam->aim.y - 3.0f, cam->pos.z};
-        bool between = clear < full - 0.5f && Port_CollisionNearestTall(cam->borg_9, &cam->pos, &backTo, wallTop) < 1.0f &&
+        between = clear < full - 0.5f && Port_CollisionNearestTall(cam->borg_9, &cam->pos, &backTo, wallTop) < 1.0f &&
                        Port_CollisionNearest(cam->borg_9, &cam->pos, &camFloor) < 1.0f;
         if (between) {
             float best[2] = {0.0f, 0.0f};
@@ -321,8 +352,18 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         off.x = out->x - cam->aim.x;
         off.z = out->z - cam->aim.z;
     }
+    {   // (U89) the report's record
+        CamRec& r = sCamRecs[sCamRecCount % 600];
+        r.n = sCamRecCount++;
+        r.aim[0] = cam->aim.x, r.aim[1] = cam->aim.y, r.aim[2] = cam->aim.z;
+        r.pos[0] = cam->pos.x, r.pos[1] = cam->pos.y, r.pos[2] = cam->pos.z;
+        r.view[0] = out->x, r.view[1] = out->y, r.view[2] = out->z;
+        r.full = full, r.centre = centre, r.clear = clear, r.arm = arm, r.away = away, r.turn = sAvoidTurn;
+        r.edge = (s16)(edgeFrames > 32767 ? 32767 : edgeFrames);
+        r.indoors = indoors, r.between = between;
+    }
     if (camLog)
-        Port_Log("camera: aim %.2f %.2f %.2f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.2f %.2f %.2f",
+        Port_Log("camera: aim %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.3f %.3f %.3f",
                  cam->aim.x, cam->aim.y, cam->aim.z, full, centre, clear, arm, edgeFrames, away, sAvoidTurn, out->x,
                  out->y, out->z);
     if (!indoors) {
