@@ -5270,3 +5270,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`,
   `sprint`, `mouse-menus`, `mouse-back` pass. Not seen: Windows.
 
+## 2026-12-01: U85, the sprint note's space; the pointer with MOUSE IN MENUS off (Q85, B114)
+- `src/port/sprint.cpp`, `port/main.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `port/main.cpp` syntax. Not seen: Windows.
+

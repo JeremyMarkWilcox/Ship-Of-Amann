@@ -66,16 +66,21 @@ Gfx* Port_SprintDraw(Gfx* g) {   // (U84) see port/sprint.h
     sShow--;
     if (gGlobals.playerCharStruct.gameStateB != GameStateB_3) return g;   // (as the autosave's note: only on the map)
     Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
-    const char* text = sOn ? "SPRINT ON" : "SPRINT OFF";
+    // (U85, Jeremy's report 2026-12-01-165135: "SprintON" / "SprintOff" should have a space): the font's space draws
+    // next to nothing at this scale, so the two words are drawn apart with the quest line's gap (guide.cpp)
+    const char* word2 = sOn ? "ON" : "OFF";
     const float scale = 0.65f;
-    int w = Font::GetWidthScaled(font_pointer, (char*)text, scale);
+    const int gap = 4;
+    int w1 = Font::GetWidthScaled(font_pointer, (char*)"SPRINT", scale);
+    int w = w1 + gap + Font::GetWidthScaled(font_pointer, (char*)word2, scale);
     int x1 = 306, y0 = 24, x0 = x1 - w - 6, y1 = y0 + 12;   // (between the autosave's, 10, and the recording's, 38)
     u8 a = sShow < 30 ? (u8)(sShow * 255 / 30) : 255;      // (fades over its last half second)
     g = Port_ShadowPlate(g, x0, y0, x1, y1, (u8)(a * 220 / 255));
     Color32 keep = font_pointer->col;
     font_pointer->col.R = font_pointer->col.G = font_pointer->col.B = 225;
     font_pointer->col.A = a;
-    Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 3, 0, 320, 0, 0, 320, 240, scale, scale);
+    Font::PrintMain(font_pointer, &g, (char*)"SPRINT", x0 + 3, y0 + 3, 0, 320, 0, 0, 320, 240, scale, scale);
+    Font::PrintMain(font_pointer, &g, (char*)word2, x0 + 3 + w1 + gap, y0 + 3, 0, 320, 0, 0, 320, 240, scale, scale);
     font_pointer->col = keep;
     return g;
 }

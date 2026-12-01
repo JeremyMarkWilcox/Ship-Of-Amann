@@ -1166,9 +1166,17 @@ int main(int argc, char** argv) {
     Port_DrawCounts frameLogDraws = Port_GetDrawCounts();
     while (window->IsRunning()) {
         auto loopStart = std::chrono::steady_clock::now();
+        // TEMPORARY (U84, the pad-connect hitch): a slow frame, its events and Tick logged; take out once measured
+        static auto tmpLoopPrev = loopStart;
+        double tmpLoopMs = std::chrono::duration<double, std::milli>(loopStart - tmpLoopPrev).count();
+        tmpLoopPrev = loopStart;
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
+        auto tmpEvents = std::chrono::steady_clock::now();
         context->Tick();
+        auto tmpTick = std::chrono::steady_clock::now();
+        double tmpEvMs = std::chrono::duration<double, std::milli>(tmpEvents - loopStart).count();
+        double tmpTickMs = std::chrono::duration<double, std::milli>(tmpTick - tmpEvents).count();
         {   // The mouse (layout 3, port/pad.h): walking free its movement turns the camera, captured (the cursor
             // hidden); with the F2 panel showing it is not captured (the panel stays usable) and turns the camera
             // unless the cursor is over the panel (first try: no mouse look at all with the panel, Jeremy: "the mouse
@@ -1203,7 +1211,11 @@ int main(int argc, char** argv) {
             }
             static int cursorDevice = -1;
             static u32 cursorFrames = 0;
-            bool wantCursor = !capture && (panel || noteBox || (Port_MouseMenuShown() && Port_ControlsDevice() == 0));
+            // (U85, Jeremy's report 2026-12-01-165302: still no pointer after the pad went; his MOUSE IN MENUS is off,
+            // so no menu ever had the mouse): with that option off, the plain arrow shows whenever the mouse isn't
+            // captured and the mouse and keyboard are in use (it was only ever shown by a menu that takes the mouse)
+            bool menuMouse = Port_MouseMenuEnabled() ? Port_MouseMenuShown() : !Port_PadFreeWalking();
+            bool wantCursor = !capture && (panel || noteBox || (menuMouse && Port_ControlsDevice() == 0));
             if (wantCursor != panelShown || capture != wasCaptured || Port_ControlsDevice() != cursorDevice ||
                 ++cursorFrames % 15 == 0) {
                 if (!capture) window->SetCursorVisibility(wantCursor);
@@ -1320,7 +1332,19 @@ int main(int argc, char** argv) {
             Port_DrawEndRetrace(retrace);
             retraceEnd = std::chrono::steady_clock::now();
         };
+        auto tmpRunStart = std::chrono::steady_clock::now();
         bool scriptEnded = !Port_RunFrame(sched, &status, hooks);
+        {   // TEMPORARY (U84, the pad-connect hitch): where a slow frame's time went
+            auto tmpRunEnd = std::chrono::steady_clock::now();
+            auto ms = [](std::chrono::steady_clock::time_point a, std::chrono::steady_clock::time_point b) {
+                return std::chrono::duration<double, std::milli>(b - a).count();
+            };
+            double inputMs = ms(tmpTick, tmpRunStart), runMs = ms(tmpRunStart, tmpRunEnd);
+            if (tmpLoopMs > 50.0 || tmpEvMs > 20.0 || tmpTickMs > 20.0 || inputMs > 20.0 || runMs > 50.0)
+                Port_Log("TIMING: retrace %u: frame %.1f ms since the last; HandleEvents %.1f, Tick %.1f, input %.1f, "
+                         "RunFrame %.1f (game %.1f, draw %.1f) ms", sched->retraceCount, tmpLoopMs, tmpEvMs, tmpTickMs,
+                         inputMs, runMs, ms(retraceStart, retraceEnd), Port_GetDrawCounts().lastDrawMs);
+        }
 
         // Progress for the log: every change of app state, and a summary every 10 seconds of retraces.
         if (frameLog) {

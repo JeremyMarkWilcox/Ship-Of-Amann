@@ -3171,6 +3171,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   connected wasn't found: libultraship's ImGui has NoMouseCursorChange). Linux: 462 checks; `camera`, `room-camera`,
   `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `sprint`, `mouse-menus`, `mouse-back` pass. Not seen on
   Windows (the pointer and the sprint note need it).
+- [x] **U85. The sprint note's space; the pointer with MOUSE IN MENUS off** (2026-12-01; tracker Q85, B114; Jeremy's
+  reports 2026-12-01-165135, "SprintON / SprintOff should have a space", and -165302, still no pointer after the pad
+  went). `Port_SprintDraw`: the game's font draws a space as next to nothing at 0.65, so "SPRINT" and "ON" / "OFF" are
+  drawn apart with a 4-pixel gap, as the quest line does (`guide.cpp`). The pointer: his report's settings have
+  `gAmannMouseMenus` 0 (MOUSE IN MENUS off), so no menu ever took the mouse and U84's rule (a menu with the mouse and
+  the keyboard and mouse in use) never showed it; with the option off, the arrow now shows whenever the mouse isn't
+  captured (not walking free) and the keyboard and mouse are in use (`port/main.cpp`). Also, the pad-connect hitch
+  measured with a temporary timing build (uncommitted): libultraship's connect is 1.0 ms (`SDL_OpenGamepad` 0.1 ms) and
+  its disconnect 1.4 ms; the main loop's events and Tick under 1 ms; the slow frames (264-287 ms, the frame before the
+  pad is seen) are spent elsewhere in the frame. Linux: 462 checks. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
