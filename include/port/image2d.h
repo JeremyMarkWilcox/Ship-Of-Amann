@@ -121,6 +121,10 @@ Port_Image2DSharpStats Port_Image2DSharpGetStats();
 Gfx* Port_Image2DDrawUpscaled(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
                               float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide);
 const Port_Image2DCopy* Port_Image2DGetUpscaled(Borg8Header* borg8);   // made if needed (the checks)
+// (U88) On (the game, set by port/main.cpp; off for a script and the Linux check): a copy the draw needs that isn't
+// made yet is enlarged by a helper thread, the picture drawn smooth meanwhile (a frame or so), so a menu's first
+// opening doesn't stand still while its pictures are enlarged. Port_Image2DGetUpscaled always makes it at once.
+void Port_Image2DSetAsyncUpscale(bool on);
 void Port_Image2DSetGrid(const void* pixels, u16 cellW, u16 cellH);    // the picture at `pixels` is a grid of cells
 // The filter's kind: 1 clean (the default), 0 soft; -1: back to the default (AMANN_UPSCALER=soft makes that soft, to
 // compare by eye). A change drops the copies.

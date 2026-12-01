@@ -3210,6 +3210,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   (a script: off). Xbox, PlayStation and Switch pads come through XInput, WGI, raw input and HIDAPI. The temporary
   timing and the catcher taken out. The catcher also found the first opening of a menu making the UPSCALED pictures
   (`upscale.cpp`'s `Enlarge`, 100-170 ms): not changed. Linux: 462 checks; `menus` passes. Not seen on Windows.
+- [x] **U88. A menu's upscaled pictures made in the background** (2026-12-01; tracker Q86; Jeremy: "We might as well look
+  into that other one"). Measured on Linux (a throwaway harness): enlarging a 256 x 256 picture 4 times takes 232 ms
+  built like a Debug build, 45 ms optimised; Jeremy's `build/dev44` is Debug. `image2d_sharp.cpp`: the draw's copy
+  (`UpscaledForDraw`): there already; else, with async on, the picture read on the main thread (`PrepareUpscaled`,
+  the game's memory), enlarged by one detached helper thread (`RunUpscaled`, its job's own vectors only), made a copy
+  on the main thread when the draw next asks and it's done (`AddUpscaled`); meanwhile nullptr: Image.cpp draws it
+  smooth. A job whose source is freed or rewritten (`Port_Image2DTexMemChanged`), made under another filter, or not
+  asked for in 120 retraces is thrown away; `Port_Image2DDropCopies` drops them all. `Port_Image2DGetUpscaled` (the
+  checks, exports) still makes it at once. `Port_Image2DSetAsyncUpscale` (`image2d.h`): on in the game
+  (`port/main.cpp`), off for a script and the Linux check (their pictures as before). `upscale.cpp`: the loops on plain
+  pointers instead of `std::vector::operator[]` (checked on every use in Debug): 40 random pictures, both modes, cells,
+  the same bytes as before (FNV hash); a debug-style build 236 to 155 ms. Linux: 462 checks; `menus` and `mouse-menus`
+  pass; `menus` run with async on (a throwaway switch in the harness): passes, 99 copies made by the helper. Not seen on
+  Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

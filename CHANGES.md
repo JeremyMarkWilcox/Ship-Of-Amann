@@ -187,7 +187,7 @@ The game draws at your screen's resolution and at 60 frames a second, filling th
 
 | Setting | Choices (first = default) | What it does |
 | --- | --- | --- |
-| 2D FILTER | UPSCALED, CRISP, SMOOTH | How menus, text and icons are drawn. UPSCALED (the default) enlarges each picture 4 times with a filter that keeps edges clean; CRISP shows the N64's pixels as blocks; SMOOTH blends them as the N64 did |
+| 2D FILTER | UPSCALED, CRISP, SMOOTH | How menus, text and icons are drawn. UPSCALED (the default) enlarges each picture 4 times with a filter that keeps edges clean; CRISP shows the N64's pixels as blocks; SMOOTH blends them as the N64 did. A picture's first enlarging happens in the background, so a menu opens without a pause (it may look soft for a frame) |
 | DRAW DISTANCE | ORIGINAL, FAR, FARTHER | Shipped, trees and scenery appear only 20 to 50 steps away. FAR draws them twice as far, with more of the land around you; FARTHER three times |
 | MASTER, MUSIC, SFX, AMBIENCE | volume sliders | Four sliders where the N64 had two. Background sounds (water, wind) now have their own, and the double volume cut on sound effects is fixed (50% gave 25%) |
 

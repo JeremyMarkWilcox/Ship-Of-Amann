@@ -5285,3 +5285,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `port/main.cpp` (also the temporary timing taken out), `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `menus` passes; `port/main.cpp` syntax. Not seen: Windows.
 
+## 2026-12-01: U88, a menu's upscaled pictures made in the background (Q86)
+- `src/port/image2d_sharp.cpp`, `src/port/upscale.cpp`, `include/port/image2d.h`, `port/main.cpp`, `CHANGES.md`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `menus`, `mouse-menus` pass; `menus` with async on passes; `upscale.cpp`'s output the
+  same bytes as before (40 random pictures). Not seen: Windows.
+

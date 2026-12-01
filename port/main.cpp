@@ -1050,6 +1050,7 @@ int main(int argc, char** argv) {
         // (U46: a script runs with the defaults and never saves: before, a script that changed a setting wrote it into the
         // player's config, and the next script started from it: check everything's `menus` failed after `mouse-menus`)
         bool scripted = Port_EnhanceIsScripted();
+        Port_Image2DSetAsyncUpscale(!scripted);   // (U88) a menu's upscaled pictures made by a helper thread (a script: at once)
         Port_Image2DSetSetting(scripted ? kPortImage2DDefault
                                         : (Port_Image2DFilter)cvars2d->GetInteger("gAmann2DFilter", kPortImage2DDefault));
         // the options menu's line writes the setting to the config (stage G); the CVar is saved with the others

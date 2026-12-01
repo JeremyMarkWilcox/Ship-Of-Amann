@@ -8,13 +8,17 @@
 
 namespace {
 
+// (U88: plain pointers in the loops, not std::vector's operator[], which a Debug build checks on every use: the
+// same sums in the same order, so the same bytes, 2-3 times quicker in Debug)
 struct Image {   // 4 floats a pixel, 0-1
     int w = 0, h = 0;
     std::vector<float> v;
     Image() {}
     Image(int w_, int h_) : w(w_), h(h_), v((size_t)w_ * h_ * 4, 0.0f) {}
-    float* at(int x, int y) { return &v[((size_t)y * w + x) * 4]; }
-    const float* at(int x, int y) const { return &v[((size_t)y * w + x) * 4]; }
+    float* at(int x, int y) { return v.data() + ((size_t)y * w + x) * 4; }
+    const float* at(int x, int y) const { return v.data() + ((size_t)y * w + x) * 4; }
+    float* px() { return v.data(); }
+    const float* px() const { return v.data(); }
 };
 
 inline int Clamp(int v, int lo, int hi) {
@@ -36,8 +40,10 @@ float Cubic(float t) {
 // k times bigger, bicubic, the edges repeated.
 Image Enlarge(const Image& s, int k) {
     // the four taps of each output phase (the same along both axes)
-    std::vector<int> first(k);
-    std::vector<float> weight((size_t)k * 4);
+    std::vector<int> firstV(k);
+    std::vector<float> weightV((size_t)k * 4);
+    int* first = firstV.data();
+    float* weight = weightV.data();
     for (int p = 0; p < k; p++) {
         float pos = ((float)p + 0.5f) / (float)k - 0.5f;
         int f = (int)std::floor(pos);
@@ -96,10 +102,13 @@ Image Blur(const Image& s, bool wide) {
 // A see-through pixel's colour means nothing, but enlarging mixes it into its neighbours: give each one beside a
 // visible pixel the mean colour of its visible neighbours (two rings, enough for the filter's reach).
 void SpreadColour(Image* img) {
-    std::vector<uint8_t> has((size_t)img->w * img->h);
-    for (int i = 0, n = img->w * img->h; i < n; i++) has[i] = img->v[(size_t)i * 4 + 3] > 0.0f;
+    std::vector<uint8_t> hasV((size_t)img->w * img->h);
+    uint8_t* has = hasV.data();
+    const float* pix = img->px();
+    for (int i = 0, n = img->w * img->h; i < n; i++) has[i] = pix[(size_t)i * 4 + 3] > 0.0f;
     for (int pass = 0; pass < 2; pass++) {
-        std::vector<uint8_t> next = has;
+        std::vector<uint8_t> nextV(hasV);
+        uint8_t* next = nextV.data();
         for (int y = 0; y < img->h; y++)
             for (int x = 0; x < img->w; x++) {
                 if (has[(size_t)y * img->w + x]) continue;
@@ -118,7 +127,8 @@ void SpreadColour(Image* img) {
                 p[0] = sum[0] / n, p[1] = sum[1] / n, p[2] = sum[2] / n;
                 next[(size_t)y * img->w + x] = 1;
             }
-        has.swap(next);
+        hasV.swap(nextV);
+        has = hasV.data();
     }
 }
 
@@ -135,21 +145,27 @@ Image EnlargeOne(Image src, int k, Port_UpscaleMode mode, bool sharpenColour) {
         // where the alpha has an edge (it differs from its own blur) and where it only slopes: 1 and 0
         Image blurred = Blur(src, true);
         Image edge(src.w, src.h);
+        const float* sp = src.px();
+        const float* bp = blurred.px();
+        float* ep = edge.px();
         for (int i = 0, n = src.w * src.h; i < n; i++) {
-            float d = std::fabs(src.v[(size_t)i * 4 + 3] - blurred.v[(size_t)i * 4 + 3]);
-            edge.v[(size_t)i * 4] = edge.v[(size_t)i * 4 + 1] = edge.v[(size_t)i * 4 + 2] = edge.v[(size_t)i * 4 + 3] = d;
+            float d = std::fabs(sp[(size_t)i * 4 + 3] - bp[(size_t)i * 4 + 3]);
+            ep[(size_t)i * 4] = ep[(size_t)i * 4 + 1] = ep[(size_t)i * 4 + 2] = ep[(size_t)i * 4 + 3] = d;
         }
         Image edgeBig = Enlarge(Blur(edge, false), k);
         Image low;
         if (sharpenColour) low = Enlarge(Blur(src, false), k);
         const float kEdge = 0.22f, kAmount = 0.7f;
+        float* op = out.px();
+        const float* eb = edgeBig.px();
+        const float* lp = sharpenColour ? low.px() : nullptr;
         for (size_t i = 0, n = (size_t)out.w * out.h; i < n; i++) {
-            float* p = &out.v[i * 4];
+            float* p = op + i * 4;
             float a = Clamp01(p[3]);
-            float wgt = Clamp01(edgeBig.v[i * 4 + 3] * 8.0f);
+            float wgt = Clamp01(eb[i * 4 + 3] * 8.0f);
             p[3] = a + (SmoothStep(a, 0.5f - kEdge, 0.5f + kEdge) - a) * wgt;
             if (sharpenColour) {
-                const float* l = &low.v[i * 4];
+                const float* l = lp + i * 4;
                 for (int c = 0; c < 3; c++) p[c] += kAmount * (p[c] - l[c]);
             }
         }

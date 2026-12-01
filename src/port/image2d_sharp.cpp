@@ -16,6 +16,12 @@
 #include "port/picture.h"   // (U66) the side shift, in the trace
 #include <cstdio>
 #include <string>
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <thread>
 
 extern float sImageHScale, sImageVScale;   // src/borg/Image.cpp: screen size / 320x240
 
@@ -226,28 +232,67 @@ Port_UpscaleMode UpscaleMode() {
     return soft ? PORT_UPSCALE_SOFT : PORT_UPSCALE_CLEAN;
 }
 
-// The picture enlarged kUpscale times by the filter: IA16 for a white picture, RGBA32 for the others.
-Copy* MakeUpscaled(Borg8Header* b) {
+// The work of an upscaled copy: the picture read (on the main thread: the game's memory), then enlarged (on the
+// helper thread when async, U88), then made a copy (on the main thread again).
+struct UpJob {
+    const void* src;
+    const u16* srcPalette;
+    u16 srcFormat, width, height;
+    size_t srcBytes;
+    bool white;
+    int cellW, cellH;
+    Port_UpscaleMode mode;
+    std::vector<u8> rgba, big;
+    std::atomic<bool> done{false};
+    u32 asked;   // (the retrace a draw last asked for it: one not asked for in 120 is thrown away)
+};
+
+bool SameSource(const UpJob& j, const Borg8Header* b) {
+    return j.src == b->dat.offset && j.srcPalette == b->dat.palette && j.srcFormat == b->dat.format &&
+           j.width == b->dat.Width && j.height == b->dat.Height;
+}
+
+// The picture read for enlarging; nullptr when the smooth path should draw it.
+std::shared_ptr<UpJob> PrepareUpscaled(Borg8Header* b) {
     if (!b->dat.offset || b->dat.Width == 0 || b->dat.Height == 0 || (u32)b->dat.Width * kUpscale > (u32)kMaxWidth)
         return nullptr;
-    std::vector<u8> rgba, big;
-    bool white = false;
-    if (!DecodeRgba(b, &rgba, &white)) return nullptr;
-    int cellW = 0, cellH = 0;
+    auto j = std::make_shared<UpJob>();
+    j->white = false;
+    if (!DecodeRgba(b, &j->rgba, &j->white)) return nullptr;
+    j->src = b->dat.offset;
+    j->srcPalette = b->dat.palette;
+    j->srcFormat = b->dat.format;
+    j->width = b->dat.Width;
+    j->height = b->dat.Height;
+    j->srcBytes = (size_t)((b->dat.Width * BytesPerTexel8(b->dat.format) + 1) / 2) * b->dat.Height;
+    j->cellW = j->cellH = 0;
     for (const Grid& g : sGrids)
-        if (g.pixels == b->dat.offset) cellW = g.cellW, cellH = g.cellH;
-    Port_UpscaleRgba(rgba.data(), b->dat.Width, b->dat.Height, kUpscale, UpscaleMode(), !white, cellW, cellH, &big);
+        if (g.pixels == b->dat.offset) j->cellW = g.cellW, j->cellH = g.cellH;
+    j->mode = UpscaleMode();
+    return j;
+}
+
+void RunUpscaled(UpJob* j) {
+    Port_UpscaleRgba(j->rgba.data(), j->width, j->height, kUpscale, j->mode, !j->white, j->cellW, j->cellH, &j->big);
+    j->rgba.clear();
+    j->rgba.shrink_to_fit();
+}
+
+// The enlarged picture made a copy: IA16 for a white picture, RGBA32 for the others.
+Copy* AddUpscaled(UpJob* j) {
+    std::vector<u8>& big = j->big;
+    bool white = j->white;
     Copy* c = new Copy;
-    c->src = b->dat.offset;
-    c->srcPalette = b->dat.palette;
-    c->srcFormat = b->dat.format;
-    c->width = b->dat.Width;
-    c->height = b->dat.Height;
+    c->src = j->src;
+    c->srcPalette = j->srcPalette;
+    c->srcFormat = j->srcFormat;
+    c->width = j->width;
+    c->height = j->height;
     c->kx = c->ky = kUpscale;
     c->upscaled = 1;
     c->lastUsed = sRetrace;
-    c->srcBytes = (size_t)((b->dat.Width * BytesPerTexel8(b->dat.format) + 1) / 2) * b->dat.Height;
-    u32 w = (u32)b->dat.Width * kUpscale, h = (u32)b->dat.Height * kUpscale;
+    c->srcBytes = j->srcBytes;
+    u32 w = (u32)j->width * kUpscale, h = (u32)j->height * kUpscale;
     if (white) {
         c->pixels.resize((size_t)w * h * 2);
         for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
@@ -269,6 +314,79 @@ Copy* MakeUpscaled(Borg8Header* b) {
     sStats.bytes += c->pixels.size();
     sStats.made++;
     return c;
+}
+
+// The picture enlarged now (the checks, a script's run, async off).
+Copy* MakeUpscaled(Borg8Header* b) {
+    std::shared_ptr<UpJob> j = PrepareUpscaled(b);
+    if (!j) return nullptr;
+    RunUpscaled(j.get());
+    return AddUpscaled(j.get());
+}
+
+// U88 (the first opening of a menu stood still 100-170 ms in a Debug build, 20-40 in a Release one, making its
+// pictures' upscaled copies; found by the hitch catcher, 2026-12-01): with async on (the game, not a script: the
+// main loop says), a copy not made yet is enlarged by a helper thread while the picture draws smooth; a frame or so
+// later the copy is there. The helper only ever touches its job's own vectors; the game's memory is read on the main
+// thread, and a job whose source is freed or rewritten meanwhile, or made under another filter, is thrown away.
+bool sAsync = false;
+std::vector<std::shared_ptr<UpJob>> sJobs;   // (the main thread's list: queued, running or done)
+struct Helper {
+    std::mutex lock;
+    std::condition_variable wake;
+    std::deque<std::shared_ptr<UpJob>> queue;
+    bool started = false;
+};
+Helper* sHelper = nullptr;   // (never freed: the thread may still be running as the program ends)
+void HelperLoop(Helper* h) {
+    for (;;) {
+        std::shared_ptr<UpJob> j;
+        {
+            std::unique_lock<std::mutex> g(h->lock);
+            h->wake.wait(g, [h] { return !h->queue.empty(); });
+            j = std::move(h->queue.front());
+            h->queue.pop_front();
+        }
+        if (j.use_count() > 1) RunUpscaled(j.get());   // (the main thread dropped it: not worth the time)
+        j->done.store(true, std::memory_order_release);
+    }
+}
+void QueueUpscaled(const std::shared_ptr<UpJob>& j) {
+    if (!sHelper) sHelper = new Helper;
+    std::lock_guard<std::mutex> g(sHelper->lock);
+    if (!sHelper->started) {
+        std::thread(HelperLoop, sHelper).detach();
+        sHelper->started = true;
+    }
+    sHelper->queue.push_back(j);
+    sHelper->wake.notify_one();
+}
+void DropJobsIf(bool (*test)(const UpJob&, uintptr_t, uintptr_t), uintptr_t a, uintptr_t b) {
+    for (size_t i = 0; i < sJobs.size();) {
+        if (test(*sJobs[i], a, b)) sJobs[i] = sJobs.back(), sJobs.pop_back();
+        else i++;
+    }
+}
+
+// The draw's copy: there already, finished by the helper, or asked of it (nullptr meanwhile: drawn smooth).
+Copy* UpscaledForDraw(Borg8Header* b) {
+    Copy* c = Find(b, kUpscale, kUpscale, 1);
+    if (c || !sAsync) return c ? c : MakeUpscaled(b);
+    for (size_t i = 0; i < sJobs.size(); i++) {
+        if (!SameSource(*sJobs[i], b)) continue;
+        sJobs[i]->asked = sRetrace;
+        if (!sJobs[i]->done.load(std::memory_order_acquire)) return nullptr;
+        std::shared_ptr<UpJob> j = sJobs[i];
+        sJobs[i] = sJobs.back(), sJobs.pop_back();
+        if (j->mode != UpscaleMode() || j->big.empty()) return nullptr;   // (asked again next frame)
+        return AddUpscaled(j.get());
+    }
+    std::shared_ptr<UpJob> j = PrepareUpscaled(b);
+    if (!j) return nullptr;
+    j->asked = sRetrace;
+    sJobs.push_back(j);
+    QueueUpscaled(j);
+    return nullptr;
 }
 
 // k for a final scale (frame pixels per source texel): rounded, 1-8, and the copy no wider than the image command allows.
@@ -429,12 +547,20 @@ const Port_Image2DCopy* Port_Image2DGetUpscaled(Borg8Header* borg8) {
     return &c->out;
 }
 
+void Port_Image2DSetAsyncUpscale(bool on) {   // (U88)
+    sAsync = on;
+    if (!on) sJobs.clear();
+}
+
 Gfx* Port_Image2DDrawUpscaled(Gfx* g, Borg8Header* borg8, float x, float y, u16 xOff, u16 yOff, u16 h, u16 v,
                               float xScale, float yScale, u8 red, u8 green, u8 blue, u8 alpha, bool wide) {
     float sx = xScale * sImageHScale, sy = yScale * sImageVScale;
     if (!(sx > 0) || !(sy > 0) || h <= xOff || v <= yOff) return nullptr;
-    const Port_Image2DCopy* c = Port_Image2DGetUpscaled(borg8);
-    if (!c) return nullptr;
+    if (Borg8_PortScale(&borg8->dat) > 1 || Port_GfxIsKeptFrame(borg8->dat.offset)) return nullptr;
+    Copy* cc = UpscaledForDraw(borg8);
+    if (!cc) return nullptr;
+    cc->lastUsed = sRetrace;
+    const Port_Image2DCopy* c = &cc->out;
     return DrawBlocks(g, c, x, y, xOff, yOff, h, v, sx, sy, red, green, blue, alpha, wide);
 }
 
@@ -520,6 +646,15 @@ void Port_Image2DTexMemChanged(const void* p, size_t bytes) {
         if (g >= start && g < end) sGrids[i] = sGrids.back(), sGrids.pop_back();
         else i++;
     }
+    DropJobsIf([](const UpJob& j, uintptr_t s, uintptr_t e) {   // (U88) a job whose source changed is thrown away
+        uintptr_t s0 = (uintptr_t)j.src, s1 = s0 + j.srcBytes;
+        bool hit = s0 < e && s < s1;
+        if (!hit && j.srcPalette) {
+            uintptr_t p0 = (uintptr_t)j.srcPalette, p1 = p0 + (j.srcFormat == BORG8_CI4 ? 32 : 512);
+            hit = p0 < e && s < p1;
+        }
+        return hit;
+    }, start, end);
     if (sCopies.empty()) return;
     for (size_t i = 0; i < sCopies.size();) {
         Copy* c = sCopies[i];
@@ -556,6 +691,10 @@ void Port_Image2DRetrace() {
         if (sRetrace - sCopies[i]->lastUsed > (sCopies[i]->upscaled ? kIdleUpscaled : kIdleRetraces)) Drop(i);
         else i++;
     }
+    for (size_t i = 0; i < sJobs.size();) {   // (U88) a job its picture stopped asking for
+        if (sRetrace - sJobs[i]->asked > 120) sJobs[i] = sJobs.back(), sJobs.pop_back();
+        else i++;
+    }
 }
 
 bool Port_Image2DOwns(uintptr_t addr) {
@@ -571,6 +710,7 @@ bool Port_Image2DOwns(uintptr_t addr) {
 }
 
 void Port_Image2DDropCopies() {
+    sJobs.clear();   // (U88: a filter change; the helper finishes what it holds, unused)
     while (!sCopies.empty()) Drop(sCopies.size() - 1);
 }
 
