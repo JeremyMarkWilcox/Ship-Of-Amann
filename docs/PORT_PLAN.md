@@ -3134,6 +3134,26 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `quest-guide`, `fight` pass. Not seen on
   Windows.
 
+- [x] **U83. The camera's last pull found (a floor test looking too shallow); a note when a pad connects** (2026-12-01;
+  tracker B110, Q84; Jeremy's report 2026-12-01-154507, "The camera is much, much better. But if you run straight from
+  here there is definitely a function call that pulls the camera before anything should move it. The smaller room was
+  perfect before as well", and "The game lags quite a bit when you connect the gamepad controller ... Maybe we should
+  create a text for now that says it is connecting"). **Found (throwaway log, Gwernia Castle (15, 7), the report's
+  room, running straight):** nothing was between the camera and Alaron (a line back from the camera met nothing), yet
+  the view was held at 3.1 of 5.2 and U82's turn was on: U35f's "not out over no floor" test looked 3 down from each
+  point of the line, and the line rises to a camera riding 2 or more over his head, so its far part found no floor in an
+  ordinary room; U82 then turned the camera towards the side lines, which have no floor test. `Port_CameraViewPos`: the
+  floor test looks down to 3 below the aim (or the point, if lower); the turn only when a line back from the camera
+  meets something too and the camera is over the room's floor. After: the same run, the view at full distance (4.9 of
+  5.2) and no turn; the statue in (15, 9) still turns it. **The pad:** Jeremy's log shows one hitch of about half a
+  second when the pad connected (retraces 13800-14400 took 10.6 s; every other 600 took 10.0), no lasting slowdown: SDL
+  opening the device on the main thread (libultraship's handler already opens only the new one), not something the
+  port can draw over while it happens. `Port_ControlsPadChanged` / `Port_ControlsPadNoticeText` (`controls_help.cpp`):
+  `port/main.cpp`'s pad count (U78) calls it when a pad connects or goes; `port/debug_window.cpp` draws "CONTROLLER
+  CONNECTED" / "CONTROLLER DISCONNECTED" at the bottom centre for 3 seconds over every screen (ImGui's foreground, as
+  F11's notice: never in a menu's picture). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`,
+  `bug-b84`, `cutscene-speed` pass. Not seen on Windows (the note needs a pad).
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

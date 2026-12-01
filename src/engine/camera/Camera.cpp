@@ -201,7 +201,10 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
             for (float step = 0.2f; step < d; step += 0.2f) {
                 float f = step / full;
                 vec3f p = {from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f};
-                vec3f below = {p.x, p.y - 3.0f, p.z};
+                // (U83: down to 3 below the aim, not 3 below the point: the line rises to a camera that rides 2 or more
+                // over Alaron's head, so 3 below its far part found no floor in an ordinary room and pulled the view in;
+                // measured in Gwernia Castle's (15, 7): the view held at 3.1 of 5.2 with nothing in its way)
+                vec3f below = {p.x, (p.y < cam->aim.y ? p.y : cam->aim.y) - 3.0f, p.z};
                 if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) return step - 0.3f;
             }
             return d - 0.3f;
@@ -233,7 +236,14 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         // that runs farther clear (by 1 or more) turns the camera that way, gently (Port_CameraAvoidTurn, used by
         // Actor.cpp), so it slides round the thing instead of diving in
         float turnWant = 0.0f;
-        if (clear < full - 0.5f) {
+        // (U83: only for something really between the camera and him: a line back from the camera meets it too, and the
+        // camera itself is over the room's floor; the view limited by a lack of floor, or a camera out past the room's
+        // own wall, turns nothing)
+        vec3f backTo = cam->aim;
+        vec3f camFloor = {cam->pos.x, cam->aim.y - 3.0f, cam->pos.z};
+        bool between = clear < full - 0.5f && Port_CollisionNearest(cam->borg_9, &cam->pos, &backTo) < 1.0f &&
+                       Port_CollisionNearest(cam->borg_9, &cam->pos, &camFloor) < 1.0f;
+        if (between) {
             float best[2] = {0.0f, 0.0f};
             for (int sgn = 0; sgn < 2; sgn++)
                 for (int k = 1; k <= 2; k++) {

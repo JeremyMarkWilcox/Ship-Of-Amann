@@ -5257,3 +5257,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `cutscene-speed`, `quest-guide`, `fight` pass; a throwaway walk in Gwernia Castle (15, 9) with the view logged. Not
   seen: Windows.
 
+## 2026-12-01: U83, the camera's last pull (a floor test looking too shallow); a note when a pad connects (B110, Q84)
+- `src/engine/camera/Camera.cpp`, `include/port/controls_help.h`, `src/port/controls_help.cpp`, `port/main.cpp`,
+  `port/debug_window.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`
+  pass; throwaway runs in Gwernia Castle (15, 7) and (15, 9) with the view logged. Not seen: Windows.
+

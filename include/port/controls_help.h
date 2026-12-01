@@ -29,6 +29,11 @@ void Port_ControlsInput(bool viewHeld, int device);
 void Port_ControlsToggle();                  // (a press of View or Tab; scripts' `controls`)
 void Port_ControlsSetDevice(int device);     // 0 keyboard labels, 1 pad labels
 int Port_ControlsDevice();                   // (U50, Q61) the device used last: 0 the keyboard, 1 the pad
+// (U83, Jeremy 2026-12-01: "Maybe we should create a text for now that says it is connecting") a pad connecting or
+// going: port/main.cpp tells it; for 3 seconds the text ("CONTROLLER CONNECTED" / "CONTROLLER DISCONNECTED") for
+// port/debug_window.cpp to draw over every screen (null: none). A text stand-in; Jeremy may draw a logo.
+void Port_ControlsPadChanged(bool connected);
+const char* Port_ControlsPadNoticeText();
 void Port_ControlsPad(u16* buttons, s8* stickX, s8* stickY, s8* camX, s8* camY);   // Controller::ReadInput: B closes; open: no input
 Gfx* Port_ControlsDraw(Gfx* g);              // N64Print::Draw
 int Port_ControlsOpenPage();                 // scripts' `controls`: the page shown, -1 closed

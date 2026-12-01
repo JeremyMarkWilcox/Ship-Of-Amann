@@ -1265,6 +1265,7 @@ int main(int argc, char** argv) {
                     if (pads > padsBefore) device = 1;
                     else if (pads == 0) device = 0;
                     Port_Log("controls: %zu pad(s) connected: %s labels", pads, device == 1 ? "the pad's" : device == 0 ? "the keyboard's" : "the same");
+                    Port_ControlsPadChanged(pads > padsBefore);   // (U83) the note over the screen
                 }
                 padsBefore = pads;
                 for (auto& [id, pad] : deck->GetConnectedPhysicalDeviceManager()->GetConnectedSDLGamepadsForPort(0)) {

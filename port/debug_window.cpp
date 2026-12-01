@@ -24,6 +24,7 @@
 #include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/tools.h"
 #include "port/mods.h"
+#include "port/controls_help.h"   // (U83) the pad's connection note
 #include <sstream>
 #include "ship/config/ConsoleVariable.h"
 #include "engine/graphics.h"
@@ -184,6 +185,20 @@ class DebugWindow : public Ship::GuiWindow {
             dl->AddRect(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
                         IM_COL32(225, 225, 225, 255), size * 0.3f, 0, 2.0f);
             dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), notice);
+        }
+        // U83: a pad connecting or going: a small note at the bottom centre for 3 seconds (port/controls_help.h)
+        if (const char* pad = Port_ControlsPadNoticeText()) {
+            ImGuiIO& io = ImGui::GetIO();
+            ImFont* font = ImGui::GetFont();
+            float size = io.DisplaySize.y / 40.0f;
+            if (size < 13.0f) size = 13.0f;
+            ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, pad);
+            float padX = size * 0.6f;
+            ImVec2 pos((io.DisplaySize.x - text.x) * 0.5f, io.DisplaySize.y * 0.86f);
+            ImDrawList* dl = ImGui::GetForegroundDrawList();
+            dl->AddRectFilled(ImVec2(pos.x - padX, pos.y - padX), ImVec2(pos.x + text.x + padX, pos.y + text.y + padX),
+                              IM_COL32(16, 16, 16, 220), size * 0.3f);
+            dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), pad);
         }
         // U59 (Jeremy, 2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the
         // report, Escape skips (port/report.h). The pointer is up meanwhile (port/main.cpp) and the game gets no input.

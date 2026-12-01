@@ -199,7 +199,7 @@ A menu over the world (the pause menu, a shop, a trainer, a battle's pause) show
 
 ## Controls
 
-Keyboard, mouse and any modern controller work out of the box. Every button can be rebound under Options, group Controls, and DEFAULTS puts them back.
+Keyboard, mouse and any modern controller work out of the box (a note at the bottom of the screen says when one connects or disconnects). Every button can be rebound under Options, group Controls, and DEFAULTS puts them back.
 
 | N64 button | Keyboard | Xbox-style controller |
 | --- | --- | --- |

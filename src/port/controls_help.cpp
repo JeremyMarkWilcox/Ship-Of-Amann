@@ -9,6 +9,7 @@
 #include "game/game.h"
 #include "unkStructs.h"
 #include "borg/borg8.h"
+#include <chrono>   // (U83)
 #include "ui/widgets/WidgetText.h"
 #include "ui/widgets/debugBG.h"
 #include "ui/widgets/optionsMenu.h"
@@ -304,4 +305,18 @@ bool Port_ControlsCheckTexts(char* why, int size) {
     }
     why[0] = 0;
     return true;
+}
+
+// (U83) the pad's connection note: see port/controls_help.h
+namespace {
+const char* sPadNotice = nullptr;
+std::chrono::steady_clock::time_point sPadNoticeUntil;
+}
+void Port_ControlsPadChanged(bool connected) {
+    sPadNotice = connected ? "CONTROLLER CONNECTED" : "CONTROLLER DISCONNECTED";
+    sPadNoticeUntil = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+}
+const char* Port_ControlsPadNoticeText() {
+    if (!sPadNotice || std::chrono::steady_clock::now() > sPadNoticeUntil) return nullptr;
+    return sPadNotice;
 }
