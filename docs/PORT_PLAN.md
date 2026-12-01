@@ -3183,6 +3183,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   measured with a temporary timing build (uncommitted): libultraship's connect is 1.0 ms (`SDL_OpenGamepad` 0.1 ms) and
   its disconnect 1.4 ms; the main loop's events and Tick under 1 ms; the slow frames (264-287 ms, the frame before the
   pad is seen) are spent elsewhere in the frame. Linux: 462 checks; `mouse-menus`, `mouse-back`, `menus` pass. Not seen on Windows.
+- [x] **U86. The camera: no snap, no hang-back, no bob near walls** (2026-12-01; tracker B110; Jeremy's report
+  2026-12-01-171153, running past the slanted wall in Gwernia Castle's (15, 7): "it will jerk the camera from the right
+  wall", then, asked which of a sideways snap, a hold-then-rush or a pull-in: "it does all 1 2 3"). Not reproduced on
+  Linux with a straight stick (five headings from his spot: smooth), so three general changes in `Port_CameraViewPos`
+  (`Camera.cpp`): (1) the view's direction from Alaron turns at most 4 degrees a frame, or a fifth of a bigger jump, so a
+  jump of the game's camera glides (the camera stick's 3 a frame is unchanged; a start, a door or a warp doesn't
+  glide); (2) going out, the view's distance grows by at most a third of Alaron's running away from the camera (0.04 a
+  frame standing): measured at his spot, the view moved 0.01-0.02 a frame for the first half second while he ran 0.054,
+  then caught up; now 0.032-0.041 from the start; (3) a view held in only by its edge lines (the camera's own line
+  clear) comes in only after 4 frames of it and at 0.04 a frame; a wall across the camera's own line still brings it in
+  at once. `AMANN_CAMERA_LOG=1` logs a line a frame (`camera: aim ... full ... centre ... clear ... arm ... edge ... away
+  ... turn ... view ...`). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`,
+  `cutscene-speed` pass; the castle's (15, 7) and (15, 9) walks as before (the dive behind (15, 9)'s tall statue too).
+  Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

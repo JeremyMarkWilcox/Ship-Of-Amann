@@ -707,10 +707,17 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
 
 // The game's sound goes to libultraship's audio player (WASAPI on Windows), through the bridge (A6 S3).
 int32_t SinkBuffered() {
-    return AudioPlayerBuffered();
+    auto a = std::chrono::steady_clock::now();   // TEMPORARY (U84, the pad-connect hitch): a slow audio call logged
+    int32_t n = AudioPlayerBuffered();
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
+    if (ms > 10.0) Port_Log("TIMING: the audio player's Buffered %.1f ms (%d frames)", ms, n);
+    return n;
 }
 void SinkPlay(const uint8_t* buf, size_t len) {
+    auto a = std::chrono::steady_clock::now();   // TEMPORARY (as above)
     AudioPlayerPlayFrame(buf, len);
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
+    if (ms > 10.0) Port_Log("TIMING: the audio player's Play %.1f ms (%zu bytes)", ms, len);
 }
 
 #ifdef _WIN32

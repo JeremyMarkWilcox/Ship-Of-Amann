@@ -26,6 +26,8 @@
 #include "globals.h"
 #include "lib/stringN64.h"
 #include "engine/crash.h"
+#include "port/port_log.h"
+#include <stdlib.h>
 
 // Degrees to radians, as a float (mathN64.h's dtor is a double).
 #define DTOR_F 0.017453f
@@ -176,6 +178,9 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     static float arm = -1.0f;    // the eased distance from the aim to the view point (-1: start again)
     static float lift = 0.0f;
     static vec3f lastAim;
+    static vec3f off;            // (U86) the view point as drawn, from the aim (flat)
+    static int edgeFrames = 0;   // (U86) frames in a row that only the view's edge lines have been short
+    static const bool camLog = getenv("AMANN_CAMERA_LOG") != nullptr;
     *out = cam->pos;
     float dx = cam->pos.x - cam->aim.x, dy = cam->pos.y - cam->aim.y, dz = cam->pos.z - cam->aim.z;
     float full = _sqrtf(dx * dx + dy * dy + dz * dz);
@@ -186,6 +191,10 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     }
     bool indoors = (s16)gGlobals.gameVars.mapDatA != MAPA_Overworld;
     if (arm >= 0.0f && Vec3Dist(&lastAim, &cam->aim) > 3.0f) arm = -1.0f;   // a door, a warp: start again
+    // (U86) how far the aim moved away from the camera since the last frame (the player running off)
+    float away = arm < 0.0f || full < 0.001f ? 0.0f :
+        ((cam->aim.x - lastAim.x) * -dx + (cam->aim.z - lastAim.z) * -dz) / full;
+    if (away < 0.0f) away = 0.0f;
     lastAim = cam->aim;
     float clear = full, centre = full;   // how far the view may go; on the camera's own line
     if (indoors) {
@@ -264,12 +273,25 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         if (centre < 0.3f) centre = 0.3f;
     }
     if (delta > 4.0f) delta = 4.0f;
+    // U86 (Jeremy's report 2026-12-01-171153, running past the castle's slanted wall in (15, 7): the camera snaps
+    // sideways, holds and then rushes out, and pulls in, "all 1 2 3"): (3) a view held in only by its edge lines (the
+    // camera's own line is clear) comes in slowly, and only once that has lasted 4 frames; a wall across the camera's
+    // own line still brings it in at once; (2) going out, the arm grows by at most a third of the player's running
+    // away (standing, 0.04 a frame), so the view keeps moving with him and drifts out, instead of standing still while he runs
+    // off and then rushing after him; (1) below, the view's direction from him turns at most 4 degrees a frame (more
+    // for a big jump, a fifth of it): a jump of the game's camera glides, the camera stick (3 a frame) is unchanged
+    bool edgeOnly = indoors && clear < arm && centre > clear + 0.1f && centre >= arm - 0.05f;
+    edgeFrames = edgeOnly ? edgeFrames + 1 : 0;
+    bool fresh = arm < 0.0f;   // (a start, a door, a warp: no glide from the last place)
     if (arm < 0.0f) arm = clear;
     else {
-        float k = (clear < arm ? 0.15f : 0.06f) * delta;   // in sooner (a wall coming), out slowly
+        float k = (clear < arm ? (edgeOnly ? 0.04f : 0.15f) : 0.06f) * delta;   // in sooner (a wall coming), out slowly
         if (k > 1.0f) k = 1.0f;
         float move = (clear - arm) * k;
-        float maxIn = (indoors && arm > centre + 0.3f ? 0.4f : 0.15f) * delta, maxOut = 0.08f * delta;   // (U79b: 1.2 snapped)
+        float maxIn = (indoors && arm > centre + 0.3f ? 0.4f : 0.15f) * delta;   // (U79b: 1.2 snapped)
+        if (edgeOnly) maxIn = edgeFrames < 4 ? 0.0f : 0.04f * delta;
+        float maxOut = away > 0.005f ? 0.005f * delta + away / 3.0f : 0.04f * delta;   // (running off: a third of it)
+        if (maxOut > 0.08f * delta) maxOut = 0.08f * delta;
         if (move < -maxIn) move = -maxIn;
         if (move > maxOut) move = maxOut;
         arm += move;
@@ -278,6 +300,31 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     out->x = cam->aim.x + dx * r;
     out->y = cam->aim.y + dy * r;
     out->z = cam->aim.z + dz * r;
+    {   // (U86, 1) the direction glides
+        float wx = out->x - cam->aim.x, wz = out->z - cam->aim.z, wl = _sqrtf(wx * wx + wz * wz);
+        float ol = _sqrtf(off.x * off.x + off.z * off.z);
+        if (!fresh && wl > 0.001f && ol > 0.001f) {
+            float ax = off.x / ol, az = off.z / ol, bx = wx / wl, bz = wz / wl;
+            float chord = _sqrtf((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+            float ang = chord * (1.0f + chord * chord / 24.0f);   // (the angle between them, near enough)
+            float limit = 4.0f * DTOR_F * delta * 0.5f;
+            if (limit < 4.0f * DTOR_F) limit = 4.0f * DTOR_F;
+            if (ang * 0.2f > limit) limit = ang * 0.2f;
+            if (ang > limit) {
+                float sgn = ax * bz - az * bx >= 0.0f ? 1.0f : -1.0f;
+                float c = __cosf(limit * sgn), s = __sinf(limit * sgn);
+                float nx = ax * c - az * s, nz = ax * s + az * c;
+                out->x = cam->aim.x + nx * wl;
+                out->z = cam->aim.z + nz * wl;
+            }
+        }
+        off.x = out->x - cam->aim.x;
+        off.z = out->z - cam->aim.z;
+    }
+    if (camLog)
+        Port_Log("camera: aim %.2f %.2f %.2f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.2f %.2f %.2f",
+                 cam->aim.x, cam->aim.y, cam->aim.z, full, centre, clear, arm, edgeFrames, away, sAvoidTurn, out->x,
+                 out->y, out->z);
     if (!indoors) {
         lift = 0.0f;
         return;

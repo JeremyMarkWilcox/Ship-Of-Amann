@@ -26,7 +26,7 @@ If you played the first test build, start here. Each change is described in full
 - **The controls panel:** View on the pad or Tab on the keyboard shows the current screen's controls, with your bindings.
 
 **Controls and camera:**
-- **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls. It glides in and out past pillars and trees instead of jumping, passes through crates, tables and other things lower than Alaron, and it stays where you turn it: the N64's one-stick camera swung itself round behind Alaron whenever you let go of the stick or turned him.
+- **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls. It glides in and out past pillars and trees instead of jumping, keeps moving with Alaron as he runs away from a wall instead of hanging back and then rushing after him, glides rather than snaps when it changes direction, passes through crates, tables and other things lower than Alaron, and it stays where you turn it: the N64's one-stick camera swung itself round behind Alaron whenever you let go of the stick or turned him.
 - **The right stick in battle** turns the camera; press it in for the C buttons.
 - **Aiming** a bow, a thrown weapon or a flask steps from target to target.
 

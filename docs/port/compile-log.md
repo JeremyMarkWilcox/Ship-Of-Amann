@@ -5275,3 +5275,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `src/ui/menus/options/OptionsConfig.cpp`, `port/main.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `mouse-menus`, `mouse-back`, `menus` pass; `port/main.cpp` syntax. Not seen: Windows.
 
+## 2026-12-01: U86, the camera: no snap, no hang-back, no bob near walls (B110)
+- `src/engine/camera/Camera.cpp`, `CHANGES.md`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`
+  pass. Not seen: Windows.
+
