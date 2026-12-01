@@ -189,6 +189,10 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     lastAim = cam->aim;
     float clear = full, centre = full;   // how far the view may go; on the camera's own line
     if (indoors) {
+        // (U84, Jeremy 2026-12-01: "I think I want the camera to go through the non-wall objects ... better than the
+        // bouncing it still does near the crates and the table with flasks": an upright shape whose top is under 0.3
+        // above the aim (Alaron's head) is something standing on the floor, not a wall: it doesn't stop the view)
+        float wallTop = cam->aim.y + 0.3f;
         float fx = -dz, fz = dx, fl = _sqrtf(fx * fx + fz * fz);   // across the line, flat
         if (fl > 0.001f) fx /= fl, fz /= fl;
         else fx = 1.0f, fz = 0.0f;
@@ -197,7 +201,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         auto reach = [&](float o) {
             vec3f from = {cam->aim.x + fx * o, cam->aim.y, cam->aim.z + fz * o};
             vec3f to = {cam->pos.x + fx * o, cam->pos.y, cam->pos.z + fz * o};
-            float d = Port_CollisionNearest(cam->borg_9, &from, &to) * full;
+            float d = Port_CollisionNearestTall(cam->borg_9, &from, &to, wallTop) * full;
             for (float step = 0.2f; step < d; step += 0.2f) {
                 float f = step / full;
                 vec3f p = {from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f};
@@ -241,7 +245,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         // own wall, turns nothing)
         vec3f backTo = cam->aim;
         vec3f camFloor = {cam->pos.x, cam->aim.y - 3.0f, cam->pos.z};
-        bool between = clear < full - 0.5f && Port_CollisionNearest(cam->borg_9, &cam->pos, &backTo) < 1.0f &&
+        bool between = clear < full - 0.5f && Port_CollisionNearestTall(cam->borg_9, &cam->pos, &backTo, wallTop) < 1.0f &&
                        Port_CollisionNearest(cam->borg_9, &cam->pos, &camFloor) < 1.0f;
         if (between) {
             float best[2] = {0.0f, 0.0f};
@@ -249,7 +253,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
                 for (int k = 1; k <= 2; k++) {
                     float ang = (sgn ? 1.0f : -1.0f) * 25.0f * k * DTOR_F, c = __cosf(ang), sn = __sinf(ang);
                     vec3f to = {cam->aim.x + dx * c - dz * sn, cam->pos.y, cam->aim.z + dx * sn + dz * c};
-                    float d = Port_CollisionNearest(cam->borg_9, &cam->aim, &to) * full - 0.3f;
+                    float d = Port_CollisionNearestTall(cam->borg_9, &cam->aim, &to, wallTop) * full - 0.3f;
                     if (d > best[sgn]) best[sgn] = d;
                 }
             int sgn = best[1] > best[0] ? 1 : 0;

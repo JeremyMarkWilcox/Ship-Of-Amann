@@ -23,3 +23,7 @@ float Port_SprintStep(s16 delta);
 const char* Port_SprintOptionText();
 void Port_SprintOptionFlip();
 void Port_SprintSetSaver(void (*saver)(bool allowed));
+// (U84, Jeremy 2026-12-01: "a small pop up for when sprint is turned on or off with the L stick pressed in. Last 2 - 3
+// secs"): the key's toggle shows "SPRINT ON" / "SPRINT OFF" for 2.5 seconds at the top right, under the autosave's note
+// (the bottom right has the compass or the corner map), on the map only. Drawn by GameTrek.cpp after the autosave's.
+Gfx* Port_SprintDraw(Gfx* g);

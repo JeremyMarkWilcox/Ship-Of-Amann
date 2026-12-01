@@ -3154,6 +3154,24 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   F11's notice: never in a menu's picture). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`,
   `bug-b84`, `cutscene-speed` pass. Not seen on Windows (the note needs a pad).
 
+- [x] **U84. The camera through low things; a sprint note; the pointer back when the pad goes** (2026-12-01; tracker
+  B110, Q85, B114; Jeremy: "I want the camera to go through the non-wall objects ... better than the bouncing it still
+  does near the crates and the table with flasks", "a small pop up for when sprint is turned on or off with the L stick
+  pressed in. Last 2 - 3 secs", "when you turn on the controller it will hide the mouse but it won't bring back the
+  cursor when you turn the controller off"). `Port_CollisionNearestTall` (`MapCollision.cpp`): as `Port_CollisionNearest`,
+  but an upright shape (|normal y| under 0.6) whose top is below a height doesn't count; `Port_CameraViewPos` uses it,
+  with 0.3 over the aim (Alaron's head), for the view's lines, the post test, the turn and its line back (floors,
+  ceilings and the floor tests as before): a crate, a table, a barrel no longer stop the view; a statue or a pillar
+  taller than him still does (the castle's (15, 9) walk: the dive behind its tall statue is as before; (15, 7) straight
+  run at full distance). `Port_SprintDraw` (`sprint.cpp`, drawn after the autosave's note in `GameTrek.cpp`): the key's
+  toggle (not a script's or the panel's) shows "SPRINT ON" / "SPRINT OFF" for 2.5 seconds at the top right at y 24,
+  between the autosave's note (10) and the recording's (38), on the ragged plate, fading over the last half second;
+  only on the map. `port/main.cpp`: the mouse moving sets the device to the keyboard's; the pointer wants the keyboard
+  and mouse as the device; its state is set again every 15 frames and on a device change (what hid it when the pad
+  connected wasn't found: libultraship's ImGui has NoMouseCursorChange). Linux: 462 checks; `camera`, `room-camera`,
+  `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`, `sprint`, `mouse-menus`, `mouse-back` pass. Not seen on
+  Windows (the pointer and the sprint note need it).
+
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

@@ -5263,3 +5263,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`
   pass; throwaway runs in Gwernia Castle (15, 7) and (15, 9) with the view logged. Not seen: Windows.
 
+## 2026-12-01: U84, the camera through low things; a sprint note; the pointer back when the pad goes (B110, Q85, B114)
+- `include/engine/collision/collide.h`, `src/engine/collision/MapCollision.cpp`, `src/engine/camera/Camera.cpp`,
+  `include/port/sprint.h`, `src/port/sprint.cpp`, `src/game/GameTrek.cpp`, `port/main.cpp`, `CHANGES.md`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `cutscene-speed`,
+  `sprint`, `mouse-menus`, `mouse-back` pass. Not seen: Windows.
+

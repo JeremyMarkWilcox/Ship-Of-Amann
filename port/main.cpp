@@ -1190,10 +1190,25 @@ int main(int argc, char** argv) {
             // pointer clicks the entry it is on); else hidden. libultraship's idle timer (hide after 3 s, show on a
             // move) is held off by forcing, and the shown state is set here when it changes (a capture's end shows it).
             window->SetForceCursorVisibility(true);
-            bool wantCursor = !capture && (panel || noteBox || Port_MouseMenuShown());
-            if (wantCursor != panelShown || capture != wasCaptured) {
+            // (U84, Jeremy 2026-12-01: turning the pad on hid the pointer, turning it off didn't bring it back): the pointer
+            // shows while the mouse and keyboard are the device in use (the mouse moving makes them so; a pad's button or
+            // a pad connecting makes the pad so, port/controls_help.h), and its state is asserted again every 15 frames
+            // and whenever the device changes, not only when our own rule changes (something else hid it)
+            {
+                static Ship::Coords lastPos = {-1, -1};
+                Ship::Coords now = window->GetMousePos();
+                if (!capture && lastPos.x >= 0 && (std::abs(now.x - lastPos.x) > 2 || std::abs(now.y - lastPos.y) > 2))
+                    Port_ControlsSetDevice(0);
+                lastPos = now;
+            }
+            static int cursorDevice = -1;
+            static u32 cursorFrames = 0;
+            bool wantCursor = !capture && (panel || noteBox || (Port_MouseMenuShown() && Port_ControlsDevice() == 0));
+            if (wantCursor != panelShown || capture != wasCaptured || Port_ControlsDevice() != cursorDevice ||
+                ++cursorFrames % 15 == 0) {
                 if (!capture) window->SetCursorVisibility(wantCursor);
                 panelShown = wantCursor;
+                cursorDevice = Port_ControlsDevice();
             }
             wasCaptured = capture;
             if (!Port_ScriptActive()) {   // the pointer in the game's screen pixels, and the wheel (a script sets its own)

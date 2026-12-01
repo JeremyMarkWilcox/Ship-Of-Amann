@@ -217,6 +217,12 @@ void ProcessCollisionSphere(Borg9Data *map, collisionSphere *sphere, s16 delta) 
 // PORT (U35f, B89): like CheckCollision (radius 0, every shape), but the nearest wall the line from <posA> to <posB>
 // crosses, not the first one found: how far along the line it is, 0 to 1 (1: none). The indoor view (Camera.cpp).
 float Port_CollisionNearest(Borg9Data *map, vec3f *posA, vec3f *posB) {
+    return Port_CollisionNearestTall(map, posA, posB, -1.0e9f);
+}
+
+// PORT (U84): the same, but an upright shape (|normal y| under 0.6) whose top is below <minTop> doesn't count: crates,
+// tables, barrels, low walls (Jeremy 2026-12-01: the camera goes through the objects that aren't walls)
+float Port_CollisionNearestTall(Borg9Data *map, vec3f *posA, vec3f *posB, float minTop) {
     vec3f dist, hit;
     s16 cells[4];
     float hitDist, best = 1.0f;
@@ -231,6 +237,12 @@ float Port_CollisionNearest(Borg9Data *map, vec3f *posA, vec3f *posB) {
             for (s16 k = 0; k < section->collideCount; k++) {
                 borg9_phys *shape = &map->phys_pointer[(u16)section->collideIndecies[k]];
                 if (Vec3Dot(&dist, &shape->normal) > 0.0f) continue;  // facing away
+                if (shape->normal.y < 0.6f && shape->normal.y > -0.6f) {   // (upright: low ones don't count, U84)
+                    float top = shape->verts[0]->y;
+                    if (shape->verts[1]->y > top) top = shape->verts[1]->y;
+                    if (shape->verts[2]->y > top) top = shape->verts[2]->y;
+                    if (top < minTop) continue;
+                }
                 if (SphereCrossesTriangle(posA, &dist, 0.0f, shape, &hitDist, &hit)) {
                     vec3f d;
                     Vec3Sub(&d, &hit, posA);
