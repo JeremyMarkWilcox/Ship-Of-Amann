@@ -120,9 +120,11 @@ expect filter2d 2
 press DLeft
 wait 30
 expect filter2d 3
-press CRight                         # the Controls group (Sprint, Mouse in menus, Button icons, the bindings, Defaults)
+press CRight                         # the Controls group (Run speed, Sprint, Mouse in menus, Button icons, the bindings, Defaults)
 wait 30
 screenshot menus-05c-controls
+press DDown                          # SPRINT (U96: RUN SPEED is first)
+wait 20
 press DDown                          # MOUSE IN MENUS (U45)
 wait 20
 press DDown                          # BUTTON ICONS (U50)

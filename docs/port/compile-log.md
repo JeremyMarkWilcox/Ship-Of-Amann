@@ -5319,3 +5319,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `bug-b119-battle-pause`, `quest-guide`, `guide-o19`, `battle-info`, `pause` pass
   (`pause` gave 980bac85..., as since U92). Not seen: Windows.
+
+## 2026-12-02: U96, RUN SPEED (Q88)
+- `include/port/sprint.h`, `src/port/sprint.cpp`, `src/world/Actor.cpp`, `src/engine/camera/Camera.cpp`,
+  `src/ui/menus/options/OptionsConfig.cpp`, `port/main.cpp`, `src/port/script.cpp`, `src/port/report.cpp`,
+  `tools/port/scripts/run-speed.txt` (new), `tools/port/scripts/menus.txt`, `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Checked (Linux): 462 checks; `run-speed`, `sprint`, `menus`, `camera`, `room-camera`, `door-arrivals`,
+  `chaos-tower` pass; the follow's gap about 0.5 at paces 1, 1.5 and 2.5. Not seen: Windows.

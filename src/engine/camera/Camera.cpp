@@ -27,6 +27,7 @@
 #include "lib/stringN64.h"
 #include "engine/crash.h"
 #include "port/port_log.h"
+#include "port/sprint.h"     // (U96) the follow's pace
 #include <stdlib.h>
 #include <stdio.h>
 #include <string>
@@ -373,9 +374,11 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         r.held = (u8)cam->holdCamera, r.mode = (u8)cam->camera_mode, r.yaw = cam->yaw;
     }
     if (camLog)
-        Port_Log("camera: aim %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.3f %.3f %.3f cam %.3f %.3f %.3f target %.3f %.3f mode %d held %d yaw %.1f",
+        Port_Log("camera: aim %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.3f %.3f %.3f cam %.3f %.3f %.3f target %.3f %.3f mode %d held %d yaw %.1f gap %.3f pace %.2f",
                  cam->aim.x, cam->aim.y, cam->aim.z, full, centre, clear, arm, edgeFrames, away, sAvoidTurn, out->x,
-                 out->y, out->z, cam->pos.x, cam->pos.y, cam->pos.z, cam->posTarget.x, cam->posTarget.z, (int)cam->camera_mode, (int)cam->holdCamera, cam->yaw);
+                 out->y, out->z, cam->pos.x, cam->pos.y, cam->pos.z, cam->posTarget.x, cam->posTarget.z, (int)cam->camera_mode, (int)cam->holdCamera, cam->yaw,
+                 _sqrtf((cam->aimTarget.x - cam->aim.x) * (cam->aimTarget.x - cam->aim.x) +
+                        (cam->aimTarget.z - cam->aim.z) * (cam->aimTarget.z - cam->aim.z)), Port_SprintCameraPace());
     if (!indoors) {
         lift = 0.0f;
         return;
@@ -431,6 +434,10 @@ void Camera::Mode1(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, float 
     STACK_PAD(wallHit);
 
     oldPos = cam->pos;
+    // PORT (U96): at a faster pace than the game's own (the sprint, RUN SPEED FASTER) the follow catches up as many
+    // times faster, so it trails him by the gap it does at the game's own run (1 in a battle: port/sprint.h)
+    const float pace = Port_SprintCameraPace();
+    aimSpeed /= pace; posSpeed /= pace; aimMaxStep *= pace; posMaxStep *= pace;
     Vec3Copy(aim, &cam->aimTarget);
     cam->aimTarget.y += cam->camHeight;
     AdjustAim(&cam->aim, &cam->aimTarget, aimSpeed, steps, aimMaxStep);
@@ -514,6 +521,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
     vec3f oldPos;
     STACK_PAD(oldPos);
     float turnSpeed = 0.0f;  // never changed in the game (the turn code below never runs)
+    const float pace = Port_SprintCameraPace();   // PORT (U96): as Mode1's
 
     oldPos = cam->pos;
     if (cam->distanceTimer) {
@@ -527,14 +535,14 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
         if (cam->holdCamera != 2) cam->pitch = 0.0f;
         Vec3Copy(aim, &cam->aimTarget);
         cam->aimTarget.y += cam->camHeight;
-        AdjustAim(&cam->aim, &cam->aimTarget, 16.0f, steps, 0.25f);
+        AdjustAim(&cam->aim, &cam->aimTarget, 16.0f / pace, steps, 0.25f * pace);
         HeldCamera(cam, dir, steps, cam->distance, 0.0f, 5.0f);
         return;
     }
     cam->aimTarget.x = aim->x;
     cam->aimTarget.y = aim->y + cam->camHeight;
     cam->aimTarget.z = aim->z;
-    AdjustAim(&cam->aim, &cam->aimTarget, 12.0f, steps, 5.0f);
+    AdjustAim(&cam->aim, &cam->aimTarget, 12.0f / pace, steps, 5.0f);
     Vec3Sub(&diff, &cam->aimTarget, &cam->restPoint);
     float distance = Vec3Length(&diff);
     if (cam->restRadius < distance) cam->leftRest = 1;
@@ -572,7 +580,7 @@ void Camera::Mode0(Camera_struct* cam, vec3f* aim, vec3f* dir, s16 steps, u16 ch
         Vec3Sum(&cam->pos, &cam->pos, &cam->aim);
         Vec3Sum(&cam->posTarget, &cam->posTarget, &cam->aim);
     }
-    AdjustAim(&cam->pos, &cam->posTarget, 16.0f, steps, 5.0f);
+    AdjustAim(&cam->pos, &cam->posTarget, 16.0f / pace, steps, 5.0f);
     if (cam->snapCount < 2 && checkWalls) {
         if (CheckCollision(cam->borg_9, &cam->pos, &cam->aim, 0.25f, NULL, NULL, 0))
             cam->canSeeAim = false;

@@ -431,6 +431,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "run-speed") {   // run-speed original|faster (U96)
+        c->op = Op::Sprint;
+        ok = (bool)(in >> a) && (a == "original" || a == "faster") && !(in >> c->name);
+        c->value = a == "faster" ? 11 : 10;
     } else if (op == "doors") {   // doors <n> (E05): the voxel chart counted down as n door trips
         c->op = Op::Doors;
         ok = (bool)(in >> c->value) && c->value >= 1 && c->value <= 100 && !(in >> a);
@@ -1544,8 +1548,9 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             Port_Log("script line %d: controls (page %d)", c.line, Port_ControlsOpenPage());
             done = true;
             break;
-        case Op::Sprint:   // (stage I0)
-            Port_SprintSet(c.value != 0);
+        case Op::Sprint:   // (stage I0; U96: 10 / 11 RUN SPEED)
+            if (c.value >= 10) Port_RunSpeedSet(c.value == 11);
+            else Port_SprintSet(c.value != 0);
             done = true;
             break;
         case Op::Render:   // (stage F): the program applies it before the next frame

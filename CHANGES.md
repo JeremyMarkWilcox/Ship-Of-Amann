@@ -28,6 +28,7 @@ If you played the first test build, start here. Each change is described in full
 **Controls and camera:**
 - **Indoors the camera stays yours.** Rooms no longer take it over with their fixed angles, and it stays inside the walls. It glides in and out past pillars and trees instead of jumping, keeps moving with Alaron as he runs away from a wall instead of hanging back and then rushing after him, glides rather than snaps when it changes direction, passes through crates, tables and other things lower than Alaron, and it stays where you turn it: the N64's one-stick camera swung itself round behind Alaron whenever you let go of the stick or turned him.
 - **The right stick in battle** turns the camera; press it in for the C buttons.
+- **Alaron runs faster** (RUN SPEED, on by default; ORIGINAL puts it back): half as fast again, 2.5 times the N64's pace when sprinting, and the camera keeps up.
 - **Aiming** a bow, a thrown weapon or a flask steps from target to target.
 
 **The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
@@ -224,7 +225,8 @@ Keyboard, mouse and any modern controller work out of the box (a note at the bot
 - **BUTTON ICONS** (Options, Controls; ORIGINAL by default): YOURS shows, wherever the game's text has an N64 button icon ("DETAILS" with the yellow C-down triangle), the button you press for it instead: the pad's (X, LT, MENU...) when you last used a pad or one has just been connected, or the key bound to it when you last used the keyboard. Simple letters for now, in the space of the original icon; proper icons will come with the UI repaint.
 - **Item details with the mouse:** a right click opens an item's details and they stay open; a second right click or B closes them (on the pad or keyboard, hold C-down / K as before).
 - **Menus easier to read:** the chosen line on the options pages, shops, trainers, the save list and the other parchment menus pulses to a stronger colour instead of fading out, and every question box (a shop's, a trainer's, the loot left behind, Quit Game) has a dark fill so the page behind doesn't show through; the Quit Game boxes are centred. On the pause scroll the options pages are written in the same dark brown as its other lists (the game's red was hard to read on the parchment's darker patches), and their page arrows in a dark purple.
-- **SPRINT** (Options, Controls; on by default) gives a button that doubles your stride while walking. Press it again to stop; a note at the top right says which (SPRINT ON / SPRINT OFF).
+- **RUN SPEED** (Options, Controls; FASTER by default): Alaron runs half as fast again as on the N64, indoors and out, and the camera keeps up with him instead of trailing further behind. ORIGINAL runs at the game's own pace. Walking is unchanged.
+- **SPRINT** (Options, Controls; on by default) gives a button that lengthens your stride: twice the game's pace, or 2.5 times when running with RUN SPEED on FASTER. Press it again to stop; a note at the top right says which (SPRINT ON / SPRINT OFF).
 - **Skipping conversations:** hold Start for 3 seconds and a conversation runs on to its next question or its end. A bar fills while you hold, and letting go early cancels it.
 
 ## When something goes wrong: reports

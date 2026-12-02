@@ -1093,6 +1093,13 @@ int main(int argc, char** argv) {
             sCvars2d->SetInteger("gAmannButtonIcons", on ? 1 : 0);
             sCvars2d->Save();
         });
+        // RUN SPEED (U96): FASTER unless the CVar says ORIGINAL; a script starts at ORIGINAL and never saves it (U46g)
+        Port_RunSpeedSet(!scripted && sCvars2d->GetInteger("gAmannRunSpeed", 1) != 0);
+        Port_RunSpeedSetSaver([](bool faster) {
+            if (Port_EnhanceIsScripted()) return;
+            sCvars2d->SetInteger("gAmannRunSpeed", faster ? 1 : 0);
+            sCvars2d->Save();
+        });
         Port_SprintSetAllowed(scripted || sCvars2d->GetInteger("gAmannSprint", 1) != 0);
         Port_SprintSetSaver([](bool allowed) {
             if (Port_EnhanceIsScripted()) return;   // (U46)

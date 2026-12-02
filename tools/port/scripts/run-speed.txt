@@ -1,0 +1,24 @@
+# U96 RUN SPEED (Options, Controls; FASTER for players, a script starts at ORIGINAL): the run covers half as much ground
+# again, and the sprint builds to 2.5 times the game's pace (2 with ORIGINAL). The same two legs as sprint.txt, four
+# times: ORIGINAL, FASTER, FASTER sprinting and ORIGINAL sprinting. The log shows each walk-to's retraces (Linux, the
+# leg back: 87, 61, 47, 54; the legs are short, so the turns and the sprint's build-up count). Run with AMANN_CAMERA_LOG=1 to see the follow's gap behind
+# Alaron (`gap`, the same at every pace) and its `pace`. About 90 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\run-speed.txt
+
+skip-splash
+start-game
+wait 60
+walk-to 5 75 timeout 600             # south-west, round the trees, at the game's pace
+walk-to 12 68 timeout 600            # and part of the way back
+run-speed faster
+walk-to 5 75 timeout 600             # FASTER
+walk-to 12 68 timeout 600
+sprint on
+walk-to 5 75 timeout 600             # FASTER, sprinting
+walk-to 12 68 timeout 600
+run-speed original
+walk-to 5 75 timeout 600             # ORIGINAL, sprinting
+walk-to 12 68 timeout 600
+sprint off
+wait 60
+expect game 1

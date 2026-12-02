@@ -80,7 +80,8 @@ void WriteState(std::ofstream& out) {
     out << "volumes: music " << st.musicVolume << ", effects " << st.effectsVolume << "\n";
     out << "settings: picture " << (Port_PictureIsWide() ? "wide" : "4:3") << ", 2D filter "
         << Port_Image2DFilterName(Port_Image2DGetSetting()) << ", sprint "
-        << (Port_SprintAllowed() ? (Port_SprintOn() ? "on" : "allowed, off") : "disabled") << "\n";
+        << (Port_SprintAllowed() ? (Port_SprintOn() ? "on" : "allowed, off") : "disabled") << ", run speed "
+        << (Port_RunSpeedFaster() ? "faster" : "original") << "\n";   // (U96)
     for (int m = 0; m < Port_ToolsPartyCount(); m++) {
         if (!*Port_ToolsPartyName(m)) continue;
         out << "party " << m << ": " << Port_ToolsPartyName(m);

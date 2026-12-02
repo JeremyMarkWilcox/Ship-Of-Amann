@@ -594,10 +594,10 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
               IsFrozen(p)) ||
             (Actor::IsFlyingModel(p) && !p->petrified)) {
             // PORT (stage I0): sprinting: the player's walk or run in the world takes a longer step (port/sprint.h)
+            // (U96: and RUN SPEED's faster run; called every frame on the map so the factor falls to 1 at a stop)
             float portStep = 1.0f;
-            if ((p->flags & ACTOR_ISPLAYER) && p->isAlaron && gGlobals.gameVars.gamemodeType != GameMode_Combat &&
-                (p->ani_type == AniType_Walk || p->ani_type == AniType_Run))
-                portStep = Port_SprintStep(delta);
+            if ((p->flags & ACTOR_ISPLAYER) && p->isAlaron && gGlobals.gameVars.gamemodeType != GameMode_Combat)
+                portStep = Port_SprintStep(delta, p->ani_type == AniType_Run ? 2 : p->ani_type == AniType_Walk ? 1 : 0);
             for (s16 t = 0; t < delta; t++) {
                 if (p->flags & ACTOR_100) continue;
                 Borg7_SetAnimation(p->borg7P, p->ani_type);

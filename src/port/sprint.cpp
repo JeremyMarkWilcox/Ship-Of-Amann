@@ -10,9 +10,13 @@
 namespace {
 bool sAllowed = true;
 bool sOn = false;
-float sFactor = 1.0f;       // the current pace
-const float kTop = 2.0f;    // full sprint: twice the pace
-const float kRamp = 1.0f / 30.0f;   // the pace changes by this per frame: 1 -> 2 in half a second
+bool sFaster = false;       // (U96) RUN SPEED: FASTER
+float sRamp = 0.0f;         // how far into the sprint, 0 .. 1
+float sFactor = 1.0f;       // the step's factor last given (1 when not walking or running)
+const float kRamp = 1.0f / 30.0f;   // the sprint builds by this per frame: all of it in half a second
+float sCamPace = 1.0f;      // (U96) the camera's follow pace: the factor, eased (no sudden change at a stop)
+float sRunBase = 1.0f;      // (U96) the run's factor before the sprint: 1, or 1.5 with FASTER (it glides there too)
+void (*sRunSaver)(bool) = nullptr;
 } // namespace
 
 void Port_SprintSetAllowed(bool allowed) {
@@ -52,14 +56,36 @@ bool Port_SprintOn() {
 float Port_SprintFactor() {
     return sFactor;
 }
-float Port_SprintStep(s16 delta) {
+float Port_SprintStep(s16 delta, int gait) {
     if (delta <= 0) return sFactor;
+    // (U96) the run's base glides to 1.5 or 1 as he starts or stops running (a walk is 1), at the sprint's rate
+    float base = gait == 2 && sFaster ? 1.5f : 1.0f;
     for (s16 i = 0; i < delta; i++) {
-        if (sOn && sFactor < kTop) sFactor = sFactor + kRamp > kTop ? kTop : sFactor + kRamp;
-        if (!sOn && sFactor > 1.0f) sFactor = sFactor - kRamp < 1.0f ? 1.0f : sFactor - kRamp;
+        if (sOn) sRamp = sRamp + kRamp > 1.0f ? 1.0f : sRamp + kRamp;
+        else sRamp = sRamp - kRamp < 0.0f ? 0.0f : sRamp - kRamp;
+        if (sRunBase < base) sRunBase = sRunBase + kRamp > base ? base : sRunBase + kRamp;
+        if (sRunBase > base) sRunBase = sRunBase - kRamp < base ? base : sRunBase - kRamp;
+    }
+    // a walk: 1 to 2 with the sprint; a run: 1 to 2 (ORIGINAL) or 1.5 to 2.5 (FASTER); anything else 1
+    sFactor = gait == 0 ? 1.0f : sRunBase + sRamp;
+    for (s16 i = 0; i < delta; i++) {
+        if (sCamPace < sFactor) sCamPace = sCamPace + kRamp > sFactor ? sFactor : sCamPace + kRamp;
+        if (sCamPace > sFactor) sCamPace = sCamPace - kRamp < sFactor ? sFactor : sCamPace - kRamp;
     }
     return sFactor;
 }
+float Port_SprintCameraPace() {
+    return gGlobals.gameVars.gamemodeType == GameMode_Trek ? sCamPace : 1.0f;
+}
+void Port_RunSpeedSet(bool faster) { sFaster = faster; }
+bool Port_RunSpeedFaster() { return sFaster; }
+const char* Port_RunSpeedOptionText() { return sFaster ? "RUN SPEED: FASTER" : "RUN SPEED: ORIGINAL"; }
+void Port_RunSpeedOptionFlip() {
+    sFaster = !sFaster;
+    if (sRunSaver) sRunSaver(sFaster);
+    Port_Log("options: run speed %s", sFaster ? "faster" : "original");
+}
+void Port_RunSpeedSetSaver(void (*saver)(bool faster)) { sRunSaver = saver; }
 
 Gfx* Port_SprintDraw(Gfx* g) {   // (U84) see port/sprint.h
     if (sShow <= 0 || !font_pointer) return g;

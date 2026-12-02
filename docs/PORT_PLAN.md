@@ -3299,6 +3299,24 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   maps on, a rat fight, the pause menu opened on Alaron's turn and closed, the fight goes on; a temporary log showed
   region 16 there. Linux: 462 checks; `bug-b119-battle-pause`, `quest-guide`, `guide-o19`, `battle-info`, `pause`
   pass. Not seen on Windows.
+- [x] **U96. RUN SPEED: Alaron runs faster, and the camera keeps up** (2026-12-02; tracker Q88; Jeremy: "Alaron's run
+  speed could be x1.5 speed of his normal speed, all of the time. And bump it up to 2.5 when sprint is on. The only
+  change I think we need is to make the camera follow him a little closer as he builds up speed"; "even inside
+  buildings it feels like he doesn't move"; FASTER the default, "they can toggle it onto orig if they don't like it").
+  Options, Controls, first line: RUN SPEED FASTER / ORIGINAL (CVar gAmannRunSpeed, 1 FASTER; a script starts at
+  ORIGINAL and never saves it, U46g; script word `run-speed original|faster`; the report's settings line names it).
+  `Port_SprintStep(delta, gait)` is now called every frame for Alaron on the map: a walk 1 to 2 with the sprint as
+  before; a run 1 to 2 (ORIGINAL) or 1.5 to 2.5 (FASTER), the run's base gliding to 1.5 at the sprint's rate as he
+  starts running. The camera: `AdjustAim` moves a part of the gap each frame (gap / speed), so the gap it trails by
+  grows with the pace; `Mode0` (its aim, the held camera's aim and its position) and `Mode1` divide their speeds and
+  multiply their largest steps by `Port_SprintCameraPace()` (the step's factor, eased at the same rate so a stop
+  doesn't jerk it; 1 in a battle). The camera log gains `gap` (the aim behind its target) and `pace`. Linux, a field
+  on the Overworld: the run 0.05 a frame ORIGINAL, 0.074 FASTER, 0.12 sprinting (0.10 ORIGINAL's sprint); the gap
+  about 0.5 at every pace (ORIGINAL's sprint was 1.0 before); the camera's distance 5.2-5.3 throughout. The options
+  page's listening help no longer names a line by number (`kControlsLines[0]`; the text is the same for every line).
+  `menus.txt` steps over the new line. New script `run-speed` (on the check everything list). Linux: 462 checks;
+  `run-speed`, `sprint`, `menus`, `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on Windows,
+  nor felt with the mouse's held camera.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
