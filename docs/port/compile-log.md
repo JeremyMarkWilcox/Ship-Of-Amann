@@ -5295,3 +5295,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/engine/camera/Camera.cpp`, `src/port/report.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; a scripted `report` writes `camera.txt`. Not seen: Windows.
 
+## 2026-12-01: U90, the held camera turns from where it is (B115)
+- `src/engine/camera/Camera.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen: Windows.
+

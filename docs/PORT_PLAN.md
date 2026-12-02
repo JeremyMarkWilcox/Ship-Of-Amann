@@ -3232,6 +3232,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   numbers for the last 600 calls (aim, the game's camera, full, centre, clear, arm, edge frames, away, turn, between,
   the view) and `report.cpp` writes them into each F11 report as `camera.txt` (`Port_CameraRecentText`). Linux: 462
   checks; a scripted `report` writes it. Not seen on Windows.
+- [x] **U90. The held camera turns from where it is** (2026-12-01; tracker B115; Jeremy's report 2026-12-01-183632: "It
+  is in the middle of the room that triggers the bazzar pull. I'm wondering if it was a helper to move the camera on N64
+  single stick"). Its `camera.txt` (U89): the game's own camera (`cam->pos`) went round Alaron at radius 4, 37 degrees a
+  frame at the peak, 180 in 12 frames, while he walked steadily (frames 1800-1810 and 2083-2090); no avoiding turn, the
+  view's glide (U86) only slowed it. Reasoned cause: walking with the mouse holds the camera all the time (`pad.cpp`:
+  `sMouseLook`, "the mouse held still holds the camera where it is"), and `Camera::HeldCamera` turns the camera from the
+  point it stood at when the hold began (`posTarget`, set at holdCamera 1) by the yaw since: that point stays where it
+  was in the room, so the camera looks at Alaron from it, and walking past it swings the camera round him (not the
+  N64's helper: its pad had no mouse; with the stick the same happens while the camera stick is pushed). Free
+  (`Port_CameraFree`), `HeldCamera` now turns the camera's present direction by the yaw added this frame (`sHeldYaw`;
+  set again when the hold ends, as the yaw goes back to 0), keeping its own side as the free follow (U81) does. Not
+  reproduced on Linux (a script can't hold the mouse; the camera stick held while walking kept its rate, 0.9 degrees a
+  frame, and its side). `camera.txt` and `AMANN_CAMERA_LOG` also give held, yaw and the mode (the log the game's camera
+  and its target too). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on
+  Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -183,6 +183,8 @@ struct CamRec {
     float aim[3], pos[3], view[3], full, centre, clear, arm, away, turn;
     s16 edge;
     u8 indoors, between;
+    u8 held, mode;   // (U90) cam->holdCamera, cam->camera_mode
+    float yaw;       // (U90) cam->yaw
 };
 static CamRec sCamRecs[600];
 static u32 sCamRecCount = 0;
@@ -190,15 +192,17 @@ std::string Port_CameraRecentText() {
     std::string out = "# The view's last frames (Port_CameraViewPos, oldest first): aim (Alaron) x y z; the game's camera x y z; "
                       "full: their distance; centre / clear: how far the view may go (its own line / with the edge lines); "
                       "arm: the eased distance; edge: frames held by the edge lines only; away: Alaron running off; turn: "
-                      "the avoiding turn (degrees a frame); between: something between; view: where it is drawn from\n";
+                      "the avoiding turn (degrees a frame); between: something between; view: where it is drawn from; held: the camera "
+                      "held (the stick or the mouse; 2 held); yaw: the turn since the hold began; mode: the game's camera mode\n";
     u32 have = sCamRecCount < 600 ? sCamRecCount : 600;
     char line[400];
     for (u32 i = sCamRecCount - have; i < sCamRecCount; i++) {
         const CamRec& r = sCamRecs[i % 600];
         snprintf(line, sizeof line, "%u%s aim %.3f %.3f %.3f cam %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.3f "
-                 "edge %d away %.3f turn %.2f between %d view %.3f %.3f %.3f\n", r.n, r.indoors ? "" : " (outdoors)",
-                 r.aim[0], r.aim[1], r.aim[2], r.pos[0], r.pos[1], r.pos[2], r.full, r.centre, r.clear, r.arm, r.edge,
-                 r.away, r.turn, r.between, r.view[0], r.view[1], r.view[2]);
+                 "edge %d away %.3f turn %.2f between %d view %.3f %.3f %.3f held %d yaw %.1f mode %d\n", r.n,
+                 r.indoors ? "" : " (outdoors)", r.aim[0], r.aim[1], r.aim[2], r.pos[0], r.pos[1], r.pos[2], r.full,
+                 r.centre, r.clear, r.arm, r.edge, r.away, r.turn, r.between, r.view[0], r.view[1], r.view[2], r.held,
+                 r.yaw, r.mode);
         out += line;
     }
     return out;
@@ -361,11 +365,12 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         r.full = full, r.centre = centre, r.clear = clear, r.arm = arm, r.away = away, r.turn = sAvoidTurn;
         r.edge = (s16)(edgeFrames > 32767 ? 32767 : edgeFrames);
         r.indoors = indoors, r.between = between;
+        r.held = (u8)cam->holdCamera, r.mode = (u8)cam->camera_mode, r.yaw = cam->yaw;
     }
     if (camLog)
-        Port_Log("camera: aim %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.3f %.3f %.3f",
+        Port_Log("camera: aim %.3f %.3f %.3f full %.2f centre %.2f clear %.2f arm %.2f edge %d away %.3f turn %.2f view %.3f %.3f %.3f cam %.3f %.3f %.3f target %.3f %.3f mode %d held %d yaw %.1f",
                  cam->aim.x, cam->aim.y, cam->aim.z, full, centre, clear, arm, edgeFrames, away, sAvoidTurn, out->x,
-                 out->y, out->z);
+                 out->y, out->z, cam->pos.x, cam->pos.y, cam->pos.z, cam->posTarget.x, cam->posTarget.z, (int)cam->camera_mode, (int)cam->holdCamera, cam->yaw);
     if (!indoors) {
         lift = 0.0f;
         return;
@@ -595,22 +600,39 @@ void Camera::HeldCamera(Camera_struct* cam, vec3f* dir, s16 steps, float distanc
     vec2f hit2D;
     STACK_PAD(hit2D);
 
+    static float sHeldYaw = 0.0f;   // PORT (U90)
     if (cam->holdCamera == 1) {
         cam->holdCamera = 2;
         cam->posTarget = cam->pos;
+        sHeldYaw = 0.0f;   // (the yaw starts from 0 with each hold, ActorMove.cpp)
     }
     if (cam->holdCamera == 3) {
         cam->holdCamera = 0;
         cam->posTarget = cam->pos;
+        sHeldYaw = cam->yaw;   // (U90: let go, the yaw back to 0: no turn this frame)
     }
     Vec3Sub(&diff, &cam->pos, &cam->aim);
     diff.y = 0.0f;
     float dist = Vec3Normalize(&diff);
     for (u16 i = 0; i < steps; i++) dist = dist - (dist - distance) * (1.0 / 32);
-    Vec3Sub(&diff, &cam->posTarget, &cam->aim);
-    Vec2Set(&away, diff.x, diff.z);
-    Vec2Normalize(&away);
-    Vec2Rot(&away, cam->yaw);
+    if (Port_CameraFree() && (diff.x * diff.x + diff.z * diff.z) > 0.0001f) {
+        // PORT (U90, Jeremy's reports 2026-12-01-182410 and -183632: "Camera spins quickly to the sides when movign
+        // straight accross the room", "in the middle of the room"): held, the game turns the camera from the point it
+        // stood at when the hold began (posTarget) by the yaw since; that point stays where it was in the room while
+        // Alaron walks on, and the mouse holds the camera all the time it walks (port/pad.h: still, it holds it where
+        // it is), so walking past that point swung the camera round him (measured in the report's camera.txt: the
+        // game's camera 37 degrees a frame, 180 in 12 frames, as Alaron passed). Free, the camera turns from where it
+        // is now by the yaw added this frame, as the free follow (U81) keeps its own side
+        Vec2Set(&away, diff.x, diff.z);
+        Vec2Normalize(&away);
+        Vec2Rot(&away, cam->yaw - sHeldYaw);
+        sHeldYaw = cam->yaw;
+    } else {
+        Vec3Sub(&diff, &cam->posTarget, &cam->aim);
+        Vec2Set(&away, diff.x, diff.z);
+        Vec2Normalize(&away);
+        Vec2Rot(&away, cam->yaw);
+    }
     Vec2Scale(&away, dist);
     Vec3Set(&cam->pos, away.x + cam->aim.x, cam->posTarget.y, away.y + cam->aim.z);
     // a wall in the way: move closer
