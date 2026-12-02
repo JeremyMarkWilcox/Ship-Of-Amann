@@ -5299,3 +5299,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/engine/camera/Camera.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen: Windows.
 
+## 2026-12-02: U91 and U92, the tree walls stop the view on the Overworld; menus keep the land loaded (B116, B117)
+- `src/engine/camera/Camera.cpp`, `src/game/GameTrek.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`, `trainer-close`,
+  `menus`, `mouse-menus`, `pause` pass; `pause`'s recording differs in its last 2 seconds (the menu open). Not seen:
+  Windows.
+

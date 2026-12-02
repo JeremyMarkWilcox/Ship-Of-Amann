@@ -232,7 +232,12 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     lastAim = cam->aim;
     float clear = full, centre = full;   // how far the view may go; on the camera's own line
     bool between = false;
-    if (indoors) {
+    // U91 (Jeremy's report 2026-12-02-142343: "the 'tree walls' around Alaron here should not be excluded because in the
+    // opening shot it looks right through them"): the walls stop the view on the Overworld too (its forest walls,
+    // cliffs, the ground of a hill behind), kept 1.2 from them (the Overworld's near plane is 1.0: closer, the wall
+    // itself is cut away and seen through); no floor test there (open ground everywhere) and no turning round them
+    const float margin = indoors ? 0.3f : 1.2f;
+    {
         // (U84, Jeremy 2026-12-01: "I think I want the camera to go through the non-wall objects ... better than the
         // bouncing it still does near the crates and the table with flasks": an upright shape whose top is under 0.3
         // above the aim (Alaron's head) is something standing on the floor, not a wall: it doesn't stop the view)
@@ -246,16 +251,16 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
             vec3f from = {cam->aim.x + fx * o, cam->aim.y, cam->aim.z + fz * o};
             vec3f to = {cam->pos.x + fx * o, cam->pos.y, cam->pos.z + fz * o};
             float d = Port_CollisionNearestTall(cam->borg_9, &from, &to, wallTop) * full;
-            for (float step = 0.2f; step < d; step += 0.2f) {
+            for (float step = 0.2f; indoors && step < d; step += 0.2f) {
                 float f = step / full;
                 vec3f p = {from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f, from.z + (to.z - from.z) * f};
                 // (U83: down to 3 below the aim, not 3 below the point: the line rises to a camera that rides 2 or more
                 // over Alaron's head, so 3 below its far part found no floor in an ordinary room and pulled the view in;
                 // measured in Gwernia Castle's (15, 7): the view held at 3.1 of 5.2 with nothing in its way)
                 vec3f below = {p.x, (p.y < cam->aim.y ? p.y : cam->aim.y) - 3.0f, p.z};
-                if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) return step - 0.3f;
+                if (Port_CollisionNearest(cam->borg_9, &p, &below) >= 1.0f) return step - margin;
             }
-            return d - 0.3f;
+            return !indoors && d >= full - 0.001f ? full : d - margin;   // (U91: outdoors, nothing hit: the whole way)
         };
         centre = reach(0.0f);
         // (a line 0.2 to either side: only the view's edge would touch a wall there; one beside the line lets the view
@@ -289,7 +294,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         // own wall, turns nothing)
         vec3f backTo = cam->aim;
         vec3f camFloor = {cam->pos.x, cam->aim.y - 3.0f, cam->pos.z};
-        between = clear < full - 0.5f && Port_CollisionNearestTall(cam->borg_9, &cam->pos, &backTo, wallTop) < 1.0f &&
+        between = indoors && clear < full - 0.5f && Port_CollisionNearestTall(cam->borg_9, &cam->pos, &backTo, wallTop) < 1.0f &&
                        Port_CollisionNearest(cam->borg_9, &cam->pos, &camFloor) < 1.0f;
         if (between) {
             float best[2] = {0.0f, 0.0f};
@@ -304,8 +309,8 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
             if (best[sgn] > clear + 1.0f) turnWant = (sgn ? 1.0f : -1.0f) * 1.5f;
         }
         sAvoidTurn += (turnWant - sAvoidTurn) * 0.1f;
-        if (clear < 0.3f) clear = 0.3f;
-        if (centre < 0.3f) centre = 0.3f;
+        if (clear < margin) clear = margin;
+        if (centre < margin) centre = margin;
     }
     if (delta > 4.0f) delta = 4.0f;
     // U86 (Jeremy's report 2026-12-01-171153, running past the castle's slanted wall in (15, 7): the camera snaps
@@ -315,7 +320,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     // away (standing, 0.04 a frame), so the view keeps moving with him and drifts out, instead of standing still while he runs
     // off and then rushing after him; (1) below, the view's direction from him turns at most 4 degrees a frame (more
     // for a big jump, a fifth of it): a jump of the game's camera glides, the camera stick (3 a frame) is unchanged
-    bool edgeOnly = indoors && clear < arm && centre > clear + 0.1f && centre >= arm - 0.05f;
+    bool edgeOnly = clear < arm && centre > clear + 0.1f && centre >= arm - 0.05f;
     edgeFrames = edgeOnly ? edgeFrames + 1 : 0;
     bool fresh = arm < 0.0f;   // (a start, a door, a warp: no glide from the last place)
     if (arm < 0.0f) arm = clear;
@@ -323,7 +328,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         float k = (clear < arm ? (edgeOnly ? 0.04f : 0.15f) : 0.06f) * delta;   // in sooner (a wall coming), out slowly
         if (k > 1.0f) k = 1.0f;
         float move = (clear - arm) * k;
-        float maxIn = (indoors && arm > centre + 0.3f ? 0.4f : 0.15f) * delta;   // (U79b: 1.2 snapped)
+        float maxIn = (arm > centre + 0.3f ? 0.4f : 0.15f) * delta;   // (U79b: 1.2 snapped)
         if (edgeOnly) maxIn = edgeFrames < 4 ? 0.0f : 0.04f * delta;
         float maxOut = away > 0.005f ? 0.005f * delta + away / 3.0f : 0.04f * delta;   // (running off: a third of it)
         if (maxOut > 0.08f * delta) maxOut = 0.08f * delta;

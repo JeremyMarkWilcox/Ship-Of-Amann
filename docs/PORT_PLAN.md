@@ -3253,6 +3253,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   frame, and its side). `camera.txt` and `AMANN_CAMERA_LOG` also give held, yaw and the mode (the log the game's camera
   and its target too). Linux: 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on
   Windows.
+- [x] **U91. The tree walls stop the view on the Overworld** (2026-12-02; tracker B116; Jeremy's report
+  2026-12-02-142343: "the 'tree walls' around Alaron here should not be excluded because in the opening shot it looks
+  right through them"). Its camera.txt: outdoors, the game's camera 5 from Alaron, nothing pulling the view in (the
+  wall checks were indoors only since U35f; the Overworld's view only glided after the game's distance); the report's
+  save on Linux: the line from Alaron to the camera meets the tree walls at 0.75-0.9 of the way. `Port_CameraViewPos`:
+  the wall block now runs everywhere; on the Overworld the view stops 1.2 short of a wall (its near plane is 1.0,
+  `RenderZones`: closer, the wall itself is clipped and seen through), nothing hit = the whole way, no floor test (open
+  ground), no turning round things (U82), the edge-only and fast-in rules (U86) everywhere. Tree trunks stay posts
+  (U79b) and low things (U84) don't count. The save turned through 360: the view 2.8 facing the walls, 5 elsewhere.
+- [x] **U92. Menus keep the land around Alaron loaded** (2026-12-02; tracker B117; Jeremy's report 2026-12-02-142843:
+  "When the map is open it unrenders the world in front of Alaron still"; 2026-11-30's "the landscape past the UI
+  menu unrendered" was this too after U80). `GameTrek.cpp`, the menu's snapshot frames: the game calls
+  `FreeZoneEngineMemory` (the 8 cells around Alaron's, the scenery objects, the far cells, the actors) for the menu's
+  memory and reloads them a cell at a time after; his log: menus opened 30-130 retraces after the last closed, so the
+  snapshot had only his own cell. Now `if (!gExpPakFlag)`, as the game does before a battle (`GameCombat.cpp`); the
+  PC always has the Expansion Pak's memory. Linux: the `pause` recording differs only while the menu is open (its
+  last 2 seconds, the same loudness); note: the committed build already gave e1ab939b... for `pause` on Linux, not the
+  standing 9bb96c89... Linux (both): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`,
+  `trainer-close`, `menus`, `mouse-menus`, `pause` pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

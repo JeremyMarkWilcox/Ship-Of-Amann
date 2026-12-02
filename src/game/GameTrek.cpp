@@ -192,7 +192,12 @@ u8 Trek_GameState(Gfx** gg) {
             }
             // pause, trainer, battle results or shop: take the picture and go
             if (gZoneMemoryFreed == 0) {
-                FreeZoneEngineMemory();
+                // PORT (U92, Jeremy's report 2026-12-02-142843: "When the map is open it unrenders the world in front of
+                // Alaron still"): the N64 freed the cells around Alaron's and the actors for the menu's memory, and loaded
+                // them again after, a cell at a time; a menu opened again soon after (his log: 30-130 retraces between)
+                // pictured the world with only his own cell, and walking on, the land came back in pieces. With the
+                // Expansion Pak's memory (the PC always) they stay, as the game already does for a battle (GameCombat.cpp)
+                if (!gExpPakFlag) FreeZoneEngineMemory();
                 gZoneMemoryFreed = 1;
             }
             if (gGlobals.QueueA.items) break;
