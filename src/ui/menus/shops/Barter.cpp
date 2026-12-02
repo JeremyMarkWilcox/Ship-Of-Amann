@@ -41,6 +41,7 @@
 #include "lib/stringN64.h"
 #include "port/enhance.h"   // PORT (N3, Q13)
 #include "port/inv_sections.h"   // PORT (U98)
+#include "port/shop_equip.h"   // PORT (U99)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -102,6 +103,12 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
     this->portNote->SetColor(COLOR_RED1);
     this->portNote->SetCoords(30, 178);
     this->Link(this->portNote);
+    // PORT (U99, Q90): "EQUIP" and the Z button under the party's list while its highlighted pack row could be put on
+    // the member shown (port/shop_equip.h), left of the page's painted DETAILS, in its brown
+    this->portEquipHint = new WidgetClipText(NULL, 16);
+    this->portEquipHint->SetColor(127, 71, 61, 255);
+    this->portEquipHint->SetCoords(190, 209);
+    this->Link(this->portEquipHint);
     this->itemWidget->boundX0 = 20;
     this->itemWidget->boundX1 = 157;
     this->itemWidget->boundY0 = 88;
@@ -142,6 +149,7 @@ void WidgetBarter::UpdateGoldText() {
         sprintf(Utilities::GetWidgetText(this->goldText), " ");
         Utilities::ChangeWidgetText(this->portNote, (char*)" ", true);
     }
+    if (this->portEquipHint) Utilities::ChangeWidgetText(this->portEquipHint, (char*)Port_ShopEquipHint(), true);   // PORT (U99)
 }
 
 // Drawn in the narrow font.
@@ -311,6 +319,7 @@ BaseWidget* WidgetBarter::AFunc() {
             m80044a94();
             UpdateGoldText();
             sprintf(Utilities::GetWidgetText(PauseSub->dollmenu->charStats_widget->GoldText), sBarterGoldFormat, PARTY->Gold);
+            if (isShop) Port_ShopEquipAsk(*id);   // PORT (U99, Q90): gear the member shown can wear: equip it now?
         } else if (price < 2 || *(ItemID*)w->ZFunc() == 0x073A) {
             // selling (dropping at a treasure) the party's item
             // PORT (U13, sweep 3 C-05): nor Trahern's Sword (073A), which his quest needs back (dialogue 936; the

@@ -159,7 +159,7 @@ u32 PauseWidget::BigAssMenu(WidgetHandler* handler, u8 section) {
     StartButtonFunc = bigAssMenu_StartFunc;
     AButtonFunc = bigAssMenu_AFunc;
     LButtonFunc = lz;   // (L and Z between A and B: written this way to match the original)
-    ZButtonFunc = lz;
+    ZButtonFunc = bigAssMenu_PortZFunc;   // PORT (U99, Q90): Z in a shop equips (port/shop_equip.h); else L's job, as the ROM
     BButtonFunc = bigAssMenu_BFunc;
     fadeIn = bigAssOpenCallback_1;
     fadeOut = bigAssOpenCallback;

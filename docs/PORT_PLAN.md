@@ -3347,6 +3347,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   list): every page, a sword taken off on WEAPONS, Becan's sell list without Bowden's Key but with Map 2. Also seen:
   the pages in a battle's pause menu. Linux: 462 checks; `inventory-sections`, `mouse-party`, `menus`, `mouse-shops`,
   `shop-tour-tools`, `battle-info`, `bug-b120-shop-members` pass. Not seen on Windows (the titles' look).
+- [x] **U99. Equipping in a shop** (2026-12-02; tracker Q90; Jeremy: "Can you equip the weapon when you buy it? I felt
+  like there isn't an option to ask 'Equip now'"; both of the ways offered, "we put the controls in so you can switch
+  to the character you want to compare to and then choose to equip it"). The game had no way: in a shop A on the
+  party's side sells. `port/shop_equip.h`: after a purchase (`WidgetBarter::AFunc`, a shop, not a treasure) of gear
+  the member shown can wear (`Port_GearWhyNot`, GEAR COMPARE's checks: a weapon, armour, a shield, a ring or other
+  gear), a question box (Quit Game's style, Q43): "Equip the <item> / on <member>?" Equip / Keep it (B keeps). Z in a
+  shop (`bigAssMenu_PortZFunc`; elsewhere Z is L's page turn, as the ROM) on a pack row of the party's side equips it
+  on the member shown; a worn row or the shop's side: nothing; a row they can't wear: a box, "<member>: <why>" (a
+  potion: "That can't be worn."). Both through `Port_ShopEquip`: the game's `Party::GetEquipError` (it equips), then
+  the party's list as the party page's A updates it (one off the pack's row, the old item into the pack, the new one
+  on the member, sorted), the member's numbers and the value line. A hint, "EQUIP" and the Z icon (BUTTON ICONS
+  applies), at (190, 209) under the party's list in the brown of the painted DETAILS, while a highlighted pack row
+  could be put on; the controls pop-up's SHOP page gains "Equip on the member shown" (Z) and "Another member" (U97).
+  `expect shop-equips <n>` counts them; the log's "shop equip:" lines. New script `shop-equip` (on the check everything
+  list): Becan's shop, the Gladius bought and equipped on Alaron (his Short Sword into the pack), a Fire Flask bought
+  without a question, then Godric: Z on a worn row (nothing), on the flask (the box), on the Short Sword (on him, his
+  Dagger into the pack). Linux: 462 checks; `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`,
+  `menus`, `price-details`, `bug-b120-shop-members`, `mouse-party` pass. Not seen on Windows (the box's and the hint's
+  look and place).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

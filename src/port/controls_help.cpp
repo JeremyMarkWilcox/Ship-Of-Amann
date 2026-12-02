@@ -67,6 +67,8 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
       { { "Move", 0, "D-pad up, down", "Arrows up, down" },
         { "Shop or party list", 0, "D-pad left, right", "Arrows left, right" },
         { "Buy or sell", kA },
+        { "Equip on the member shown", kZ },   // (U99)
+        { "Another member", kCLeft | kCRight },   // (U97)
         { "Appraise", kCUp },
         { "Item details, hold", kCDown },
         { "Leave", kB } } },

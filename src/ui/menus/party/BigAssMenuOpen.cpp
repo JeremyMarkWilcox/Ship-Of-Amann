@@ -24,6 +24,7 @@
 // BUILD: widget/bigAssMenuOpen 2fd00   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "globals.h"
+#include "port/shop_equip.h"   // PORT (U99)
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/Utilities.h"
 #include "engine/crash.h"
@@ -224,6 +225,16 @@ static bool PauseOptionsPageOpen(pause_Substruct* sub) {
     if (sub->PauseMenuSection != SECTION_OPTIONS || sub->isScrolling) return false;
     WidgetOptionsSubstruct* options = (WidgetOptionsSubstruct*)sub->optionsMenu->substruct;
     return options->page != options->ScrollMenu;
+}
+
+// PORT (U99, Q90): Z: in a shop, equip the party's highlighted pack row on the member shown (port/shop_equip.h);
+// anywhere else what the ROM's Z did (L's function)
+BaseWidget* bigAssMenu_PortZFunc(BaseWidget* w0, BaseWidget* w1) {
+    if (BarterPauseState) {
+        Port_ShopEquipZ();
+        return NULL;
+    }
+    return bigAssMenu_LZFunc(w0, w1);
 }
 
 BaseWidget* bigAssMenu_LZFunc(BaseWidget* w0, BaseWidget* w1) {

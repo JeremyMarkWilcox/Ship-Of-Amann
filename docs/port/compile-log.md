@@ -5345,3 +5345,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   include them were built again.
 - Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `menus`, `mouse-shops`, `shop-tour-tools`,
   `battle-info`, `bug-b120-shop-members` pass; the pages in a battle's pause menu. Not seen: Windows.
+
+## 2026-12-02: U99, equipping in a shop (Q90)
+- `include/port/shop_equip.h` (new), `src/port/shop_equip.cpp` (new), `include/ui/widgets/WidgetBarter.h`,
+  `include/ui/widgets/PauseWidget.h`, `src/ui/menus/shops/Barter.cpp`, `src/ui/menus/party/BigAssMenu.cpp`,
+  `src/ui/menus/party/BigAssMenuOpen.cpp`, `src/port/controls_help.cpp`, `src/port/script.cpp`,
+  `tools/port/scripts/shop-equip.txt` (new), `tools/port/check/everything.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`,
+  `CHANGES.md`.
+- `WidgetBarter` gained a member: on Linux the 242 files that include it were built again.
+- Checked (Linux): 462 checks; `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`, `menus`,
+  `price-details`, `bug-b120-shop-members`, `mouse-party` pass. Not seen: Windows.

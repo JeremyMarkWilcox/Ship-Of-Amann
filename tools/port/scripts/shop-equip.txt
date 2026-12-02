@@ -1,0 +1,82 @@
+# U99 (tracker Q90; Jeremy 2026-12-02: "Can you equip the weapon when you buy it?"): equipping in a shop. Becan's shop
+# in Erromon with Alaron and Godric: the Gladius bought asks "Equip the Gladius on Alaron?"
+# (a Fire Flask doesn't); Equip puts it on and the old one goes into the pack. Then C-right to Godric, Z on a worn
+# row (nothing), on a potion (a box says it can't be worn), then on Alaron's old
+# Short Sword: on Godric, his Dagger into the pack. The log's "shop equip:" lines have each
+# step. Screenshots shop-equip-01 (the question) and -02 (after Z). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\shop-equip.txt
+
+skip-splash
+start-game
+recruit Godric
+give 0701 1                              # a second weapon in the pack, for Z
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+shop-log
+expect shop-equips 0
+press DDown                              # down to the Gladius (line 7), a sword Alaron can use
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+press DDown
+wait 30
+press A                                  # bought: "Equip the Gladius on Alaron?"
+wait 60
+screenshot shop-equip-01-question
+press A                                  # Equip
+wait 60
+expect shop-equips 1                     # (the log: his Short Sword into the pack)
+press DUp                                # back to the Fire Flask (line 0)
+press DUp
+press DUp
+press DUp
+press DUp
+press DUp
+press DUp
+wait 30
+press A                                  # bought: no question (a potion; the game's first-potion note instead)
+wait 60
+press A                                  # (the note closed)
+wait 60
+expect shop-equips 1
+shop-log
+press DRight                             # the party's side, on its first line (what Alaron wears)
+wait 30
+press CRight                             # the member before, round the party: Godric
+wait 40
+press Z                                  # a worn row: nothing
+wait 30
+expect shop-equips 1
+press DDown                              # down five rows: the pack's first, the Fire Flask
+press DDown
+press DDown
+press DDown
+press DDown
+wait 30
+press Z                                  # a potion: a box, "Godric: That can't be worn."
+wait 60
+press A                                  # (closed)
+wait 30
+expect shop-equips 1
+press DDown                              # three more: Alaron's old Short Sword
+press DDown
+press DDown
+wait 30
+press Z                                  # on Godric; his Dagger into the pack
+wait 60
+screenshot shop-equip-02-z
+expect shop-equips 2
+shop-log
+expect game 7
