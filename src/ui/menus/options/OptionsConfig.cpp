@@ -23,6 +23,7 @@
 #include "engine/graphics.h"
 #include "engine/Controller.h"
 #include "port/image2d.h"   // PORT (stage G): the 2D filter line
+#include "port/inv_sections.h"   // (U98)
 #include "port/picture.h"   // PORT (stage H): the picture line (in place of the resolution)
 
 #include "port/sprint.h"    // PORT (stage I3): the sprint line
@@ -77,6 +78,7 @@ static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14, NULL },
     { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction, "THE PAD AND THE KEYS AS SHIPPED" },
     { OptionsLine_Toggle, Port_OldPadsOptionText, Port_OldPadsOptionFlip, NULL, 0, "FOR OLD USB PADS. TAKES A RESTART" },   // (U87, Q84)
+    { OptionsLine_Toggle, Port_InvSectionsOptionText, Port_InvSectionsOptionFlip, NULL, 0, "WEAPONS, ARMOR, ITEMS, KEY ITEMS" },   // (U98, Q89)
 };
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {

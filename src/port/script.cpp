@@ -26,6 +26,7 @@
 #include "port/tex_cache.h"
 #include "port/image2d.h"
 #include "port/picture.h"
+#include "port/inv_sections.h"   // (U98)
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
 #include "port/tools.h"     // PORT (stage T)
@@ -431,6 +432,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "inventory") {   // inventory original|sections (U98)
+        c->op = Op::Sprint;
+        ok = (bool)(in >> a) && (a == "original" || a == "sections") && !(in >> c->name);
+        c->value = a == "sections" ? 21 : 20;
     } else if (op == "run-speed") {   // run-speed original|faster (U96)
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "original" || a == "faster") && !(in >> c->name);
@@ -1549,7 +1554,8 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Sprint:   // (stage I0; U96: 10 / 11 RUN SPEED)
-            if (c.value >= 10) Port_RunSpeedSet(c.value == 11);
+            if (c.value >= 20) Port_InvSectionsSet(c.value == 21);   // (U98)
+            else if (c.value >= 10) Port_RunSpeedSet(c.value == 11);
             else Port_SprintSet(c.value != 0);
             done = true;
             break;

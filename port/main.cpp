@@ -79,6 +79,7 @@
 #include "port/audio_out.h"
 #include "port/image2d.h"
 #include "port/picture.h"
+#include "port/inv_sections.h"   // (U98)
 #include "port/sprint.h"
 #include "port/mouse_menu.h"   // (U45, Q48)
 #include "port/enhance.h"   // PORT (stage L0)
@@ -1091,6 +1092,13 @@ int main(int argc, char** argv) {
         Port_ButtonIconsSetSaver([](bool on) {
             if (Port_EnhanceIsScripted()) return;
             sCvars2d->SetInteger("gAmannButtonIcons", on ? 1 : 0);
+            sCvars2d->Save();
+        });
+        // INVENTORY (U98, Q89): SECTIONS unless the CVar says ORIGINAL; a script starts at ORIGINAL and never saves it
+        Port_InvSectionsSet(!scripted && sCvars2d->GetInteger("gAmannInvSections", 1) != 0);
+        Port_InvSectionsSetSaver([](bool on) {
+            if (Port_EnhanceIsScripted()) return;
+            sCvars2d->SetInteger("gAmannInvSections", on ? 1 : 0);
             sCvars2d->Save();
         });
         // RUN SPEED (U96): FASTER unless the CVar says ORIGINAL; a script starts at ORIGINAL and never saves it (U46g)

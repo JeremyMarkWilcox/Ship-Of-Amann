@@ -3328,6 +3328,25 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Should just be like 'Faster than Original'": RUN SPEED's help is now FASTER THAN ORIGINAL. Linux: 462 checks;
   `bug-b120-shop-members`, `mouse-shops`, `shop-tour-tools`, `terminor-shop`, `mouse-party` pass. Not seen on
   Windows; a portrait click in a shop not run.
+- [x] **U98. INVENTORY SECTIONS** (2026-12-02; tracker Q89; Jeremy's report 2026-12-02-173317: "we need to reorganize the
+  game and not have key items in the inventory ... more sections like Key Items, and even Items, Equipment. Maybe even
+  spliting up weapons and armor?"; his choices: pages in the slide, not a button ("easier to understand"); the five
+  sections; a shop leaves out the key items, but "not hide the key items that can be sold for money" (a map); a toggle,
+  the new way the default). Options, Controls, last line: INVENTORY SECTIONS / ORIGINAL (CVar gAmannInvSections, 1
+  SECTIONS; a script starts at ORIGINAL, U46g; script word `inventory original|sections`; the report's settings line).
+  `port/inv_sections.h`: an item's section by its type (DB_MISC split: the crafting materials to ITEMS, the letters,
+  maps and story things to KEY ITEMS with the keys). `DollMenuLists`: `menus[8]` (the ROM's 4), four more
+  `WidgetInvShop` pages after ALL (`portSection`), `portInvPages`; `LRToggle` makes a page again as it slides in
+  (`PortRebuild`, the highlight kept on its item) and makes it `invMenu` (the equipment, a potion, crafting and the
+  mouse work on the page shown; another page's rows are only right once made again, which sliding to it does).
+  `WidgetInvShop::PortShows` filters `InitMenu`, `NewItem` and `AddItem`; `CompareItems` orders by
+  `Port_InvSectionRank` when on (every list, the shops' too); a shop's sell list leaves out a key item whose sale price
+  is under 2 (`WidgetBarter::AFunc`'s refusal), made again in `WidgetBarter`'s constructor once its prices are set. A
+  section page's title is its name in the game's font at 1.5x in red, a stand-in (Assets Needed). Each page made again
+  logs its rows (`inventory page WEAPONS: 3 rows: ...`). New script `inventory-sections` (on the check everything
+  list): every page, a sword taken off on WEAPONS, Becan's sell list without Bowden's Key but with Map 2. Also seen:
+  the pages in a battle's pause menu. Linux: 462 checks; `inventory-sections`, `mouse-party`, `menus`, `mouse-shops`,
+  `shop-tour-tools`, `battle-info`, `bug-b120-shop-members` pass. Not seen on Windows (the titles' look).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

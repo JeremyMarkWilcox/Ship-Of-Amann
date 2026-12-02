@@ -1,0 +1,64 @@
+# U98 INVENTORY SECTIONS (tracker Q89; Options, Controls; SECTIONS for players, a script starts at ORIGINAL): the party
+# page's inventory as five pages in the Left / Right slide (ALL, WEAPONS, ARMOR, ITEMS, KEY ITEMS), then the spells;
+# every list grouped weapons, armour, items, key items; a shop's sell list without the key items it refuses. Alaron
+# with a potion, a scroll, herbs, a second sword, a key and a map: each page slid to (the log's "inventory page" line
+# lists its rows); on WEAPONS his sword taken off; then Becan's shop, whose sell list leaves out the
+# key but keeps the map. Screenshots inventory-sections-01 to -04 (build/dev44/screens/). About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\inventory-sections.txt
+
+skip-splash
+inventory sections
+start-game
+give 1000 2                          # two potions
+give 0112 5                          # herbs
+give 0106 1                          # Map 2 (the shops buy it)
+give 1200 1                          # Bowden's Key (worth nothing to a shop)
+give 0701 1                          # a second weapon
+flag 131 on                          # met Becan at his shop (dialogue 963), for the shop at the end
+flag 71 on                           # talked to him at the inn (927)
+wait 60
+press Start                          # the pause menu
+wait-until game 8 timeout 300
+wait 90
+press R                              # the party page
+wait 120
+expect pause 1
+expect menu-list 0                   # ALL
+screenshot inventory-sections-01-all
+press DLeft                          # (Left slides on: the next list)
+wait 60
+expect menu-list 1                   # WEAPONS
+screenshot inventory-sections-02-weapons
+press A                              # his sword off (the page's first row: what he wears comes first)
+wait 40
+expect weapon 0                      # (the log: the page made again lists it in the pack when next slid to)
+press DLeft
+wait 60
+expect menu-list 2                   # ARMOR
+press DLeft
+wait 60
+expect menu-list 3                   # ITEMS
+screenshot inventory-sections-03-items
+press DLeft
+wait 60
+expect menu-list 4                   # KEY ITEMS
+press DLeft
+wait 60
+expect menu-list 5                   # the spells
+press DRight
+wait 60
+expect menu-list 4
+press Start                          # closed
+wait-until game 1 timeout 300
+wait 60
+warp 7 5 3 10 14                     # Becan's shop
+wait 300
+talk 0242                            # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                             # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+screenshot inventory-sections-04-shop
+expect game 7

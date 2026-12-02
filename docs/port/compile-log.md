@@ -5334,3 +5334,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `tools/port/check/everything.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
 - Checked (Linux): 462 checks; `bug-b120-shop-members`, `mouse-shops`, `shop-tour-tools`, `terminor-shop`,
   `mouse-party` pass. Not seen: Windows.
+
+## 2026-12-02: U98, INVENTORY SECTIONS (Q89)
+- `include/port/inv_sections.h` (new), `src/port/inv_sections.cpp` (new), `include/ui/widgets/DollMenu.h`,
+  `include/ui/widgets/WidgetTrainShop.h`, `src/ui/menus/party/DollMenuLists.cpp`, `src/ui/menus/shops/InvShop.cpp`,
+  `src/ui/menus/shops/Barter.cpp`, `src/ui/menus/options/OptionsConfig.cpp`, `port/main.cpp`, `src/port/script.cpp`,
+  `src/port/report.cpp`, `tools/port/scripts/inventory-sections.txt` (new), `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Two headers' layouts changed (`DollMenuLists::menus[8]`, `WidgetInvShop::portSection`): on Linux the 243 files that
+  include them were built again.
+- Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `menus`, `mouse-shops`, `shop-tour-tools`,
+  `battle-info`, `bug-b120-shop-members` pass; the pages in a battle's pause menu. Not seen: Windows.

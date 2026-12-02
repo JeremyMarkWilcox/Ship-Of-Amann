@@ -8,6 +8,7 @@
 #include "port/sched.h"
 #include "port/picture.h"
 #include "port/image2d.h"
+#include "port/inv_sections.h"   // (U98)
 #include "port/sprint.h"
 #include "port/screenshot.h"
 #include "port/tools.h"
@@ -81,7 +82,8 @@ void WriteState(std::ofstream& out) {
     out << "settings: picture " << (Port_PictureIsWide() ? "wide" : "4:3") << ", 2D filter "
         << Port_Image2DFilterName(Port_Image2DGetSetting()) << ", sprint "
         << (Port_SprintAllowed() ? (Port_SprintOn() ? "on" : "allowed, off") : "disabled") << ", run speed "
-        << (Port_RunSpeedFaster() ? "faster" : "original") << "\n";   // (U96)
+        << (Port_RunSpeedFaster() ? "faster" : "original") << ", inventory "
+        << (Port_InvSectionsOn() ? "sections" : "original") << "\n";   // (U96, U98)
     for (int m = 0; m < Port_ToolsPartyCount(); m++) {
         if (!*Port_ToolsPartyName(m)) continue;
         out << "party " << m << ": " << Port_ToolsPartyName(m);

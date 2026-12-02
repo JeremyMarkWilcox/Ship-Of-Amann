@@ -27,6 +27,7 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "audio/SFX.h"
+#include "port/inv_sections.h"   // PORT (U98)
 
 #define LIST_X 160                 // where the shown list sits
 #define LIST_Y 101
@@ -61,12 +62,19 @@ void DollMenuLists::InitMenu(DollEquipmentMenu* menu, u8 sel) {
     this->spellMenu = NULL;
     this->statMenu = NULL;
     this->oldList = NULL;
+    this->portInvPages = 0;   // PORT (U98)
     this->partyPicker = picker;
     CLEAR(&this->menus);
     if (DefaultPauseState || CombatPauseState || BarterPauseState) {
         this->invMenu = new WidgetInvShop(PARTY->Inventory, menu);
         this->menus[this->menuCount++] = this->invMenu;
         if (BarterPauseState) goto lists_made;   // shopping: only the inventory
+        // PORT (U98, Q89): INVENTORY SECTIONS: four more pages after ALL (port/inv_sections.h); invMenu is the page
+        // last shown (LRToggle), which the equipment, a potion, crafting and the mouse work on
+        if (Port_InvSectionsOn())
+            for (u8 s = PORT_INV_WEAPONS; s < PORT_INV_SECTIONS; s++)
+                this->menus[this->menuCount++] = new WidgetInvShop(PARTY->Inventory, menu, s);
+        this->portInvPages = this->menuCount;
     }
     this->spellMenu = new WidgetSpellTrain(false);
     this->menus[this->menuCount++] = this->spellMenu;
@@ -196,6 +204,13 @@ void DollMenuLists::LRToggle(u8 dir) {
         next = (this->menuIndex + this->menuCount - 1) % this->menuCount;
     }
     if (next != this->menuIndex) {
+        // PORT (U98, Q89): an inventory page slides in made again from the party (what was done on another shows),
+        // and becomes the one the equipment and the rest work on
+        if (next < this->portInvPages && this->portInvPages > 1) {
+            WidgetInvShop* page = (WidgetInvShop*)this->menus[next];
+            page->PortRebuild();
+            this->invMenu = page;
+        }
         this->menus[next]->posX = LIST_X - slide;
         this->slides.AddItem(new GuiAnimatorS16(&this->menus[next]->posX,
                                                this->menus[this->menuIndex]->posX, 20,

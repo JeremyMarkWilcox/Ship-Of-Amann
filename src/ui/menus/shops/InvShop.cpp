@@ -32,6 +32,10 @@
 #include "engine/heapN64.h"
 #include "lib/stringN64.h"
 #include "port/enhance.h"   // PORT (stage L0): E01, the potion prices
+#include "port/inv_sections.h"   // PORT (U98, Q89)
+#include "port/port_log.h"
+#include <string>
+#include "ui/widgets/WidgetClipText.h"
 
 #define MEMBER_ITEMS 15            // other items a party member can carry
 
@@ -41,6 +45,9 @@ u16 gInvTypeOrder[] = {DB_POTION, DB_WEAPON,  DB_WAND,   DB_AMULET, DB_RING,   D
 
 // Order two items: by type (see gInvTypeOrder), then by name.
 s32 CompareItems(ItemInstance* a, ItemInstance* b) {
+    // PORT (U98, Q89): INVENTORY SECTIONS: weapons, armour, items, key items (port/inv_sections.h), then by name
+    int rankA = Port_InvSectionRank(a->id), rankB = Port_InvSectionRank(b->id);
+    if (rankA >= 0 && rankA != rankB) return rankA < rankB ? -1 : 1;
     u16 typeA = ITEMIDTYPE(a->id);
     u16 typeB = ITEMIDTYPE(b->id);
     u16 posA = 0xFFFF;
@@ -96,15 +103,25 @@ s32 CompareEntries(BaseWidget** a, BaseWidget** b) {
 }
 
 // The list of an inventory; doll is the equipment screen (none at a shop).
-WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll) : WidgetTrainShop() {
+WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 section) : WidgetTrainShop() {
     this->inventory = inv;
     this->dollMenu = doll;
+    this->portSection = section;
     this->partyPicker = gPartyPicker;
     u32 isShop = inv == gGlobals.pause.shopInv;
     this->SetColor(COLOR_RED1);
     if (!isShop) {
         if (this->dollMenu == NULL && gGlobals.pause.Shopkeep != (ItemID)Item_NONE)
             this->TitleWidget = WidgetB8(BORG8_TitleSell);
+        else if (const char* name = Port_InvSectionTitle(section)) {
+            // PORT (U98): a section page's title in letters, in the pictures' red (a stand-in until a picture is
+            // painted for each: the Assets Needed tab)
+            WidgetClipText* text = WClipTXTSafe((char*)name);
+            ((WidgetSubstruct_ClipText*)text->substruct)->scale.x = 1.5f;
+            ((WidgetSubstruct_ClipText*)text->substruct)->scale.y = 1.5f;
+            text->SetColor(130, 40, 30, 255);
+            this->TitleWidget = text;
+        }
         else this->TitleWidget = WidgetB8(BORG8_TitleInventory);
         this->TitleWidget->SetCoords(158, 81);
         this->Link(this->TitleWidget);
@@ -116,6 +133,49 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll) : WidgetT
 
 // Nothing of its own to free (the base class frees the children).
 WidgetInvShop::~WidgetInvShop() {}
+
+// PORT (U98, Q89): does this page list the item? Its section (port/inv_sections.h); and with SECTIONS on, a shop's sell
+// list leaves out a key item the shop would refuse (as WidgetBarter::AFunc prices it).
+bool WidgetInvShop::PortShows(ItemInstance* item) {
+    if (!item) return true;
+    if (!Port_InvSectionShows(this->portSection, item->id)) return false;
+    bool sellList = this->inventory != gGlobals.pause.shopInv && this->dollMenu == NULL &&
+                    gGlobals.pause.Shopkeep != (ItemID)Item_NONE;
+    return !(sellList && Port_InvSectionHideFromSale(item->id, (u32)(item->price * (1.0f - gBarterFloat) * 0.5f)));
+}
+
+// PORT (U98): the rows made again from the party and the inventory (a section page as it slides in: what was done on
+// another page shows), the highlight kept on the same item when it is still listed.
+void WidgetInvShop::PortRebuild() {
+    if (!this->scrollMenu) return;
+    WSMSub* old = (WSMSub*)this->scrollMenu->substruct;
+    ItemInstance* was = old->numChoices && old->highlight < old->numChoices ?
+                        (ItemInstance*)old->items[old->highlight]->ZFunc() : NULL;
+    u16 wasId = was ? was->id : 0;
+    this->Unlink(this->scrollMenu);
+    FREEQW(this->scrollMenu);
+    this->scrollMenu = NULL;
+    this->arrows = NULL;
+    InitMenu();
+    WSMSub* sub = (WSMSub*)this->scrollMenu->substruct;
+    for (u16 i = 0; wasId && i < sub->numChoices; i++)
+        if (((ItemInstance*)sub->items[i]->ZFunc())->id == wasId) {
+            sub->highlight = i;
+            break;
+        }
+    Tick();
+    this->scrollMenu->Update();
+    std::string rows;   // (the log: what the page lists, for the scripts and a report)
+    for (u16 i = 0; i < sub->numChoices; i++) {
+        ItemInstance* item = (ItemInstance*)sub->items[i]->ZFunc();
+        if (!rows.empty()) rows += ", ";
+        char id[8];
+        snprintf(id, sizeof id, "%04X", item->id);
+        rows += id;
+    }
+    Port_Log("inventory page %s: %u rows: %s", Port_InvSectionTitle(this->portSection) ? Port_InvSectionTitle(this->portSection) :
+             "ALL", (unsigned)sub->numChoices, rows.c_str());
+}
 
 // Fill the list (only the first time; later just update it).
 void WidgetInvShop::InitMenu() {
@@ -137,16 +197,17 @@ void WidgetInvShop::InitMenu() {
             u8 member = (this->partyPicker + i) % PARTY->PartySize;
             // written this way to match the original: two empty asm (last resort, no code) make the loop
             // counter live 2 insns longer, so &gGlobals's copy outranks it for $s4 like in the ROM.
-            if (PARTY->Members[member]->weapons)
+            // PORT (U98): each only on a page that lists it (PortShows)
+            if (PARTY->Members[member]->weapons && PortShows(&PARTY->Members[member]->weapons->base))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->weapons->base, 1, member));
-            if (PARTY->Members[member]->armor[0])
+            if (PARTY->Members[member]->armor[0] && PortShows(&PARTY->Members[member]->armor[0]->base))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->armor[0]->base, 1, member));
-            if (PARTY->Members[member]->armor[1])
+            if (PARTY->Members[member]->armor[1] && PortShows(&PARTY->Members[member]->armor[1]->base))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->armor[1]->base, 1, member));
             CharGear* gear = PARTY->Members[member]->pItemList;
             for (u32 n = 0; n < MEMBER_ITEMS && n < gear->maxItems; n++) {   // PORT (U13, A-01): every slot
                 GearInstance* item = gear->pItem[n];
-                if (item) {
+                if (item && PortShows(&item->base)) {
                     SMIItem* entry = new SMIItem(&item->base, 1, member);
                     this->scrollMenu->Append(entry);
                     entry->varU8 = n;
@@ -168,7 +229,7 @@ void WidgetInvShop::InitMenu() {
     }
     for (u16 i = 0; i < count; i++) {
         ItemInstance* item = &this->inventory->GetItemEntry(slots[i])->base;
-        if (item) {
+        if (item && PortShows(item)) {   // PORT (U98)
             u8 quantity = this->inventory->GetItemQuantity(slots[i]);
             if (isShop && gGlobals.pause.Shopkeep != (ItemID)Item_NONE) quantity = 0;   // shops have plenty
             SMIItem* entry = new SMIItem(item, quantity, 0xFF);
@@ -284,6 +345,7 @@ bool WidgetInvShop::TakeItem(u8 quantity) {
 
 // Add an entry for an item (owner 0xFF: in the inventory).
 bool WidgetInvShop::NewItem(ItemInstance* item, u8 quantity, u8 owner) {
+    if (!PortShows(item)) return true;   // PORT (U98): not this page's
     this->scrollMenu->Append(new SMIItem(item, quantity, owner));
     if (owner != 0xFF) this->inventorySize++;
     return true;
@@ -304,6 +366,7 @@ bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u
             Inventory_item* at = this->inventory->GetItemEntry(slot);
             if (!at || at->base.id != id) continue;
             any = true;
+            if (!PortShows(&at->base)) continue;   // PORT (U98): not this page's
             u32 have = this->inventory->GetItemQuantity(slot);
             BaseWidget* row = NULL;
             for (s32 i = 0; i < sub->numChoices && !row; i++)

@@ -40,6 +40,7 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "port/enhance.h"   // PORT (N3, Q13)
+#include "port/inv_sections.h"   // PORT (U98)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -74,6 +75,9 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
         EntityRAM* merchant = &gEntityDB->entities[GETINDEX(this->varU16)];
         gBarterFloat = PARTY->Barter(merchant->stats[STAT_INT], merchant->Skills[SKILL_Merchant]);
     }
+    // PORT (U98, Q89): the party's list was made before this shop's prices: with INVENTORY SECTIONS made again, so the
+    // key items this shop refuses are the ones left out
+    if (Port_InvSectionsOn() && this->partyList) this->partyList->PortRebuild();
     WidgetBorg8* shadow = WidgetB8(BORG8_BarterBGShadow);
     shadow->SetCoords(20, 62);
     shadow->SetCoords(5, 60);

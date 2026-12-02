@@ -124,6 +124,7 @@ script spell-tour-tools
 script spell-wraith-touch
 script sprint
 script run-speed
+script inventory-sections
 script terminor-shop
 script throw-target
 script tools-encounter
