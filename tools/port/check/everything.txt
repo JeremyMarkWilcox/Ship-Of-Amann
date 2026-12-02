@@ -45,6 +45,7 @@ script bug-b62
 script bug-b83
 script bug-b84
 script bug-b119-battle-pause
+script bug-b120-shop-members
 script bug-e05
 script bug-q21-fight-on
 script bug-q21

@@ -5327,3 +5327,10 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
 - Checked (Linux): 462 checks; `run-speed`, `sprint`, `menus`, `camera`, `room-camera`, `door-arrivals`,
   `chaos-tower` pass; the follow's gap about 0.5 at paces 1, 1.5 and 2.5. Not seen: Windows.
+
+## 2026-12-02: U97, party members in a shop (B120); RUN SPEED's help line (Q88)
+- `src/ui/menus/party/DollMenuControl.cpp`, `src/ui/menus/party/DollMenu.cpp`, `src/port/tools.cpp`,
+  `src/ui/menus/options/OptionsConfig.cpp`, `tools/port/scripts/bug-b120-shop-members.txt` (new),
+  `tools/port/check/everything.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Checked (Linux): 462 checks; `bug-b120-shop-members`, `mouse-shops`, `shop-tour-tools`, `terminor-shop`,
+  `mouse-party` pass. Not seen: Windows.

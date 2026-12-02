@@ -3317,6 +3317,17 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `menus.txt` steps over the new line. New script `run-speed` (on the check everything list). Linux: 462 checks;
   `run-speed`, `sprint`, `menus`, `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on Windows,
   nor felt with the mouse's held camera.
+- [x] **U97. Party members in a shop; RUN SPEED's help line** (2026-12-02; tracker B120, Q88). Jeremy's report
+  2026-12-02-173102: "Can't switch through party members when at shop so I can look at each party member. Right stick
+  should shift through them". The ROM's `CLeftFunc` / `CRightFunc` did nothing while bartering; now they switch the
+  member there too (the right stick in menus is C-left / C-right; a click on a portrait presses them, U46c), and
+  `CHorizontal` in a shop changes only the portraits and the member's numbers (the sell list shows everyone's gear
+  already; the shop holds the party list's `invMenu`, so the lists aren't rebuilt under it). GEAR COMPARE's details
+  compare with the member shown. `expect member` reads a shop's member too. New script `bug-b120-shop-members` (on
+  the check everything list). Report 2026-12-02-172302: "The display for Run Speed faster is written confusingly.
+  Should just be like 'Faster than Original'": RUN SPEED's help is now FASTER THAN ORIGINAL. Linux: 462 checks;
+  `bug-b120-shop-members`, `mouse-shops`, `shop-tour-tools`, `terminor-shop`, `mouse-party` pass. Not seen on
+  Windows; a portrait click in a shop not run.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

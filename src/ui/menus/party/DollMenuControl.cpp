@@ -81,16 +81,18 @@ BaseWidget* WidgetDollMenu::StartFunc() {
     return this->BFunc();
 }
 
-// C-left: the other party member, direction 0 (not while bartering). The ROM's vtable puts this
+// C-left: the other party member, direction 0. The ROM's vtable puts this
 // function (CHorizontal(0), the first of the two) in the C-left slot; the two names were swapped
 // here before, which the byte compare could not see (same code, only the names differ).
+// PORT (U97, Jeremy's report 2026-12-02-173102: "Can't switch through party members when at shop so I can look at
+// each party member"): in a shop too (the ROM: not while bartering); CHorizontal leaves the shop's lists alone.
 BaseWidget* WidgetDollMenu::CLeftFunc() {
-    if (this->barter_widget == NULL) CHorizontal(0);
+    CHorizontal(0);
     return NULL;
 }
 
-// C-right: the other party member, direction 1 (not while bartering).
+// C-right: the other party member, direction 1 (PORT U97: in a shop too).
 BaseWidget* WidgetDollMenu::CRightFunc() {
-    if (this->barter_widget == NULL) CHorizontal(1);
+    CHorizontal(1);
     return NULL;
 }

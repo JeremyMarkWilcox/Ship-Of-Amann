@@ -1,0 +1,40 @@
+# B120 (U97, Jeremy's report 2026-12-02-173102: "Can't switch through party members when at shop so I can look at each
+# party member. Right stick should shift through them"): in a shop C-left / C-right (the right stick in menus, J / L)
+# and a click on a portrait now change the member shown, as on the party page; the shop's lists stay as they are.
+# Becan's shop (as mouse-shops) with Rheda and Godric: C-right, C-right, C-left, then the shop's list still moves. Screenshot bug-b120-01-member. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b120-shop-members.txt
+
+skip-splash
+start-game
+recruit Rheda
+recruit Godric
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+expect member 0
+press CRight
+wait 40
+expect member 2                          # (C-right: the member before, round the party)
+press CRight
+wait 40
+expect member 1
+screenshot bug-b120-01-member
+press CLeft
+wait 40
+expect member 2
+mouse 80 120                             # the shop's line 2 (the list still answers)
+wait 10
+expect menu-pick 2
+press DDown
+wait 20
+expect menu-pick 3
+expect game 7

@@ -128,6 +128,12 @@ void WidgetDollMenu::CHorizontal(u8 dir) {
     }
     this->portraits->SchoolAspectIcons(dir);
     this->charStats_widget->Update(PARTY->Members[gPartyPicker]);
+    if (this->barter_widget) {   // PORT (U97): in a shop only the portraits and the member's numbers change (the
+        // sell list already shows everyone's gear, and the shop holds the party list's inventory widget: its lists
+        // aren't rebuilt); an item's details then compare it with this member's gear (GEAR COMPARE)
+        PLAYSFX(SFX_SWITCH_MEMBER, 0, 1.0f, 60, 0);
+        return;
+    }
     this->lists->UpdateMenus(gPartyPicker);
     if (this->lists->invMenu) this->lists->invMenu->SortA();
     if (this->itemslots_widget) this->itemslots_widget->GetSlotIcons(PARTY->Members[gPartyPicker]);

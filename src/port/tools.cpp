@@ -1962,7 +1962,9 @@ int Port_ToolsCalendarChoice() {
     if (!sub) return -1;
     return sub->selected == sub->campLabel ? 0 : sub->selected == sub->journalLabel ? 2 : 1;
 }
-int Port_ToolsMember() {
+int Port_ToolsMember() {   // (U97: a shop's too)
+    if (Port_GameBooted() && gGlobals.pause.BigAssMenu && gGlobals.pause.pauseMenuState == PauseMenuState_Barter)
+        return gPartyPicker;
     return PartyPage() ? gPartyPicker : -1;
 }
 int Port_ToolsWeapon() {
