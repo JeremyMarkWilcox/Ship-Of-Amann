@@ -5305,3 +5305,7 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `menus`, `mouse-menus`, `pause` pass; `pause`'s recording differs in its last 2 seconds (the menu open). Not seen:
   Windows.
 
+## 2026-12-02: U93, the skip's hold is 3 seconds on Windows too (Q87)
+- `include/port/dialog_skip.h`, `src/port/dialog_skip.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `conversation-skip` passes. Not seen: Windows.
+

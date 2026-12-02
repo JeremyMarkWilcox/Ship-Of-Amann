@@ -11,7 +11,11 @@
 
 #include "typedefs.h"
 
-#define PORT_DIALOG_SKIP_HOLD 180   // controller reads (3 seconds; 5 at first: "longer than I thought", Jeremy)
+// retraces (3 seconds at 60 a second; 5 at first: "longer than I thought", Jeremy). U93: counted in retraces, not
+// controller reads: on Windows the game reads the pad about once in 1.8 retraces in a conversation, so 180 reads took
+// about 5.3 seconds there (Jeremy's log 2026-12-02: Start from retrace 1483, the skip near 1800; "change the hold to
+// skip cutscene to 3 seconds instead of 5"); the Linux check reads it every retrace, where both were 3 seconds
+#define PORT_DIALOG_SKIP_HOLD 180
 
 // Each controller read, with port 1's buttons (src/engine/Controller.cpp, after a script's and the test tools' pads).
 void Port_DialogSkipPad(u16* buttons);

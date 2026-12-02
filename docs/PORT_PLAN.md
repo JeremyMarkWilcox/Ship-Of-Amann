@@ -3272,6 +3272,13 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   last 2 seconds, the same loudness); note: the committed build already gave e1ab939b... for `pause` on Linux, not the
   standing 9bb96c89... Linux (both): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower`, `bug-b84`,
   `trainer-close`, `menus`, `mouse-menus`, `pause` pass. Not seen on Windows.
+- [x] **U93. The skip's hold is 3 seconds on Windows too** (2026-12-02; tracker Q87; Jeremy: "change the hold to skip
+  cutscene to 3 seconds instead of 5"). The hold was already 180 (3 seconds), counted in controller reads: on Linux the
+  game reads the pad every retrace (measured: 358 ticks, 180 retraces), but on Windows about once in 1.8 retraces in a
+  conversation (his log of 2026-12-02-142843: Start from retrace 1483, the skip logged after the 600-frame line near
+  1800: about 5.3 seconds). `Port_DialogSkipPad` now counts the retraces since Start went down
+  (`Port_GameScheduler()->retraceCount`); the bar's half-second wait and its fill follow. Linux: 462 checks;
+  `conversation-skip` passes (1.5 s does nothing, 3 s skips). Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -1,6 +1,7 @@
 // PORT (L9): hold Start for 3 seconds to skip a conversation to its next question. See include/port/dialog_skip.h.
 #include "port/dialog_skip.h"
 #include "port/boot.h"
+#include "port/sched.h"   // (U93: the retraces a hold has lasted)
 #include "port/port_log.h"
 #include "port/shadow_plate.h"   // U69
 #include "globals.h"
@@ -13,12 +14,17 @@
 Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 blue, u8 alpha);
 
 namespace {
-int sHold = 0;               // controller reads Start has been held for
+int sHold = 0;               // retraces Start has been held for (U93; controller reads before)
+u32 sHoldFrom = 0;           // (U93) the retrace the hold began at
 bool sSkipping = false;
 bool sNeedRelease = false;   // after a skip ends: Start must be let go before the next hold counts
 u32 sRead = 0;
 const u16 kStart = 0x1000, kA = 0x8000;
 const int kShowAfter = 30;   // (half a second: a tap shows nothing)
+u32 Retraces() {
+    OSSched* s = Port_GameScheduler();
+    return s ? s->retraceCount : 0;
+}
 
 // A conversation is running: a scene (the dialogue game state) or talking to someone on the map (that runs in the
 // walking state, its box a widget over the map).
@@ -62,7 +68,9 @@ void Port_DialogSkipPad(u16* buttons) {
         return;
     }
     if (start && !sNeedRelease) {
-        if (++sHold >= PORT_DIALOG_SKIP_HOLD) {
+        if (sHold == 0) sHoldFrom = Retraces();
+        sHold = (int)(Retraces() - sHoldFrom) + 1;
+        if (sHold >= PORT_DIALOG_SKIP_HOLD) {
             sSkipping = true;
             sRead = 0;
             sHold = 0;
