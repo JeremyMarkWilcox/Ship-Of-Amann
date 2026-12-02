@@ -1936,6 +1936,12 @@ then); CUTSCENE SPEED doesn't cover talks on the map (they run in the walking st
 
 Ken and Jeremy test for a week or two; the zip has no ROM, they supply their own.
 
+**Debug aids in every build (Jeremy, 2026-12-01: kept for now; decide before a public release):**
+- The camera's record (U89): `Camera.cpp` keeps the view's numbers for the last 600 frames (`sCamRecs`, a few KB,
+  filled each frame) and `report.cpp` writes them into each F11 report as `camera.txt` (`Port_CameraRecentText`).
+  To take it out: drop the `camera.txt` block in `report.cpp` and the record block in `Port_CameraViewPos`.
+- `AMANN_CAMERA_LOG=1` (U86): a `camera:` line a frame in the port log; off unless the environment sets it.
+
 - [x] **S1. A release build:** `build/release`, Ninja, RelWithDebInfo (optimised, the `.pdb` kept so crash and
   freeze stacks name the code). vcpkg maps RelWithDebInfo to its release libraries; no `assert` in our code.
 - [x] **S2. The build's name made each build** (`cmake/BuildStamp.cmake`, target `amann_build_stamp`): the commit,
