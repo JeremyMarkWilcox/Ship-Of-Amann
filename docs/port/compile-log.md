@@ -5314,3 +5314,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass; the report's save over
   the cell edge: 1.4 degrees a frame at most (48 before). Not seen: Windows.
 
+## 2026-12-02: U95, the pause menu opens in a battle (B119)
+- `src/port/guide.cpp`, `tools/port/scripts/bug-b119-battle-pause.txt` (new), `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `bug-b119-battle-pause`, `quest-guide`, `guide-o19`, `battle-info`, `pause` pass
+  (`pause` gave 980bac85..., as since U92). Not seen: Windows.

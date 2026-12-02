@@ -3289,6 +3289,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   over 45 degrees in a frame (the stick and the mouse give at most 21), turns nothing. The report's save on Linux,
   walking north over the edge with the camera stick held: 48 degrees in a frame before, 1.4 at most after. Linux: 462
   checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on Windows.
+- [x] **U95. The pause menu opens in a battle** (2026-12-02; tracker B119; Jeremy: "a crash when in a battle and
+  trying to open up the menu during Abrecan's turn", two crash reports, 2026-12-02-164644 and -164651, the same
+  stack). `InitPauseMenu` -> the calendar -> `WidgetMenuWorldMap::Init` -> `Port_GuideMapPlace` (QUEST GUIDE + MAPS)
+  -> `SearchOpen` -> `Search`, `from[start] = -1` past the end: in a battle the game's place (`mapDatA`,
+  `mapShort1/2`) is the arena's, region 16, and the guide's grid has regions 0-15. `Search` now finds no way when the
+  start or the goal is off the grid (and skips a door leading off it), so the mark falls back to an Overworld door into
+  the step's region, as inside a town. New script `bug-b119-battle-pause` (on the check everything list): the guide's
+  maps on, a rat fight, the pause menu opened on Alaron's turn and closed, the fight goes on; a temporary log showed
+  region 16 there. Linux: 462 checks; `bug-b119-battle-pause`, `quest-guide`, `guide-o19`, `battle-info`, `pause`
+  pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

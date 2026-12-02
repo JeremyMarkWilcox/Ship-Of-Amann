@@ -415,6 +415,8 @@ bool Search(int start, int goal) {
     std::vector<int>& via = sVia;
     from.assign(n, -2);
     via.assign(n, -1);
+    // U95: in a battle the game's place (mapDatA, mapShort1/2) is the arena's, outside the guide's grid: no way
+    if (start < 0 || start >= n || goal < 0 || goal >= n) return false;
     std::vector<int> queue;
     from[start] = -1;
     queue.push_back(start);
@@ -433,7 +435,7 @@ bool Search(int start, int goal) {
             const Door& dr = sDoors[i];
             if (dr.region != cr || dr.x != cx || dr.y != cy || !DoorOpen(dr)) continue;
             int nn = Node(dr.toRegion, dr.toX, dr.toY);
-            if (from[nn] != -2) continue;
+            if (nn < 0 || nn >= n || from[nn] != -2) continue;
             from[nn] = c;
             via[nn] = (int)i;
             queue.push_back(nn);

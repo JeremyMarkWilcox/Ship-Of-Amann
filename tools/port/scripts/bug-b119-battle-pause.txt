@@ -1,0 +1,26 @@
+# B119 (U95, Jeremy's crash reports 2026-12-02-164644 / -164651): opening the pause menu in a battle crashed in the
+# quest guide's map marks. In a battle the game's place (region and cell) is the arena's, outside the guide's grid,
+# and its search indexed past its lists. Here: the guide's maps on, a rat fight, the pause menu opened on Alaron's
+# turn, its pages turned to the map, closed again, and the fight goes on. Screenshot bug-b119-01-map. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b119-battle-pause.txt
+
+skip-splash
+enhance quest-guide 3                # + MAPS (the marks the crash was in)
+start-game
+god on
+wait 60
+encounter GiantRat
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+where
+press Start                          # the pause menu, in the battle
+wait 90
+press R
+wait 30
+press R
+wait 30
+screenshot bug-b119-01-map
+press Start
+wait 90
+wait-until combat 1 timeout 600      # still in the fight, Alaron's turn again
+where
