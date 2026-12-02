@@ -628,9 +628,16 @@ void Camera::HeldCamera(Camera_struct* cam, vec3f* dir, s16 steps, float distanc
         // it is), so walking past that point swung the camera round him (measured in the report's camera.txt: the
         // game's camera 37 degrees a frame, 180 in 12 frames, as Alaron passed). Free, the camera turns from where it
         // is now by the yaw added this frame, as the free follow (U81) keeps its own side
+        // (U94, Jeremy's report 2026-12-02-163630: "When running down the castle ramp it will spin you back towards
+        // the castle": the game sets the yaw back to 0 when Alaron crosses into the next cell (GiveCameraToPlayer, and
+        // ResetAngles); turned by the difference, the camera swung back by the whole turn so far (137 degrees in one
+        // frame in its camera.txt, at the ramp's cell edge). A yaw set back to 0, or a jump no hand makes in a frame
+        // (over 45 degrees: the stick and the mouse give at most 21), is a reset: no turn)
+        float turned = cam->yaw - sHeldYaw;
+        if ((cam->yaw == 0.0f && sHeldYaw != 0.0f) || turned > 45.0f || turned < -45.0f) turned = 0.0f;
         Vec2Set(&away, diff.x, diff.z);
         Vec2Normalize(&away);
-        Vec2Rot(&away, cam->yaw - sHeldYaw);
+        Vec2Rot(&away, turned);
         sHeldYaw = cam->yaw;
     } else {
         Vec3Sub(&diff, &cam->posTarget, &cam->aim);

@@ -5309,3 +5309,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `include/port/dialog_skip.h`, `src/port/dialog_skip.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
 - Checked (Linux): 462 checks; `conversation-skip` passes. Not seen: Windows.
 
+## 2026-12-02: U94, the held camera keeps its turn across a cell edge (B118)
+- `src/engine/camera/Camera.cpp`, `docs/BUGS.md`, `docs/PORT_PLAN.md`.
+- Checked (Linux): 462 checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass; the report's save over
+  the cell edge: 1.4 degrees a frame at most (48 before). Not seen: Windows.
+

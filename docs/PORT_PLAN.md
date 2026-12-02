@@ -3279,6 +3279,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   1800: about 5.3 seconds). `Port_DialogSkipPad` now counts the retraces since Start went down
   (`Port_GameScheduler()->retraceCount`); the bar's half-second wait and its fill follow. Linux: 462 checks;
   `conversation-skip` passes (1.5 s does nothing, 3 s skips). Not seen on Windows.
+- [x] **U94. The held camera keeps its turn across a cell edge** (2026-12-02; tracker B118; Jeremy's report
+  2026-12-02-163630: "When running down the castle ramp it will spin you back towards the castle. There are definitely
+  still existing camera helps in places"). Its camera.txt: at frames 11270 and 11662 Alaron crossed into the next cell
+  (his position jumped 100: the cell's own numbers) and the yaw went from -137 and -140 to 0, the camera turning
+  137 and 140 degrees in that frame. Not a helper: the game sets the yaw back to 0 then (`GiveCameraToPlayer`,
+  `ResetAngles`), and U90's held camera turned by the yaw's change, so the reset read as a turn the whole way back (the
+  ROM's held camera returned to where the hold began, also a swing). `HeldCamera`: a yaw set back to 0, or a change
+  over 45 degrees in a frame (the stick and the mouse give at most 21), turns nothing. The report's save on Linux,
+  walking north over the edge with the camera stick held: 48 degrees in a frame before, 1.4 at most after. Linux: 462
+  checks; `camera`, `room-camera`, `door-arrivals`, `chaos-tower` pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
