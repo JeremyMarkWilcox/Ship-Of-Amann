@@ -3407,6 +3407,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   with the page's brown (127, 71, 61), so (Y) is brown, not the face button's yellow; the painted DETAILS's badge reads
   "(K)" (`Port_ButtonIconBadge`'s `brackets`, its box 6 wider to the right: 281-298). With BUTTON ICONS: ORIGINAL both
   stay the N64's icons.
+- [x] **U100. Sections in a shop's list** (2026-12-03; tracker Q91; Jeremy's report 2026-12-03-200633: "the Buy having
+  sub catogeties like the inventory would be shopping a million times easier"; his choices: Y as the inventory's, the
+  game's Appraise moved to Z on the shop's side). With INVENTORY SECTIONS a shop's own list (not a treasure's: no
+  shopkeeper) gets the tabs, ALL WEAPONS ARMOR ITEMS (shops sell no key items) with the (Y) before them, at y 190 in
+  the empty space at the bottom of its panel under the value lines (the Buy title fills the panel's top), centred on
+  the list (posX + 68): 119 wide at 0.75. `WidgetInvShop::PortMakeTabs(count, cx, y)` makes either row (the
+  inventory's: 5, 70, 78); `portTabsCount`, `portTabsCX`, `portTabsY`. Y (`WidgetBarter::CUpFunc`) on the shop's side
+  goes to the next (`PortSectionShown`: the value line again, the lists' slide sound); a click on a tab (mouse_menu.cpp,
+  410-413). Z on the shop's side appraises (`Port_ShopEquipZ` -> `WidgetBarter::PortAppraise`, the ROM's C-up); the
+  hint under the lists reads "APPRAISE" and Z there (U99's EQUIP on the party's side). With ORIGINAL, C-up appraises as
+  the game. The controls pop-up's SHOP page: "Shop section" (C-up), "Appraise, shop's side" (Z), "Equip, your side"
+  (Z). `expect shop-section <n>`. New script `shop-sections` (on the check everything list): Becan's shop, each section
+  (WEAPONS 16 lines, ARMOR none, ITEMS his 3 potions), Z's appraisal box, a weapon bought from WEAPONS. Linux: 462
+  checks; `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`, `price-details`,
+  `bug-b120-shop-members` pass. Not seen on Windows (the row's place).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

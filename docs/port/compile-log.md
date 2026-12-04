@@ -5378,3 +5378,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - U98g: the (Y) brown and the DETAILS badge "(K)": `src/port/button_icons.cpp`, `include/port/button_icons.h`,
   `src/ui/menus/shops/InvShop.cpp`, `src/ui/menus/party/BigAssMenu.cpp`; 462 checks; `inventory-sections`,
   `mouse-party` pass.
+
+## 2026-12-03: U100, sections in a shop's list (Q91)
+- `src/ui/menus/shops/InvShop.cpp`, `include/ui/widgets/WidgetTrainShop.h`, `src/ui/menus/shops/Barter.cpp`,
+  `include/ui/widgets/WidgetBarter.h`, `src/port/shop_equip.cpp`, `src/ui/menus/party/DollMenuControl.cpp`,
+  `src/port/mouse_menu.cpp`, `src/port/tools.cpp`, `include/port/tools.h`, `src/port/script.cpp`,
+  `src/port/controls_help.cpp`, `tools/port/scripts/shop-sections.txt` (new), `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Two headers' layouts changed: on Linux the 244 files that include them were built again.
+- Checked (Linux): 462 checks; `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`,
+  `price-details`, `bug-b120-shop-members` pass. Not seen: Windows.

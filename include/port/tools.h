@@ -145,6 +145,7 @@ int Port_ToolsMenuFresh();      // (U46b) condition `menu-fresh`: 1 the value / 
 int Port_ToolsMenuList();       // (U46c) condition `menu-list`: the party page's list shown (0 the first); -1 elsewhere
 int Port_ToolsCalendarChoice(); // (U46d) condition `calendar`: CAMP 0, HUNT 1, JOURNAL 2; -1 no pause menu
 int Port_ToolsMember();         // (U46c) condition `member`: the party page's member (0-3); -1 elsewhere
+int Port_ToolsShopSection();   // (U100) condition `shop-section`: a shop's list's section (0 ALL .. 3 ITEMS); -1 without tabs
 int Port_ToolsInvSection();   // (U98d) condition `inv-section`: the inventory's section shown (0 ALL .. 4 KEY); -1 without tabs
 int Port_ToolsWeapon();         // (U46c) condition `weapon`: the party page's member's weapon's ID (0 none); -1 elsewhere
 int Port_ToolsTrainerLines();   // condition `trainer`: -1 not at a trainer; else the lines of the list shown

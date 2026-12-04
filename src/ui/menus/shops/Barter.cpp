@@ -351,7 +351,30 @@ BaseWidget* WidgetBarter::AFunc() {
 BaseWidget* WidgetBarter::CUpFunc() {
     if (this->description != this->itemWidget) return NULL;
     if (this->invType == INV_TREASURE) return NULL;
+    // PORT (U100, Q91; Jeremy: Y for the sections, as the inventory's; Appraise to Z, port/shop_equip.h): with the
+    // shop's tabs, the next section
+    if (this->itemWidget->portTabs[0]) {
+        this->itemWidget->PortSetSection((u8)((this->itemWidget->portSection + 1) % this->itemWidget->portTabsCount));
+        PortSectionShown();
+        return NULL;
+    }
+    return PortAppraise();
+}
+
+// PORT (U100): the section shown changed (Y, a tab clicked): the value line and the highlight's follow-ups again.
+void WidgetBarter::PortSectionShown() {
+    this->itemWidget->Tick();
+    this->itemWidget->scrollMenu->Update();
+    m80044a94();
+    UpdateGoldText();
+    PLAYSFX(0x73D, 0, 1.0f, 30, 0);   // (the party page's lists' slide)
+}
+
+// The ROM's C-up: appraise the shop's highlighted item (PORT U100: Z on the shop's side with its tabs).
+BaseWidget* WidgetBarter::PortAppraise() {
+    if (this->description != this->itemWidget || this->invType == INV_TREASURE) return NULL;
     BaseWidget* w = this->description->scrollMenu->AFunc();
+    if (w == NULL) return NULL;
     char* txt = PARTY->ApraisePrice(this->description->pricedItem, (u16)this->description->GetGoldPrice(w->varU16));
     ErrPopup(txt);
     return NULL;

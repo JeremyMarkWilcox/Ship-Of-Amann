@@ -1971,6 +1971,12 @@ int Port_ToolsInvSection() {   // (U98d) the party page's inventory section show
     WidgetDollMenu* d = PartyPage();
     return d && d->lists && d->lists->invMenu && d->lists->invMenu->portTabs[0] ? d->lists->invMenu->portSection : -1;
 }
+int Port_ToolsShopSection() {   // (U100) a shop's section shown; -1 without tabs or not in a shop
+    if (!Port_GameBooted() || !gGlobals.pause.BigAssMenu || gGlobals.pause.pauseMenuState != PauseMenuState_Barter) return -1;
+    WidgetDollMenu* d = PauseSub->dollmenu;
+    WidgetBarter* b = d ? d->barter_widget : nullptr;
+    return b && b->itemWidget && b->itemWidget->portTabs[0] ? b->itemWidget->portSection : -1;
+}
 int Port_ToolsWeapon() {
     WidgetDollMenu* d = PartyPage();
     CharSheet* c = d && PARTY ? PARTY->Members[gPartyPicker] : nullptr;

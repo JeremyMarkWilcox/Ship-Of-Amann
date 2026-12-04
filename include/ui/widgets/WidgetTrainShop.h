@@ -69,12 +69,15 @@ class WidgetInvShop: public WidgetTrainShop{
     u8 portSection = 0;      // PORT (U98, port/inv_sections.h): the section shown (0 ALL: every item)
     WidgetClipText* portTabs[5] = {};   // PORT (U98d): the party page's section tabs (none: no tabs)
     WidgetClipText* portTabsHint = NULL;   // PORT (U98e): the C-up button's icon before them
+    u8 portTabsCount = 0;    // PORT (U100): how many tabs (5 the inventory, 4 a shop: no KEY)
+    s16 portTabsCX = 70, portTabsY = 78;   // PORT (U100): the row's centre (from posX) and its y
     s16 portTabsWidth = 0;
     float portTabsScale = 1.0f;
     WidgetInvShop(IInventory* inv, class DollEquipmentMenu* doll, u8 portSection = 0);
     void PortRebuild();      // PORT (U98): the rows made again from the party and the inventory
     bool PortShows(ItemInstance* item);   // PORT (U98): does this list show the item?
     void PortSetSection(u8 section);      // PORT (U98d): show another section (C-up, a tab clicked)
+    void PortMakeTabs(u8 count, s16 cx, s16 y);
     void PortTabsLook();
     void PortTabsPlace();
     ~WidgetInvShop();

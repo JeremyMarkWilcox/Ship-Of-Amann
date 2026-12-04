@@ -33,6 +33,8 @@ class WidgetBarter: public WidgetMenu{
     BaseWidget* BFunc();
     BaseWidget* AFunc();
     BaseWidget* CUpFunc();
+    BaseWidget* PortAppraise();      // PORT (U100): the ROM's C-up (Z with the shop's tabs)
+    void PortSectionShown();         // PORT (U100)
     BaseWidget* CDownFunc();
 };
 

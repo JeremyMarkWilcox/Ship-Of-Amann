@@ -1,0 +1,52 @@
+# U100 (tracker Q91; Jeremy's report 2026-12-03-200633: "the Buy having sub categories like the inventory would be
+# shopping a million times easier"): with INVENTORY SECTIONS a shop's own list has tabs, ALL WEAPONS ARMOR ITEMS, at the
+# bottom of its panel; Y (C-up) on the shop's side goes to the next; Appraise (the game's C-up) is then Z on that side.
+# Becan's shop in Erromon (potions and weapons): each section in turn (the log's "inventory page" lines list the
+# rows), Z appraises (the box closed with A), the first weapon bought from WEAPONS. Screenshots shop-sections-01 and -02.
+# About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\shop-sections.txt
+
+skip-splash
+inventory sections
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+expect shop-section 0                    # ALL
+screenshot shop-sections-01-all
+press CUp
+wait 40
+expect shop-section 1                    # WEAPONS
+screenshot shop-sections-02-weapons
+press Z                                  # Appraise, now on Z
+wait 40
+expect widgets 2                         # (the box over the shop)
+press A                                  # (closed)
+wait 40
+press CUp
+wait 40
+expect shop-section 2                    # ARMOR (he sells none: an empty list)
+press CUp
+wait 40
+expect shop-section 3                    # ITEMS (his potions)
+press CUp
+wait 40
+expect shop-section 0                    # round to ALL
+press CUp
+wait 40
+expect shop-section 1                    # WEAPONS again
+press A                                  # buy its first line
+wait 60
+press B                                  # (keep it, if the equip question came)
+wait 40
+shop-log
+expect game 7

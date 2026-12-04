@@ -41,6 +41,7 @@
 // PORT (U98d-f): the inventory's section tabs (WidgetInvShop::PortTabsLook)
 #define PORT_TABS_Y 78
 #define PORT_TABS_GAP 5
+#define PORT_TABS_SHOP_Y 190   // (U100) a shop's, under its value lines
 #define PORT_TABS_HINT "(\x83)"        // (U98f, Jeremy's report 2026-12-03-195456: "the 'Y' could be a little bigger ...
 #define PORT_TABS_HINT_SCALE 0.95f    // with (Y)": the button in brackets, near the font's own size)
 
@@ -134,17 +135,14 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 sectio
             this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
             this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
             this->TitleWidget->SetCoords(158, 85);
-            this->portTabsHint = WClipTXTSafe((char*)PORT_TABS_HINT);
-            this->portTabsHint->boundX1 = SCREEN_WIDTH;
-            this->Link(this->portTabsHint);
-            static const char* const kTabs[PORT_INV_SECTIONS] = {"ALL", "WEAPONS", "ARMOR", "ITEMS", "KEY"};
-            for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
-                this->portTabs[s] = WClipTXTSafe((char*)kTabs[s]);
-                this->portTabs[s]->boundX1 = SCREEN_WIDTH;
-                this->Link(this->portTabs[s]);
-            }
-            PortTabsLook();
+            PortMakeTabs(PORT_INV_SECTIONS, 70, PORT_TABS_Y);
         }
+    } else if (gGlobals.pause.Shopkeep != (ItemID)Item_NONE && Port_InvSectionsOn()) {
+        // PORT (U100, Q91; Jeremy's report 2026-12-03-200633: "the Buy having sub categories like the inventory would
+        // be shopping a million times easier"): a shop's own list (not a treasure's) gets the tabs too, ALL WEAPONS
+        // ARMOR ITEMS (shops sell no key items), in the empty space at the bottom of its panel under the value lines
+        // (the Buy title fills the panel's top); Y (C-up) on the shop's side or a click changes it (WidgetBarter)
+        PortMakeTabs(PORT_INV_KEY, 68, PORT_TABS_SHOP_Y);
     }
     this->scrollMenu = NULL;
     InitMenu();
@@ -167,6 +165,22 @@ bool WidgetInvShop::PortShows(ItemInstance* item) {
 // PORT (U98d, Q89): the tabs' look: the shown section in the title's red, the others in the page's brown, faded;
 // their scale and places (in the lists' narrow font, as drawn) so the row fits the list's width, centred under the
 // page's area at kTabsY (just over the title's upper line: the HitPoints, Level and Gold block ends above it)
+// (U100) The tabs and the (Y) before them: `count` of the sections from ALL, centred at posX + `cx`, at `y`.
+void WidgetInvShop::PortMakeTabs(u8 count, s16 cx, s16 y) {
+    static const char* const kTabs[PORT_INV_SECTIONS] = {"ALL", "WEAPONS", "ARMOR", "ITEMS", "KEY"};
+    this->portTabsCount = count;
+    this->portTabsCX = cx;
+    this->portTabsY = y;
+    this->portTabsHint = WClipTXTSafe((char*)PORT_TABS_HINT);
+    this->portTabsHint->boundX1 = SCREEN_WIDTH;
+    this->Link(this->portTabsHint);
+    for (u8 s = 0; s < count; s++) {
+        this->portTabs[s] = WClipTXTSafe((char*)kTabs[s]);
+        this->portTabs[s]->boundX1 = SCREEN_WIDTH;
+        this->Link(this->portTabs[s]);
+    }
+    PortTabsLook();
+}
 void WidgetInvShop::PortTabsLook() {
     if (!this->portTabs[0]) return;
     SlimFont;
@@ -175,14 +189,14 @@ void WidgetInvShop::PortTabsLook() {
     for (int pass = 0; pass < 2; pass++) {
         total = this->portTabsHint ? Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +
                                      PORT_TABS_GAP : 0;
-        for (u8 s = 0; s < PORT_INV_SECTIONS; s++)
+        for (u8 s = 0; s < this->portTabsCount; s++)
             total += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), scale) +
                      (s ? PORT_TABS_GAP : 0);
         if (total <= 136) break;
         scale *= 136.0f / total;   // (narrower: the row's width at most 136)
     }
     NormalFont;
-    if (this->portTabsWidth != (s16)total) Port_Log("inventory tabs: %d wide at %.2f", total, scale);
+    if (this->portTabsWidth != (s16)total) Port_Log("inventory tabs (%d): %d wide at %.2f", this->portTabsCount, total, scale);
     this->portTabsWidth = (s16)total;
     this->portTabsScale = scale;
     if (this->portTabsHint) {
@@ -190,7 +204,7 @@ void WidgetInvShop::PortTabsLook() {
         t->scale.x = t->scale.y = PORT_TABS_HINT_SCALE;
         this->portTabsHint->SetColor(127, 71, 61, 255);
     }
-    for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
+    for (u8 s = 0; s < this->portTabsCount; s++) {
         WidgetSubstruct_ClipText* t = (WidgetSubstruct_ClipText*)this->portTabs[s]->substruct;
         t->scale.x = t->scale.y = scale;
         if (s == this->portSection) this->portTabs[s]->SetColor(130, 40, 30, 255);
@@ -199,16 +213,16 @@ void WidgetInvShop::PortTabsLook() {
 }
 void WidgetInvShop::PortTabsPlace() {
     if (!this->portTabs[0]) return;
-    s16 x = this->posX + 70 - this->portTabsWidth / 2;   // (centred where the title is: posX + 70)
+    s16 x = this->posX + this->portTabsCX - this->portTabsWidth / 2;   // (centred: the inventory's on its title)
     SlimFont;
     if (this->portTabsHint) {   // (U98e) the C-up button first
-        this->portTabsHint->SetCoords(x, PORT_TABS_Y - 2);   // (bigger: 2 higher, its middle on the row's)
+        this->portTabsHint->SetCoords(x, this->portTabsY - 2);   // (bigger: 2 higher, its middle on the row's)
         this->portTabsHint->boundX0 = this->boundX0;
         this->portTabsHint->boundX1 = this->boundX1;
         x += Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) + PORT_TABS_GAP;
     }
-    for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
-        this->portTabs[s]->SetCoords(x, PORT_TABS_Y);
+    for (u8 s = 0; s < this->portTabsCount; s++) {
+        this->portTabs[s]->SetCoords(x, this->portTabsY);
         this->portTabs[s]->boundX0 = this->boundX0;
         this->portTabs[s]->boundX1 = this->boundX1;
         x += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), this->portTabsScale) +
@@ -218,7 +232,7 @@ void WidgetInvShop::PortTabsPlace() {
 }
 // The section shown (port/inv_sections.h): the rows made again for it, the tabs lit.
 void WidgetInvShop::PortSetSection(u8 section) {
-    if (section >= PORT_INV_SECTIONS || section == this->portSection) return;
+    if (section >= this->portTabsCount || section == this->portSection) return;
     this->portSection = section;
     PortRebuild();
     PortTabsLook();

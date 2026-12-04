@@ -137,7 +137,13 @@ void Port_ShopEquipAsk(u16 id) {
 
 void Port_ShopEquipZ() {
     WidgetBarter* barter = Barter();
-    if (!barter || barter->description != barter->partyList) return;   // (the shop's side: nothing)
+    if (!barter) return;
+    // (U100, Q91) the shop's side: with its section tabs Y is theirs, so Appraise (the ROM's C-up) is Z there
+    if (barter->description == barter->itemWidget) {
+        if (barter->itemWidget->portTabs[0]) barter->PortAppraise();
+        return;
+    }
+    if (barter->description != barter->partyList) return;
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
     if (!row || row->AFunc()) return;   // (none, or worn: nothing)
     Port_ShopEquip(((ItemInstance*)row->ZFunc())->id);
@@ -145,7 +151,11 @@ void Port_ShopEquipZ() {
 
 const char* Port_ShopEquipHint() {
     WidgetBarter* barter = Barter();
-    if (!barter || barter->description != barter->partyList || barter->invType != 0) return " ";
+    if (!barter || barter->invType != 0) return " ";
+    // (U100) the shop's side with its tabs: Appraise is Z there
+    if (barter->description == barter->itemWidget)
+        return barter->itemWidget->portTabs[0] && barter->itemWidget->scrollMenu->AFunc() ? "APPRAISE \x87" : " ";
+    if (barter->description != barter->partyList) return " ";
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
     if (!row || row->AFunc() || !Port_ShopEquipOffer(((ItemInstance*)row->ZFunc())->id)) return " ";
     return "EQUIP \x87";

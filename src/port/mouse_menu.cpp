@@ -240,6 +240,14 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 }
                 return 0;
             }
+            if (e.index >= 410 && e.index < 415) {   // (U100) a shop's section tab
+                if (click && doll->barter_widget) {
+                    doll->barter_widget->itemWidget->PortSetSection((u8)(e.index - 410));
+                    doll->barter_widget->PortSectionShown();
+                    Port_Log("mouse: shop section %d", e.index - 410);
+                }
+                return 0;
+            }
             if (e.index == 200) return click ? kDLeft : 0;   // the list's title: the next list (as Left)
             if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
             if (e.index == 301) return click ? kR : 0;
@@ -332,6 +340,14 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
             if (BaseWidget* t = doll->lists->invMenu->portTabs[s])
                 Port_MouseTarget(PORT_MOUSE_PARTY, t, 400 + s, t->posX - 2, t->posY - 1, t->posX + 2 +
                                  doll->lists->invMenu->portTabsScale * t->GetWidth(), t->posY + 9);
+    // (U100) a shop's section tabs: that section of its list
+    if (doll->barter_widget && doll->barter_widget->itemWidget && doll->barter_widget->itemWidget->portTabs[0]) {
+        WidgetInvShop* shop = doll->barter_widget->itemWidget;
+        for (int s = 0; s < shop->portTabsCount; s++)
+            if (BaseWidget* t = shop->portTabs[s])
+                Port_MouseTarget(PORT_MOUSE_PARTY, t, 410 + s, t->posX - 2, t->posY - 1,
+                                 t->posX + 2 + shop->portTabsScale * t->GetWidth(), t->posY + 9);
+    }
     // the shown list's title: the next list (not in a shop, where Left and Right pick the side)
     if (!doll->barter_widget && doll->lists && doll->lists->menuCount > 1)
         if (WidgetTrainShop* list = doll->lists->menus[doll->lists->menuIndex])

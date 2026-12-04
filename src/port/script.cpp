@@ -55,7 +55,7 @@ enum class Op {
     HeapPoison,   // (the test audit, B83)
     Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection };
 
 struct Command {
     Op op;
@@ -148,6 +148,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "menu-list") *w = What::MenuList;   // (U46c) the party page: the list shown, the member, the weapon
     else if (s == "member") *w = What::Member;
     else if (s == "weapon") *w = What::Weapon;
+    else if (s == "shop-section") *w = What::ShopSection;   // (U100) a shop's section shown (0 ALL .. 3 ITEMS; -1)
     else if (s == "inv-section") *w = What::InvSection;   // (U98d) the inventory's section shown (0 ALL .. 4 KEY; -1)
     else if (s == "shop-equips") *w = What::ShopEquips;   // (U99) gear put on in a shop this run (port/shop_equip.h)
     else if (s == "target") *w = What::Target;   // (U46e) the fighter chosen as a target (-1: not choosing)
@@ -208,11 +209,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Target: return Port_MouseBattleCursor();
     case What::ShopEquips: return Port_ShopEquipCount();
     case What::InvSection: return Port_ToolsInvSection();
+    case What::ShopSection: return Port_ToolsShopSection();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section"};
     return kNames[(int)w];
 }
 
