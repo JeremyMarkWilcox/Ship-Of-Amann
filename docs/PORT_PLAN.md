@@ -3444,6 +3444,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   down, so a row's width jumps between close scales: the old one-step guess could land far off). Measured with four
   members: his party (Alaron, Abrecan, Rheda, Brenna) 0.65; the longest names (Abrecan, Donovan, Farris) 0.57; the
   inventory's row 0.73, the shop's 0.75.
+- [x] **U102. Skills in sections: ALL, COMBAT, OTHER** (2026-12-03; tracker Q93; Jeremy's report 2026-12-03-200823:
+  "With organizing skills maybe we could do a combat skill, verse non combat skill sections?"; Wizard in OTHER, his
+  OK). The tabs moved from `WidgetInvShop` to its base `WidgetTrainShop` (`TrainShop.cpp`: `PortMakeTabs`,
+  `PortTabsLook`, `PortTabsPlace`, `PortSetSection`, which calls the list's virtual `PortSectionChanged` for its rows;
+  `WidgetTrainShop::Tick` places them); the inventory's and the shops' work as before. With INVENTORY SECTIONS the
+  member's skill list (`WidgetSkillTrain(false)`: the party page, a trainer's, after a battle) gets ALL COMBAT OTHER
+  over its SKILLS title (the picture at 0.72 between its lines, as INVENTORY); `PortSkillShown`: COMBAT is the weapons,
+  the shield and Warrior, OTHER the rest. One section for the menu (`sPortSkillSection`, ALL as each opens): at a
+  trainer his skills' list follows the member's (made again, the lesson and its costs again as a member change does).
+  Y (`WidgetDollMenu::CUpFunc`: now any shown list with tabs) or a click (mouse_menu.cpp: the shown list's tabs).
+  The controls pop-up: MENU "Inventory or skills section", TRAINER "Skills section" (C-up). `expect skill-section`;
+  the log's "skills section N: n rows". New script `skill-sections` (on the check everything list): the party page's
+  skills (COMBAT 5 rows, OTHER 3, ALL 8), then Becan's trainer (COMBAT: his 6 lessons to 4: Warrior, Hafted, Missile,
+  Shield). Linux: 462 checks; `skill-sections`, `inventory-sections`, `shop-sections`, `shop-member-tabs`,
+  `mouse-party`, `shop-tour-tools`, `mouse-shops`, `menus` pass. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

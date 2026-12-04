@@ -128,6 +128,7 @@ script inventory-sections
 script shop-equip
 script shop-sections
 script shop-member-tabs
+script skill-sections
 script terminor-shop
 script throw-target
 script tools-encounter

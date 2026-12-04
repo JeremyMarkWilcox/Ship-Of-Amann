@@ -33,6 +33,22 @@ class WidgetTrainShop : public WidgetMenu{
     virtual void Purchase(u16,u8) = 0;
     virtual u32 GetGoldPrice(u16) = 0;
     virtual s32 GetExpPrice(u16) = 0;
+    // PORT (U98d-U102): a list's section tabs, over its title or under its panel (the inventory's, a shop's lists, the
+    // skills'): "(Y)" then the sections' names, the one shown lit; Y (C-up) or a click shows another (PortSetSection,
+    // which calls the list's PortSectionChanged for its rows)
+    u8 portSection = 0;      // the section shown (0 ALL: everything)
+    WidgetClipText* portTabs[6] = {};   // the tabs (none: no tabs)
+    WidgetClipText* portTabsHint = NULL;   // the C-up button's icon before them
+    u8 portTabsCount = 0;    // how many tabs
+    s16 portTabsCX = 70, portTabsY = 78;   // the row's centre (from posX) and its y
+    s16 portTabsLeft = -32768, portTabsMaxW = 136;   // where the row may start (from posX), its widest
+    s16 portTabsWidth = 0;
+    float portTabsScale = 1.0f;
+    void PortSetSection(u8 section);
+    virtual void PortSectionChanged() {}
+    void PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* labels = NULL);
+    void PortTabsLook();
+    void PortTabsPlace();
 };
 //Widget for Inventory item entry
 class SMIItem:public BaseWidget{
@@ -66,23 +82,12 @@ class WidgetInvShop: public WidgetTrainShop{
     class DollEquipmentMenu* dollMenu;
     u16 inventorySize;
     u16 pad9a;   // (alignment)
-    u8 portSection = 0;      // PORT (U98, port/inv_sections.h): the section shown (0 ALL: every item)
-    WidgetClipText* portTabs[6] = {};   // PORT (U98d): the party page's section tabs (none: no tabs)
-    WidgetClipText* portTabsHint = NULL;   // PORT (U98e): the C-up button's icon before them
-    u8 portTabsCount = 0;    // PORT (U100): how many tabs (5 the inventory, 4 a shop: no KEY)
-    s16 portTabsCX = 70, portTabsY = 78;   // PORT (U100): the row's centre (from posX) and its y
-    s16 portTabsLeft = -32768, portTabsMaxW = 136;   // PORT (U101b): where the row may start (from posX), its widest
-    s16 portTabsWidth = 0;
-    float portTabsScale = 1.0f;
     WidgetInvShop(IInventory* inv, class DollEquipmentMenu* doll, u8 portSection = 0);
     void PortRebuild();      // PORT (U98): the rows made again from the party and the inventory
     bool PortShows(ItemInstance* item, u8 owner);   // PORT (U98): does this list show the item? (owner: 0xFF the pack)
     bool portByOwner = false;   // PORT (U101): a shop's party list by owner: portSection a member (or past them: the pack)
     void PortOwnerTabs();
-    void PortSetSection(u8 section);      // PORT (U98d): show another section (C-up, a tab clicked)
-    void PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* labels = NULL);
-    void PortTabsLook();
-    void PortTabsPlace();
+    void PortSectionChanged();   // PORT (U98d): the rows for the section now shown
     ~WidgetInvShop();
     void InitMenu();
     u32 unk();
@@ -121,6 +126,7 @@ class WidgetSkillTrain:public WidgetTrainShop{
     void Purchase(u16 id, u8 member);
     void Confirm(u16 id, u16 teacherLV);
     u32 GetNumber();
+    void PortSectionChanged();   // PORT (U102): ALL, COMBAT or OTHER (both the member's list and the trainer's)
 };
 
 class WidgetSkillInfo: public BaseWidget{

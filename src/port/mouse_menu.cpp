@@ -234,9 +234,9 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 return kA;
             }
             if (e.index >= 400 && e.index < 405) {   // (U98d) a section tab: that section
-                if (click && doll->lists && doll->lists->invMenu) {
-                    doll->lists->invMenu->PortSetSection((u8)(e.index - 400));
-                    Port_Log("mouse: inventory section %d", e.index - 400);
+                if (click && doll->lists && doll->lists->menus[doll->lists->menuIndex]) {
+                    doll->lists->menus[doll->lists->menuIndex]->PortSetSection((u8)(e.index - 400));
+                    Port_Log("mouse: list section %d", e.index - 400);
                 }
                 return 0;
             }
@@ -344,13 +344,13 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
         for (int s = 0; s < 15; s++)
             if (BaseWidget* w = d->icons[s])
                 Port_MouseTarget(PORT_MOUSE_PARTY, w, 100 + s, w->posX, w->posY, w->posX + 16, w->posY + 16);
-    // (U98d) INVENTORY SECTIONS' tabs over the inventory's title: that section
-    if (doll->lists && doll->lists->invMenu && doll->lists->invMenu->portTabs[0] && !doll->barter_widget &&
-        doll->lists->menus[doll->lists->menuIndex] == doll->lists->invMenu)
-        for (int s = 0; s < 5; s++)
-            if (BaseWidget* t = doll->lists->invMenu->portTabs[s])
-                Port_MouseTarget(PORT_MOUSE_PARTY, t, 400 + s, t->posX - 2, t->posY - 1, t->posX + 2 +
-                                 doll->lists->invMenu->portTabsScale * t->GetWidth(), t->posY + 9);
+    // (U98d, U102) INVENTORY SECTIONS' tabs over the shown list's title (the inventory, the skills): that section
+    if (doll->lists && !doll->barter_widget)
+        if (WidgetTrainShop* shown = doll->lists->menus[doll->lists->menuIndex])
+            for (int s = 0; s < shown->portTabsCount; s++)
+                if (BaseWidget* t = shown->portTabs[s])
+                    Port_MouseTarget(PORT_MOUSE_PARTY, t, 400 + s, t->posX - 2, t->posY - 1, t->posX + 2 +
+                                     shown->portTabsScale * t->GetWidth(), t->posY + 9);
     // (U100) a shop's section tabs: that section of its list
     if (doll->barter_widget && doll->barter_widget->itemWidget && doll->barter_widget->itemWidget->portTabs[0]) {
         WidgetInvShop* shop = doll->barter_widget->itemWidget;

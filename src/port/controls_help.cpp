@@ -61,7 +61,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "Back", kB },
         { "Pages", kL | kR },
         { "Another member", kCLeft | kCRight },
-        { "Inventory section", kCUp },   // (U98d: with INVENTORY SECTIONS)
+        { "Inventory or skills section", kCUp },   // (U98d, U102: with INVENTORY SECTIONS)
         { "Item details, hold", kCDown },
         { "Close the menu", kStart } } },
     { "SHOP",
@@ -74,7 +74,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "Another member", kCLeft | kCRight },   // (U97)
         { "Item details, hold", kCDown },
         { "Leave", kB } } },
-    { "TRAINER", { kMove, { "Train", kA }, { "Details, hold", kCDown }, { "Leave", kB } } },
+    { "TRAINER", { kMove, { "Train", kA }, { "Skills section", kCUp }, { "Details, hold", kCDown }, { "Leave", kB } } },   // (U102)
     { "CONVERSATION",
       { { "Next line, answer", kA },
         { "Pick an answer", 0, "D-pad or left stick", "Arrows or W A S D" },

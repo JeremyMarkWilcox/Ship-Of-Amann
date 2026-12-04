@@ -1,0 +1,61 @@
+# U102 (tracker Q93; Jeremy's report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
+# non combat skill sections?"): with INVENTORY SECTIONS the skill lists show ALL, COMBAT (weapons, shield, Warrior) or
+# OTHER (the rest, Wizard among them); the member's list has the tabs, Y (C-up) or a click for the next; a trainer's
+# own list follows. The party page's skills (the log's "skills section" lines count the rows), then Becan's trainer
+# in Erromon. Screenshots skill-sections-01 to -03. About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\skill-sections.txt
+
+skip-splash
+inventory sections
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+cheat exp 2000
+wait 60
+press Start                              # the pause menu
+wait-until game 8 timeout 300
+wait 90
+press R                                  # the party page
+wait 120
+press DLeft                              # the spells
+wait 60
+press DLeft                              # the skills
+wait 60
+expect menu-list 2
+expect skill-section 0                   # ALL
+screenshot skill-sections-01-all
+press CUp
+wait 40
+expect skill-section 1                   # COMBAT
+screenshot skill-sections-02-combat
+press CUp
+wait 40
+expect skill-section 2                   # OTHER
+press CUp
+wait 40
+expect skill-section 0                   # round to ALL
+press Start                              # closed
+wait-until game 1 timeout 300
+wait 60
+warp 7 5 3 10 14                         # Becan's shop
+wait 300
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 2                                 # "I could a use a new axe."
+wait-until answer 0 timeout 900
+press-until line 17 A every 60 timeout 1200   # "...as a trainer now and then." (the answers)
+wait 30
+answer 2                                 # "I'll train."
+wait-until answer 0 timeout 900
+press-until game 5 A every 60 timeout 1200   # his reply, then the trainer
+wait 120
+trainer-log                              # (the skills lists shown first: his and the member's)
+expect skill-section 0
+press CUp
+wait 40
+expect skill-section 1                   # COMBAT: the member's list and his
+screenshot skill-sections-03-trainer
+trainer-log
+press-until game 1 B every 60 timeout 1200

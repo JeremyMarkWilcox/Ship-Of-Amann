@@ -5400,3 +5400,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - U101b: the party list's tab row 12 in and fitted (`src/ui/menus/shops/InvShop.cpp`, `include/ui/widgets/WidgetTrainShop.h`;
   244 files built again on Linux); 462 checks; `shop-member-tabs`, `inventory-sections`, `shop-sections` pass; four
   members with the longest names: the row at 0.57.
+
+## 2026-12-03: U102, skills in sections (Q93)
+- `include/ui/widgets/WidgetTrainShop.h`, `src/ui/menus/shops/TrainShop.cpp`, `src/ui/menus/shops/InvShop.cpp`,
+  `src/ui/menus/shops/SkillTrain.cpp`, `src/ui/menus/party/DollMenuControl.cpp`, `src/port/mouse_menu.cpp`,
+  `src/port/tools.cpp`, `include/port/tools.h`, `src/port/script.cpp`, `src/port/controls_help.cpp`,
+  `tools/port/scripts/skill-sections.txt` (new), `tools/port/check/everything.txt`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`, `CHANGES.md`.
+- `WidgetTrainShop`'s layout changed: on Linux the 244 files that include it were built again.
+- Checked (Linux): 462 checks; `skill-sections`, `inventory-sections`, `shop-sections`, `shop-member-tabs`,
+  `mouse-party`, `shop-tour-tools`, `mouse-shops`, `menus` pass. Not seen: Windows.

@@ -31,6 +31,11 @@
 #include "gameclasses/CharSkills.h"
 #include "gameclasses/party.h"
 #include "lib/stringN64.h"
+#include "port/inv_sections.h"   // PORT (U102)
+#include "port/button_icons.h"
+#include "port/port_log.h"
+#include "ui/widgets/PauseWidget.h"
+#include "ui/widgets/DollMenu.h"
 
 #define LIST_LENGTH 24             // rows the list has room for
 #define MEMBER_ITEMS 12            // gear items checked for skill bonuses
@@ -40,18 +45,51 @@
 extern u32 gold_train_price;
 extern u32 exp_train_price;
 
+// PORT (U102, Q93; Jeremy's report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
+// non combat skill sections?"): with INVENTORY SECTIONS the skill lists show ALL, COMBAT (the weapons, the shield and
+// Warrior) or OTHER (the rest: Wizard among them, Jeremy: it has its uses outside a battle). The member's list has
+// the tabs (the party page, a trainer's, after a battle); the trainer's own list follows it. One section for both.
+static u8 sPortSkillSection = 0;
+static bool PortSkillShown(u8 kind, s32 index) {   // kind: 0 a skill, 1 a weapon, 2 the shield
+    if (sPortSkillSection == 0) return true;
+    bool combat = kind != 0 || index == SKILL_Warrior;
+    return sPortSkillSection == 1 ? combat : !combat;
+}
+
 // The member's skills, or the trainer's (istrainer).
 WidgetSkillTrain::WidgetSkillTrain(bool istrainer) : WidgetTrainShop() {
     this->isTraining = istrainer;
     this->partyPicker = gPartyPicker;
     if (!istrainer) {
+        sPortSkillSection = 0;   // PORT (U102): each menu opens on ALL
         this->TitleWidget = WidgetB8(BORG8_TitleSkills);
         this->TitleWidget->SetCoords(158, 81);
         this->Link(this->TitleWidget);
+        if (Port_InvSectionsOn()) {   // PORT (U102): the tabs over the title, the SKILLS picture smaller between its lines
+            static const char* const kTabs[3] = {"ALL", "COMBAT", "OTHER"};
+            this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
+            this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
+            this->TitleWidget->SetCoords(158, 85);
+            PortMakeTabs(3, 70, 78, kTabs);
+        }
     }
     this->SetColor(COLOR_RED1);
     this->scrollMenu = NULL;
     InitMenu();
+}
+
+// PORT (U102): another section: this list and, at a trainer, his skills' list again (his spells, then his skills).
+void WidgetSkillTrain::PortSectionChanged() {
+    sPortSkillSection = this->portSection;
+    InitMenu();
+    Port_Log("skills section %d: %d rows", this->portSection, (int)((WSMSub*)this->scrollMenu->substruct)->numChoices);
+    if (gGlobals.pause.BigAssMenu && gGlobals.pause.BigAssMenu->substruct && PauseSub->dollmenu)
+        if (WidgetMenuSpells* trainer = PauseSub->dollmenu->spells_widget)
+            if (trainer->count > 1 && trainer->SpellSkills[1] && trainer->SpellSkills[1] != this) {
+                ((WidgetSkillTrain*)trainer->SpellSkills[1])->InitMenu();
+                trainer->SetHighlight();   // (the lesson for the member's highlighted entry, its costs: as a member change does)
+                trainer->GetPrices();
+            }
 }
 
 // (Re)make the list, keeping the highlight and scroll position.
@@ -82,13 +120,14 @@ void WidgetSkillTrain::InitMenu() {
     this->Link(this->scrollMenu);
     SetArrows();
     if (skills) {
+        // (PORT U102: each only in its section, PortSkillShown)
         for (s32 i = 0; i < SKILLCOUNT; i++) {
-            if (skills->capSkillBaseMax(i) > 0) this->scrollMenu->Append(new WidgetSkillInfo(skills, i, 0));
+            if (skills->capSkillBaseMax(i) > 0 && PortSkillShown(0, i)) this->scrollMenu->Append(new WidgetSkillInfo(skills, i, 0));
         }
         for (s32 i = 0; i < WEAPONCOUNT; i++) {
-            if (skills->capWeaponBaseMax(i) > 0) this->scrollMenu->Append(new WidgetSkillInfo(skills, i, 1));
+            if (skills->capWeaponBaseMax(i) > 0 && PortSkillShown(1, i)) this->scrollMenu->Append(new WidgetSkillInfo(skills, i, 1));
         }
-        if (skills->capSheildBaseMax() > 0)
+        if (skills->capSheildBaseMax() > 0 && PortSkillShown(2, 0))
             this->scrollMenu->Append(new WidgetSkillInfo(skills, skills->capSheildBaseMax(), 2));
         if (sub->numChoices) {
             if (highlight) {
@@ -114,6 +153,7 @@ u32 WidgetSkillTrain::unk() {
 
 // Draws the children.
 Gfx* WidgetSkillTrain::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    Port_ButtonIconTintScope tint(127, 71, 61);   // PORT (U102): the tabs' (Y) in the page's brown, as the inventory's
     RENDERCHILDREN();
 }
 
