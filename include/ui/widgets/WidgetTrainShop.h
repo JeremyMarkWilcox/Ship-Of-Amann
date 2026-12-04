@@ -68,6 +68,7 @@ class WidgetInvShop: public WidgetTrainShop{
     u16 pad9a;   // (alignment)
     u8 portSection = 0;      // PORT (U98, port/inv_sections.h): the section shown (0 ALL: every item)
     WidgetClipText* portTabs[5] = {};   // PORT (U98d): the party page's section tabs (none: no tabs)
+    WidgetClipText* portTabsHint = NULL;   // PORT (U98e): the C-up button's icon before them
     s16 portTabsWidth = 0;
     float portTabsScale = 1.0f;
     WidgetInvShop(IInventory* inv, class DollEquipmentMenu* doll, u8 portSection = 0);

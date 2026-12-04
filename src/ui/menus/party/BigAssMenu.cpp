@@ -279,7 +279,8 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                     Port_Log("button icons: the DETAILS key cap at (%d, %d), the page's picture %d", w->posX + 281,
                              w->posY + 210, w->borg8 ? (int)w->borg8->head.index : -2);
                 }
-                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 292, w->posY + 221, cx0, cx1);
+                // (U98g, Jeremy's report 2026-12-03-195908: "add ()s around the K as well": 6 wider to the right for them)
+                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 298, w->posY + 221, cx0, cx1, true);
             }
         } else {
             // PORT (U60): only the page shown, at rest, gives the mouse its targets

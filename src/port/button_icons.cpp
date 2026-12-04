@@ -83,6 +83,14 @@ bool Port_ButtonIconFaceColour(const char* label, u8* r, u8* g, u8* b) {
     return false;
 }
 
+// (U98g) a plain colour for the labels drawn meanwhile (Port_ButtonIconTintScope), else the face buttons' own
+static bool sTint = false;
+static u8 sTintR, sTintG, sTintB;
+Port_ButtonIconTintScope::Port_ButtonIconTintScope(u8 r, u8 g, u8 b) : was(sTint), r0(sTintR), g0(sTintG), b0(sTintB) {
+    sTint = true, sTintR = r, sTintG = g, sTintB = b;
+}
+Port_ButtonIconTintScope::~Port_ButtonIconTintScope() { sTint = was, sTintR = r0, sTintG = g0, sTintB = b0; }
+
 bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, float scaleX, float scaleY, u8 alpha) {
     if (!sEnabled || chara < 0x7F || chara > 0x89 || !font || !font->currFont) return false;
     if (!sLabelsOk) Build();
@@ -104,7 +112,8 @@ bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, flo
     float left = x + (cellW * scaleX - labelW * sx) / 2.0f;
     float top = y + (font->charH * scaleY - font->charH * sy) / 2.0f;
     u8 r, g, b;
-    if (!Port_ButtonIconFaceColour(label, &r, &g, &b)) Font::GetButtonColor(chara - 0x7F, &r, &g, &b);
+    if (sTint) r = sTintR, g = sTintG, b = sTintB;   // (U98g)
+    else if (!Port_ButtonIconFaceColour(label, &r, &g, &b)) Font::GetButtonColor(chara - 0x7F, &r, &g, &b);
     Port_Image2DScope port2d(PORT_2D_TEXT);
     for (const char* p = label; *p; p++) {
         int index = Port_FontCellOf((u8)*p);
@@ -116,12 +125,17 @@ bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, flo
     return true;
 }
 
-Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int clipX0, int clipX1) {
+Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int clipX0, int clipX1, bool brackets) {
     FontStruct* font = gGlobals.scene.font;
     if (!sEnabled || chara < 0x7F || chara > 0x89 || !font || !font->currFont || x1 <= x0 || y1 <= y0) return g;
     if (!sLabelsOk) Build();
     const char* label = sLabels[Port_ControlsDevice() ? 1 : 0][chara - 0x7F];
     if (!label[0]) return g;
+    char wrapped[16];   // (U98g: "(K)")
+    if (brackets) {
+        snprintf(wrapped, sizeof wrapped, "(%s)", label);
+        label = wrapped;
+    }
     int labelW = 0;
     for (const char* p = label; *p; p++) {
         if (Port_FontCellOf((u8)*p) == PORT_FONT_NO_CELL) return g;

@@ -5370,3 +5370,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Two headers' layouts changed again: on Linux the 245 files that include them were built again.
 - Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `menus`, `shop-equip`, `gear-compare` pass; C-up in
   a battle's pause menu. Not seen: Windows.
+- U98e (the same day): the INVENTORY picture smaller between its lines with the tabs, the C-up icon before ALL:
+  `src/ui/menus/shops/InvShop.cpp`, `include/ui/widgets/WidgetTrainShop.h` (244 files built again on Linux); 462
+  checks; `inventory-sections`, `mouse-party`, `menus` pass.
+- U98f: the hint in brackets and bigger (`src/ui/menus/shops/InvShop.cpp`); 462 checks; `inventory-sections`,
+  `mouse-party` pass.
+- U98g: the (Y) brown and the DETAILS badge "(K)": `src/port/button_icons.cpp`, `include/port/button_icons.h`,
+  `src/ui/menus/shops/InvShop.cpp`, `src/ui/menus/party/BigAssMenu.cpp`; 462 checks; `inventory-sections`,
+  `mouse-party` pass.

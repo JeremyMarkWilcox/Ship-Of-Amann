@@ -3393,7 +3393,20 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   -1 without tabs). U98c's lower section titles went with the pages (the INVENTORY picture stays). `inventory-sections`
   goes through the sections with C-up, then Left / Right. Linux: 462 checks; `inventory-sections`, `mouse-party`,
   `menus`, `shop-equip`, `gear-compare` pass; C-up in a battle's pause menu. Not seen on Windows (the tabs' look and
-  place).
+  place). **U98e** (Jeremy's report 2026-12-03-193919: "a little overlap with the Inventory over it ... make the header
+  ... a little smaller to fit inside the lines ... add a (Y) hint ... to the left of All"): with the tabs, the INVENTORY
+  picture (87 x 17) drawn at 0.72 at y 85, its letters about 88 to 97, between the title's lines (they were 85 to 97,
+  over the upper line, as the game draws it); the C-up button's icon (font character 0x83: the player's own button
+  with BUTTON ICONS: YOURS) before ALL, the row then 133 wide at 0.69. His "up and down arrows do not show on the other
+  inventory sections": the game's scroll arrows show only while there is more above or below to scroll to (a short
+  section has none), as in every list: left as they are. **U98f** (report 2026-12-03-195456: "the 'Y' could be a
+  little bigger maybe just the Cap version with (Y)"): the hint is "(" the C-up button ")" at 0.95 (the tabs' scale is
+  their own), 2 higher; the gap between tabs 5; the row 136 wide at 0.74. **U98g** (report 2026-12-03-195908: "the Y
+  should be Brown like the K/ X at the bottom ... add ()s around the K as well"): `Port_ButtonIconTintScope`
+  (button_icons.h) gives the labels drawn in an icon's place one colour while it lives; the inventory list draws in it
+  with the page's brown (127, 71, 61), so (Y) is brown, not the face button's yellow; the painted DETAILS's badge reads
+  "(K)" (`Port_ButtonIconBadge`'s `brackets`, its box 6 wider to the right: 281-298). With BUTTON ICONS: ORIGINAL both
+  stay the N64's icons.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

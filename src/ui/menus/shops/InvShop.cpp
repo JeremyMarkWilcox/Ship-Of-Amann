@@ -34,8 +34,15 @@
 #include "port/enhance.h"   // PORT (stage L0): E01, the potion prices
 #include "port/inv_sections.h"   // PORT (U98, Q89)
 #include "port/port_log.h"
+#include "port/button_icons.h"   // PORT (U98g)
 #include <string>
 #include "ui/widgets/WidgetClipText.h"
+
+// PORT (U98d-f): the inventory's section tabs (WidgetInvShop::PortTabsLook)
+#define PORT_TABS_Y 78
+#define PORT_TABS_GAP 5
+#define PORT_TABS_HINT "(\x83)"        // (U98f, Jeremy's report 2026-12-03-195456: "the 'Y' could be a little bigger ...
+#define PORT_TABS_HINT_SCALE 0.95f    // with (Y)": the button in brackets, near the font's own size)
 
 #define MEMBER_ITEMS 15            // other items a party member can carry
 
@@ -119,6 +126,17 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 sectio
         // PORT (U98d, Q89): INVENTORY SECTIONS: the party page's inventory (the equipment screen's list) gets a row of
         // tabs over its title, ALL WEAPONS ARMOR ITEMS KEY, the one shown lit; C-up (or a click on a tab) changes it
         if (this->dollMenu && Port_InvSectionsOn()) {
+            // (U98e, Jeremy's report 2026-12-03-193919: "a little overlap with the Inventory over it ... make the
+            // header ... a little smaller to fit inside the lines": the INVENTORY picture at 0.72, its letters
+            // between the title's two lines, about 88 to 97; "add a (Y) hint ... to the left of All": the C-up
+            // button's icon, the player's own with BUTTON ICONS: YOURS)
+            Port_Log("inventory title: %d x %d", (int)this->TitleWidget->width, (int)this->TitleWidget->height);
+            this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
+            this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
+            this->TitleWidget->SetCoords(158, 85);
+            this->portTabsHint = WClipTXTSafe((char*)PORT_TABS_HINT);
+            this->portTabsHint->boundX1 = SCREEN_WIDTH;
+            this->Link(this->portTabsHint);
             static const char* const kTabs[PORT_INV_SECTIONS] = {"ALL", "WEAPONS", "ARMOR", "ITEMS", "KEY"};
             for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
                 this->portTabs[s] = WClipTXTSafe((char*)kTabs[s]);
@@ -149,25 +167,29 @@ bool WidgetInvShop::PortShows(ItemInstance* item) {
 // PORT (U98d, Q89): the tabs' look: the shown section in the title's red, the others in the page's brown, faded;
 // their scale and places (in the lists' narrow font, as drawn) so the row fits the list's width, centred under the
 // page's area at kTabsY (just over the title's upper line: the HitPoints, Level and Gold block ends above it)
-#define PORT_TABS_Y 78
-#define PORT_TABS_GAP 6
 void WidgetInvShop::PortTabsLook() {
     if (!this->portTabs[0]) return;
     SlimFont;
     float scale = 0.75f;
     int total = 0;
     for (int pass = 0; pass < 2; pass++) {
-        total = 0;
+        total = this->portTabsHint ? Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +
+                                     PORT_TABS_GAP : 0;
         for (u8 s = 0; s < PORT_INV_SECTIONS; s++)
             total += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), scale) +
                      (s ? PORT_TABS_GAP : 0);
-        if (total <= 128) break;
-        scale *= 128.0f / total;   // (narrower: the row's width at most 128)
+        if (total <= 136) break;
+        scale *= 136.0f / total;   // (narrower: the row's width at most 136)
     }
     NormalFont;
     if (this->portTabsWidth != (s16)total) Port_Log("inventory tabs: %d wide at %.2f", total, scale);
     this->portTabsWidth = (s16)total;
     this->portTabsScale = scale;
+    if (this->portTabsHint) {
+        WidgetSubstruct_ClipText* t = (WidgetSubstruct_ClipText*)this->portTabsHint->substruct;
+        t->scale.x = t->scale.y = PORT_TABS_HINT_SCALE;
+        this->portTabsHint->SetColor(127, 71, 61, 255);
+    }
     for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
         WidgetSubstruct_ClipText* t = (WidgetSubstruct_ClipText*)this->portTabs[s]->substruct;
         t->scale.x = t->scale.y = scale;
@@ -179,6 +201,12 @@ void WidgetInvShop::PortTabsPlace() {
     if (!this->portTabs[0]) return;
     s16 x = this->posX + 70 - this->portTabsWidth / 2;   // (centred where the title is: posX + 70)
     SlimFont;
+    if (this->portTabsHint) {   // (U98e) the C-up button first
+        this->portTabsHint->SetCoords(x, PORT_TABS_Y - 2);   // (bigger: 2 higher, its middle on the row's)
+        this->portTabsHint->boundX0 = this->boundX0;
+        this->portTabsHint->boundX1 = this->boundX1;
+        x += Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) + PORT_TABS_GAP;
+    }
     for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
         this->portTabs[s]->SetCoords(x, PORT_TABS_Y);
         this->portTabs[s]->boundX0 = this->boundX0;
@@ -305,6 +333,8 @@ u32 WidgetInvShop::unk() {
 
 // Draws the children.
 Gfx* WidgetInvShop::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    // PORT (U98g): the tabs' (Y) in the page's brown, as the painted DETAILS's (K) (port/button_icons.h)
+    Port_ButtonIconTintScope tint(127, 71, 61);
     RENDERCHILDREN();
 }
 
