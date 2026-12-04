@@ -3436,7 +3436,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   everything list): Becan's shop with Godric: ALARON (his three worn), GODRIC (two), PACK, Z there puts the Club on
   Alaron. Linux: 462 checks; `shop-member-tabs`, `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`,
   `inventory-sections`, `bug-b120-shop-members`, `price-details` pass. Not seen on Windows (the row and the SELL
-  title).
+  title). **U101b** (Jeremy's report 2026-12-03-204759: "shift the (Y) to the right and give it a little space ... use
+  the (4) longest names together to make sure it fits"): the (Y) sat under the shop panel's shadow (the row was centred
+  and started at the list's edge, x 159); the party list's row now starts 12 in (`portTabsLeft`) and is at most 142
+  wide as the font measures it (`portTabsMaxW`; it draws about 0.88 of that: his screenshot's row measured 139, drew
+  122), so it ends by x 300. The scale now steps down by 0.02 until the row fits (`GetWidthScaled` rounds each letter
+  down, so a row's width jumps between close scales: the old one-step guess could land far off). Measured with four
+  members: his party (Alaron, Abrecan, Rheda, Brenna) 0.65; the longest names (Abrecan, Donovan, Farris) 0.57; the
+  inventory's row 0.73, the shop's 0.75.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

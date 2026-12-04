@@ -71,6 +71,7 @@ class WidgetInvShop: public WidgetTrainShop{
     WidgetClipText* portTabsHint = NULL;   // PORT (U98e): the C-up button's icon before them
     u8 portTabsCount = 0;    // PORT (U100): how many tabs (5 the inventory, 4 a shop: no KEY)
     s16 portTabsCX = 70, portTabsY = 78;   // PORT (U100): the row's centre (from posX) and its y
+    s16 portTabsLeft = -32768, portTabsMaxW = 136;   // PORT (U101b): where the row may start (from posX), its widest
     s16 portTabsWidth = 0;
     float portTabsScale = 1.0f;
     WidgetInvShop(IInventory* inv, class DollEquipmentMenu* doll, u8 portSection = 0);

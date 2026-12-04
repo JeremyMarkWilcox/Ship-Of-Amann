@@ -40,6 +40,10 @@
 #include "ui/widgets/WidgetClipText.h"
 
 // PORT (U98d-f): the inventory's section tabs (WidgetInvShop::PortTabsLook)
+// (U101b) a text's width at `scale`, as the font measures it (each letter's width rounded down, as it draws them)
+static int PortTextW(const char* text, float scale) {
+    return Font::GetWidthScaled(gGlobals.scene.font, text, scale);
+}
 #define PORT_TABS_Y 78
 #define PORT_TABS_GAP 5
 #define PORT_TABS_SHOP_Y 190   // (U100) a shop's, under its value lines
@@ -191,14 +195,14 @@ void WidgetInvShop::PortTabsLook() {
     SlimFont;
     float scale = 0.75f;
     int total = 0;
-    for (int pass = 0; pass < 2; pass++) {
-        total = this->portTabsHint ? Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +
+    for (int pass = 0; pass < 20; pass++) {   // (U101b: in steps of 0.02: the font's scaled widths don't shrink evenly)
+        total = this->portTabsHint ? PortTextW(PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +
                                      PORT_TABS_GAP : 0;
         for (u8 s = 0; s < this->portTabsCount; s++)
-            total += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), scale) +
+            total += PortTextW(Utilities::GetWidgetText(this->portTabs[s]), scale) +
                      (s ? PORT_TABS_GAP : 0);
-        if (total <= 136) break;
-        scale *= 136.0f / total;   // (narrower: the row's width at most 136)
+        if (total <= this->portTabsMaxW) break;
+        scale -= 0.02f;   // (narrower: the row's width at most portTabsMaxW)
     }
     NormalFont;
     if (this->portTabsWidth != (s16)total) Port_Log("inventory tabs (%d): %d wide at %.2f", this->portTabsCount, total, scale);
@@ -219,18 +223,19 @@ void WidgetInvShop::PortTabsLook() {
 void WidgetInvShop::PortTabsPlace() {
     if (!this->portTabs[0]) return;
     s16 x = this->posX + this->portTabsCX - this->portTabsWidth / 2;   // (centred: the inventory's on its title)
+    if (x < this->posX + this->portTabsLeft) x = this->posX + this->portTabsLeft;   // (U101b)
     SlimFont;
     if (this->portTabsHint) {   // (U98e) the C-up button first
         this->portTabsHint->SetCoords(x, this->portTabsY - 2);   // (bigger: 2 higher, its middle on the row's)
         this->portTabsHint->boundX0 = this->boundX0;
         this->portTabsHint->boundX1 = this->boundX1;
-        x += Font::GetWidthScaled(gGlobals.scene.font, PORT_TABS_HINT, PORT_TABS_HINT_SCALE) + PORT_TABS_GAP;
+        x += PortTextW(PORT_TABS_HINT, PORT_TABS_HINT_SCALE) + PORT_TABS_GAP;
     }
     for (u8 s = 0; s < this->portTabsCount; s++) {
         this->portTabs[s]->SetCoords(x, this->portTabsY);
         this->portTabs[s]->boundX0 = this->boundX0;
         this->portTabs[s]->boundX1 = this->boundX1;
-        x += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), this->portTabsScale) +
+        x += PortTextW(Utilities::GetWidgetText(this->portTabs[s]), this->portTabsScale) +
              PORT_TABS_GAP;
     }
     NormalFont;
@@ -268,6 +273,12 @@ void WidgetInvShop::PortOwnerTabs() {
         this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
         this->TitleWidget->SetCoords(158, 85);
     }
+    // (U101b, Jeremy's report 2026-12-03-204759: "shift the (Y) to the right and give it a little space": the shop's
+    // panel and its shadow cover the list's first 8 or so; the row starts 12 in, at most 142 wide as the font measures
+    // it (it draws about 0.88 of that: 122 for a measured 139 in his screenshot, so it ends by x 300), smaller if the
+    // names need it: his party (Alaron, Abrecan, Rheda, Brenna) at 0.65, the longest (Abrecan, Donovan, Farris) 0.57)
+    this->portTabsLeft = 12;
+    this->portTabsMaxW = 142;
     PortMakeTabs(count, 70, PORT_TABS_Y, labels);
     PortRebuild();
 }

@@ -5397,3 +5397,6 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `WidgetInvShop` changed again: on Linux the 244 files that include it were built again.
 - Checked (Linux): 462 checks; `shop-member-tabs`, `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`,
   `inventory-sections`, `bug-b120-shop-members`, `price-details` pass. Not seen: Windows.
+- U101b: the party list's tab row 12 in and fitted (`src/ui/menus/shops/InvShop.cpp`, `include/ui/widgets/WidgetTrainShop.h`;
+  244 files built again on Linux); 462 checks; `shop-member-tabs`, `inventory-sections`, `shop-sections` pass; four
+  members with the longest names: the row at 0.57.
