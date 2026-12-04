@@ -2,7 +2,8 @@
 // items in the inventory. It may be best to honestly have more sections like Key Items, and even Items, Equipment.
 // Maybe even splitting up weapons and armor?"): INVENTORY (Options, Controls, the last line): SECTIONS (the default for
 // players; a script starts at ORIGINAL, U46g; script word `inventory original|sections`) or ORIGINAL.
-//  - The party page's inventory becomes five pages in the Left / Right slide, before the spells: ALL, WEAPONS, ARMOR
+//  - The party page's inventory becomes five pages: Right from ALL slides to WEAPONS, ARMOR, ITEMS, KEY ITEMS, then the
+//    stats, skills and spells (U98b, Jeremy 2026-12-03); Left from ALL to the spells, as the ROM. ALL, WEAPONS, ARMOR
 //    (armour, shields, helmets, cloaks, gloves, belts, boots, rings, amulets), ITEMS (potions, scrolls, wands, rope and
 //    banners, the crafting materials) and KEY ITEMS (keys, letters, maps and the story's other things). Jeremy chose
 //    pages over a button that cycles them: more presses, easier to understand. Each page is made again from the party

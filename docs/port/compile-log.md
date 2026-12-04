@@ -5355,3 +5355,8 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `WidgetBarter` gained a member: on Linux the 242 files that include it were built again.
 - Checked (Linux): 462 checks; `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`, `menus`,
   `price-details`, `bug-b120-shop-members`, `mouse-party` pass. Not seen: Windows.
+
+## 2026-12-03: U98b, the inventory's pages to the right of ALL (Q89)
+- `src/ui/menus/party/DollMenuLists.cpp`, `include/ui/widgets/DollMenu.h`, `include/port/inv_sections.h`,
+  `tools/port/scripts/inventory-sections.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `shop-equip`, `menus` pass. Not seen: Windows.

@@ -62,19 +62,13 @@ void DollMenuLists::InitMenu(DollEquipmentMenu* menu, u8 sel) {
     this->spellMenu = NULL;
     this->statMenu = NULL;
     this->oldList = NULL;
-    this->portInvPages = 0;   // PORT (U98)
+    this->portInvMask = 0;   // PORT (U98)
     this->partyPicker = picker;
     CLEAR(&this->menus);
     if (DefaultPauseState || CombatPauseState || BarterPauseState) {
         this->invMenu = new WidgetInvShop(PARTY->Inventory, menu);
         this->menus[this->menuCount++] = this->invMenu;
         if (BarterPauseState) goto lists_made;   // shopping: only the inventory
-        // PORT (U98, Q89): INVENTORY SECTIONS: four more pages after ALL (port/inv_sections.h); invMenu is the page
-        // last shown (LRToggle), which the equipment, a potion, crafting and the mouse work on
-        if (Port_InvSectionsOn())
-            for (u8 s = PORT_INV_WEAPONS; s < PORT_INV_SECTIONS; s++)
-                this->menus[this->menuCount++] = new WidgetInvShop(PARTY->Inventory, menu, s);
-        this->portInvPages = this->menuCount;
     }
     this->spellMenu = new WidgetSpellTrain(false);
     this->menus[this->menuCount++] = this->spellMenu;
@@ -83,6 +77,18 @@ void DollMenuLists::InitMenu(DollEquipmentMenu* menu, u8 sel) {
     if (gGlobals.pause.pauseMenuState != PauseMenuState_Train) {
         this->statMenu = new WidgetStatTrain();
         this->menus[this->menuCount++] = this->statMenu;
+    }
+    // PORT (U98, Q89): INVENTORY SECTIONS: four more pages (port/inv_sections.h), last and backwards (KEY ITEMS, ITEMS,
+    // ARMOR, WEAPONS), so Right from ALL slides to WEAPONS, ARMOR, ITEMS, KEY ITEMS (U98b, Jeremy 2026-12-03: "it
+    // should go Inventory -> Weapons -> Armor -> Items -> Key items"; Right goes back round the lists, Left on to the
+    // spells as the ROM). invMenu is the page last shown (LRToggle): the equipment, a potion, crafting and the mouse
+    // work on it.
+    if (this->invMenu && (DefaultPauseState || CombatPauseState) && Port_InvSectionsOn()) {
+        this->portInvMask = 1;
+        for (u8 s = PORT_INV_SECTIONS - 1; s >= PORT_INV_WEAPONS; s--) {
+            this->portInvMask |= (u8)(1 << this->menuCount);
+            this->menus[this->menuCount++] = new WidgetInvShop(PARTY->Inventory, menu, s);
+        }
     }
 lists_made:
     if (this->menuIndex >= this->menuCount) this->menuIndex = this->menuCount - 1;
@@ -206,7 +212,7 @@ void DollMenuLists::LRToggle(u8 dir) {
     if (next != this->menuIndex) {
         // PORT (U98, Q89): an inventory page slides in made again from the party (what was done on another shows),
         // and becomes the one the equipment and the rest work on
-        if (next < this->portInvPages && this->portInvPages > 1) {
+        if (this->portInvMask & (1 << next)) {
             WidgetInvShop* page = (WidgetInvShop*)this->menus[next];
             page->PortRebuild();
             this->invMenu = page;

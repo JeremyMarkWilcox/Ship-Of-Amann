@@ -3366,6 +3366,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Dagger into the pack). Linux: 462 checks; `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`,
   `menus`, `price-details`, `bug-b120-shop-members`, `mouse-party` pass. Not seen on Windows (the box's and the hint's
   look and place).
+- [x] **U98b. The inventory's pages to the right of ALL** (2026-12-03; tracker Q89; Jeremy: "it should go Inventory ->
+  Weapons -> Armor -> Items -> Key items. But instead it is that order from the left of Inventory and that is
+  awkward"). Left slides on to the next list (the ROM: the spells after the inventory), so U98's pages straight after
+  ALL were reached with Left. The four pages now go last and backwards (KEY ITEMS, ITEMS, ARMOR, WEAPONS): Right from
+  ALL goes back round to WEAPONS, ARMOR, ITEMS, KEY ITEMS, then the stats, skills and spells; Left from ALL to the
+  spells, as the ROM. `DollMenuLists::portInvMask` (a bit per list) marks the inventory's pages. Party page lists:
+  ALL 0, spells 1, skills 2, stats 3, KEY ITEMS 4, ITEMS 5, ARMOR 6, WEAPONS 7 (`expect menu-list`).
+  `inventory-sections` follows the new order. Linux: 462 checks; `inventory-sections`, `mouse-party`, `shop-equip`,
+  `menus` pass; the pages in a battle's pause menu by Right. Not seen on Windows.
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
