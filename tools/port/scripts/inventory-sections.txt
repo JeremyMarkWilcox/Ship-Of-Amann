@@ -1,7 +1,8 @@
 # U98 INVENTORY SECTIONS (tracker Q89; Options, Controls; SECTIONS for players, a script starts at ORIGINAL): the party
-# page's inventory as five pages: Right from ALL slides to WEAPONS, ARMOR, ITEMS, KEY ITEMS (U98b), Left to the spells;
+# page's inventory in sections, ALL, WEAPONS, ARMOR, ITEMS, KEY ITEMS, changed in place with C-up (U98d: tabs over the
+# title; Left / Right go to the spells, skills and stats as the N64);
 # every list grouped weapons, armour, items, key items; a shop's sell list without the key items it refuses. Alaron
-# with a potion, a scroll, herbs, a second sword, a key and a map: each page slid to (the log's "inventory page" line
+# with a potion, a scroll, herbs, a second sword, a key and a map: each section in turn (the log's "inventory page" line
 # lists its rows); on WEAPONS his sword taken off; then Becan's shop, whose sell list leaves out the
 # key but keeps the map. Screenshots inventory-sections-01 to -04 (build/dev44/screens/). About a minute and a half.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\inventory-sections.txt
@@ -23,31 +24,36 @@ wait 90
 press R                              # the party page
 wait 120
 expect pause 1
-expect menu-list 0                   # ALL
+expect menu-list 0                   # the inventory
+expect inv-section 0                 # ALL
 screenshot inventory-sections-01-all
-press DRight                         # (U98b: Right goes ALL, WEAPONS, ARMOR, ITEMS, KEY ITEMS; the lists' numbers:
-wait 60                              # ALL 0, the spells, skills, stats 1-3, KEY ITEMS 4 ... WEAPONS 7)
-expect menu-list 7                   # WEAPONS
-screenshot inventory-sections-02-weapons
-press A                              # his sword off (the page's first row: what he wears comes first)
+press CUp                            # the next section
 wait 40
-expect weapon 0                      # (the log: the page made again lists it in the pack when next slid to)
-press DRight
-wait 60
-expect menu-list 6                   # ARMOR
-press DRight
-wait 60
-expect menu-list 5                   # ITEMS
+expect inv-section 1                 # WEAPONS
+expect menu-list 0                   # (still the inventory: the sections change it in place)
+screenshot inventory-sections-02-weapons
+press A                              # his sword off (the first row: what he wears comes first)
+wait 40
+expect weapon 0                      # (the log: the list made again lists it in the pack)
+press CUp
+wait 40
+expect inv-section 2                 # ARMOR
+press CUp
+wait 40
+expect inv-section 3                 # ITEMS
 screenshot inventory-sections-03-items
+press CUp
+wait 40
+expect inv-section 4                 # KEY ITEMS
+press CUp
+wait 40
+expect inv-section 0                 # round to ALL
+press DLeft                          # Left / Right: the other lists, as the N64 (the spells)
+wait 60
+expect menu-list 1
 press DRight
 wait 60
-expect menu-list 4                   # KEY ITEMS
-press DRight
-wait 60
-expect menu-list 3                   # then the stats
-press DLeft
-wait 60
-expect menu-list 4
+expect menu-list 0
 press Start                          # closed
 wait-until game 1 timeout 300
 wait 60

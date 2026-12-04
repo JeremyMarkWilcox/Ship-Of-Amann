@@ -61,6 +61,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
         { "Back", kB },
         { "Pages", kL | kR },
         { "Another member", kCLeft | kCRight },
+        { "Inventory section", kCUp },   // (U98d: with INVENTORY SECTIONS)
         { "Item details, hold", kCDown },
         { "Close the menu", kStart } } },
     { "SHOP",

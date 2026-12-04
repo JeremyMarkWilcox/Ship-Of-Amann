@@ -27,7 +27,6 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "audio/SFX.h"
-#include "port/inv_sections.h"   // PORT (U98)
 
 #define LIST_X 160                 // where the shown list sits
 #define LIST_Y 101
@@ -62,7 +61,6 @@ void DollMenuLists::InitMenu(DollEquipmentMenu* menu, u8 sel) {
     this->spellMenu = NULL;
     this->statMenu = NULL;
     this->oldList = NULL;
-    this->portInvMask = 0;   // PORT (U98)
     this->partyPicker = picker;
     CLEAR(&this->menus);
     if (DefaultPauseState || CombatPauseState || BarterPauseState) {
@@ -77,18 +75,6 @@ void DollMenuLists::InitMenu(DollEquipmentMenu* menu, u8 sel) {
     if (gGlobals.pause.pauseMenuState != PauseMenuState_Train) {
         this->statMenu = new WidgetStatTrain();
         this->menus[this->menuCount++] = this->statMenu;
-    }
-    // PORT (U98, Q89): INVENTORY SECTIONS: four more pages (port/inv_sections.h), last and backwards (KEY ITEMS, ITEMS,
-    // ARMOR, WEAPONS), so Right from ALL slides to WEAPONS, ARMOR, ITEMS, KEY ITEMS (U98b, Jeremy 2026-12-03: "it
-    // should go Inventory -> Weapons -> Armor -> Items -> Key items"; Right goes back round the lists, Left on to the
-    // spells as the ROM). invMenu is the page last shown (LRToggle): the equipment, a potion, crafting and the mouse
-    // work on it.
-    if (this->invMenu && (DefaultPauseState || CombatPauseState) && Port_InvSectionsOn()) {
-        this->portInvMask = 1;
-        for (u8 s = PORT_INV_SECTIONS - 1; s >= PORT_INV_WEAPONS; s--) {
-            this->portInvMask |= (u8)(1 << this->menuCount);
-            this->menus[this->menuCount++] = new WidgetInvShop(PARTY->Inventory, menu, s);
-        }
     }
 lists_made:
     if (this->menuIndex >= this->menuCount) this->menuIndex = this->menuCount - 1;
@@ -210,13 +196,6 @@ void DollMenuLists::LRToggle(u8 dir) {
         next = (this->menuIndex + this->menuCount - 1) % this->menuCount;
     }
     if (next != this->menuIndex) {
-        // PORT (U98, Q89): an inventory page slides in made again from the party (what was done on another shows),
-        // and becomes the one the equipment and the rest work on
-        if (this->portInvMask & (1 << next)) {
-            WidgetInvShop* page = (WidgetInvShop*)this->menus[next];
-            page->PortRebuild();
-            this->invMenu = page;
-        }
         this->menus[next]->posX = LIST_X - slide;
         this->slides.AddItem(new GuiAnimatorS16(&this->menus[next]->posX,
                                                this->menus[this->menuIndex]->posX, 20,

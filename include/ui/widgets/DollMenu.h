@@ -70,9 +70,8 @@ class DollEquipmentMenu: public WidgetMenu{
 
 class DollMenuLists: public WidgetMenu{
     public:
-    WidgetTrainShop* menus[8];  // PORT (U98): 8 (the ROM's 4), for INVENTORY SECTIONS' four more pages
+    WidgetTrainShop* menus[4];
     WidgetTrainShop* oldList;   // the list that slid out
-    u8 portInvMask;             // PORT (U98): which lists (bit per index) are the inventory's pages with SECTIONS
     u8 menuIndex;
     u8 partyPicker;
     u8 menuCount;

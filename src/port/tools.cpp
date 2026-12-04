@@ -1967,6 +1967,10 @@ int Port_ToolsMember() {   // (U97: a shop's too)
         return gPartyPicker;
     return PartyPage() ? gPartyPicker : -1;
 }
+int Port_ToolsInvSection() {   // (U98d) the party page's inventory section shown; -1 without tabs or not there
+    WidgetDollMenu* d = PartyPage();
+    return d && d->lists && d->lists->invMenu && d->lists->invMenu->portTabs[0] ? d->lists->invMenu->portSection : -1;
+}
 int Port_ToolsWeapon() {
     WidgetDollMenu* d = PartyPage();
     CharSheet* c = d && PARTY ? PARTY->Members[gPartyPicker] : nullptr;

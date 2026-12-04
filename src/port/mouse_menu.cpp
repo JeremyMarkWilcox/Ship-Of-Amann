@@ -233,6 +233,13 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 FastHighlight(doll->lists->invMenu->scrollMenu, entry);
                 return kA;
             }
+            if (e.index >= 400 && e.index < 405) {   // (U98d) a section tab: that section
+                if (click && doll->lists && doll->lists->invMenu) {
+                    doll->lists->invMenu->PortSetSection((u8)(e.index - 400));
+                    Port_Log("mouse: inventory section %d", e.index - 400);
+                }
+                return 0;
+            }
             if (e.index == 200) return click ? kDLeft : 0;   // the list's title: the next list (as Left)
             if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
             if (e.index == 301) return click ? kR : 0;
@@ -318,6 +325,13 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
         for (int s = 0; s < 15; s++)
             if (BaseWidget* w = d->icons[s])
                 Port_MouseTarget(PORT_MOUSE_PARTY, w, 100 + s, w->posX, w->posY, w->posX + 16, w->posY + 16);
+    // (U98d) INVENTORY SECTIONS' tabs over the inventory's title: that section
+    if (doll->lists && doll->lists->invMenu && doll->lists->invMenu->portTabs[0] && !doll->barter_widget &&
+        doll->lists->menus[doll->lists->menuIndex] == doll->lists->invMenu)
+        for (int s = 0; s < 5; s++)
+            if (BaseWidget* t = doll->lists->invMenu->portTabs[s])
+                Port_MouseTarget(PORT_MOUSE_PARTY, t, 400 + s, t->posX - 2, t->posY - 1, t->posX + 2 +
+                                 doll->lists->invMenu->portTabsScale * t->GetWidth(), t->posY + 9);
     // the shown list's title: the next list (not in a shop, where Left and Right pick the side)
     if (!doll->barter_widget && doll->lists && doll->lists->menuCount > 1)
         if (WidgetTrainShop* list = doll->lists->menus[doll->lists->menuIndex])

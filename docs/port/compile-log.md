@@ -5356,7 +5356,17 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Checked (Linux): 462 checks; `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`, `menus`,
   `price-details`, `bug-b120-shop-members`, `mouse-party` pass. Not seen: Windows.
 
-## 2026-12-03: U98b, the inventory's pages to the right of ALL (Q89)
-- `src/ui/menus/party/DollMenuLists.cpp`, `include/ui/widgets/DollMenu.h`, `include/port/inv_sections.h`,
+## 2026-12-03: U98b, the inventory's pages to the right of ALL (Q89); U98c, their titles 3 lower
+- `src/ui/menus/shops/InvShop.cpp`, `src/ui/menus/party/DollMenuLists.cpp`, `include/ui/widgets/DollMenu.h`, `include/port/inv_sections.h`,
   `tools/port/scripts/inventory-sections.txt`, `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
 - Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `shop-equip`, `menus` pass. Not seen: Windows.
+
+## 2026-12-03: U98d, the inventory's sections as tabs, changed with C-up (Q89)
+- `include/ui/widgets/DollMenu.h` and `src/ui/menus/party/DollMenuLists.cpp` (back as before U98),
+  `include/ui/widgets/WidgetTrainShop.h`, `src/ui/menus/shops/InvShop.cpp`, `src/ui/menus/party/DollMenuControl.cpp`,
+  `src/port/mouse_menu.cpp`, `src/port/tools.cpp`, `include/port/tools.h`, `src/port/script.cpp`,
+  `src/port/controls_help.cpp`, `include/port/inv_sections.h`, `tools/port/scripts/inventory-sections.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Two headers' layouts changed again: on Linux the 245 files that include them were built again.
+- Checked (Linux): 462 checks; `inventory-sections`, `mouse-party`, `menus`, `shop-equip`, `gear-compare` pass; C-up in
+  a battle's pause menu. Not seen: Windows.

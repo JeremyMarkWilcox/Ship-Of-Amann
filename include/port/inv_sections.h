@@ -2,18 +2,19 @@
 // items in the inventory. It may be best to honestly have more sections like Key Items, and even Items, Equipment.
 // Maybe even splitting up weapons and armor?"): INVENTORY (Options, Controls, the last line): SECTIONS (the default for
 // players; a script starts at ORIGINAL, U46g; script word `inventory original|sections`) or ORIGINAL.
-//  - The party page's inventory becomes five pages: Right from ALL slides to WEAPONS, ARMOR, ITEMS, KEY ITEMS, then the
-//    stats, skills and spells (U98b, Jeremy 2026-12-03); Left from ALL to the spells, as the ROM. ALL, WEAPONS, ARMOR
+//  - The party page's inventory (the pause menu's and a battle's) shows one section at a time: ALL, WEAPONS, ARMOR
 //    (armour, shields, helmets, cloaks, gloves, belts, boots, rings, amulets), ITEMS (potions, scrolls, wands, rope and
-//    banners, the crafting materials) and KEY ITEMS (keys, letters, maps and the story's other things). Jeremy chose
-//    pages over a button that cycles them: more presses, easier to understand. Each page is made again from the party
-//    as it slides in (what was done on another page shows).
+//    banners, the crafting materials) or KEY ITEMS (keys, letters, maps and the story's other things). U98d (Jeremy
+//    2026-12-03: too many lists at one level): a row of tabs over the INVENTORY title (ALL WEAPONS ARMOR ITEMS KEY, the
+//    one shown lit); C-up (or a click on a tab) goes to the next; Left / Right go between INVENTORY, SPELLS, SKILLS and
+//    STATS as the ROM. (U98 and U98b made each section a page of its own in the Left / Right slide.) The list is made
+//    again for the section (WidgetInvShop::PortSetSection).
 //  - Every list is grouped in that order (weapons, armour, items, key items last); ORIGINAL keeps the game's order
 //    (potions first, then weapons, wands, amulets ... with the keys and the materials last together).
 //  - A shop's sell list leaves out the key items it would refuse to buy (a map it buys stays: Jeremy, "it reveals your
 //    map and then you can sell it for gold").
-// CVar gAmannInvSections (1 SECTIONS). Code: src/port/inv_sections.cpp; DollMenuLists.cpp (the pages), InvShop.cpp
-// (each page's rows, its title, the order).
+// CVar gAmannInvSections (1 SECTIONS). Code: src/port/inv_sections.cpp; InvShop.cpp (the rows, the tabs, the order),
+// DollMenuControl.cpp (C-up), mouse_menu.cpp (the tabs clicked).
 #pragma once
 
 #include "typedefs.h"

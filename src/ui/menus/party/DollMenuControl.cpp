@@ -15,6 +15,10 @@
 #include "globals.h"
 #include "ui/widgets/DollMenu.h"
 #include "ui/widgets/WidgetBarter.h"
+#include "ui/widgets/WidgetTrainShop.h"
+#include "port/inv_sections.h"   // PORT (U98d)
+#include "audio/SFX.h"
+#define SFX_PORT_INV_SECTION 0x73D   // (the lists' slide, DollMenuLists.cpp)
 
 // Up: the trainer section, the barter screen or the lists, whichever is in charge.
 BaseWidget* WidgetDollMenu::UpFunc() {
@@ -66,6 +70,13 @@ BaseWidget* WidgetDollMenu::BFunc() {
 // C-up: appraise (barter screen only).
 BaseWidget* WidgetDollMenu::CUpFunc() {
     if (this->barter_widget) return this->barter_widget->CUpFunc();
+    // PORT (U98d, Q89): INVENTORY SECTIONS: on the inventory, the next section (ALL, WEAPONS, ARMOR, ITEMS, KEY)
+    if (this->lists && this->lists->invMenu && this->lists->invMenu->portTabs[0] && !this->lists->m80038bc0() &&
+        this->lists->menus[this->lists->menuIndex] == this->lists->invMenu) {
+        WidgetInvShop* inv = this->lists->invMenu;
+        inv->PortSetSection((u8)((inv->portSection + 1) % PORT_INV_SECTIONS));
+        PLAYSFX(SFX_PORT_INV_SECTION, 0, 1.0f, 30, 0);
+    }
     return NULL;
 }
 

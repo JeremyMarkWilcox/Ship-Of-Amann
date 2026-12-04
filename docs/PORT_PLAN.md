@@ -3374,7 +3374,26 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   spells, as the ROM. `DollMenuLists::portInvMask` (a bit per list) marks the inventory's pages. Party page lists:
   ALL 0, spells 1, skills 2, stats 3, KEY ITEMS 4, ITEMS 5, ARMOR 6, WEAPONS 7 (`expect menu-list`).
   `inventory-sections` follows the new order. Linux: 462 checks; `inventory-sections`, `mouse-party`, `shop-equip`,
-  `menus` pass; the pages in a battle's pause menu by Right. Not seen on Windows.
+  `menus` pass; the pages in a battle's pause menu by Right. Not seen on Windows. **U98c** (Jeremy's report
+  2026-12-03-191640: "Weapons and the other added letter headers need to go down just a tad so the top of the letters
+  are just below the top line"): a section page's title at y 84 (was 81, the INVENTORY picture's place, which stays);
+  in his screenshot the letters' tops sat on the rule at 86 (the line under them at 97).
+- [x] **U98d. The inventory's sections as tabs, changed with C-up** (2026-12-03; tracker Q89; Jeremy: "with the weapons
+  and etc adds there is a lot of things to scroll through with the same nest"; Claude's two levels, his OK: "if you use
+  a button like you say and add that as well it really goes together much better"). Replaces U98's and U98b's pages in
+  the Left / Right slide (`DollMenuLists` and `DollMenu.h` back as before U98: `menus[4]`, no page field): Left / Right
+  go between INVENTORY, SPELLS, SKILLS and STATS as the ROM; the inventory shows one section at a time, changed in place
+  (`WidgetInvShop::PortSetSection`: `portSection`, the rows made again, the highlight kept on its item when listed).
+  A row of tabs, ALL WEAPONS ARMOR ITEMS KEY, over the INVENTORY title (y 78, just above the title's upper line, under
+  Gold; the shown one in the title's red, the others in the page's brown, faded; the narrow font at 0.75: 127 wide,
+  centred on the title, smaller if a row would pass 128; they slide with the list). C-up on the inventory
+  (`WidgetDollMenu::CUpFunc`; it did nothing there) goes to the next, with the lists' slide sound; a click on a tab
+  goes to it (mouse_menu.cpp, targets 400-404). The pause menu's and a battle's party page; not a shop's (its sell list
+  stays ALL). The controls pop-up's MENU page: "Inventory section" (C-up). `expect inv-section <n>` (0 ALL .. 4 KEY;
+  -1 without tabs). U98c's lower section titles went with the pages (the INVENTORY picture stays). `inventory-sections`
+  goes through the sections with C-up, then Left / Right. Linux: 462 checks; `inventory-sections`, `mouse-party`,
+  `menus`, `shop-equip`, `gear-compare` pass; C-up in a battle's pause menu. Not seen on Windows (the tabs' look and
+  place).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

@@ -113,18 +113,20 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 sectio
     if (!isShop) {
         if (this->dollMenu == NULL && gGlobals.pause.Shopkeep != (ItemID)Item_NONE)
             this->TitleWidget = WidgetB8(BORG8_TitleSell);
-        else if (const char* name = Port_InvSectionTitle(section)) {
-            // PORT (U98): a section page's title in letters, in the pictures' red (a stand-in until a picture is
-            // painted for each: the Assets Needed tab)
-            WidgetClipText* text = WClipTXTSafe((char*)name);
-            ((WidgetSubstruct_ClipText*)text->substruct)->scale.x = 1.5f;
-            ((WidgetSubstruct_ClipText*)text->substruct)->scale.y = 1.5f;
-            text->SetColor(130, 40, 30, 255);
-            this->TitleWidget = text;
-        }
         else this->TitleWidget = WidgetB8(BORG8_TitleInventory);
         this->TitleWidget->SetCoords(158, 81);
         this->Link(this->TitleWidget);
+        // PORT (U98d, Q89): INVENTORY SECTIONS: the party page's inventory (the equipment screen's list) gets a row of
+        // tabs over its title, ALL WEAPONS ARMOR ITEMS KEY, the one shown lit; C-up (or a click on a tab) changes it
+        if (this->dollMenu && Port_InvSectionsOn()) {
+            static const char* const kTabs[PORT_INV_SECTIONS] = {"ALL", "WEAPONS", "ARMOR", "ITEMS", "KEY"};
+            for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
+                this->portTabs[s] = WClipTXTSafe((char*)kTabs[s]);
+                this->portTabs[s]->boundX1 = SCREEN_WIDTH;
+                this->Link(this->portTabs[s]);
+            }
+            PortTabsLook();
+        }
     }
     this->scrollMenu = NULL;
     InitMenu();
@@ -142,6 +144,57 @@ bool WidgetInvShop::PortShows(ItemInstance* item) {
     bool sellList = this->inventory != gGlobals.pause.shopInv && this->dollMenu == NULL &&
                     gGlobals.pause.Shopkeep != (ItemID)Item_NONE;
     return !(sellList && Port_InvSectionHideFromSale(item->id, (u32)(item->price * (1.0f - gBarterFloat) * 0.5f)));
+}
+
+// PORT (U98d, Q89): the tabs' look: the shown section in the title's red, the others in the page's brown, faded;
+// their scale and places (in the lists' narrow font, as drawn) so the row fits the list's width, centred under the
+// page's area at kTabsY (just over the title's upper line: the HitPoints, Level and Gold block ends above it)
+#define PORT_TABS_Y 78
+#define PORT_TABS_GAP 6
+void WidgetInvShop::PortTabsLook() {
+    if (!this->portTabs[0]) return;
+    SlimFont;
+    float scale = 0.75f;
+    int total = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        total = 0;
+        for (u8 s = 0; s < PORT_INV_SECTIONS; s++)
+            total += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), scale) +
+                     (s ? PORT_TABS_GAP : 0);
+        if (total <= 128) break;
+        scale *= 128.0f / total;   // (narrower: the row's width at most 128)
+    }
+    NormalFont;
+    if (this->portTabsWidth != (s16)total) Port_Log("inventory tabs: %d wide at %.2f", total, scale);
+    this->portTabsWidth = (s16)total;
+    this->portTabsScale = scale;
+    for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
+        WidgetSubstruct_ClipText* t = (WidgetSubstruct_ClipText*)this->portTabs[s]->substruct;
+        t->scale.x = t->scale.y = scale;
+        if (s == this->portSection) this->portTabs[s]->SetColor(130, 40, 30, 255);
+        else this->portTabs[s]->SetColor(127, 71, 61, 150);
+    }
+}
+void WidgetInvShop::PortTabsPlace() {
+    if (!this->portTabs[0]) return;
+    s16 x = this->posX + 70 - this->portTabsWidth / 2;   // (centred where the title is: posX + 70)
+    SlimFont;
+    for (u8 s = 0; s < PORT_INV_SECTIONS; s++) {
+        this->portTabs[s]->SetCoords(x, PORT_TABS_Y);
+        this->portTabs[s]->boundX0 = this->boundX0;
+        this->portTabs[s]->boundX1 = this->boundX1;
+        x += Font::GetWidthScaled(gGlobals.scene.font, Utilities::GetWidgetText(this->portTabs[s]), this->portTabsScale) +
+             PORT_TABS_GAP;
+    }
+    NormalFont;
+}
+// The section shown (port/inv_sections.h): the rows made again for it, the tabs lit.
+void WidgetInvShop::PortSetSection(u8 section) {
+    if (section >= PORT_INV_SECTIONS || section == this->portSection) return;
+    this->portSection = section;
+    PortRebuild();
+    PortTabsLook();
+    PortTabsPlace();
 }
 
 // PORT (U98): the rows made again from the party and the inventory (a section page as it slides in: what was done on
@@ -258,6 +311,7 @@ Gfx* WidgetInvShop::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
 // Runs the list part, then the children.
 u8 WidgetInvShop::Tick() {
     WidgetTrainShop::Tick();
+    PortTabsPlace();   // PORT (U98d): the tabs follow the list as it slides
     return TickChildren();
 }
 
