@@ -1,0 +1,44 @@
+# U101 (tracker Q92; Jeremy's report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
+# then a list at the end ... everything not worn by anyone and then you can toggle through the sections by (Y)"): with
+# INVENTORY SECTIONS a shop's party list goes by who has it: a tab per member (their names), then PACK (what nobody
+# wears: what can be sold); it opens on the member shown at the top; Y (C-up) on the party's side goes to the next.
+# Becan's shop with Alaron and Godric and a second weapon in the pack: each tab (the log's "inventory page" lines),
+# then on PACK Z puts the pack's first row (his Club) on Alaron. Screenshots shop-member-tabs-01 and -02. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\shop-member-tabs.txt
+
+skip-splash
+inventory sections
+start-game
+recruit Godric
+give 072A 1                              # a Gladius in the pack
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+expect sell-section 0                    # Alaron (the member shown)
+press DRight                             # the party's side
+wait 30
+screenshot shop-member-tabs-01-alaron
+press CUp
+wait 40
+expect sell-section 1                    # Godric
+press CUp
+wait 40
+expect sell-section 2                    # PACK
+screenshot shop-member-tabs-02-pack
+expect shop-equips 0
+press Z                                  # the pack's first row on Alaron (the member shown)
+wait 60
+expect shop-equips 1
+press CUp
+wait 40
+expect sell-section 0                    # round to Alaron: the log lists what he wears now
+expect game 7

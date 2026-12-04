@@ -36,6 +36,7 @@
 #include "port/port_log.h"
 #include "port/button_icons.h"   // PORT (U98g)
 #include <string>
+#include <cctype>
 #include "ui/widgets/WidgetClipText.h"
 
 // PORT (U98d-f): the inventory's section tabs (WidgetInvShop::PortTabsLook)
@@ -154,9 +155,12 @@ WidgetInvShop::~WidgetInvShop() {}
 
 // PORT (U98, Q89): does this page list the item? Its section (port/inv_sections.h); and with SECTIONS on, a shop's sell
 // list leaves out a key item the shop would refuse (as WidgetBarter::AFunc prices it).
-bool WidgetInvShop::PortShows(ItemInstance* item) {
+bool WidgetInvShop::PortShows(ItemInstance* item, u8 owner) {
     if (!item) return true;
-    if (!Port_InvSectionShows(this->portSection, item->id)) return false;
+    if (this->portByOwner) {   // (U101) a shop's party list by who has it: a member's tab, or the pack's (the last)
+        u8 want = this->portSection < PARTY->PartySize ? this->portSection : 0xFF;
+        if (owner != want) return false;
+    } else if (!Port_InvSectionShows(this->portSection, item->id)) return false;
     bool sellList = this->inventory != gGlobals.pause.shopInv && this->dollMenu == NULL &&
                     gGlobals.pause.Shopkeep != (ItemID)Item_NONE;
     return !(sellList && Port_InvSectionHideFromSale(item->id, (u32)(item->price * (1.0f - gBarterFloat) * 0.5f)));
@@ -166,8 +170,9 @@ bool WidgetInvShop::PortShows(ItemInstance* item) {
 // their scale and places (in the lists' narrow font, as drawn) so the row fits the list's width, centred under the
 // page's area at kTabsY (just over the title's upper line: the HitPoints, Level and Gold block ends above it)
 // (U100) The tabs and the (Y) before them: `count` of the sections from ALL, centred at posX + `cx`, at `y`.
-void WidgetInvShop::PortMakeTabs(u8 count, s16 cx, s16 y) {
+void WidgetInvShop::PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* labels) {
     static const char* const kTabs[PORT_INV_SECTIONS] = {"ALL", "WEAPONS", "ARMOR", "ITEMS", "KEY"};
+    if (!labels) labels = kTabs;
     this->portTabsCount = count;
     this->portTabsCX = cx;
     this->portTabsY = y;
@@ -175,7 +180,7 @@ void WidgetInvShop::PortMakeTabs(u8 count, s16 cx, s16 y) {
     this->portTabsHint->boundX1 = SCREEN_WIDTH;
     this->Link(this->portTabsHint);
     for (u8 s = 0; s < count; s++) {
-        this->portTabs[s] = WClipTXTSafe((char*)kTabs[s]);
+        this->portTabs[s] = WClipTXTSafe((char*)labels[s]);
         this->portTabs[s]->boundX1 = SCREEN_WIDTH;
         this->Link(this->portTabs[s]);
     }
@@ -239,6 +244,34 @@ void WidgetInvShop::PortSetSection(u8 section) {
     PortTabsPlace();
 }
 
+// PORT (U101, Q92; Jeremy's report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
+// then a list at the end ... everything not worn by anyone and then you can toggle through the sections by (Y)"): a
+// shop's party list by who has it: a tab per member (their names), then PACK (what nobody wears: what can be sold);
+// it opens on the member shown at the top. The SELL picture smaller between its lines, as the inventory's.
+void WidgetInvShop::PortOwnerTabs() {
+    if (this->portTabs[0] || !PARTY) return;
+    static char names[MAXPARTY][24];
+    static const char* labels[MAXPARTY + 1];
+    u8 count = 0;
+    for (u8 i = 0; i < PARTY->PartySize && i < MAXPARTY; i++) {
+        const char* name = PARTY->Members[i] ? PARTY->Members[i]->name : "?";
+        u8 n = 0;
+        for (; name[n] && n < sizeof(names[i]) - 1; n++) names[i][n] = (char)toupper((u8)name[n]);
+        names[i][n] = 0;
+        labels[count++] = names[i];
+    }
+    labels[count++] = "PACK";
+    this->portByOwner = true;
+    this->portSection = gPartyPicker < PARTY->PartySize ? gPartyPicker : 0;
+    if (this->TitleWidget) {
+        this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
+        this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
+        this->TitleWidget->SetCoords(158, 85);
+    }
+    PortMakeTabs(count, 70, PORT_TABS_Y, labels);
+    PortRebuild();
+}
+
 // PORT (U98): the rows made again from the party and the inventory (a section page as it slides in: what was done on
 // another page shows), the highlight kept on the same item when it is still listed.
 void WidgetInvShop::PortRebuild() {
@@ -268,8 +301,10 @@ void WidgetInvShop::PortRebuild() {
         snprintf(id, sizeof id, "%04X", item->id);
         rows += id;
     }
-    Port_Log("inventory page %s: %u rows: %s", Port_InvSectionTitle(this->portSection) ? Port_InvSectionTitle(this->portSection) :
-             "ALL", (unsigned)sub->numChoices, rows.c_str());
+    const char* page = this->portByOwner && this->portTabs[this->portSection] ?
+                       Utilities::GetWidgetText(this->portTabs[this->portSection]) :
+                       Port_InvSectionTitle(this->portSection) ? Port_InvSectionTitle(this->portSection) : "ALL";
+    Port_Log("inventory page %s: %u rows: %s", page, (unsigned)sub->numChoices, rows.c_str());
 }
 
 // Fill the list (only the first time; later just update it).
@@ -293,16 +328,16 @@ void WidgetInvShop::InitMenu() {
             // written this way to match the original: two empty asm (last resort, no code) make the loop
             // counter live 2 insns longer, so &gGlobals's copy outranks it for $s4 like in the ROM.
             // PORT (U98): each only on a page that lists it (PortShows)
-            if (PARTY->Members[member]->weapons && PortShows(&PARTY->Members[member]->weapons->base))
+            if (PARTY->Members[member]->weapons && PortShows(&PARTY->Members[member]->weapons->base, member))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->weapons->base, 1, member));
-            if (PARTY->Members[member]->armor[0] && PortShows(&PARTY->Members[member]->armor[0]->base))
+            if (PARTY->Members[member]->armor[0] && PortShows(&PARTY->Members[member]->armor[0]->base, member))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->armor[0]->base, 1, member));
-            if (PARTY->Members[member]->armor[1] && PortShows(&PARTY->Members[member]->armor[1]->base))
+            if (PARTY->Members[member]->armor[1] && PortShows(&PARTY->Members[member]->armor[1]->base, member))
                 this->scrollMenu->Append(new SMIItem(&PARTY->Members[member]->armor[1]->base, 1, member));
             CharGear* gear = PARTY->Members[member]->pItemList;
             for (u32 n = 0; n < MEMBER_ITEMS && n < gear->maxItems; n++) {   // PORT (U13, A-01): every slot
                 GearInstance* item = gear->pItem[n];
-                if (item && PortShows(&item->base)) {
+                if (item && PortShows(&item->base, member)) {
                     SMIItem* entry = new SMIItem(&item->base, 1, member);
                     this->scrollMenu->Append(entry);
                     entry->varU8 = n;
@@ -324,7 +359,7 @@ void WidgetInvShop::InitMenu() {
     }
     for (u16 i = 0; i < count; i++) {
         ItemInstance* item = &this->inventory->GetItemEntry(slots[i])->base;
-        if (item && PortShows(item)) {   // PORT (U98)
+        if (item && PortShows(item, 0xFF)) {   // PORT (U98)
             u8 quantity = this->inventory->GetItemQuantity(slots[i]);
             if (isShop && gGlobals.pause.Shopkeep != (ItemID)Item_NONE) quantity = 0;   // shops have plenty
             SMIItem* entry = new SMIItem(item, quantity, 0xFF);
@@ -443,7 +478,7 @@ bool WidgetInvShop::TakeItem(u8 quantity) {
 
 // Add an entry for an item (owner 0xFF: in the inventory).
 bool WidgetInvShop::NewItem(ItemInstance* item, u8 quantity, u8 owner) {
-    if (!PortShows(item)) return true;   // PORT (U98): not this page's
+    if (!PortShows(item, owner)) return true;   // PORT (U98): not this page's
     this->scrollMenu->Append(new SMIItem(item, quantity, owner));
     if (owner != 0xFF) this->inventorySize++;
     return true;
@@ -464,7 +499,7 @@ bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u
             Inventory_item* at = this->inventory->GetItemEntry(slot);
             if (!at || at->base.id != id) continue;
             any = true;
-            if (!PortShows(&at->base)) continue;   // PORT (U98): not this page's
+            if (!PortShows(&at->base, 0xFF)) continue;   // PORT (U98): not this page's
             u32 have = this->inventory->GetItemQuantity(slot);
             BaseWidget* row = NULL;
             for (s32 i = 0; i < sub->numChoices && !row; i++)

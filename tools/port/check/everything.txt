@@ -127,6 +127,7 @@ script run-speed
 script inventory-sections
 script shop-equip
 script shop-sections
+script shop-member-tabs
 script terminor-shop
 script throw-target
 script tools-encounter

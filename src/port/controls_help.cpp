@@ -68,7 +68,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
       { { "Move", 0, "D-pad up, down", "Arrows up, down" },
         { "Shop or party list", 0, "D-pad left, right", "Arrows left, right" },
         { "Buy or sell", kA },
-        { "Shop section", kCUp },   // (U100: with INVENTORY SECTIONS; ORIGINAL: C-up appraises)
+        { "Section, member or pack", kCUp },   // (U100, U101: with INVENTORY SECTIONS; ORIGINAL: C-up appraises)
         { "Appraise, shop's side", kZ },   // (U100)
         { "Equip, your side", kZ },   // (U99)
         { "Another member", kCLeft | kCRight },   // (U97)

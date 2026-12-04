@@ -248,6 +248,17 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 }
                 return 0;
             }
+            if (e.index >= 420 && e.index < 426) {   // (U101) a shop's party list's tab
+                if (click && doll->barter_widget) {
+                    WidgetInvShop* own = doll->barter_widget->partyList;
+                    own->PortSetSection((u8)(e.index - 420));
+                    own->Tick();
+                    own->scrollMenu->Update();
+                    doll->barter_widget->UpdateGoldText();
+                    Port_Log("mouse: the party list's tab %d", e.index - 420);
+                }
+                return 0;
+            }
             if (e.index == 200) return click ? kDLeft : 0;   // the list's title: the next list (as Left)
             if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
             if (e.index == 301) return click ? kR : 0;
@@ -347,6 +358,14 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
             if (BaseWidget* t = shop->portTabs[s])
                 Port_MouseTarget(PORT_MOUSE_PARTY, t, 410 + s, t->posX - 2, t->posY - 1,
                                  t->posX + 2 + shop->portTabsScale * t->GetWidth(), t->posY + 9);
+    }
+    // (U101) a shop's party list's tabs (by owner)
+    if (doll->barter_widget && doll->barter_widget->partyList && doll->barter_widget->partyList->portTabs[0]) {
+        WidgetInvShop* own = doll->barter_widget->partyList;
+        for (int s = 0; s < own->portTabsCount; s++)
+            if (BaseWidget* t = own->portTabs[s])
+                Port_MouseTarget(PORT_MOUSE_PARTY, t, 420 + s, t->posX - 2, t->posY - 1,
+                                 t->posX + 2 + own->portTabsScale * t->GetWidth(), t->posY + 9);
     }
     // the shown list's title: the next list (not in a shop, where Left and Right pick the side)
     if (!doll->barter_widget && doll->lists && doll->lists->menuCount > 1)

@@ -3422,6 +3422,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   (WEAPONS 16 lines, ARMOR none, ITEMS his 3 potions), Z's appraisal box, a weapon bought from WEAPONS. Linux: 462
   checks; `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`, `price-details`,
   `bug-b120-shop-members` pass. Not seen on Windows (the row's place).
+- [x] **U101. A shop's party list by who has it** (2026-12-03; tracker Q92; Jeremy's report 2026-12-03-203338: "add it
+  to the characters side as well. Maybe by Character, and then a list at the end for 'All' everything not worn by anyone
+  and then you can toggle through the sections by (Y)"). With INVENTORY SECTIONS, a shop's party list (not a
+  treasure's) gets tabs over its title, as the inventory's: a tab per member (their names in capitals), then PACK (named
+  so rather than ALL: what nobody wears, the only rows that can be sold); `WidgetInvShop::PortOwnerTabs` (from
+  `WidgetBarter`'s constructor; `portByOwner`: `portSection` is a member, or past them the pack), the SELL picture at
+  0.72 between its lines. `PortShows(item, owner)` now takes the row's owner (the members' worn rows, 0xFF the pack's)
+  at every row it makes (`InitMenu`, `NewItem`, `AddItem`). It opens on the member shown at the top; Y (C-up) on the
+  party's side goes to the next (`WidgetBarter::CUpFunc`), a click on a tab to it (mouse_menu.cpp, 420-425). Selling,
+  buying (a bought item joins PACK) and U99's Z (from PACK onto the member shown) unchanged. `expect sell-section <n>`.
+  `PortMakeTabs` takes the labels (`portTabs[6]`: four members and PACK). New script `shop-member-tabs` (on the check
+  everything list): Becan's shop with Godric: ALARON (his three worn), GODRIC (two), PACK, Z there puts the Club on
+  Alaron. Linux: 462 checks; `shop-member-tabs`, `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`,
+  `inventory-sections`, `bug-b120-shop-members`, `price-details` pass. Not seen on Windows (the row and the SELL
+  title).
 
 ## Stage V: the quest guide (Q34, 2026-11-02)
 

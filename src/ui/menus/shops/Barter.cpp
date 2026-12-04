@@ -78,7 +78,10 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
     }
     // PORT (U98, Q89): the party's list was made before this shop's prices: with INVENTORY SECTIONS made again, so the
     // key items this shop refuses are the ones left out
-    if (Port_InvSectionsOn() && this->partyList) this->partyList->PortRebuild();
+    if (Port_InvSectionsOn() && this->partyList) {
+        if (this->invType == 0) this->partyList->PortOwnerTabs();   // PORT (U101): a shop's: by who has it (rebuilds)
+        else this->partyList->PortRebuild();
+    }
     WidgetBorg8* shadow = WidgetB8(BORG8_BarterBGShadow);
     shadow->SetCoords(20, 62);
     shadow->SetCoords(5, 60);
@@ -349,6 +352,16 @@ BaseWidget* WidgetBarter::AFunc() {
 
 // C-up: have the party appraise the other side's item.
 BaseWidget* WidgetBarter::CUpFunc() {
+    // PORT (U101, Q92): the party's side by owner: the next member's tab, or the pack's
+    if (this->description == this->partyList && this->partyList->portTabs[0]) {
+        this->partyList->PortSetSection((u8)((this->partyList->portSection + 1) % this->partyList->portTabsCount));
+        this->partyList->Tick();
+        this->partyList->scrollMenu->Update();
+        m80044a94();
+        UpdateGoldText();
+        PLAYSFX(0x73D, 0, 1.0f, 30, 0);
+        return NULL;
+    }
     if (this->description != this->itemWidget) return NULL;
     if (this->invType == INV_TREASURE) return NULL;
     // PORT (U100, Q91; Jeremy: Y for the sections, as the inventory's; Appraise to Z, port/shop_equip.h): with the

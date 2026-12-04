@@ -5388,3 +5388,12 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Two headers' layouts changed: on Linux the 244 files that include them were built again.
 - Checked (Linux): 462 checks; `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`, `inventory-sections`,
   `price-details`, `bug-b120-shop-members` pass. Not seen: Windows.
+
+## 2026-12-03: U101, a shop's party list by who has it (Q92)
+- `src/ui/menus/shops/InvShop.cpp`, `include/ui/widgets/WidgetTrainShop.h`, `src/ui/menus/shops/Barter.cpp`,
+  `src/port/mouse_menu.cpp`, `src/port/tools.cpp`, `include/port/tools.h`, `src/port/script.cpp`,
+  `src/port/controls_help.cpp`, `tools/port/scripts/shop-member-tabs.txt` (new), `tools/port/check/everything.txt`,
+  `docs/BUGS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- `WidgetInvShop` changed again: on Linux the 244 files that include it were built again.
+- Checked (Linux): 462 checks; `shop-member-tabs`, `shop-sections`, `shop-equip`, `shop-tour-tools`, `mouse-shops`,
+  `inventory-sections`, `bug-b120-shop-members`, `price-details` pass. Not seen: Windows.
