@@ -26,6 +26,15 @@ void Port_BattleInfoStaminaColor(Color32* out) {
     out->A = 0xFF;
 }
 
+void Port_BattleInfoNotchColor(Color32* out) {
+    // (U105, Jeremy 2026-12-08: the parchment kept, the Stamina part marked by a notch: [____I________], HP to the
+    // left, Stamina to the right)
+    out->R = 0x46;
+    out->G = 0x28;
+    out->B = 0x14;
+    out->A = 0xFF;
+}
+
 namespace {
 struct GreyRope {
     const Borg8Header* from = nullptr;
@@ -181,19 +190,51 @@ void Port_BattleInfoSkillEntry(const char* name, int cost, int herbs, char* out,
 }
 
 void Port_BattleInfoDisarmLine(char* out, size_t size) {
-    // as Party::DisarmSkill picks: the best Mechanic who can pay 10 - skill (at least 1); nobody: the trap goes off
-    u8 slot = PARTY ? PARTY->DisarmCheck(SKILL_Mechanic, 10) : 0xFF;
-    if (slot != 0xFF && PARTY->Members[slot]) {
-        int c = 10 - PARTY->Members[slot]->Skills->getModdedSkill(SKILL_Mechanic);
-        snprintf(out, size, "Disarm  %s %d ST", PARTY->Members[slot]->name, c < 1 ? 1 : c);
-        Port_Log("battle info: trap menu: \"%s\"", out);
-        return;
+    // (U105) as TrapMenu::AttemptDisarm goes: the best Mechanic (the first of equals) tries if they can pay 10 - skill
+    // (at least 1); if not, the player picks another who can; nobody: too tired, the trap stays
+    u8 best = 0xFF;
+    s32 bestSkill = 0;
+    for (u8 i = 0; PARTY && i < MAXPARTY; i++) {
+        CharSheet* m = PARTY->Members[i];
+        if (m && bestSkill < m->Skills->getModdedSkill(SKILL_Mechanic)) { bestSkill = m->Skills->getModdedSkill(SKILL_Mechanic); best = i; }
     }
-    bool mechanic = false;
-    for (u32 i = 0; PARTY && i < MAXPARTY; i++)
-        if (PARTY->Members[i] && PARTY->Members[i]->Skills->getModdedSkill(SKILL_Mechanic) > 0) mechanic = true;
-    snprintf(out, size, mechanic ? "Disarm  too tired" : "Disarm  no Mechanic");
+    if (best == 0xFF) snprintf(out, size, "Disarm  no Mechanic");
+    else {
+        CharSheet* m = PARTY->Members[best];
+        int c = 10 - bestSkill;
+        if (c < 1) c = 1;
+        u8 slots[MAXPARTY];
+        if (CharStats::getModded(m->Stats, STAT_STAM) >= c) snprintf(out, size, "Disarm  %s %d ST", m->name, c);
+        else if (Port_StaminaOthers(SKILL_Mechanic, best, 0, slots) > 0) snprintf(out, size, "Disarm  %s is tired", m->name);
+        else snprintf(out, size, "Disarm  too tired");
+    }
     Port_Log("battle info: trap menu: \"%s\"", out);
+}
+
+int Port_StaminaPickCost(int level) {
+    if (level > 10) level = 10;
+    int c = 10 - level;
+    return c < 1 ? 1 : c;
+}
+
+int Port_StaminaOthers(u8 skill, u8 except, int above, u8* slots) {
+    int n = 0;
+    if (!PARTY) return 0;
+    for (u8 i = 0; i < MAXPARTY; i++) {
+        CharSheet* m = PARTY->Members[i];
+        if (!m || i == except || Entity::isDead(m)) continue;
+        int level = m->Skills->getModdedSkill(skill);
+        if (level > 10) level = 10;
+        if (level <= above || level <= 0) continue;
+        if (CharStats::getModded(m->Stats, STAT_STAM) < Port_StaminaPickCost(level)) continue;
+        int at = n++;   // insert, best first
+        while (at > 0 && PARTY->Members[slots[at - 1]]->Skills->getModdedSkill(skill) < m->Skills->getModdedSkill(skill)) {
+            slots[at] = slots[at - 1];
+            at--;
+        }
+        slots[at] = i;
+    }
+    return n;
 }
 
 const char* Port_BattleInfoStaminaText() {

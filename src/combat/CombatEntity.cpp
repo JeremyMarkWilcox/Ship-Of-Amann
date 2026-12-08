@@ -2395,7 +2395,9 @@ void CombatEntity::Troubadour() {
         print_combat_textbox(gCombatP, gGlobals.text, 0);
         block->combatBytes[0] = CombatState_1;
     }
-    else if (CharStats::getModded(charSheetP->Stats, STAT_STAM) == 0) {
+    // PORT (U105): a song needs its 3 Stamina to start (as shipped any Stamina did, and the rest came off Endurance;
+    // the round's end then stopped it for want of the 1 a round)
+    else if (CharStats::getModded(charSheetP->Stats, STAT_STAM) < Port_BattleInfoSongCost()) {
         CSprintf(TroubTired, charSheetP->name);
         copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
         print_combat_textbox(gCombatP, gGlobals.text, 0);

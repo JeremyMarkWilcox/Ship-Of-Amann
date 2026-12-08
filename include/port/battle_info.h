@@ -21,6 +21,8 @@ struct Color32;
 bool Port_BattleInfoOn();
 // The stamina slice's colour.
 void Port_BattleInfoStaminaColor(Color32* out);
+// (U105) The party page's notch in the health rope (where the Stamina part begins): the rope's braid, dark.
+void Port_BattleInfoNotchColor(Color32* out);
 // (U72) The party page's health rope (`bar`, BORG8_HealthBar, a mod's painted one too) in grey, its brightest at
 // white (an IA16 picture of the same size and HD factor, made once per picture and kept): drawn tinted in the stamina
 // colour over the rope's stamina part, the rope's braid kept. nullptr if it can't be read.
@@ -68,3 +70,9 @@ extern int gPortStaminaPaid;
 void Port_StaminaPaidText(char* text, size_t size);
 // (U104) " (needs N Stamina)" added the same way.
 void Port_StaminaNeedsText(char* text, size_t size, int cost);
+// (U105, Jeremy 2026-12-08: the best member tries; when they're too tired the player picks another) The cost of a lock
+// or a trap for a member with `level` in the skill: 10 - level (the level capped at 10), at least 1.
+int Port_StaminaPickCost(int level);
+// The living members other than `except` whose `skill` (capped at 10) is above `above` and who can pay its cost now,
+// best first (up to 4, in `slots`). Returns how many.
+int Port_StaminaOthers(u8 skill, u8 except, int above, u8* slots);

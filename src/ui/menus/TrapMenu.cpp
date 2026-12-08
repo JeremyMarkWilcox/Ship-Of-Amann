@@ -30,6 +30,9 @@
 #include "ui/font.h"
 #include "lib/stringN64.h"
 #include "port/battle_info.h"   // PORT (U103): who would disarm it, and the cost
+#include "port/port_log.h"
+#include "world/vobjects.h"   // (TrekTextPopup)
+#include <cstdio>
 
 extern voxelObject* gCurrentTrapVoxel;   // the trapped object the menu is about
 
@@ -73,10 +76,82 @@ u8 TrapMenu::InitMenu(voxelObject* v) {
     return WHANDLE->AddWidget(menu);
 }
 
+// PORT (U105, Jeremy 2026-12-08): a member picked in the "who should try" box disarms the trap (they have the skill and
+// the Stamina: the box lists only those): DisarmSkill's roll with that member.
+static BaseWidget* Port_DisarmWith(BaseWidget* a, BaseWidget* b) {
+    if (gCurrentTrapVoxel == NULL) return NULL;
+    u16* lv = TrapMenu::GetTrapLV(gCurrentTrapVoxel);
+    gPortStaminaPaid = 0;
+    Port_Log("trap: %s picked to disarm (level %u)", PARTY->Members[b->varU8]->name, lv[1]);
+    u8 result = PARTY->DisarmDamage(b->varU8);
+    bool ok = lv[1] == 0 || (result != 0 && lv[1] <= result);   // (as Party::DisarmSkill)
+    if (!ok) TrapMenu::TrapExploded();
+    else TrapMenu::TrapDisarmed();
+    return NULL;
+}
+
+static BaseWidget* Port_DisarmCancel(BaseWidget* a, BaseWidget* b) {
+    Port_Log("trap: the choice cancelled; the trap stays");
+    gCurrentTrapVoxel = NULL;
+    return NULL;
+}
+
+// PORT (U105): the best Mechanic tries. When they can't pay: the others who can, in a box; nobody: "too tired to
+// disarm", and the trap stays (as shipped, nobody able to pay set it off, as if a try had failed). True if handled.
+static bool Port_DisarmTired(u16 level) {
+    u8 best = 0xFF;
+    s32 bestSkill = 0;
+    for (u8 i = 0; i < MAXPARTY; i++) {   // (the first of equals, as Party::DisarmCheck takes)
+        CharSheet* m = PARTY->Members[i];
+        if (!m) continue;
+        s32 l = m->Skills->getModdedSkill(SKILL_Mechanic);
+        if (bestSkill < l) { bestSkill = l; best = i; }
+    }
+    if (best == 0xFF) return false;   // nobody with Mechanic: the game's try, which sets it off
+    CharSheet* chara = PARTY->Members[best];
+    int cost = 10 - bestSkill;   // (Party::DisarmCheck's and DisarmDamage's cost)
+    if (cost < 1) cost = 1;
+    if (CharStats::getModded(chara->Stats, STAT_STAM) >= cost) return false;   // the best can: the game's try
+    u8 slots[MAXPARTY];
+    int count = Port_StaminaOthers(SKILL_Mechanic, best, 0, slots);
+    if (count == 0) {
+        Gsprintf("%s is too tired to disarm the trap.", chara->name);
+        if (Port_StaminaCostsOn()) Port_StaminaNeedsText(gGlobals.text, sizeof gGlobals.text, cost);
+        Port_Log("trap: %s too tired (needs %d); nobody else can: the trap stays", chara->name, cost);
+        gCurrentTrapVoxel = NULL;
+        TrekTextPopup(gGlobals.text);
+        return true;
+    }
+    static char text[128];
+    snprintf(text, sizeof text, "%s is too tired to disarm the trap. Who should try?", chara->name);
+    Color32 color;
+    SetColor(&color, 0xE1, 0xFF, 0xE1, 0xFF);   // (the trap menu's light green)
+    WidgetChoiceDia* menu = new WidgetChoiceDia((u16)(count + 1), text, 200, &color, &color, 1, 10, 0);
+    for (int i = 0; i < count; i++) {
+        CharSheet* m = PARTY->Members[slots[i]];
+        int l = m->Skills->getModdedSkill(SKILL_Mechanic);
+        char line[64];
+        if (Port_StaminaCostsOn()) snprintf(line, sizeof line, "%s  Mechanic %d, %d ST", m->name, l, Port_StaminaPickCost(l));
+        else snprintf(line, sizeof line, "%s  Mechanic %d", m->name, l);
+        BaseWidget* entry = WTextSafe(line);
+        entry->varU8 = slots[i];
+        entry->AButtonFunc = Port_DisarmWith;
+        menu->AppendScrollMenu(entry);
+    }
+    BaseWidget* cancel = WTextSafe("Cancel");
+    cancel->AButtonFunc = Port_DisarmCancel;
+    menu->AppendScrollMenu(cancel);
+    menu->Update();
+    WHANDLE->AddWidget(menu);
+    Port_Log("trap: %s too tired (needs %d): %d other(s) offered", chara->name, cost, count);
+    return true;
+}
+
 // "Disarm": roll the party's disarm skill against the trap.
 BaseWidget* TrapMenu::AttemptDisarm(BaseWidget* a, BaseWidget* b) {
     if (gCurrentTrapVoxel == NULL) return NULL;
     u16* lv = GetTrapLV(gCurrentTrapVoxel);
+    if (Port_DisarmTired(lv[1])) return NULL;   // PORT (U105)
     gPortStaminaPaid = 0;   // PORT (U104): what the disarm cost, for the success message
     if (!PARTY->DisarmSkill(lv[1])) TrapExploded();
     else TrapDisarmed();

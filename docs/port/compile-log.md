@@ -5439,3 +5439,16 @@ no-op on PC (measured on the A5 screenshots; written up there).
   `chest-lock`, `bug-b62`, `item-details`, `spell-details`, `bug-b57`, `enhance-all`, `enhance-options`,
   `game-settings`, `menus` pass; new-game, pause and late-skip sound as before this change (15d46b78, 37cf05ab,
   f1419bd1: all differ from the list, as found at U103). Not seen: Windows.
+
+
+## 2026-12-08: U105, the Stamina findings fixed and the rope's notch
+- `src/combat/CombatEntity.cpp`, `src/gameclasses/Entity.cpp`, `src/gameclasses/Party.cpp`,
+  `include/gameclasses/party.h` (a method added, no layout change), `include/port/battle_info.h`,
+  `src/port/battle_info.cpp`, `src/port/skill_details.cpp`, `src/ui/menus/TrapMenu.cpp`,
+  `src/ui/menus/party/HealthGold.cpp`, `src/world/Lockpick.cpp`, `tools/port/scripts/stamina-costs.txt`,
+  `tools/port/scripts/stamina-pick.txt` (new), `tools/port/check/everything.txt`, `docs/SKILLS.md`,
+  `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Checked (Linux): 463 checks; `stamina-costs`, `stamina-pick`, a price-details copy (Alaron too tired: "haggle:
+  Alaron too tired (needs 11): Brenna haggles (Merchant 2)", "Merchant -10 percent, -13 Stamina"), `price-details`,
+  `battle-info`, `chest-lock`, `bug-b62`, `item-details`, `menus`, `mouse-party`, `aim-info`, `battle-stick`, `fight`,
+  `new-game` pass; new-game and fight sound as before (15d46b78, 61237dda). Not seen: Windows (the notch).

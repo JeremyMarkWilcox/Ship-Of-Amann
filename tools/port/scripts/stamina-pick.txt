@@ -1,0 +1,29 @@
+# U105: when the best Mechanic is too tired to disarm a trap, the player picks another who can. GoblinCamp (5, 3)'s
+# trapped chest (object 15, as bug-b62): Alaron Mechanic 5 with no Stamina, Brenna Mechanic 3 with Stamina. The trap
+# menu's line is "Disarm  Alaron is tired" (the log); Disarm opens "Alaron is too tired to disarm the trap. Who should
+# try?" with Brenna; she tries (every die forced to 1: it works) and pays 10 - 3 = 7: "(-7 Stamina)" (STAMINA COSTS
+# SHOWN). No screenshots. About 30 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\stamina-pick.txt
+
+skip-splash
+start-game
+enhance stamina-costs shown
+battles off
+recruit Brenna
+wait 30
+warp 1 5 3
+wait 300
+skill 0 Mechanic 5
+stat 0 STAM 0
+skill 1 Mechanic 3
+stat 1 STAM 30
+use 15                               # the trap menu: "Disarm  Alaron is tired" (the log)
+wait 60
+press A                              # Disarm: the box of who can try
+wait 60
+roll 1                               # the disarm roll works
+press A                              # Brenna
+expect popup-text -7 Stamina timeout 600
+roll off
+expect flag 4981 off                 # disarmed, not blown up
+quit

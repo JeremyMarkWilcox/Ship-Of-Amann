@@ -1362,9 +1362,9 @@ u8 Entity::HealHandsCheck(CharSheet* chara) {
     s8 healer = chara->Skills->getModdedSkill(SKILL_Healer);
     if (healer == 0) return false;
     s32 stamina = CharStats::getModded(chara->Stats, STAT_STAM);
-    s32 cost = 11 - healer;
-    if (cost < 1) cost = 1;
-    return cost <= stamina;
+    // PORT (U105): offered when the healer can pay its 3 (Party::PrintHeal; as the Healer menu does); as shipped the
+    // battle asked for 11 - skill Stamina (10 at Healer 1)
+    return stamina >= 3;
 }
 
 // Can the character heal with herbs (Healer skill, herbs, enough Stamina)?

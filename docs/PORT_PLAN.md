@@ -3489,6 +3489,21 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   texts give each cost, and the Stamina stat's description says it is part of the hit points and what spends it.
   `gPortStaminaPaid` (set where Party.cpp pays) carries the amount to the message. The camp ambush's cost is paid as
   the battle is set up, with no message to carry it: not shown. Ship Of Amann only (Eternal Chaos parked).
+- [x] **U105. The Stamina findings fixed, and the rope's notch** (2026-12-08; Jeremy's choices on `docs/SKILLS.md`'s
+  findings). Fixed outright: a song needs its 3 Stamina to start (`CombatEntity`'s Play Music; as shipped any
+  Stamina did, the rest came off Endurance); Lay on Hands is offered in battle at 3 Stamina (`Entity::HealHandsCheck`;
+  was 11 - Healer); a trap nobody can pay for is refused ("X is too tired to disarm the trap.", "(needs N Stamina)"
+  with STAMINA COSTS) and stays; the best Thief or Mechanic tries, and when they're too tired a box ("X is too tired
+  to pick the lock. Who should try?") lists the others who can (Thief above the lock, the Stamina), with their skill
+  (and cost with STAMINA COSTS) and Cancel (`Lockpick.cpp` `Port_LockPickOthers`, `Party::Port_LockpickingWith`;
+  `TrapMenu.cpp` `Port_DisarmTired`, `Port_DisarmWith`; `Port_StaminaOthers`); haggling passes to the next best
+  living Merchant who can pay, with their skill (`Party::Barter`). A trap with no Mechanic still goes off (as
+  shipped). The trap menu's line follows ("Disarm  Alaron is tired"). The party page's rope: no blue over the
+  parchment (Jeremy: ugly) but a notch, the rope's braid dark (0x46 0x28 0x14), where the Stamina part (right, lost
+  first) meets the rest: `WidgetHealthGold::Tick` clips the grey rope to 2 units there; none at 0 Stamina. The battle
+  bars keep the game's green-to-red and the blue slice. Texts: the Thief's says no secret door uses the skill; the
+  Ranger's sentence and numbers name any ambush (a camp's, or caught on the map; HUNT isn't one). New script
+  `stamina-pick` (the trap's box); `stamina-costs` now: the trap refused, the lock's box.
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

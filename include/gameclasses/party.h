@@ -67,6 +67,7 @@ class Party { /* holds party and inventory data */
     char * HealingFunc2(u8 userSlot, u8 targetSlot, u8 stat);
     u32 CraftPotion(u8 user,u8 item);
     bool Lockpicking(u8 lock,char *text);
+    bool Port_LockpickingWith(u8 slot,u8 lock,char *text);   // PORT (U105): a member the player picked
     u8 UnusedMechanic4(u8 slot);
     float HarvestSkill();
     u8 DisarmSkill(u8 level);

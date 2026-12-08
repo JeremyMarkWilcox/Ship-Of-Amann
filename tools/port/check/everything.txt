@@ -101,6 +101,7 @@ script pause-timing
 script picture-wide
 script price-details
 script stamina-costs
+script stamina-pick
 script quest-guide
 script quit-game
 script record-steps

@@ -52,8 +52,10 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
             this->portStamina->SetWidth(HP_BAR_WIDTH);
             this->portStamina->SetHeight(10);
             this->portStamina->SetCoords(220, 27);
+            // (U105, Jeremy: the blue over the parchment was ugly: a notch in the rope instead, the rope's own braid
+            // darkened, where the Stamina part (to its right, lost first) meets the rest)
             Color32 c;
-            Port_BattleInfoStaminaColor(&c);
+            Port_BattleInfoNotchColor(&c);
             this->portStamina->SetColor(c.R, c.G, c.B, this->HPBar->col.A);
             this->portStamina->boundX0 = this->portStamina->boundX1 = 220;   // (nothing until the first Tick)
             this->Link(this->portStamina);
@@ -154,15 +156,17 @@ u8 WidgetHealthGold::Tick() {
     this->aniManage.Tick(1);
     this->HPBar->boundX0 = this->HPBar->posX;
     this->HPBar->boundX1 = this->HPBar->posX + this->HpPercent;
-    if (this->portStamina && this->portChara) {   // PORT (N6, U72b): the rope's stamina part, the bar's own fade
+    if (this->portStamina && this->portChara) {   // PORT (N6, U72b, U105): the notch where the Stamina part begins
         float stamW = (float)CharStats::getModded(this->portChara->Stats, STAT_STAM) / Entity::getHPMax(this->portChara) *
                       this->HPBar->GetWidth();
         if (stamW > this->HpPercent) stamW = this->HpPercent;
         if (stamW < 0) stamW = 0;
         WidgetBorg8* s = this->portStamina;
-        s->SetCoords(this->HPBar->posX, this->HPBar->posY);   // (the whole rope's place: only the part is inside the bounds)
-        s->boundX1 = this->HPBar->posX + this->HpPercent;
-        s->boundX0 = s->boundX1 - (s16)(stamW + 0.5f);
+        s->SetCoords(this->HPBar->posX, this->HPBar->posY);   // (the whole rope's place: only the notch is inside the bounds)
+        s16 at = this->HPBar->posX + this->HpPercent - (s16)(stamW + 0.5f);   // HP to the left, Stamina to the right
+        bool shown = stamW >= 1.0f && at > this->HPBar->posX;   // (no Stamina left, or nothing but Stamina: no notch)
+        s->boundX0 = shown ? at - 1 : at;
+        s->boundX1 = shown ? at + 1 : at;
         s->boundY0 = this->HPBar->boundY0;
         s->boundY1 = this->HPBar->boundY1;
         s->col.A = this->HPBar->col.A;

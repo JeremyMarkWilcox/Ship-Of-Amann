@@ -87,3 +87,11 @@ each skill is rolled once per conversation, `dialougSkillCheck`). Haggling is pa
 the list price: the best Merchant's skill always cuts the shop's markup by skill x 5 percent against no haggle.
 U104's descriptions: at ORIGINAL the seven skills that cost Stamina (Healer, Mechanic, Merchant, Ranger, Thief,
 Troubadour, Wizard) get one sentence after the game's text (`Port_SkillStaminaNote`); WITH NUMBERS gives each cost.
+
+Decided and fixed (U105, 2026-12-08, Jeremy): findings 3 (a song needs its 3 Stamina), 4 (Lay on Hands offered at 3
+in battle), 1 (a trap nobody can pay for is refused, "too tired to disarm", and stays) and 5 (the best Thief or
+Mechanic tries; when too tired, the player picks another who can from a box; haggling passes to the next best
+Merchant who can pay, automatically). Left as shipped: 2 (haggling's cost), 6 (gear Stamina pays only for spells),
+7 (secret doors: the Thief text now says no door uses the skill), 8 (the +20 from behind). A trap with no Mechanic in
+the party still goes off when Disarm is chosen (as shipped). The ambush roll (finding in the table, "Camp ambush") is
+any ambush: a camp's, or a wandering monster that catches the party on the map; HUNT's battles aren't ambushes.

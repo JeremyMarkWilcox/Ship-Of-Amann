@@ -40,13 +40,13 @@ const char* const kTexts[18] = {
     "Blocking: + the shield's defence x your Shield level, added to your Warrior level.",
 };
 const char* kRangerOriginal =
-    "Camping: the ambush chance is the land's risk x (15 - skill) / 15. Ambushed: Intelligence x 3 + skill x 10 percent to come out well, for 5 - skill Stamina. A good Ranger counts wandering packs exactly. Harvest: as shipped the skill changes nothing (a bug: see RANGER HARVEST).";
+    "Camp ambush chance: the land's risk x (15 - skill) / 15. Ambushed (camp or map): Intelligence x 3 + skill x 10 percent for a better start, 5 - skill Stamina. A good Ranger counts wandering packs exactly. Harvest: as shipped the skill changes nothing (a bug: see RANGER HARVEST).";
 const char* kRangerScaled =
-    "Camping: the ambush chance is the land's risk x (15 - skill) / 15. Ambushed: Intelligence x 3 + skill x 10 percent to come out well, for 5 - skill Stamina. A good Ranger counts wandering packs exactly. Harvest: a plant gives its amount x (1 + skill / 10).";
+    "Camp ambush chance: the land's risk x (15 - skill) / 15. Ambushed (camp or map): Intelligence x 3 + skill x 10 percent for a better start, 5 - skill Stamina. A good Ranger counts wandering packs exactly. Harvest: a plant gives its amount x (1 + skill / 10).";
 const char* kThiefOriginal =
-    "Picks locks below your level for 10 - skill Stamina (locks of 10 never). Finds secret doors: Intelligence x 3 + skill x 10 percent. Melee: +10 to hit per level from any side (as shipped, a bug. See THIEF HIT BONUS) and +2 x skill damage from behind.";
+    "Picks locks below your level for 10 - skill Stamina (locks of 10 never). No secret door in the game uses the skill. Melee: +10 to hit per level from any side (as shipped, a bug. See THIEF HIT BONUS) and +2 x skill damage from behind.";
 const char* kThiefFixed =
-    "Picks locks below your level for 10 - skill Stamina (locks of 10 never). Finds secret doors: Intelligence x 3 + skill x 10 percent. Melee, from behind only: +10 to hit per level and +2 x skill damage.";
+    "Picks locks below your level for 10 - skill Stamina (locks of 10 never). No secret door in the game uses the skill. Melee, from behind only: +10 to hit per level and +2 x skill damage.";
 }   // namespace
 
 // (U104) The sentence added to the game's own description of a skill that costs Stamina (always, whatever SKILL
@@ -57,7 +57,7 @@ const char* const kStaminaNotes[18] = {
     NULL,
     "  Disarming a trap or crafting armor costs Stamina.",                                               // 4 Mechanic
     "  Haggling costs your best Merchant Stamina each time you open a shop, buying or not.",             // 5 Merchant
-    "  Fending off a camp ambush costs your best Ranger Stamina.",                                       // 6 Ranger
+    "  When the party is ambushed, your best Ranger spends Stamina to improve your position.",          // 6 Ranger
     NULL,
     "  Picking a lock costs Stamina.",                                                                   // 8 Thief
     "  Starting a song costs Stamina, and each round it plays costs more.",                             // 9 Troubadour

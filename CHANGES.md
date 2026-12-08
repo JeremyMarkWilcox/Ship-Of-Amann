@@ -37,7 +37,7 @@ If you played the first test build, start here. Each change is described in full
 
 ## Bug fixes
 
-83 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+88 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -126,6 +126,11 @@ If you played the first test build, start here. Each change is described in full
 | port | Some animations read random memory when loaded twice | Each loads cleanly |
 | port | Closing a trainer's page crashes the game (B34) | Fixed |
 | port | In battle the right stick turns the camera and opens the spells menu at once (B35) | The camera; press the stick in for the C buttons |
+| port | A song started with 1 or 2 Stamina takes the rest of its cost from Endurance, then stops at the round's end | A song needs its 3 Stamina to start |
+| port | In battle Lay On Hands is only offered with 11 - Healer Stamina (10 at Healer 1), though it costs 3 | It is offered at 3, as in the Healer menu |
+| port | A trap goes off when nobody has the Stamina to try disarming it, as if the try had failed | "Too tired to disarm the trap", and it stays |
+| port | A locked chest or door, or a trap, stays shut when the best Thief or Mechanic is too tired, though another member could do it | The best one tries; if they're too tired, you pick another who can |
+| port | Haggling stops when the best Merchant is too tired, though another member could haggle | The next best Merchant who can haggles instead |
 | port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
 | port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
 | port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |
@@ -156,7 +161,7 @@ Twenty settings change how the game plays or what it shows; each starts at ORIGI
 | THIEF HIT BONUS | ORIGINAL, FROM BEHIND | A bug fix: the bonus applies only when striking from behind, as its description says |
 | RANGER HARVEST | ORIGINAL, SCALED | A bug fix: the skill increases what you harvest (shipped, it changes nothing) |
 | SPELL DETAILS | ORIGINAL, WITH NUMBERS | Battle messages show the rolls: why a spell failed or was resisted, and how strong it landed |
-| BATTLE INFO | ORIGINAL, SHOWN | Stamina shown as a pale blue slice of each health bar (Stamina is part of your hit points, and damage takes it first); the battle menu shows what each spell, Lay On Hands, Heal With Herbs and Perform costs, and a choice you can't pay now is dimmed and refused instead of failing after you aim it; a heal or a song in battle says "(-3 Stamina)" |
+| BATTLE INFO | ORIGINAL, SHOWN | Stamina shown as a pale blue slice of each battle health bar, and as a notch in the party page's rope (HP to its left, Stamina to its right; Stamina is part of your hit points, and damage takes it first); the battle menu shows what each spell, Lay On Hands, Heal With Herbs and Perform costs, and a choice you can't pay now is dimmed and refused instead of failing after you aim it; a heal or a song in battle says "(-3 Stamina)" |
 | STAMINA COSTS | ORIGINAL, SHOWN | Outside battle, every Stamina cost shown as "-N Stamina": haggling when a shop opens, picking a lock, disarming a trap (the menu names who would try), the Healer menu and armour crafting; "needs N Stamina" when too tired. Whatever this is set to, the descriptions of the seven skills that cost Stamina say so, and the Stamina stat's says what spends it |
 | MOVEMENT EDGE | ORIGINAL, DENSE, RING | More markers around a fighter's movement area, or a line at its true edge |
 | QUEST GUIDE | ORIGINAL, NEXT STEP, + COMPASS, + MAPS | For when you're lost: what to do next, from the story so far, without spoilers. The journal lists the next step and side things you can do, in the journal's ink, each marked with a diamond and "Main:" in gold or "Side:" in blue; a line at the bottom of the screen shows it when it changes, and on D-pad Up. + COMPASS also puts a gold mark on the compass toward the next step, or toward the door that leads there (indoors, a gold dot on the corner map instead); + MAPS adds gold and blue marks on the world map |

@@ -789,7 +789,24 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
         CharSheet* member = Members[best];
         s16 cost = 15 - bestSkill;
         gPortBarterCost = cost;
-        if (CharStats::getModded(member->Stats, STAT_STAM) < cost) { gPortBarterTired = true; return merchSkill * 0.05f; }
+        if (CharStats::getModded(member->Stats, STAT_STAM) < cost) {
+            // PORT (U105, Jeremy 2026-12-08): the best Merchant is too tired: the next best living Merchant who can pay
+            // haggles instead, with their own skill and cost (as shipped nobody did: the shop's full markup)
+            u32 next = MAXPARTY;
+            s32 nextSkill = 0;
+            for (u32 j = 0; j < MAXPARTY; j++) {
+                CharSheet* m = Members[j];
+                if (!m || j == best || Entity::isDead(m)) continue;
+                s32 s = m->Skills->getModdedSkill(SKILL_Merchant);
+                if (s && nextSkill <= s && CharStats::getModded(m->Stats, STAT_STAM) >= 15 - s) { nextSkill = s; next = j; }
+            }
+            if (next == MAXPARTY) { gPortBarterTired = true; return merchSkill * 0.05f; }
+            Port_Log("haggle: %s too tired (needs %d): %s haggles (Merchant %d)", member->name, cost, Members[next]->name, nextSkill);
+            member = Members[next];
+            bestSkill = nextSkill;
+            cost = 15 - bestSkill;
+            gPortBarterCost = cost;
+        }
         Entity::DecreaseHP(member, cost);
         return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
     }
@@ -1270,6 +1287,24 @@ bool Party::Lockpicking(u8 lock, char* text) {
     CharStats::addModdedHealth(chara->Stats, STAT_STAM, -cost);
     sprintf(text, Cstring(LockpickSuccess2), chara->name);
     gPortStaminaPaid = cost;   // PORT (U104)
+    if (Port_StaminaCostsOn()) Port_StaminaPaidText(text, 0x200);
+    return true;
+}
+
+// PORT (U105): member `slot`, picked when the best Thief was too tired, picks lock `lock` (the box offered only members
+// whose Thief beats it and who can pay): the cost and the message as Lockpicking's.
+bool Party::Port_LockpickingWith(u8 slot, u8 lock, char* text) {
+    CharSheet* chara = Members[slot];
+    if (!chara) return false;
+    s32 skill = chara->Skills->getModdedSkill(SKILL_Theif) < 10 ? chara->Skills->getModdedSkill(SKILL_Theif) : 10;
+    s32 cost = Port_StaminaPickCost(skill);
+    if (lock >= 10 || skill - 1 < lock || CharStats::getModded(chara->Stats, STAT_STAM) < cost) {
+        sprintf(text, Cstring(LockpickFailStam), chara->name);
+        return false;
+    }
+    CharStats::addModdedHealth(chara->Stats, STAT_STAM, -cost);
+    sprintf(text, Cstring(LockpickSuccess2), chara->name);
+    gPortStaminaPaid = cost;
     if (Port_StaminaCostsOn()) Port_StaminaPaidText(text, 0x200);
     return true;
 }
