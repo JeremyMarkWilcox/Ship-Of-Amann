@@ -1,6 +1,7 @@
 // The data check mode. Stage A3 adds a check here for each kind of data as it gets converted.
 
 #include <string>
+#include <algorithm>
 #include "combat/CombatStruct.h"
 #include <functional>
 #include "check_data.h"
@@ -1279,6 +1280,29 @@ void CheckEnhancements() {
         bool follow = Port_SkillDetailsText(6) != ranger0 && Port_SkillDetailsText(8) != thief0 && strstr(Port_SkillDetailsText(6), "1 + skill / 10") && strstr(Port_SkillDetailsText(8), "from behind only");
         Port_EnhanceResetAll();
         Check(none && all && longest <= 280 && follow, "skill details: none at ORIGINAL, all 18 with numbers (the longest %zu characters), the Ranger's and Thief's texts follow their fix rows", longest);
+    }
+
+    // U104 (Q94): every skill that costs Stamina says so: at ORIGINAL the game's own text with its added sentence (seven
+    // skills: Healer, Mechanic, Merchant, Ranger, Thief, Troubadour, Wizard), under 280 characters; the others as shipped
+    {
+        Port_EnhanceResetAll();
+        char** texts = RomString::Load(ROM_PTR(u8, skilldetails_ROM_START_OFFSET), skilldetails_ROM_END_OFFSET - skilldetails_ROM_START_OFFSET);
+        int noted = 0;
+        size_t longest = 0;
+        bool ok = true;
+        const int costs[] = { 2, 4, 5, 6, 8, 9, 11 };
+        for (int i = 0; i < 18; i++) {
+            std::string orig = texts[i];
+            std::string shown = Port_SkillDescription(i, texts[i]);
+            bool costsStamina = std::find(std::begin(costs), std::end(costs), i) != std::end(costs);
+            if (costsStamina) {
+                noted++;
+                ok = ok && shown.size() > orig.size() && shown.compare(0, orig.size(), orig) == 0 && shown.find("Stamina") != std::string::npos;
+            } else ok = ok && shown == orig;
+            if (shown.size() > longest) longest = shown.size();
+        }
+        RomString::Free(texts);
+        Check(ok && noted == 7 && longest <= 280, "skill descriptions (U104): the seven skills that cost Stamina say so at ORIGINAL, the rest as shipped (the longest %zu characters)", longest);
     }
 
     // N5 (Q16): SPELL DETAILS: none at ORIGINAL, every message with numbers (under 80 characters: three box lines)

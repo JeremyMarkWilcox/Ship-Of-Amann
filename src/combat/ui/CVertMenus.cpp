@@ -217,6 +217,14 @@ bool can_perform_or_heal(s32 *troub,s32 *hands,s32 *herb){
     *troub = true;
     ret = true;
   }
+  if (Port_BattleInfoOn() && chara->Skills->getModdedSkill(SKILL_Healer)) {
+    // PORT (U103): SHOWN lists both healer entries whenever the member has the skill: the menu dims (and refuses) one
+    // the member can't pay now, at its real cost (as shipped Lay On Hands hid below 11 - skill Stamina, though it
+    // costs 3, and Heal With Herbs hid without a herb)
+    *hands = true;
+    *herb = true;
+    return true;
+  }
   if (Entity::HealHandsCheck(chara)) {
     *hands = true;
     ret = true;

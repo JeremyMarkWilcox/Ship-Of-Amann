@@ -1,0 +1,75 @@
+# U103 / U104: the Stamina costs shown. STAMINA COSTS SHOWN says them outside battle, BATTLE INFO SHOWN in battle
+# (and refuses a battle skill or spell the member can't pay).
+# 1. A trap (GoblinCamp (5, 3), object 15, as bug-b62): Mechanic 5 with no Stamina: the menu's line is "Disarm  too
+#    tired" (the log), and Disarm sets it off as shipped.
+# 2. A battle: Alaron with Healer 2 and 2 Stamina: Lay On Hands is listed dimmed ("3 ST"; as shipped it hid below
+#    11 - skill Stamina); choosing it is refused ("Alaron is too tired: that needs 3 Stamina.") and it is still his turn.
+# 3. A lock (Gwernia Castle (11, 9), the lock-8 chest, object 8): Thief 9 with no Stamina: "too weak ... (needs 1
+#    Stamina)", it stays shut; with Stamina: it opens, "(-1 Stamina)".
+# No screenshots. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\stamina-costs.txt
+
+skip-splash
+start-game
+enhance stamina-costs shown
+enhance battle-info shown
+battles off
+warp 1 5 3
+wait 300
+skill 0 Mechanic 5
+stat 0 STAM 0
+stat 0 END 1                         # (a trap never takes the last Endurance point)
+use 15                               # the trap menu: "Disarm  too tired" (the log)
+wait 60
+press A                              # Disarm: nobody can pay, so it goes off (as shipped)
+expect popup-text damage timeout 600
+press A
+wait 30
+press B                              # (a two-page message: B closes it, and does nothing on the map)
+wait 60
+stat 0 END 15
+battles on
+god on
+skill 0 Healer 2
+stat 0 STAM 2
+encounter GiantRat
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 1800     # Alaron's turn
+hold CDown                           # Lay On Hands  3 ST (dimmed), first
+wait 20
+wait-until combat 22 timeout 30
+wait 30
+release                              # chooses it: refused
+expect text needs 3 Stamina timeout 60
+wait 30
+expect combat 1                      # still choosing an action
+win-battle
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+god off
+battles off
+wait 120                             # (back to walking after the battle's pages)
+warp 4 11 9 9 7
+wait 120
+skill 0 Thief 9
+stat 0 STAM 0
+wait 30
+use 8                                # too tired to pick it
+expect popup-text needs 1 Stamina timeout 120
+press A
+wait 30
+press B                              # (a two-page message: B closes it, and does nothing on the map)
+wait 60
+expect flag 3311 off
+stat 0 STAM 30
+wait 30
+use 8                                # picked: Thief 9 against lock 8 costs 10 - 9 = 1
+expect popup-text -1 Stamina timeout 120
+press A                              # (the message's two pages)
+wait 30
+press A                              # the chest opens: its loot page
+wait 60
+expect flag 3311 on
+quit

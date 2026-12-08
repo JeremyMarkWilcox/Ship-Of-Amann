@@ -16,6 +16,7 @@
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/party.h"
 #include "combat/CombatStruct.h"
+#include "port/battle_info.h"   // PORT (U103): gPortBarterCost
 
 namespace {
 
@@ -83,7 +84,7 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
     { "Q06", "QOL_HUD_STAMINA", "battle-info", "gAmannEnhBattleInfo", "BATTLE INFO", 0, 2,
       { "ORIGINAL", "SHOWN" },
       { "AS SHIPPED: STAMINA ONLY IN THE STATS",   // (HP = Endurance + Stamina + level; damage drains Stamina first)
-        "STAMINA IN THE BARS, SPELL COSTS" } },
+        "STAMINA IN THE BARS, BATTLE COSTS" } },   // (U103/U104: the battle menu's costs; STAMINA COSTS the rest)
     { "Q17", "QOL_MOVE_EDGE", "move-edge", "gAmannEnhMoveEdge", "MOVEMENT EDGE", 0, 3,
       { "ORIGINAL", "DENSE", "RING" },
       { "AS SHIPPED: 6, 16 OR 20 MARKERS",   // (CombatMarkers::SetCount; the ring sits a body's radius outside the real edge)
@@ -117,6 +118,10 @@ const PortEnhanceDef kRows[PORT_ENH_COUNT] = {
       { "ORIGINAL", "PORTRAITS" },
       { "AS SHIPPED: THE PORTRAITS AT THE SIDES",   // (port/turn_order.h: the game's own order, only shown)
         "THE NEXT TURNS AS PORTRAITS UP TOP" } },
+    { "Q94", "QOL_STAMINA_COSTS", "stamina-costs", "gAmannEnhStaminaCosts", "STAMINA COSTS", 0, 2,
+      { "ORIGINAL", "SHOWN" },
+      { "AS SHIPPED: SKILLS COST STAMINA UNSAID",   // (U104: the skills' descriptions say so whatever this is)
+        "SHOPS, LOCKS, TRAPS, HEALS: -N STAMINA" } },
     { "Q08", "QOL_DRAW_DISTANCE", "draw-distance", "gAmannEnhDrawDistance", "DRAW DISTANCE", 0, 3,   // (the GRAPHICS group)
       { "ORIGINAL", "FAR", "FARTHER" },
       { "THE N64'S: TREES APPEAR 20-50 AWAY",   // (scenery median 40 units; fog from ~105 to 180 on a clear day)
@@ -447,15 +452,34 @@ extern float gBarterFloat;
 const char* Port_PriceDetailsNote(bool selling) {
     static char text[48];
     text[0] = ' '; text[1] = 0;
-    if (!Port_Enhanced(PORT_ENH_PRICE_DETAILS)) return text;
     float b = gBarterFloat;
-    int pct = (int)(b * 100.0f + (b < 0 ? -0.5f : 0.5f));   // the factor in whole percent
-    if (pct == 0 && !gPortBarterTired) return text;
-    // the price's change from the haggle: buying it moves with the factor (the party's Merchant: minus), selling
-    // against it (the party's Merchant: plus, over the usual half)
-    int shown = selling ? -pct : pct;
-    if (gPortBarterTired) snprintf(text, sizeof text, "Too tired to haggle");
-    else snprintf(text, sizeof text, "%s %+d percent", pct < 0 ? "Merchant" : "Shop", shown);
+    // PORT (U104): STAMINA COSTS SHOWN: what the haggle cost the best Merchant as the shop opened ("-12 Stamina"), or
+    // what it would have ("Too tired: needs 12 Stamina"), with PRICE DETAILS or without it
+    bool stamina = Port_Enhanced(PORT_ENH_STAMINA_COSTS) && gPortBarterCost > 0;
+    if (!Port_Enhanced(PORT_ENH_PRICE_DETAILS)) {
+        if (stamina) {
+            if (gPortBarterTired) snprintf(text, sizeof text, "Too tired: needs %d Stamina", gPortBarterCost);
+            else snprintf(text, sizeof text, "Haggled: -%d Stamina", gPortBarterCost);
+        }
+    } else {
+        int pct = (int)(b * 100.0f + (b < 0 ? -0.5f : 0.5f));   // the factor in whole percent
+        if (pct == 0 && !gPortBarterTired && !stamina) return text;
+        // the price's change from the haggle: buying it moves with the factor (the party's Merchant: minus), selling
+        // against it (the party's Merchant: plus, over the usual half)
+        int shown = selling ? -pct : pct;
+        if (gPortBarterTired) {
+            if (stamina) snprintf(text, sizeof text, "Too tired: needs %d Stamina", gPortBarterCost);
+            else snprintf(text, sizeof text, "Too tired to haggle");
+        } else {
+            if (pct == 0) snprintf(text, sizeof text, "Haggled");
+            else snprintf(text, sizeof text, "%s %+d percent", pct < 0 ? "Merchant" : "Shop", shown);
+            if (stamina) {
+                size_t n = strlen(text);
+                snprintf(text + n, sizeof text - n, pct == 0 ? ": -%d Stamina" : ", -%d Stamina", gPortBarterCost);
+            }
+        }
+    }
+    if (text[0] == ' ') return text;
     static char last[48];
     if (strcmp(last, text) != 0) {   // (once per line shown: the scripts' log)
         snprintf(last, sizeof last, "%s", text);

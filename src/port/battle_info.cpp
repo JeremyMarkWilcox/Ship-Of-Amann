@@ -119,3 +119,85 @@ void Port_BattleInfoPanelLine(SpellInstance* spell, char* out, size_t size) {
     if (ingredient) snprintf(out, size, "%s x%d, %d ST", ingredient, carried, cost);
     else snprintf(out, size, "%d ST", cost);
 }
+
+// ---- (U103) the other Stamina costs ----
+int gPortBarterCost = 0;
+int gPortStaminaPaid = 0;
+
+bool Port_StaminaCostsOn() { return Port_Enhanced(PORT_ENH_STAMINA_COSTS); }
+
+bool Port_StaminaShownHere() {
+    return gGlobals.gameStateA == GameStateA_Combat ? Port_BattleInfoOn() : Port_StaminaCostsOn();
+}
+
+// Put `add` before the message's last '.' or '!' (or at its end), keeping that mark after it.
+static void Port_StaminaAddText(char* text, size_t size, const char* add) {
+    size_t n = strlen(text);
+    while (n && (text[n - 1] == '\n' || text[n - 1] == ' ')) text[--n] = 0;
+    char end = 0;
+    if (n && (text[n - 1] == '.' || text[n - 1] == '!')) { end = text[n - 1]; text[--n] = 0; }
+    if (n + 1 >= size) return;
+    snprintf(text + n, size - n, "%s%c", add, end ? end : '.');
+}
+
+void Port_StaminaPaidText(char* text, size_t size) {
+    if (gPortStaminaPaid <= 0) return;
+    char add[32];
+    snprintf(add, sizeof add, " (-%d Stamina)", gPortStaminaPaid);
+    Port_StaminaAddText(text, size, add);
+    Port_Log("stamina costs: \"%s\"", text);
+}
+
+void Port_StaminaNeedsText(char* text, size_t size, int cost) {
+    char add[32];
+    snprintf(add, sizeof add, " (needs %d Stamina)", cost);
+    Port_StaminaAddText(text, size, add);
+    Port_Log("stamina costs: \"%s\"", text);
+}
+
+int Port_BattleInfoHandsCost() { return 3; }   // Party::PrintHeal
+
+int Port_BattleInfoHerbsCost(CharSheet* chara) {   // Party::HerbHeal
+    int c = 5 - (chara && chara->Skills ? chara->Skills->getModdedSkill(SKILL_Healer) : 0);
+    return c < 1 ? 1 : c;
+}
+
+int Port_BattleInfoRestoreCost(CharSheet* chara) {   // Party::HealingFunc2
+    int c = 15 - (chara && chara->Skills ? chara->Skills->getModdedSkill(SKILL_Healer) : 0);
+    return c < 0 ? 0 : c;
+}
+
+int Port_BattleInfoSongCost() { return 3; }   // CombatEntity's Play Music (Entity::DecreaseHP(3))
+
+int Port_BattleInfoHerbsCarried() {
+    if (!PARTY || !PARTY->Inventory) return 0;
+    s32 index = PARTY->Inventory->GetItemIndex(itemID_array[ItemInd_Herb]);
+    return index >= 0 ? PARTY->Inventory->GetItemQuantity(index) : 0;
+}
+
+void Port_BattleInfoSkillEntry(const char* name, int cost, int herbs, char* out, size_t size) {
+    if (herbs >= 0) snprintf(out, size, "%s  %d ST  Herb x%d", name, cost, herbs);
+    else snprintf(out, size, "%s  %d ST", name, cost);
+}
+
+void Port_BattleInfoDisarmLine(char* out, size_t size) {
+    // as Party::DisarmSkill picks: the best Mechanic who can pay 10 - skill (at least 1); nobody: the trap goes off
+    u8 slot = PARTY ? PARTY->DisarmCheck(SKILL_Mechanic, 10) : 0xFF;
+    if (slot != 0xFF && PARTY->Members[slot]) {
+        int c = 10 - PARTY->Members[slot]->Skills->getModdedSkill(SKILL_Mechanic);
+        snprintf(out, size, "Disarm  %s %d ST", PARTY->Members[slot]->name, c < 1 ? 1 : c);
+        Port_Log("battle info: trap menu: \"%s\"", out);
+        return;
+    }
+    bool mechanic = false;
+    for (u32 i = 0; PARTY && i < MAXPARTY; i++)
+        if (PARTY->Members[i] && PARTY->Members[i]->Skills->getModdedSkill(SKILL_Mechanic) > 0) mechanic = true;
+    snprintf(out, size, mechanic ? "Disarm  too tired" : "Disarm  no Mechanic");
+    Port_Log("battle info: trap menu: \"%s\"", out);
+}
+
+const char* Port_BattleInfoStaminaText() {
+    return "Stamina is part of your hit points: damage takes it first. It powers spells, laying on hands, herbs, "
+           "songs, picking locks, disarming traps, crafting armor and haggling. At 0 you hit worse, are hit more "
+           "easily and can't cast or sing. Camping, inns and Stamina potions restore it.";
+}

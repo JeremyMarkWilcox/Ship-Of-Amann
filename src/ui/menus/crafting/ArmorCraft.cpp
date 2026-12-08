@@ -24,6 +24,8 @@
 #include "gameclasses/party.h"
 #include "data/itemDB.h"
 #include "gameclasses/itemInstances.h"
+#include "port/battle_info.h"   // PORT (U104): STAMINA COSTS
+#include <cstdio>
 #include "lib/stringN64.h"
 
 // Fill in a colour. (The ROM shows the original used an inline helper like this:
@@ -79,6 +81,13 @@ WidgetArmorCraft::WidgetArmorCraft(u32 partyind) : WidgetCrafting(partyind) {
         if (party->Inventory->HasItem(gItemDBp->Gear[recipe->item].ID) &&
             chara->Skills->capSkillBaseMax(SKILL_Mechanic) >= recipe->Mechanic) {
             char* name = gArmorDBp->Armor[recipe->armor].name;
+            // PORT (U104): STAMINA COSTS SHOWN: "Turtle Shell Armor  4 ST" (5 - Mechanic, at least 1, if the roll works)
+            char portName[64];
+            if (Port_StaminaCostsOn()) {
+                int cost = 5 - chara->Skills->getModdedSkill(SKILL_Mechanic);
+                snprintf(portName, sizeof portName, "%s  %d ST", name, cost < 1 ? 1 : cost);
+                name = portName;
+            }
             text = WTextSafe(name);
             this->scrollMenu->Append(text);
             text->varU16 = i;   // which recipe
@@ -96,6 +105,7 @@ BaseWidget* WidgetArmorCraft::AFunc() {
         ArmorCraftRecipie* recipe = &ArmorRecipies[index];
         ItemID item = gItemDBp->Gear[recipe->item].ID;
         ItemID armor = gArmorDBp->Armor[recipe->armor].ID;
+        gPortStaminaPaid = 0;   // PORT (U104): what the try cost, for the message
         u8 succeeded = PARTY->CraftArmor(this->partyIndex, armor, item, recipe->stam);
         struct Messages { char* text[2]; };
         Messages messages;
@@ -108,6 +118,13 @@ BaseWidget* WidgetArmorCraft::AFunc() {
         list.text[1] = strings[COMMONSTRING_ArmorcraftSuccess];
         STACK_PAD(list);
         messages = list;
+        if (Port_StaminaCostsOn() && gPortStaminaPaid > 0) {   // PORT (U104): "... (-4 Stamina)."
+            static char portText[160];
+            snprintf(portText, sizeof portText, "%s", messages.text[succeeded]);
+            Port_StaminaPaidText(portText, sizeof portText);
+            this->TextPopup(portText);
+            return NULL;
+        }
         this->TextPopup(messages.text[succeeded]);
         return NULL;
     }

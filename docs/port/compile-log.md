@@ -5410,3 +5410,32 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `WidgetTrainShop`'s layout changed: on Linux the 244 files that include it were built again.
 - Checked (Linux): 462 checks; `skill-sections`, `inventory-sections`, `shop-sections`, `shop-member-tabs`,
   `mouse-party`, `shop-tour-tools`, `mouse-shops`, `menus` pass. Not seen: Windows.
+
+
+## 2026-12-08: U103, BATTLE INFO shows every Stamina cost
+- `include/port/battle_info.h`, `src/port/battle_info.cpp`, `src/combat/ui/CombatSkills.cpp`,
+  `src/combat/ui/CVertMenus.cpp`, `src/ui/menus/crafting/HealerMenu.cpp`, `src/ui/menus/TrapMenu.cpp`,
+  `src/gameclasses/Party.cpp`, `src/ui/menus/party/ItemDetail.cpp`, `src/port/enhance.cpp`,
+  `tools/port/scripts/stamina-costs.txt` (new), `tools/port/check/everything.txt`, `docs/SKILLS.md`,
+  `docs/PORT_PLAN.md`, `CHANGES.md`.
+- `battle_info.h` gained declarations only (no layout change): only the changed files were built again.
+- Checked (Linux): 462 checks; `stamina-costs`, `battle-info`, `price-details`, `chest-lock`, `bug-b62`,
+  `item-details`, `spell-details`, `bug-b57`, `bug-b61`, `bug-b120-shop-members`, `new-game`, `pause`, `late-skip`,
+  `video-modes`, `fight` pass. The five sounds' SHA-1s differ from the list (new-game 15d46b78, pause 37cf05ab,
+  late-skip f1419bd1, video-modes aa05e6a4, fight 61237dda) on this session's Linux, and new-game gives the same
+  15d46b78 with the last commit's files: not this change. Not seen: Windows.
+
+
+## 2026-12-08: U104, STAMINA COSTS and the skills' Stamina sentences (Q94)
+- `include/port/enhance.h`, `src/port/enhance.cpp`, `src/ui/menus/options/OptionsConfig.cpp`,
+  `include/port/battle_info.h`, `src/port/battle_info.cpp`, `include/port/skill_details.h`,
+  `src/port/skill_details.cpp`, `src/ui/menus/party/ItemDetail.cpp`, `src/gameclasses/Party.cpp`,
+  `src/combat/CombatEntity.cpp`, `src/combat/ui/CombatSkills.cpp`, `src/ui/menus/crafting/HealerMenu.cpp`,
+  `src/ui/menus/crafting/ArmorCraft.cpp`, `src/ui/menus/TrapMenu.cpp`, `port/check_data.cpp`,
+  `tools/port/scripts/stamina-costs.txt`, `docs/SKILLS.md`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- `enhance.h` gained a row: on Linux everything was built again (FORCE=1).
+- Checked (Linux): 463 checks (new: the skills' descriptions at ORIGINAL); `stamina-costs`, `price-details` (and a
+  copy with STAMINA COSTS on: "Merchant -20 percent, -11 Stamina", "Too tired: needs 11 Stamina"), `battle-info`,
+  `chest-lock`, `bug-b62`, `item-details`, `spell-details`, `bug-b57`, `enhance-all`, `enhance-options`,
+  `game-settings`, `menus` pass; new-game, pause and late-skip sound as before this change (15d46b78, 37cf05ab,
+  f1419bd1: all differ from the list, as found at U103). Not seen: Windows.

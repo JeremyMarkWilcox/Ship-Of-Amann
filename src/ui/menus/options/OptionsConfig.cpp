@@ -117,7 +117,8 @@ static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADE
 static constexpr u8 kPageRules[] = { PORT_ENH_REVIVAL, PORT_ENH_ALARON_FALL, PORT_ENH_SAPPHIRE_GEM,
                                      PORT_ENH_POTION_PRICES, PORT_ENH_THIEF_HIT, PORT_ENH_RANGER_HARVEST };
 static constexpr u8 kPageHelpers[] = { PORT_ENH_QUEST_GUIDE, PORT_ENH_GEAR_COMPARE, PORT_ENH_CART_TRAVEL,
-                                       PORT_ENH_PRICE_DETAILS, PORT_ENH_SKILL_DETAILS, PORT_ENH_CUTSCENE_SPEED,
+                                       PORT_ENH_PRICE_DETAILS, PORT_ENH_STAMINA_COSTS, PORT_ENH_SKILL_DETAILS,
+                                       PORT_ENH_CUTSCENE_SPEED,
                                        PORT_ENH_NO_RETURN };
 // every row before the Graphics ones on exactly one page
 static constexpr bool OptionsPagesCoverRows() {

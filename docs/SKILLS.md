@@ -43,3 +43,47 @@ are used by 75 lines in all: 45 Diplomat, 26 Loremaster, 4 Troubadour, nothing e
 5. The "can do it" gates disagree with the costs: lay on hands is offered with 11 - skill Stamina but costs 3;
    Play Music is offered with 3 - skill but costs 3.
 6. The Thief's "climb certain walls" has no code behind it that reads the skill.
+
+
+## Stamina: who pays what (U103, 2026-12-08)
+Hit points are Endurance + Stamina + level and damage takes Stamina first (`Entity::DecreaseHP`), so every cost
+below is paid out of the hit points' first slice. Stamina comes back only by camping (half the HP), inns (all), the
+Stamina potion, healing once Endurance is full, and the Stamina spell; nothing refills it as time passes.
+
+| What | Cost | Gate (when it's offered) | Without the Stamina |
+|---|---|---|---|
+| A spell | its stamina - the cast level, at least 1 (2-20 before) | listed whenever the ingredient is carried | aimed, then "too tired" (U103 SHOWN: refused at the menu) |
+| Lay on hands | 3 | battle: Healer and **11 - skill** Stamina (Healer 1 needs 10); the Healer menu: any | "fails" |
+| Heal with herbs | 5 - Healer, at least 1, and a herb | a herb carried and the cost | "fails" (U15: the herb kept) |
+| Restore a stat | 15 - Healer (Healer 0: 15), and a herb | the Healer menu | "fails" |
+| Play Music | 3 to start, then 1 a round | the skill alone (**3 - skill** in an unused check) | at 0: "too tired"; at 1-2 it starts and **takes the rest from Endurance**, and the song ends at that round's end |
+| Pick a lock | 10 - Thief, at least 1 | the best Thief (not the best who can pay) | "too weak to pick the lock": nothing happens |
+| Disarm a trap | 10 - Mechanic, at least 1, paid only on success | the best Mechanic who can pay | **nobody can pay: the trap goes off**, as if the try had failed |
+| Haggle | 15 - Merchant (Merchant 1: 14), each time a shop opens | the best living Merchant (not the best who can pay) | "too tired to haggle": the full price |
+| Craft armour | 5 - Mechanic, at least 1, when the roll succeeds, even if its result is too low to make the piece | | the craft fails |
+| Camp ambush | 5 - Ranger, at least 1, on success | the best Ranger who can pay | the worse outcome |
+| A tired fighter (0) | | | hits x0.8 (ranged x0.9), is hit x1.15 easier (+10 thrown), no spells, no song; enemies lose morale |
+
+Found on the way (not changed; Jeremy's call):
+1. **A trap goes off when the party is too tired to try** (`Party::DisarmSkill` gets no slot from `DisarmCheck` and
+   returns false, `TrapMenu::AttemptDisarm` explodes it). U103 SHOWN at least says so on the menu's line.
+2. **Haggling costs 14 Stamina at Merchant 1** every time a shop opens, for 5 percent; a party with no Merchant pays
+   nothing. The cost falls as the skill rises (5 at Merchant 10).
+3. **A song started at 1 or 2 Stamina** takes the missing points from Endurance (`Entity::DecreaseHP(3)`), and the
+   round's end then ends it (no Stamina left to pay the 1).
+4. **Lay on hands' battle gate is 11 - skill, its cost 3**; out of battle it works at 3.
+5. **The lock and the haggle ask only the best member**: a tired best Thief or Merchant fails though another could pay.
+6. **Gear's Stamina pays only for spells** (`Entity::EquipStamina`; the gear's Stamina is a charge pool refilled at
+   camp, not added to the stat): skills and haggling never touch it.
+7. **Secret doors never use the Thief skill**: no door in the data has a skill value (the door tour: 0 of 894), the
+   11 secret doors are found by anyone. `Party::SecretLock` would also read a NULL member with fewer than four in the
+   party, and re-rolls each time the door is checked: both moot while no door uses it.
+8. Ranged and thrown attacks from behind get +20 to hit from anyone (the Thief skill adds nothing there); melee from
+   behind: +20 to hit, the shield ignored, + Thief x 2 damage (THIEF HIT BONUS decides whether Thief x 10 to hit
+   needs the back).
+
+Checked again (U104, 2026-12-08): no dialogue check costs Stamina (Diplomat, Loremaster, Troubadour: `Party::SkillCheck`;
+each skill is rolled once per conversation, `dialougSkillCheck`). Haggling is paid whether or not the price ends below
+the list price: the best Merchant's skill always cuts the shop's markup by skill x 5 percent against no haggle.
+U104's descriptions: at ORIGINAL the seven skills that cost Stamina (Healer, Mechanic, Merchant, Ranger, Thief,
+Troubadour, Wizard) get one sentence after the game's text (`Port_SkillStaminaNote`); WITH NUMBERS gives each cost.

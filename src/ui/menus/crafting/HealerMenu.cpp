@@ -27,6 +27,7 @@
 #include "gameclasses/party.h"
 #include "gameclasses/entity.h"
 #include "lib/stringN64.h"
+#include "port/battle_info.h"   // PORT (U103): the tasks' Stamina costs
 
 #define TITLE_X 23
 #define TITLE_Y 70
@@ -87,13 +88,23 @@ WidgetMenuHealer::WidgetMenuHealer(u32 partyInd) : WidgetCrafting(partyInd) {
     s16 top = textBox->GetHeight() + TITLE_Y;
     scrollMenu = Utilities::AddScrollMenu(this, 3, TITLE_X, top, TITLE_X, top, 163, top + 117, COLOR_RED1, 0);
     Utilities::SetScrollMenuColors(scrollMenu, COLOR_BROWN2, COLOR_PORT_SELECT, 20);
-    WidgetText* entry = WTextSafe(Cstring(HealTaskHands));
+    // PORT (U103, U104): STAMINA COSTS SHOWN: each task with what it costs the healer ("Heal With Herbs  4 ST  Herb x5")
+    char portText[3][64];
+    bool info = Port_StaminaCostsOn() && PARTY->Members[partyIndex];
+    if (info) {
+        CharSheet* healer = PARTY->Members[partyIndex];
+        int herbs = Port_BattleInfoHerbsCarried();
+        Port_BattleInfoSkillEntry(Cstring(HealTaskHands), Port_BattleInfoHandsCost(), -1, portText[0], 64);
+        Port_BattleInfoSkillEntry(Cstring(HealTaskHerbs), Port_BattleInfoHerbsCost(healer), herbs, portText[1], 64);
+        Port_BattleInfoSkillEntry(Cstring(HealTaskRestore), Port_BattleInfoRestoreCost(healer), herbs, portText[2], 64);
+    }
+    WidgetText* entry = WTextSafe(info ? portText[0] : Cstring(HealTaskHands));
     scrollMenu->Append(entry);
     entry->AButtonFunc = WidgetMenuHealer_LayOnHands;
-    entry = WTextSafe(Cstring(HealTaskHerbs));
+    entry = WTextSafe(info ? portText[1] : Cstring(HealTaskHerbs));
     scrollMenu->Append(entry);
     entry->AButtonFunc = WidgetMenuHealer_AFuncHerbs;
-    entry = WTextSafe(Cstring(HealTaskRestore));
+    entry = WTextSafe(info ? portText[2] : Cstring(HealTaskRestore));
     scrollMenu->Append(entry);
     entry->AButtonFunc = WidgetMenuHealer_Restore;
 }

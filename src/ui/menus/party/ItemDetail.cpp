@@ -278,7 +278,9 @@ WidgetItemDetail::WidgetItemDetail(CharStats_s* stats, u16 stat) : WidgetMenu() 
     SidePopup();
     this->varU16 = stat;
     char** text = RomString::Load(statdetails_ROM_START, statdetails_ROM_END - statdetails_ROM_START);
-    WidgetClipText* w = AddLeftText(text[this->varU16]);
+    // PORT (U103, U104): Stamina's description says it is part of the hit points and what spends it (always)
+    bool port = this->varU16 == STAT_STAM;
+    WidgetClipText* w = AddLeftText(port ? (char*)Port_BattleInfoStaminaText() : text[this->varU16]);
     Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
     this->bottom += w->GetHeight();
     RomString::Free(text);
@@ -308,8 +310,8 @@ WidgetItemDetail::WidgetItemDetail(CharSkills* sk, u16 type) : WidgetMenu() {
         break;
     }
     char** text = RomString::Load(skilldetails_ROM_START, skilldetails_ROM_END - skilldetails_ROM_START);
-    const char* port = Port_SkillDetailsText(line);   // PORT (N4, Q14): the text with the numbers, when asked for
-    WidgetClipText* w = AddLeftText(port ? (char*)port : text[line]);
+    // PORT (N4, Q14): the text with the numbers, when asked for; (U104) else the game's with its Stamina sentence
+    WidgetClipText* w = AddLeftText((char*)Port_SkillDescription(line, text[line]));
     Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
     this->bottom += w->GetHeight();
     RomString::Free(text);

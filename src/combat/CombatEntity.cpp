@@ -26,6 +26,7 @@
 #include "port/enhance.h"   // PORT (N4): THIEF HIT BONUS
 #include "port/spell_details.h"   // PORT (N5): SPELL DETAILS
 #include "port/battle_text.h"     // PORT (U36, Q38): BATTLE TEXT
+#include "port/battle_info.h"     // PORT (U104): the song's cost in its message
 
 #define FILENAME "../combatengine/combatEntity.cpp"
 
@@ -2425,6 +2426,10 @@ void CombatEntity::Troubadour() {
             gCombatP->TroubadorLV = chance;
             Entity::DecreaseHP(charSheetP, 3);
             CSprintf(TroubStart, charSheetP->name);
+            if (Port_BattleInfoOn()) {   // PORT (U104): BATTLE INFO SHOWN: "... (-3 Stamina)."
+                gPortStaminaPaid = 3;
+                Port_StaminaPaidText(gGlobals.text, sizeof gGlobals.text);
+            }
             copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
             print_combat_textbox(gCombatP, gGlobals.text, 0);
             TroubadourUpChance(practice);

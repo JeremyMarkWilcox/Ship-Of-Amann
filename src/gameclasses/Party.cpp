@@ -31,6 +31,7 @@
 #include "data/itemDB.h"
 #include "port/enhance.h"   // PORT (B07): the revival
 #include "port/port_log.h"
+#include "port/battle_info.h"   // PORT (U103): the Stamina costs said
 
 // Is `id` a real item? (The game compares IDs as signed 16-bit numbers with -1.)
 #define IS_ID(id) ((s16)(id) != Item_NONE)
@@ -733,6 +734,7 @@ u8 Party::ArmorCraftCheck(u8 slot) {
         value = cost;
         if (CharStats::getModded(chara->Stats, STAT_STAM) < value) return 0;
         Entity::DecreaseHP(chara, value);
+        gPortStaminaPaid = value;   // PORT (U104): for the message
         return result;
     }
     return 0;
@@ -782,9 +784,11 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
         }
     }
     gPortBarterTired = false;   // PORT (N3, Q13): for the value line's note
+    gPortBarterCost = 0;        // PORT (U103): and what the haggle cost
     if (best != MAXPARTY) {
         CharSheet* member = Members[best];
         s16 cost = 15 - bestSkill;
+        gPortBarterCost = cost;
         if (CharStats::getModded(member->Stats, STAT_STAM) < cost) { gPortBarterTired = true; return merchSkill * 0.05f; }
         Entity::DecreaseHP(member, cost);
         return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
@@ -825,6 +829,7 @@ u8 Party::AmbushDamage() {
         value = cost;
         if (CharStats::getModded(chara->Stats, STAT_STAM) < value) return 0;
         Entity::DecreaseHP(chara, value);
+        gPortStaminaPaid = value;   // PORT (U104): for the message
         return result;
     }
     return 0;
@@ -949,6 +954,7 @@ u8 Party::DisarmDamage(u8 slot) {
         value = cost;
         if (CharStats::getModded(chara->Stats, STAT_STAM) < value) return 0;
         Entity::DecreaseHP(chara, value);
+        gPortStaminaPaid = value;   // PORT (U104): for the message
         return result;
     }
     return 0;
@@ -1032,6 +1038,13 @@ void healing_result_widget(char* txt) {
     }
 }
 
+// PORT (U103, U104): the cost shown (BATTLE INFO in a battle, STAMINA COSTS elsewhere): "Godric is too tired (needs 4
+// Stamina)." in place of the bare "fails".
+static void Port_TiredText(CharSheet* user, int cost) {
+    Gsprintf("%s is too tired.", user->name);
+    Port_StaminaNeedsText(gGlobals.text, sizeof gGlobals.text, cost);
+}
+
 // Heal with the Healer skill: member `userSlot` pays 3 Stamina and gives
 // member `targetSlot` 2 * skill + 5 hit points. Returns the message to show.
 char* Party::PrintHeal(u8 userSlot, u8 targetSlot) {
@@ -1046,14 +1059,20 @@ char* Party::PrintHeal(u8 userSlot, u8 targetSlot) {
     if (gGlobals.gameStateA == GameStateA_Combat && gGlobals.ShadowIndex != 0xFF)
         return Cstring(HealMenuShadow);
     s8 skill = user->Skills->getModdedSkill(SKILL_Healer);
+    gPortStaminaPaid = 0;   // PORT (U104)
     if (CharStats::getModded(user->Stats, STAT_STAM) >= 3) {
         Entity::DecreaseHP(user, 3);
+        gPortStaminaPaid = 3;   // PORT (U104)
         Entity::addHP(target, skill * 2 + 5);
         s16 healed = Entity::getHPCurrent(target) - before;
         if (healed > 0) {
             Gsprintf(Cstring(HealMenuHealBy), user->name, target->name, healed);
+            if (Port_StaminaShownHere()) Port_StaminaPaidText(gGlobals.text, sizeof gGlobals.text);   // PORT (U104)
             return gGlobals.text;
         }
+    } else if (Port_StaminaShownHere()) {   // PORT (U103, U104): say why
+        Port_TiredText(user, 3);
+        return gGlobals.text;
     }
     Gsprintf(Cstring(HealMenuFail), user->name);
     return gGlobals.text;
@@ -1097,8 +1116,10 @@ char* Party::HerbHeal(u8 userSlot, u8 targetSlot) {
         Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
+    gPortStaminaPaid = 0;   // PORT (U104)
     if (CharStats::getModded(user->Stats, STAT_STAM) < value) {
-        Gsprintf(Cstring(HealMenuFail), user->name);
+        if (Port_StaminaShownHere()) Port_TiredText(user, value);   // PORT (U103, U104): say why
+        else Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
     if (gGlobals.gameStateA == GameStateA_Combat && gGlobals.ShadowIndex != 0xFF)
@@ -1109,14 +1130,17 @@ char* Party::HerbHeal(u8 userSlot, u8 targetSlot) {
     }
     if (!gCombatP) herb_func();
     Entity::DecreaseHP(user, value);
+    gPortStaminaPaid = value;   // PORT (U104)
     value = CharStats::getModded(user->Stats, STAT_INT) * 4 + skill * 11;
     u16 roll = RollD(1, 100);
     Gsprintf(Cstring(HealMenuFail), user->name);
-    if (roll >= value) return gGlobals.text;
-    value = gSkillCheck(value - roll) * 4;
-    Entity::addHP(target, value);
-    hp = Entity::getHPCurrent(target) - hp;
-    if (hp) Gsprintf(Cstring(HealMenuHealBy), user->name, target->name, hp);
+    if (roll < value) {   // (PORT (U104): the ROM returned the failure here; the cost is added below either way)
+        value = gSkillCheck(value - roll) * 4;
+        Entity::addHP(target, value);
+        hp = Entity::getHPCurrent(target) - hp;
+        if (hp) Gsprintf(Cstring(HealMenuHealBy), user->name, target->name, hp);
+    }
+    if (Port_StaminaShownHere()) Port_StaminaPaidText(gGlobals.text, sizeof gGlobals.text);   // PORT (U104)
     return gGlobals.text;
 }
 
@@ -1146,8 +1170,10 @@ char* Party::HealingFunc2(u8 userSlot, u8 targetSlot, u8 stat) {
         Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
+    gPortStaminaPaid = 0;   // PORT (U104)
     if (CharStats::getModded(user->Stats, STAT_STAM) < value) {
-        Gsprintf(Cstring(HealMenuFail), user->name);
+        if (Port_StaminaShownHere()) Port_TiredText(user, value);   // PORT (U103, U104): say why
+        else Gsprintf(Cstring(HealMenuFail), user->name);
         return gGlobals.text;
     }
     if (!Inventory->TakeItem(itemID_array[ItemInd_Herb], 1)) {
@@ -1156,10 +1182,14 @@ char* Party::HealingFunc2(u8 userSlot, u8 targetSlot, u8 stat) {
     }
     herb_func();
     Entity::DecreaseHP(user, value);
+    gPortStaminaPaid = value;   // PORT (U104)
     value = CharStats::getModded(user->Stats, STAT_INT) * 2 + skill * 5;
     u16 roll = RollD(1, 100);
     Gsprintf(Cstring(HealMenuFail), user->name);
-    if (roll >= value) return gGlobals.text;
+    if (roll >= value) {
+        if (Port_StaminaShownHere()) Port_StaminaPaidText(gGlobals.text, sizeof gGlobals.text);   // PORT (U104)
+        return gGlobals.text;
+    }
     value = gSkillCheck(value - roll) * 2;
     // `n` is the old value, then what was restored: one variable for both, as in the ROM.
     s32 n = CharStats::getModded(target->Stats, stat);
@@ -1169,6 +1199,7 @@ char* Party::HealingFunc2(u8 userSlot, u8 targetSlot, u8 stat) {
     n = CharStats::getModded(target->Stats, stat) - n;
     if (n > 0)
         Gsprintf(Cstring(RestoredXsYByZ), target->name, Stat_labels[stat], n);
+    if (Port_StaminaShownHere()) Port_StaminaPaidText(gGlobals.text, sizeof gGlobals.text);   // PORT (U104)
     return gGlobals.text;
 }
 
@@ -1233,10 +1264,13 @@ bool Party::Lockpicking(u8 lock, char* text) {
     if (cost <= 0) cost = 1;
     if (CharStats::getModded(chara->Stats, STAT_STAM) < cost) {
         sprintf(text, Cstring(LockpickFailStam), chara->name);
+        if (Port_StaminaCostsOn()) Port_StaminaNeedsText(text, 0x200, cost);   // PORT (U103, U104; `text` is gGlobals.text)
         return false;
     }
     CharStats::addModdedHealth(chara->Stats, STAT_STAM, -cost);
     sprintf(text, Cstring(LockpickSuccess2), chara->name);
+    gPortStaminaPaid = cost;   // PORT (U104)
+    if (Port_StaminaCostsOn()) Port_StaminaPaidText(text, 0x200);
     return true;
 }
 

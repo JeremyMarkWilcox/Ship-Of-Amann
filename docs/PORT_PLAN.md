@@ -3460,6 +3460,35 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   Shield). Linux: 462 checks; `skill-sections`, `inventory-sections`, `shop-sections`, `shop-member-tabs`,
   `mouse-party`, `shop-tour-tools`, `mouse-shops`, `menus` pass. Not seen on Windows.
 
+- [x] **U103. BATTLE INFO: every Stamina cost, and no paying for what can't be paid** (2026-12-08; Jeremy: "1 - 4",
+  after learning that skills spend Stamina, which is part of the hit points). With SHOWN: the battle's C-down menu
+  lists Lay On Hands and Heal With Herbs whenever the member has Healer, each skill with its cost ("Lay On Hands  3
+  ST", "Heal With Herbs  4 ST  Herb x5", "Perform  3 ST, then 1 a round"), and an entry the member can't pay now
+  (Stamina, a herb, a spell's ingredient) is dimmed and refused when the menu closes: the battle box says "Alaron is
+  too tired: that needs 3 Stamina." / "The party has no Spice." and the member still chooses (as shipped a spell was
+  aimed and then failed; Lay On Hands hid below 11 - Healer Stamina though it costs 3; a song started at 1-2 Stamina
+  took the rest from Endurance). The Healer menu's three tasks say their costs; a heal or restore that fails for want
+  of Stamina says so; a lock's message adds "(it cost 1 Stamina)" / "(it needs 1 Stamina)"; the trap menu's line
+  names who would try and the cost ("Disarm  Brenna 3 ST"; "too tired" / "no Mechanic": the trap goes off, as
+  shipped); the shop's value line (PRICE DETAILS) adds what the haggle cost ("Merchant -20 percent, cost 12 ST"); the
+  Stamina stat's DETAILS says it is part of the hit points and what spends it. ORIGINAL: nothing changes. Code:
+  `src/port/battle_info.cpp` (the costs, the lines), `CombatSkills.cpp`, `CVertMenus.cpp`, `HealerMenu.cpp`,
+  `TrapMenu.cpp`, `Party.cpp`, `ItemDetail.cpp`, `enhance.cpp`. New script `stamina-costs` (on the check everything
+  list). The audit behind it: `docs/SKILLS.md`, "Stamina: who pays what (U103)".
+- [x] **U104. STAMINA COSTS, and every skill that costs Stamina says so** (2026-12-08; tracker Q94, to add; the
+  Facebook group's feedback, Jeremy's decision: descriptions always, an inline "-N Stamina" as a toggle, never a
+  yes/no prompt, no rule changed). New row STAMINA COSTS (ORIGINAL / SHOWN, the HELPERS page, after PRICE DETAILS):
+  U103's outside-battle costs move to it from BATTLE INFO (the Healer menu, the trap menu, the lock, the shop), worded
+  "-N Stamina" / "needs N Stamina": a lock "(-1 Stamina)", a disarm's success "(-3 Stamina)", a heal or restore
+  "(-4 Stamina)", the shop's value line "Haggled: -11 Stamina" (with PRICE DETAILS: "Merchant -20 percent, -11
+  Stamina"; tired: "Too tired: needs 11 Stamina"; no longer needs PRICE DETAILS), armour crafting's list "  4 ST" and
+  its result "(-4 Stamina)". BATTLE INFO keeps the bars and the battle menu, and a heal or song in battle adds "(-3
+  Stamina)"; its refusal reads "Alaron is too tired (needs 3 Stamina).". Always: the seven skills that cost Stamina get
+  a sentence after the game's own description (`Port_SkillStaminaNote`, `Port_SkillDescription`; each under 280
+  with the original, the data check measures them), WITH NUMBERS' Mechanic, Merchant, Troubadour, Ranger and Wizard
+  texts give each cost, and the Stamina stat's description says it is part of the hit points and what spends it.
+  `gPortStaminaPaid` (set where Party.cpp pays) carries the amount to the message. The camp ambush's cost is paid as
+  the battle is set up, with no message to carry it: not shown. Ship Of Amann only (Eternal Chaos parked).
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

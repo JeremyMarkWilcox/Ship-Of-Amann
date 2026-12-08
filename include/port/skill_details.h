@@ -8,3 +8,7 @@
 #pragma once
 // The text for SkillDetails line `line` (0-17), or NULL for the game's own (ORIGINAL, or a line we don't cover).
 const char* Port_SkillDetailsText(int line);
+// (U104) Always: the sentence added to the game's own description of a skill that costs Stamina (NULL for the others),
+// and the text the popup shows: WITH NUMBERS' text, or the game's `original` with that sentence.
+const char* Port_SkillStaminaNote(int line);
+const char* Port_SkillDescription(int line, const char* original);

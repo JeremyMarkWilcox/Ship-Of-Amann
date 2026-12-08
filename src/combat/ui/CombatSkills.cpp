@@ -23,6 +23,8 @@
 s8 gCombatSkillSelections[16];  // PORT: was extern (N64 data block). initial values from ROM 0xE3DC0, filled at start-up (port/data_image.h) (size from the N64 layout)
 
 #include "port/battle_info.h"   // PORT (N6): the costs in the entries
+#include "port/port_log.h"   // PORT (U103)
+#include <cstdio>
 
 // Opens the skills menu.
 WidgetCombatSkills* InitCombatSkillsMenu(u8 *spells,s32 troub,s32 hands,s32 herbs){
@@ -157,17 +159,42 @@ WidgetChoiceDia(62,Port_BattleInfoOn()?220:120,gExpPakFlag?95:55,0,0){   // PORT
   Borg8Header *icon = loadBorg8(BORG8_IconSkTroubador);
   u16 iconSize = (icon->dat).Width;
   borg8_free(icon);
+  // PORT (U103): with BATTLE INFO SHOWN each skill says its Stamina cost; one the member can't pay now is dimmed and
+  // marked (varU16 1 / 2) so the closing menu refuses it (Port_CombatSkillsRefused) instead of starting it
+  bool info = Port_BattleInfoOn();
+  s32 stam = CharStats::getModded(chara->Stats,STAT_STAM);
+  Color32 skillDim = { (u8)(skillCol.R >> 1), (u8)(skillCol.G >> 1), (u8)(skillCol.B >> 1), skillCol.A };
+  char entry[64];
   if (hands) {
+    if (info) {
+      int cost = Port_BattleInfoHandsCost();
+      Port_BattleInfoSkillEntry("Lay On Hands",cost,-1,entry,sizeof(entry));
+      bool pay = cost <= stam;
+      w = char_func_icon(entry,combat_layOnHands,pay ? 0 : 1,0,pay ? &skillCol : &skillDim,BORG8_IconSkHealer,iconSize);
+    } else
     w = char_func_icon("Lay On Hands",combat_layOnHands,0,0,&skillCol,BORG8_IconSkHealer,iconSize);
     wMax = MaxWidgetWidth(w,120);
     AppendScrollMenu(w);
   }
   if (herbs) {
+    if (info) {
+      int cost = Port_BattleInfoHerbsCost(chara);
+      int carried = Port_BattleInfoHerbsCarried();
+      Port_BattleInfoSkillEntry("Heal With Herbs",cost,carried,entry,sizeof(entry));
+      u16 refuse = carried <= 0 ? 2 : (cost <= stam ? 0 : 1);
+      w = char_func_icon(entry,combat_healWithHerbs,refuse,0,refuse ? &skillDim : &skillCol,BORG8_IconSkHealer,iconSize);
+    } else
     w = char_func_icon("Heal With Herbs",combat_healWithHerbs,0,0,&skillCol,BORG8_IconSkHealer,iconSize);
     wMax = MaxWidgetWidth(w,wMax);
     AppendScrollMenu(w);
   }
   if (troub) {
+    if (info) {
+      int cost = Port_BattleInfoSongCost();
+      snprintf(entry,sizeof(entry),"Perform  %d ST, then 1 a round",cost);
+      bool pay = cost <= stam;   // (as shipped a song started at 1 or 2 Stamina took the rest from Endurance)
+      w = char_func_icon(entry,Troubador_perform,pay ? 0 : 1,0,pay ? &skillCol : &skillDim,BORG8_IconSkTroubador,iconSize);
+    } else
     w = char_func_icon("Perform",Troubador_perform,0,0,&skillCol,BORG8_IconSkTroubador,iconSize);
     wMax = MaxWidgetWidth(w,wMax);
     AppendScrollMenu(w);
@@ -183,7 +210,13 @@ WidgetChoiceDia(62,Port_BattleInfoOn()?220:120,gExpPakFlag?95:55,0,0){   // PORT
         char entry[64];
         bool canPay = Port_BattleInfoEntry(chara,sp,entry,sizeof(entry));
         Color32 dim = { (u8)(spellCol.R >> 1), (u8)(spellCol.G >> 1), (u8)(spellCol.B >> 1), spellCol.A };
-        w = char_func_icon(entry,CombatSkills_SpellChosen,0,(u8)list[i].index,canPay ? &spellCol : &dim,schoolIcon,iconSize);
+        // (U103) a spell it can't pay is refused when the menu closes: 1 the Stamina, 2 the ingredient
+        u16 refuse = 0;
+        if (!canPay) {
+          int carried = 0;
+          refuse = (Port_BattleInfoIngredient(sp,&carried) && carried <= 0) ? 2 : 1;
+        }
+        w = char_func_icon(entry,CombatSkills_SpellChosen,refuse,(u8)list[i].index,canPay ? &spellCol : &dim,schoolIcon,iconSize);
       } else
       w = char_func_icon((sp->base).name,CombatSkills_SpellChosen,0,(u8)list[i].index,&spellCol,schoolIcon,iconSize);
       wMax = MaxWidgetWidth(w,wMax);
@@ -216,9 +249,37 @@ WidgetChoiceDia(62,Port_BattleInfoOn()?220:120,gExpPakFlag?95:55,0,0){   // PORT
 
 
 
+// PORT (U103): a dimmed entry (BATTLE INFO SHOWN: the member can't pay it now) isn't started: the battle box says why
+// and the member still chooses an action (the closing menu has already gone back to combat state 1). As shipped a
+// spell the caster couldn't pay was aimed and then failed.
+static bool Port_CombatSkillsRefused(BaseWidget *entry){
+  if (entry == NULL || entry->varU16 == 0 || !Port_BattleInfoOn()) return false;
+  CharSheet *chara = gCombatP->current_Ent->charSheetP;
+  SpellInstance *spell = NULL;
+  if (entry->AButtonFunc == CombatSkills_SpellChosen && chara->spellbook) spell = chara->spellbook->spells[entry->varU8];
+  char text[96];
+  if (entry->varU16 == 2) {
+    int carried = 0;
+    const char *what = spell ? Port_BattleInfoIngredient(spell,&carried) : "herbs";
+    snprintf(text,sizeof(text),"The party has no %s.",what ? what : "ingredient");
+  } else {
+    int cost = 0;
+    if (spell) cost = Port_BattleInfoSpellCost(chara,spell);
+    else if (entry->AButtonFunc == combat_healWithHerbs) cost = Port_BattleInfoHerbsCost(chara);
+    else if (entry->AButtonFunc == combat_layOnHands) cost = Port_BattleInfoHandsCost();
+    else cost = Port_BattleInfoSongCost();
+    snprintf(text,sizeof(text),"%s is too tired (needs %d Stamina).",chara->name,cost);
+  }
+  copy_string_to_combat_textbox(gCombatP,text,0);
+  print_combat_textbox(gCombatP,text,0);
+  Port_Log("battle info: refused (%s): %s", entry->varU16 == 2 ? "ingredient" : "stamina", text);
+  return true;
+}
+
 // Runs the chosen entry, remembers the choice for this character, frees the arrows.
 WidgetCombatSkills::~WidgetCombatSkills(){
-  Utilities::GetHighlightedEntry(this->scrollMenu)->AFunc();
+  BaseWidget *chosen = Utilities::GetHighlightedEntry(this->scrollMenu);
+  if (!Port_CombatSkillsRefused(chosen)) chosen->AFunc();
   gCombatSkillSelections[find_char_in_party(gCombatP->current_Ent->charSheetP)] = (u8)((WSMSub*)this->scrollMenu->substruct)->highlight;
   this->varU8 = 0;
   this->scrollMenu->Unlink(this->arrows);

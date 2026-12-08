@@ -29,6 +29,7 @@
 #include "gameclasses/CharStats.h"
 #include "ui/font.h"
 #include "lib/stringN64.h"
+#include "port/battle_info.h"   // PORT (U103): who would disarm it, and the cost
 
 extern voxelObject* gCurrentTrapVoxel;   // the trapped object the menu is about
 
@@ -56,6 +57,13 @@ u8 TrapMenu::InitMenu(voxelObject* v) {
     SetColor(&color, 0xE1, 0xFF, 0xE1, 0xFF);   // light green
     WidgetChoiceDia* menu = new WidgetChoiceDia(2, gGlobals.text, 180, &color, &color, 1, 10, 0);
     char* disarmText = Cstring(TrapMenuDisarm);
+    // PORT (U103, U104): STAMINA COSTS SHOWN: "Disarm  Brenna 3 ST"; "too tired" / "no Mechanic" when nobody can try
+    // (as shipped the trap then goes off, as for a failed try)
+    char portDisarm[64];
+    if (Port_StaminaCostsOn()) {
+        Port_BattleInfoDisarmLine(portDisarm, sizeof portDisarm);
+        disarmText = portDisarm;
+    }
     BaseWidget* disarm = WTextSafe(disarmText);
     disarm->AButtonFunc = AttemptDisarm;
     menu->AppendScrollMenu(disarm);
@@ -69,6 +77,7 @@ u8 TrapMenu::InitMenu(voxelObject* v) {
 BaseWidget* TrapMenu::AttemptDisarm(BaseWidget* a, BaseWidget* b) {
     if (gCurrentTrapVoxel == NULL) return NULL;
     u16* lv = GetTrapLV(gCurrentTrapVoxel);
+    gPortStaminaPaid = 0;   // PORT (U104): what the disarm cost, for the success message
     if (!PARTY->DisarmSkill(lv[1])) TrapExploded();
     else TrapDisarmed();
     return NULL;
@@ -94,7 +103,11 @@ void TrapMenu::TrapDisarmed(void) {
     Color32 backColor;
     SetColor(&textColor, 0xE1, 0xE1, 0xE1, 0xFF);   // off-white
     SetColor(&backColor, 0, 0, 0, 0xFF);            // black
-    BaseWidget* box = TextBox_Centered(Cstring(TrapMenuSuccess), 120, &textColor, &backColor, true);
+    // PORT (U104): STAMINA COSTS SHOWN: "... (-3 Stamina)."
+    static char portText[128];
+    snprintf(portText, sizeof portText, "%s", Cstring(TrapMenuSuccess));
+    if (Port_StaminaCostsOn()) Port_StaminaPaidText(portText, sizeof portText);
+    BaseWidget* box = TextBox_Centered(portText, 120, &textColor, &backColor, true);
     box->AButtonFunc = CloseMenu;
     box->BButtonFunc = CloseMenu;
     box->CDownButtonFunc = NULL;
