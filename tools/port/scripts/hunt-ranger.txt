@@ -1,0 +1,41 @@
+# U106: HUNT with a Ranger. The best Ranger who can pay 5 - Ranger Stamina rolls the ambush's check (Intelligence x 3
+# + Ranger x 10 against 1d100); on success the party starts unseen: the enemies face away, as a monster party caught
+# from behind on the map. Alaron with Ranger 3 (every die forced to 1: the roll works) and STAMINA COSTS SHOWN: the
+# battle's first line is "Alaron leads the party in unseen (-2 Stamina). ..."; Alaron's Stamina 30 -> 28.
+# No screenshots. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\hunt-ranger.txt
+
+skip-splash
+start-game
+god on
+battles off
+time 9:00
+enhance stamina-costs shown
+recruit Godric
+recruit Rheda
+flag 5004 on
+skill 0 Ranger 3
+stat 0 STAM 30
+wait 60
+press-until popup 0 B every 30 timeout 600
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600   # the calendar page
+wait 60
+press DDown                          # "camp" -> "hunt"
+wait 20
+roll 1                               # the Ranger's roll works (and the game's own tier)
+press A
+wait-until game 2 timeout 900
+roll off
+expect text leads the party in unseen timeout 600
+expect text -2 Stamina timeout 60
+wait-until combat 1 timeout 3000
+win-battle
+wait-until game 6 timeout 600
+skip on
+wait-until game 1 timeout 3000
+skip off
+god off
+quit

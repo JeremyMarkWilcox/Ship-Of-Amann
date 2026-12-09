@@ -82,6 +82,7 @@ script gear-slots
 script guide-o19
 script hold-spell
 script hunt
+script hunt-ranger
 script item-details
 script lugash-scene
 script mouse-menus

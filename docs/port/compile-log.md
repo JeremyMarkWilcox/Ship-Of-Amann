@@ -5452,3 +5452,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
   Alaron too tired (needs 11): Brenna haggles (Merchant 2)", "Merchant -10 percent, -13 Stamina"), `price-details`,
   `battle-info`, `chest-lock`, `bug-b62`, `item-details`, `menus`, `mouse-party`, `aim-info`, `battle-stick`, `fight`,
   `new-game` pass; new-game and fight sound as before (15d46b78, 61237dda). Not seen: Windows (the notch).
+
+
+## 2026-12-08: U106, HUNT's Ranger roll
+- `src/port/hunt.cpp`, `include/port/hunt.h`, `src/combat/GameCombat.cpp`, `tools/port/scripts/hunt-ranger.txt` (new),
+  `tools/port/check/everything.txt`, `docs/PORT_PLAN.md`, `CHANGES.md`.
+- `hunt.h` gained a function: its six files built again.
+- Checked (Linux): 463 checks; `hunt-ranger` ("alaron leads the party in unseen (-2 stamina). giant rat begins
+  action"), `hunt`, `new-game`, `fight` pass; new-game and fight sound as before (15d46b78, 61237dda). Not seen: Windows.

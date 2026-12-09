@@ -738,6 +738,7 @@ u8 Combat_GameState(Gfx** gg) {
 void combat_start_turn_() {
     CombatEntity* fighter = gCombatP->current_Ent;
     CSprintf(XsTurn, fighter->charSheetP->name);
+    Port_HuntOpeningText(gGlobals.text, sizeof gGlobals.text);   // PORT (U106): a hunt's Ranger line on the first turn
     copy_string_to_combat_textbox(gCombatP, gGlobals.text, 0);
     fighter->SetMovementRange();
     CombatMarkers::Create(fighter);

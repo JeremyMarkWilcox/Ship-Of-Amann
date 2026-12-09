@@ -3504,6 +3504,15 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   bars keep the game's green-to-red and the blue slice. Texts: the Thief's says no secret door uses the skill; the
   Ranger's sentence and numbers name any ambush (a camp's, or caught on the map; HUNT isn't one). New script
   `stamina-pick` (the trap's box); `stamina-costs` now: the trap refused, the lock's box.
+- [x] **U106. HUNT: the Ranger's roll for an unseen start** (2026-12-08; Jeremy: "not guaranteed but using the roll
+  ... a nice bonus for farming enemies"; the Stamina as an ambush's, "they could camp in between the hunts"; the
+  battle box says so). `Port_HuntStart` (`hunt.cpp` `HuntRangerRoll`): the best living Ranger who can pay 5 - Ranger
+  Stamina (at least 1) rolls Intelligence x 3 + Ranger x 10 against 1d100 (`Party::AmbushDamage`'s member and
+  check); on success they pay and the battle is set up as a monster party caught from behind on the map
+  (`collisionByte` 0: the enemies start facing away, `Combat_GetSpawnPoint`'s facings 5-7); else face to face (1, as
+  before). The first turn's line (`combat_start_turn_`, `Port_HuntOpeningText`): "Alaron leads the party in unseen.
+  Giant Rat begins action" ("(-2 Stamina)" with STAMINA COSTS). No Ranger who can pay: no roll, no die used (the
+  `hunt` script's battles as before). New script `hunt-ranger`.
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

@@ -16,6 +16,10 @@
 #include "ui/widgets/textPopup.h"
 #include "ui/widgets/handler.h"
 #include <cstring>
+#include <cstdio>
+#include "gameclasses/entity.h"
+#include "gameclasses/CharStats.h"
+#include "port/battle_info.h"   // (U106) STAMINA COSTS
 
 extern f32 camp_float_array[];                          // src/gameclasses/Party.cpp: each terrain's camp risk
 void Emergency_skeleton_func(monsterparty_dat* party);  // src/game/Globals.cpp
@@ -27,6 +31,48 @@ bool sChosen = false;        // HUNT picked: the next camp is a hunt
 bool sInBattle = false;      // a hunt's battle is on
 bool sWon = false;           // ... and was won: the rest is due
 bool sRest = false;          // the camp state is set for that rest
+char sOpening[96];           // (U106) the hunt battle's first line, until shown
+
+// (U106) The best Ranger who can pay 5 - Ranger Stamina (at least 1) rolls Intelligence x 3 + Ranger x 10 against 1d100
+// (Party::AmbushDamage's member and check); on success they pay and the party starts unseen. Writes the line to show.
+bool HuntRangerRoll() {
+    sOpening[0] = 0;
+    if (!PARTY) return false;
+    u8 best = 0xFF;
+    u8 bestSkill = 0;
+    for (u8 i = 0; i < MAXPARTY; i++) {
+        CharSheet* m = PARTY->Members[i];
+        if (!m || Entity::isDead(m)) continue;
+        u8 skill = m->Skills->getModdedSkill(SKILL_Ranger);
+        s32 cost = 5 - skill;
+        if (cost <= 0) cost = 1;
+        if (bestSkill < skill && CharStats::getModded(m->Stats, STAT_STAM) >= cost) {
+            bestSkill = skill;
+            best = i;
+        }
+    }
+    if (best == 0xFF) {
+        Port_Log("hunt: no Ranger who can pay: face to face");
+        return false;
+    }
+    CharSheet* ranger = PARTY->Members[best];
+    s32 target = CharStats::getModded(ranger->Stats, STAT_INT) * 3 + bestSkill * 10;
+    s32 roll = RollD(1, 100);
+    if (roll >= target) {
+        Port_Log("hunt: %s's Ranger roll %d against %d: face to face", ranger->name, roll, target);
+        return false;
+    }
+    s32 cost = 5 - bestSkill;
+    if (cost <= 0) cost = 1;
+    Entity::DecreaseHP(ranger, cost);
+    snprintf(sOpening, sizeof sOpening, "%s leads the party in unseen.", ranger->name);
+    if (Port_StaminaCostsOn()) {
+        gPortStaminaPaid = cost;
+        Port_StaminaPaidText(sOpening, sizeof sOpening);
+    }
+    Port_Log("hunt: %s's Ranger roll %d against %d: unseen (%d Stamina)", ranger->name, roll, target, cost);
+    return true;
+}
 
 } // namespace
 
@@ -75,7 +121,9 @@ bool Port_HuntStart() {
     // load_camp_ambush's steps, with the tier's twin at random and a normal meeting (not an ambush)
     EncounterDat* encounter = &gGlobals.encounterDat;
     get_battle_terrain(encounter);
-    encounter->collisionByte = 1;   // (met face to face, as a party on the map that wasn't crept up on)
+    // (met face to face, as a party on the map that wasn't crept up on; U106: or crept up on, the enemies facing away,
+    // when the best Ranger's roll works)
+    encounter->collisionByte = HuntRangerRoll() ? 0 : 1;
     encounter->globalLoot = 0;
     encounter->aniByte = 0;
     encounter->EncounterID = 0;
@@ -104,6 +152,14 @@ bool Port_HuntStart() {
     sWon = false;
     gGlobals.playerCharStruct.gameStateB = GameStateB_2;   // to combat
     return true;
+}
+
+void Port_HuntOpeningText(char* text, size_t size) {
+    if (!sOpening[0] || !sInBattle) return;
+    char rest[160];
+    snprintf(rest, sizeof rest, "%s", text);
+    snprintf(text, size, "%s %s", sOpening, rest);
+    sOpening[0] = 0;
 }
 
 void Port_HuntVictory() {

@@ -21,7 +21,7 @@ If you played the first test build, start here. Each change is described in full
 - **AIM INFO:** while you choose a target, the battle's box names it and how hurt it is, with its hit points and your chance to hit if you like; aiming an area spell lists who it would hit, your own side marked.
 
 **New on the menus:**
-- **HUNT** under CAMP: a camp that always finds a battle, without an ambush's disadvantage. Win it and you rest.
+- **HUNT** under CAMP: a camp that always finds a battle, without an ambush's disadvantage. Win it and you rest. If your best Ranger's roll works (it costs them Stamina, as in an ambush), you creep up on the monsters and they start the fight facing away.
 - **Continue** on the title loads your newest save; **Quit Game** is on the title and in the pause menu.
 - **The controls panel:** View on the pad or Tab on the keyboard shows the current screen's controls, with your bindings.
 
