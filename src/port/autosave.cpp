@@ -6,6 +6,7 @@
 #include "port/save_order.h"
 #include "port/picture.h"   // O3b: the note at the window's right edge when wide
 #include "port/shadow_plate.h"   // U69
+#include "port/save_picture.h"   // U107 (S5-E2)
 #include "globals.h"
 #include "dialogue/dialoug.h"   // O4: dialougemode_pointer
 #include "engine/Controller.h"
@@ -63,6 +64,7 @@ bool Write(const char* why) {
         FindSlots(slots);
         u8 err = 0;
         if (slots[next] >= 0) {   // the ring's oldest: written over
+            Port_SavePictureForgetFile((u8)slots[next], nullptr);   // (U107, S5-E2) its picture goes with it
             Pfs2xCheck(err, Controller::ErasePakSave((u8)slots[next], 0));
             if (err) { Port_Log("autosave: erase of slot %d failed (pfs %d)", next + 1, err); break; }
         }

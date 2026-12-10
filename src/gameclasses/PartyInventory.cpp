@@ -147,6 +147,18 @@ s32 PartyInventory::FindStack(ItemID id, s32 charges, const StatMod* mod) {
     return -1;
 }
 
+// PORT (U107, S5-B1): see PartyInventory.h (AddItem's own rule: a stack as new among one ID's stacks)
+s32 PartyInventory::SlotAsNew(ItemID id) {
+    s32 index = GetItemIndex(id);
+    if (index == -1 || index >= 128 || !(inv_slots[index].base.spellCharge || inv_slots[index].base.statMod)) return index;
+    ItemInstance fresh;
+    fresh.InitItem(id);
+    s32 charges = fresh.spellCharge ? fresh.spellCharge->Charges : -1;
+    s32 same = FindStack(id, charges, fresh.statMod);
+    fresh.RemoveStatSpell();
+    return same != -1 ? same : index;
+}
+
 // PORT (K10a): an empty slot among the first 128 (the general ones), or -1.
 s32 PartyInventory::FreeGeneralSlot() {
     for (u32 i = 0; i < 128; i++)

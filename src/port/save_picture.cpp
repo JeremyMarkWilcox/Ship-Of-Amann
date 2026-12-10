@@ -5,9 +5,15 @@
 #include "port/screenshot.h"
 #include "port/rom_records.h"
 #include "port/port_log.h"
+#include "port/contpak.h"      // (U107) both paks
+#include "port/save_order.h"   // (U107) a save read as the Load page reads it
+#include "engine/Controller.h"
+#include "save/QuestData.h"
+#include "save/savefiles.h"
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
 #include <vector>
 
 namespace {
@@ -87,4 +93,81 @@ bool Port_SavePictureFind(const void* thumb, u32 bytes, u16* out) {
     }
     Port_Log("save picture: shown %s", path.c_str());
     return true;
+}
+
+// ---- U107 (sweep 5 S5-E2): a save's picture goes with the save ----
+
+namespace {
+
+// Save file `file` of the selected pak, if it is one of the game's: read whole, in memory's byte order (as the Load page
+// reads it: ContPakData.cpp), into `save`
+bool ReadSave(u8 file, SaveDatStruct* save) {
+    fileState_aidyn f;
+    memset(&f, 0, sizeof f);
+    u8 err;
+    Pfs2xCheck(err, Controller::GetPakSaveState(&f, file, 0));
+    if (err || f.comp_code != THQCompCode || f.game_code != AidynGameCode) return false;
+    Pfs2xCheck(err, Controller::ReadPakSave((u8*)save, file, 0, sizeof(SaveDatStruct), 0));
+    if (err) return false;
+    Port_SaveSwapOrder(save);
+    return true;
+}
+
+// The small pictures of every save on both paks but file `skipFile` of pak `skipPak` (the selection kept)
+std::vector<std::vector<u8>> OtherThumbs(int skipPak, int skipFile) {
+    static SaveDatStruct save;   // (too big for the stack)
+    std::vector<std::vector<u8>> thumbs;
+    int here = Port_ContPakSelected();
+    for (int pak : {PORT_PAK_NORMAL, PORT_PAK_AUTO}) {
+        Port_ContPakSelect(pak);
+        if (!Port_ContPakPresent()) continue;
+        for (int i = 0; i < 16; i++)
+            if (!(pak == skipPak && i == skipFile) && ReadSave((u8)i, &save))
+                thumbs.emplace_back(save.screenshot, save.screenshot + sizeof save.screenshot);
+    }
+    Port_ContPakSelect(here);
+    return thumbs;
+}
+
+bool ForgetAgainst(const void* thumb, const void* newThumb, int skipPak, int skipFile) {
+    std::string path = Port_SavePicturePath(thumb, SNAPSHOT_SIZE);
+    std::error_code ec;
+    if (path.empty() || !std::filesystem::exists(path, ec)) return false;   // (none: a save from before U58, or Linux)
+    std::vector<std::vector<u8>> thumbs = OtherThumbs(skipPak, skipFile);
+    std::vector<const void*> others;
+    for (const std::vector<u8>& t : thumbs) others.push_back(t.data());
+    return Port_SavePictureForget(thumb, SNAPSHOT_SIZE, newThumb, others.data(), (int)others.size());
+}
+
+} // namespace
+
+bool Port_SavePictureForget(const void* thumb, u32 bytes, const void* newThumb, const void* const* others, int count) {
+    if (!thumb || !bytes) return false;
+    std::string path = Port_SavePicturePath(thumb, bytes);
+    if (newThumb && memcmp(newThumb, thumb, bytes) == 0) {
+        Port_Log("save picture: kept %s (the new save is the same picture)", path.c_str());
+        return false;
+    }
+    for (int i = 0; i < count; i++)
+        if (others[i] && memcmp(others[i], thumb, bytes) == 0) {
+            Port_Log("save picture: kept %s (another save shows it)", path.c_str());
+            return false;
+        }
+    std::error_code ec;
+    if (path.empty() || !std::filesystem::exists(path, ec)) return false;
+    bool removed = std::filesystem::remove(path, ec);
+    Port_Log("save picture: %s %s (its save written over or deleted)", removed ? "removed" : "NOT removed", path.c_str());
+    return removed;
+}
+
+void Port_SavePictureForgetFile(u8 file, const void* newThumb) {
+    if (sFolder.empty()) return;
+    static SaveDatStruct old;
+    if (!ReadSave(file, &old)) return;
+    ForgetAgainst(old.screenshot, newThumb, Port_ContPakSelected(), file);
+}
+
+void Port_SavePictureForgetUnsaved(const void* thumb) {
+    if (sFolder.empty() || !thumb) return;
+    ForgetAgainst(thumb, nullptr, -1, -1);
 }

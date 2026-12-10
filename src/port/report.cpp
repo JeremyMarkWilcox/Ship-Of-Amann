@@ -148,8 +148,20 @@ std::string Port_ReportWrite(const char* kind, const char* what, const char* sta
 }
 
 void Port_ReportRequest() {
+    // PORT (U107, sweep 5 S5-E1; Jeremy 2026-12-09: "We want the debugging working well for players to easily send me
+    // reports"): not while the "What happened?" box is open: F11 there made a second report, and the note being typed
+    // went to it (the box's folder became the new one's), leaving the first report without its note
+    if (sNoteBox) {
+        Port_Log("report: F11 while the note box is open: ignored (the note goes to %s)", sNoteFolder.c_str());
+        return;
+    }
     sPending = true;
 }
+void Port_ReportNoteBoxForCheck(bool open, const char* folder) {   // (U107) the data check's
+    sNoteBox = open;
+    sNoteFolder = folder ? folder : "";
+}
+void Port_ReportPendingClearForCheck() { sPending = false; }   // (U107: the check asks no report of its own)
 bool Port_ReportPending() {
     return sPending;
 }

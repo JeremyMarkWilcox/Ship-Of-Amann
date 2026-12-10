@@ -5460,3 +5460,22 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `hunt.h` gained a function: its six files built again.
 - Checked (Linux): 463 checks; `hunt-ranger` ("alaron leads the party in unseen (-2 stamina). giant rat begins
   action"), `hunt`, `new-game`, `fight` pass; new-game and fight sound as before (15d46b78, 61237dda). Not seen: Windows.
+
+
+## 2026-12-09: U107, bug sweep 5's port bugs (B126-B129)
+- `src/ui/menus/shops/BarterConfirm.cpp`, `src/gameclasses/PartyInventory.cpp`, `include/gameclasses/PartyInventory.h`
+  (a method added, no layout change), `src/port/shop_equip.cpp`, `include/port/shop_equip.h`, `src/port/save_picture.cpp`,
+  `include/port/save_picture.h`, `src/port/autosave.cpp`, `src/save/contpak/ContPakData.cpp`,
+  `src/save/contpak/ContPakWidget.cpp`, `src/port/cart_travel.cpp`, `include/port/cart_travel.h`,
+  `src/world/ObjectJumpTables.cpp`, `src/port/report.cpp`, `include/port/report.h`, `port/check_data.cpp`,
+  `port/check_contpak.cpp`, `tools/port/scripts/bug-b126-two-stacks-sell.txt`, `bug-b126-two-stacks-equip.txt`,
+  `bug-b128-cart-off.txt` (new), `tools/port/check/everything.txt`, `docs/PORT_PLAN.md`, `docs/BUGS.md`, `CHANGES.md`
+  (its "New since" count caught up with U105's five as well: 61 more, 92 in all).
+- `shop_equip.h`'s two functions gained a slot (with a default): their only callers are in `shop_equip.cpp`.
+- Checked (Linux): 466 checks (new: the save pictures' rule; real saves on both paks; F11 in the note box); the three
+  new scripts, `bug-b17`, `bug-b61`, `bug-b120-shop-members`, `shop-equip`, `shop-sections`, `shop-member-tabs`,
+  `mouse-shops`, `terminor-shop`, `inventory-sections`, `shop-tour-tools`, `cart-travel`, `autosave`, `save-slots`,
+  `save-fixes`, `report-save`, `stamina-costs`, `price-details`, `chest-lock`, `new-game`, `fight` pass.
+- Sounds: this session's machine (after the desktop app's restart) gives new-game 89a24b28 and fight 2a3c3746, for
+  U107 and for a build of HEAD's versions of the changed files alike (U106's machine: 15d46b78, 61237dda); so U107
+  changes no sound. Not seen: Windows (the pictures need its frames).

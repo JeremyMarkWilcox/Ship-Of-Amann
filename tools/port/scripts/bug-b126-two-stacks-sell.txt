@@ -1,0 +1,36 @@
+# B126 (sweep 5 S5-B1; Jeremy 2026-12-09: "def a bug"): two stacks of one item in a shop. Since K10a a used wand or
+# scroll keeps a slot of its own, so the pack can hold a fresh and a used Wall of Bones as two rows; selling (or
+# dropping) either row took the first stack (DollBarterConfirm looked the item up by its ID). U107: each row sells
+# its own (its slot, as U14 did for using and equipping). Here the pack's line 5 is the used wand (charges 2): sold,
+# the fresh one (5) stays. Before U107 the fresh one went whichever row was picked.
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+stat 0 INT 30                            # (the wand wants more Intelligence than Alaron starts with: the game's error 2)
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 1000
+give 0D7C 2                              # two fresh Wall of Bones wands
+equip 0 0D7C
+expect charges 0 0D7C 5
+charges 0 0D7C 2                         # one used down to 2
+unequip 0 0D7C                           # back into the pack: two rows, a fresh (5) and a used (2)
+expect item 0D7C 2
+warp 7 5 3 10 14                         # Becan's shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # the answers
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+shop-log                                 # the pack's lines 4 and 5: the two wands (line 4 the fresh one)
+sell 5                                   # the used one
+wait-until menujob 0 timeout 1200
+expect item 0D7C 1
+expect gold 4750
+press-until game 1 B every 60 timeout 1200   # out of the shop and the talk
+wait 60
+equip 0 0D7C                             # the one left
+expect charges 0 0D7C 5                  # the fresh one stayed (before U107: 2, the used one)
+quit

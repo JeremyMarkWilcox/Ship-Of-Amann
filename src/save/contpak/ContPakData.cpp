@@ -28,6 +28,7 @@
 #include "save/QuestData.h"
 #include "port/save_order.h"   // PORT: the save's byte order on the pak (A4 M7)
 #include "port/autosave.h"     // PORT (O2): the Autosaves page's order
+#include "port/save_picture.h"   // PORT (U107, S5-E2): a save's picture goes with it
 #include "ui/widgets/optionsMenu.h"   // PORT (O2): the text title
 
 // The save/load menu that is open (NULL when there is none).
@@ -450,6 +451,7 @@ void WidgetContPakData::TryRepair(u8 unused) {
 
 // Erase save file `file` from the pak.
 void WidgetContPakData::EraseFile(u8 file) {
+    Port_SavePictureForgetFile(file, NULL);   // PORT (U107, S5-E2): its sharp picture goes with it
     Pfs2xCheck(pfsErr, Controller::ErasePakSave(file, 0));
     if (pfsErr) {
         OtherState = 1;
@@ -909,6 +911,8 @@ WidgetContPakDataSave::WidgetContPakDataSave(u16 x, u16 y, void (*onDone)(), voi
 
 // Free the save menu and its buffer.
 WidgetContPakDataSave::~WidgetContPakDataSave() {
+    // PORT (U107, S5-E2): closed without saving: the sharp picture made as it opened goes (unless a save shows it)
+    if (filenum == -1 && dataBuffer) Port_SavePictureForgetUnsaved(dataBuffer->screenshot);
     HFREE(dataBuffer, 1548);
 }
 
@@ -1036,6 +1040,7 @@ void WidgetContPakDataSave::WriteSaveFile(u8 file) {
     static SaveDatStruct n64;
     n64 = *dataBuffer;
     Port_SaveSwapOrder(&n64);
+    Port_SavePictureForgetFile(file, dataBuffer->screenshot);   // PORT (U107, S5-E2): the save written over: its picture
     Pfs2xCheck(pfsErr, Controller::WritePakSave((u8*)&n64, file, 0, sizeof(SaveDatStruct), 0));
     if (pfsErr) OtherState = 1;
     else filenum = file;

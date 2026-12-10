@@ -1,0 +1,26 @@
+# B128 (sweep 5 S5-A2; Jeremy 2026-12-09: "we should hide the cart and carter"): CART TRAVEL switched to ORIGINAL in a
+# town loaded with it on. Before U107 the cart stopped being drawn but its carter stayed and still sold trips (Erromon
+# for 100 gold) until the party left. U107: he is sent away at once (his wanderer and actor freed, his object made
+# inactive: `use` finds nothing to use); were he reached anyway, he would say nothing (Port_CartTalk).
+skip-splash
+start-game
+god on
+battles off
+enhance cart-travel on
+flag 63 on                               # Gwernia reached
+flag 122 on                              # Erromon reached
+gold 1000
+time 9:00
+warp 0 13 7 52 28 -25.5                  # Gwernia, by the carter
+wait 180
+press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
+enhance cart-travel original             # the row off, the town still loaded with its cart and carter
+wait 30                                  # (walking frames: the carter is sent away)
+use 166                                  # Gwernia's carter's object: inactive now, nothing to use
+wait 30
+expect widgets 0                         # no box (before U107: Erromon offered)
+press A
+wait 120
+expect gold 1000                         # no fare (before U107: 900, and the trip made)
+expect region 0
+quit

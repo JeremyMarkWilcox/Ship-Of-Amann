@@ -14,6 +14,7 @@
 #include "port/contpak.h"
 #include "port/os_extra.h"
 #include "port/save_order.h"
+#include "port/save_picture.h"   // U107 (S5-E2)
 #include "lib/CRC.h"
 #include "save/savefiles.h"
 #include "save/QuestData.h"
@@ -343,6 +344,62 @@ void CheckContPak(const std::string& dir) {
                          Controller::GetPakSaveState(&autoState, 1, 0) == PFS_ERR_INVALID;
         Port_ContPakSelect(PORT_PAK_NORMAL);
         Check(normalApart && autoApart, "the player's pak is untouched by it, and its own note doesn't reach the autosaves' pak");
+
+        // ---- U107 (sweep 5 S5-E2): a save's sharp picture goes with the save, read from both paks ----
+        {
+            fs::path pics = base / "pictures";
+            std::string keepFolder = Port_SavePictureFolder();
+            Port_SavePictureSetFolder(pics.string());
+            static SaveDatStruct x, y, n64;
+            memset(&x, 0, sizeof x);
+            memset(&y, 0, sizeof y);
+            for (int i = 0; i < 4096; i++) {
+                x.screenshot[i] = (u8)(i * 5);
+                y.screenshot[i] = (u8)(i * 5 + 1);
+            }
+            std::vector<u16> capture((size_t)kSavePictureW * kSavePictureH, 0x8001);
+            Port_SavePictureSetCaptureForCheck(capture.data());
+            bool made = Port_SavePictureStore(x.screenshot, 4096) && Port_SavePictureStore(y.screenshot, 4096);
+            auto has = [](const SaveDatStruct& s) {
+                std::error_code e;
+                return fs::exists(Port_SavePicturePath(s.screenshot, 4096), e);
+            };
+            auto write = [&](int pak, u8 file, const SaveDatStruct& s) {
+                Port_ContPakSelect(pak);
+                n64 = s;
+                Port_SaveSwapOrder(&n64);
+                bool ok = Controller::WritePakSave((u8*)&n64, file, 0, kSave, 0) == 0;
+                Port_ContPakSelect(PORT_PAK_NORMAL);
+                return ok;
+            };
+            // the player's note A and the autosave "1" both picture X: A written over keeps X (the autosave shows it)
+            bool written = write(PORT_PAK_NORMAL, n1, x) && write(PORT_PAK_AUTO, a1, x);
+            Port_SavePictureForgetFile(n1, nullptr);
+            bool keptShared = has(x);
+            // the autosave now Y: A written over again, X goes (no other save shows it), Y stays
+            written = write(PORT_PAK_AUTO, a1, y) && written;
+            Port_SavePictureForgetFile(n1, nullptr);
+            bool goneAlone = !has(x) && has(y);
+            // the autosave written over by a save of the same picture (the new one already made): Y stays
+            Port_ContPakSelect(PORT_PAK_AUTO);
+            Port_SavePictureForgetFile(a1, y.screenshot);
+            Port_ContPakSelect(PORT_PAK_NORMAL);
+            bool keptNew = has(y);
+            // the Save page closed unsaved: its picture goes unless a save shows it (A written over with Y as the
+            // game would after its picture's removal: Y, both saves show it; X, none does)
+            written = write(PORT_PAK_NORMAL, n1, y) && written;
+            Port_SavePictureStore(x.screenshot, 4096);
+            Port_SavePictureForgetUnsaved(y.screenshot);
+            Port_SavePictureForgetUnsaved(x.screenshot);
+            bool unsaved = has(y) && !has(x);
+            Port_SavePictureClear();
+            Port_SavePictureSetFolder(keepFolder);
+            Check(made && written && keptShared && goneAlone && keptNew && unsaved && Port_ContPakSelected() == PORT_PAK_NORMAL,
+                  "U107 a save's picture goes with it (both paks read): kept while the other pak's save shows it (%s); "
+                  "removed once none does (%s); kept for a new save of the same picture (%s); the Save page closed "
+                  "unsaved: its picture removed unless a save shows it (%s); the selection kept",
+                  keptShared ? "yes" : "no", goneAlone ? "yes" : "no", keptNew ? "yes" : "no", unsaved ? "yes" : "no");
+        }
     });
 
     Port_ContPakClose();

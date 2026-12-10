@@ -29,6 +29,9 @@ class PartyInventory : public IInventory{ // not virtual: the ROM passes a Party
         // from a stack like it, else the first of its ID.
         s32 AddItemKeeping(ItemID id, s32 charges, StatMod* mod);
         s32 TakeItemAt(ItemInstance* item);
+        // PORT (U107, sweep 5 S5-B1): the slot an item of `id` as new is in (the stack AddItem puts a purchase on),
+        // else the first slot of the ID (-1: none)
+        s32 SlotAsNew(ItemID id);
     private:
         s32 FindStack(ItemID id, s32 charges, const StatMod* mod);   // PORT (K10a)
         s32 FreeGeneralSlot();                                     // PORT (K10a): an empty slot of the first 128, or -1

@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "gameclasses/party.h"
 #include "gameclasses/IInventory.h"
+#include "gameclasses/PartyInventory.h"   // (U107) SlotAsNew
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/DollMenu.h"
 #include "ui/widgets/WidgetBarter.h"
@@ -21,6 +22,7 @@
 namespace {
 int sCount = 0;
 u16 sAsked = 0;   // the item the question is about
+s32 sAskedSlot = -1;   // (U107) its slot: the one just bought
 
 bool GearType(u8 type) {
     return type == DB_WEAPON || type == DB_ARMOR || type == DB_SHIELD || type == DB_HELMET || type == DB_CLOAK ||
@@ -34,15 +36,25 @@ WidgetBarter* Barter() {
     return doll ? doll->barter_widget : nullptr;
 }
 
-ItemInstance* PackItem(u16 id) {
+// PORT (U107, sweep 5 S5-B1): the pack's slot for the item: `slot` while it holds `id`, else the ID's first slot (as
+// before: a used and a fresh wand of one ID are two slots since K10a, and the look-up by ID took the first)
+s32 SlotOf(u16 id, s32 slot) {
+    if (!PARTY) return -1;
+    PartyInventory* inv = PARTY->Inventory;
+    Inventory_item* at = slot >= 0 && slot < inv->GetMaxQuantity() ? inv->GetItemEntry(slot) : nullptr;
+    return at && at->base.id == id ? slot : inv->GetItemIndex(id);
+}
+ItemInstance* PackItem(u16 id, s32 slot) {
     if (!PARTY || !PARTY->Inventory->HasItem(id)) return nullptr;
-    Inventory_item* at = PARTY->Inventory->GetItemEntry(PARTY->Inventory->GetItemIndex(id));
+    Inventory_item* at = PARTY->Inventory->GetItemEntry(SlotOf(id, slot));
     return at ? &at->base : nullptr;
 }
+// A row's own slot (varU8, set when the list is built: InvShop.cpp)
+s32 RowSlot(BaseWidget* row) { return row ? (s32)row->varU8 : -1; }
 
 BaseWidget* Equip(BaseWidget*, BaseWidget*) {
-    Port_Log("shop equip: EQUIP chosen for %04X", sAsked);
-    Port_ShopEquip(sAsked);
+    Port_Log("shop equip: EQUIP chosen for %04X (slot %d)", sAsked, (int)sAskedSlot);
+    Port_ShopEquip(sAsked, sAskedSlot);
     return NULL;
 }
 BaseWidget* Keep(BaseWidget*, BaseWidget*) {
@@ -51,20 +63,21 @@ BaseWidget* Keep(BaseWidget*, BaseWidget*) {
 }
 } // namespace
 
-bool Port_ShopEquipOffer(u16 id) {
+bool Port_ShopEquipOffer(u16 id, s32 slot) {
     if (!PARTY || gPartyPicker >= PARTY->PartySize || !GearType(ITEMIDTYPE(id))) return false;
     CharSheet* c = PARTY->Members[gPartyPicker];
-    ItemInstance* item = PackItem(id);
+    ItemInstance* item = PackItem(id, slot);
     char buf[64];
     return c && item && !Port_GearWhyNot(c, item, buf);
 }
 
-bool Port_ShopEquip(u16 id) {
+bool Port_ShopEquip(u16 id, s32 slot) {
     WidgetBarter* barter = Barter();
     if (!barter || !PARTY) return false;
     u8 member = gPartyPicker;
     CharSheet* c = PARTY->Members[member];
-    ItemInstance* item = PackItem(id);
+    slot = SlotOf(id, slot);   // (U107, S5-B1)
+    ItemInstance* item = PackItem(id, slot);
     if (!c || !item) return false;
     char why[64];
     if (!GearType(ITEMIDTYPE(id)) || Port_GearWhyNot(c, item, why)) {
@@ -75,7 +88,7 @@ bool Port_ShopEquip(u16 id) {
         return false;
     }
     ItemID replaced = 0;
-    u8 err = PARTY->GetEquipError(member, (char)PARTY->Inventory->GetItemIndex(id), &replaced);
+    u8 err = PARTY->GetEquipError(member, (char)slot, &replaced);   // (U107, S5-B1: that slot, not the ID's first)
     if (err) {
         ErrPopup(equip_error_labels[err]);
         Port_Log("shop equip: %04X not on member %d: the game's error %d", id, member, err);
@@ -97,16 +110,19 @@ bool Port_ShopEquip(u16 id) {
     barter->m80044a94();
     barter->UpdateGoldText();
     sCount++;
-    Port_Log("shop equip: %04X on member %d (%s)%s%04X", id, member, c->name, replaced ? ", into the pack " : "",
-             (unsigned)replaced);
+    Port_Log("shop equip: %04X (slot %d) on member %d (%s)%s%04X", id, (int)slot, member, c->name,
+             replaced ? ", into the pack " : "", (unsigned)replaced);
     return true;
 }
 
 void Port_ShopEquipAsk(u16 id) {
-    if (!Port_ShopEquipOffer(id)) return;
+    // (U107, S5-B1) the one just bought: the stack a purchase joins (one as new), not a used one of the same ID
+    s32 slot = PARTY ? PARTY->Inventory->SlotAsNew(id) : -1;
+    if (!Port_ShopEquipOffer(id, slot)) return;
     sAsked = id;
+    sAskedSlot = slot;
     CharSheet* c = PARTY->Members[gPartyPicker];
-    ItemInstance* item = PackItem(id);
+    ItemInstance* item = PackItem(id, slot);
     std::string text = std::string("Equip the ") + item->name + "\non " + c->name + "?";
     Port_Log("shop equip: asking about %04X for member %d", id, gPartyPicker);
     Color32 textColor;
@@ -146,7 +162,7 @@ void Port_ShopEquipZ() {
     if (barter->description != barter->partyList) return;
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
     if (!row || row->AFunc()) return;   // (none, or worn: nothing)
-    Port_ShopEquip(((ItemInstance*)row->ZFunc())->id);
+    Port_ShopEquip(((ItemInstance*)row->ZFunc())->id, RowSlot(row));   // (U107, S5-B1: the row's own slot)
 }
 
 const char* Port_ShopEquipHint() {
@@ -157,7 +173,7 @@ const char* Port_ShopEquipHint() {
         return barter->itemWidget->portTabs[0] && barter->itemWidget->scrollMenu->AFunc() ? "APPRAISE \x87" : " ";
     if (barter->description != barter->partyList) return " ";
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
-    if (!row || row->AFunc() || !Port_ShopEquipOffer(((ItemInstance*)row->ZFunc())->id)) return " ";
+    if (!row || row->AFunc() || !Port_ShopEquipOffer(((ItemInstance*)row->ZFunc())->id, RowSlot(row))) return " ";
     return "EQUIP \x87";
 }
 

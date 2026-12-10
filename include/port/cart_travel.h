@@ -38,8 +38,13 @@ constexpr u32 kPortCartMarker = 0xCA27;   // the carter's dialogue number (the B
 // Port_PatchMap: add the cart, the spot and the carter to town cell map file `index` (the row on, room there, not
 // already added). Returns how many objects it added.
 int Port_CartAddObjects(u32 index, Borg9Data* map);
-// monsterpary_func: is this the carter? Then his choice box is open (true): no conversation.
+// monsterpary_func: is this the carter? Then his choice box is open (true): no conversation. (U107, S5-A2) With the row
+// off he says nothing (true still: the object isn't a fight).
 bool Port_CartTalk(voxelObject* v);
+// U107 (sweep 5 S5-A2; Jeremy 2026-12-09: "we should hide the cart and carter"): the carter of a map loaded with the row
+// on, while the row is off (some_monster_check: not shown). The cart isn't drawn then (Port_CartRender), and
+// Port_CartFrame sends away a carter already standing there.
+bool Port_CartHidden(const voxelObject* v);
 // RenderZones, after the scenery: the carts of the loaded cells.
 Gfx* Port_CartRender(Gfx* g, vec3f* pos);
 // ProcessVoxelObjects: a chosen trip starts once the box has closed.

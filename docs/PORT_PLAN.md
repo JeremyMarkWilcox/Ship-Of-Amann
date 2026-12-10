@@ -3513,6 +3513,39 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   before). The first turn's line (`combat_start_turn_`, `Port_HuntOpeningText`): "Alaron leads the party in unseen.
   Giant Rat begins action" ("(-2 Stamina)" with STAMINA COSTS). No Ranger who can pay: no roll, no die used (the
   `hunt` script's battles as before). New script `hunt-ranger`.
+- [x] **U107. Sweep 5's port bugs: two stacks in a shop, the save pictures, the carter with the row off, F11 in the
+  note box** (2026-12-09; `claude/SWEEP5_FINDINGS.md`; Jeremy: S5-B1 "def a bug", S5-E2 option 2 ("only the used save
+  icons should remain"), S5-A2 "we should hide the cart and carter", S5-E1 "We want the debugging working well for
+  players to easily send me reports"; S5-A1, a cart trip and the effect timers, waits on his answer). Tracker
+  B126-B129.
+  - **B126 (S5-B1)** two stacks of one item (a fresh and a used wand: K10a's own slots) in a shop: selling or dropping
+    either row took the first stack (`DollBarterConfirm` by the ID: `GetItemIndex`, `TakeItem`, `SetHighlight`), and
+    U99's Z / "equip it now?" equipped the first (`shop_equip.cpp` by the ID). Now the picked row's slot (`varU8`, as
+    U14 did for using and equipping): the box takes from it (`IncItemQuantity`) and takes that row off the party
+    page's list; Z equips the row's slot; after a purchase the question is about the one bought
+    (`PartyInventory::SlotAsNew`: the stack `AddItem` puts it on, one as new). Scripts `bug-b126-two-stacks-sell`
+    (the used wand's row sold, the fresh one stays: before, the fresh one went whichever row was picked),
+    `bug-b126-two-stacks-equip` (Z on the used wand's row puts that one on).
+  - **B127 (S5-E2)** the save pictures piled up: every save writes `saves/pictures/<hash>.png` (381 KB, stored
+    uncompressed), the autosave after each door and battle too, and none was removed. Now a save's picture goes when
+    the save is written over (the autosave ring's oldest, the Save page saving over a slot) or deleted (the Save page,
+    the Controller Pak manager), unless another save on either pak shows the same small picture or the save replacing
+    it is that picture (`Port_SavePictureForgetFile`); the Save page closed without saving takes its own picture with
+    it (made as it opens) unless a save shows it. Pictures already piled up stay (their saves are gone: nothing names
+    them). Checks: the rule (`CheckSavePictureForget`), and real saves on both paks (Controller Pak section: kept while
+    the other pak's save shows it, removed once none does, kept for a new save of the same picture, the closed Save
+    page).
+  - **B128 (S5-A2)** CART TRAVEL switched off in a town loaded with it on: the cart stopped being drawn, but its carter
+    stayed and sold trips until the party left. Now `Port_CartFrame` sends him away at once (his wanderer and actor
+    freed, his object made inactive), `some_monster_check` keeps him hidden (`Port_CartHidden`), and `Port_CartTalk`
+    says nothing with the row off. Script `bug-b128-cart-off` (no box, no fare; `use` finds his object inactive).
+  - **B129 (S5-E1)** F11 while the "What happened?" box was open made a second report, and the note being typed went
+    to it: `Port_ReportRequest` ignores F11 while the box is open (logged). Check: the box open, F11 ignored; closed,
+    a report asked.
+  Linux: 466 checks; the three new scripts, `bug-b17`, `bug-b61`, `bug-b120-shop-members`, `shop-equip`,
+  `shop-sections`, `shop-member-tabs`, `mouse-shops`, `terminor-shop`, `inventory-sections`, `shop-tour-tools`,
+  `cart-travel`, `autosave`, `save-slots`, `save-fixes`, `report-save`, `stamina-costs`, `price-details`,
+  `chest-lock`, `new-game`, `fight` pass. Not seen on Windows (the pictures need its frames).
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

@@ -10,6 +10,7 @@
 #include "world/ZoneEngine.h"
 #include "world/world.h"
 #include "world/vobjects.h"   // (TrekTextPopup)
+#include "world/wander.h"     // (U107) the carter sent away
 #include "game/eventFlag.h"
 #include "dialogue/dialoug.h"
 #include "gameclasses/party.h"
@@ -219,8 +220,17 @@ int Port_CartAddObjects(u32 index, Borg9Data* map) {
     return 3;
 }
 
+bool Port_CartHidden(const voxelObject* v) {
+    return v && v->header.type == VOXEL_MonsterParty && v->monster.borg_13 == kPortCartMarker &&
+           !Port_Enhanced(PORT_ENH_CART_TRAVEL);
+}
+
 bool Port_CartTalk(voxelObject* v) {
     if (!v || v->header.type != VOXEL_MonsterParty || v->monster.borg_13 != kPortCartMarker) return false;
+    if (!Port_Enhanced(PORT_ENH_CART_TRAVEL)) {   // (U107, S5-A2) the row turned off since the town loaded: no trips
+        Port_Log("cart travel: the row is off: the carter says nothing");
+        return true;
+    }
     int town = (int)v->monster.globalLoot - 1;
     if (town < 0 || town >= kTownCount) return true;
     if (sAskingTown >= 0 || sTripTo >= 0) return true;   // (the box is up, or a trip on its way)
@@ -264,7 +274,35 @@ bool Port_CartTalk(voxelObject* v) {
     return true;
 }
 
+// (U107, S5-A2) The row turned off while a town with a cart is loaded: its carter goes at once (his wanderer and actor
+// freed, his object made inactive; some_monster_check keeps him hidden at any later activation). The cart itself isn't
+// drawn with the row off, and the next load adds neither.
+static void SendCartersAway() {
+    GlobalsSub* vars = &gGlobals.gameVars;
+    WanderManager* wander = &gGlobals.wander;
+    for (int row = 0; row < 3; row++)
+        for (int column = 0; column < 3; column++) {
+            ZoneDat* cell = &vars->ZoneDatMtx[row][column];
+            if (!cell->mapPointer) continue;
+            Borg9Data* map = &cell->mapPointer->dat;
+            int cart = CartIndex(map);
+            if (cart < 0) continue;
+            u16 index = (u16)(cart + 2);
+            voxelObject* carter = &map->voxelObjs[index];
+            u16 w = carter->monster.wandererIndex;
+            if (wander->wanderSubstructs && w < (u16)wander->wanderersmax) {
+                Wanderer* who = &wander->wanderSubstructs[w];
+                if (who->isActive && who->VoxelIndex == index && (u32)who->MapTally == cell->MapTally) {
+                    FreeWanderer(wander, who);
+                    Port_Log("cart travel: the row is off: the carter of map %u sent away", (unsigned)cell->borg9_id);
+                }
+            }
+            SetVoxelActive(carter, false);
+        }
+}
+
 void Port_CartFrame() {
+    if (!Port_Enhanced(PORT_ENH_CART_TRAVEL)) SendCartersAway();   // (U107, S5-A2)
     if (sAskingTown >= 0 && !WHANDLE->GetTail()) {   // the box closed with B
         Port_Log("cart travel: the box closed (B)");
         sAskingTown = -1;

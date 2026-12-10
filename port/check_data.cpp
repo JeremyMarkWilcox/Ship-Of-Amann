@@ -91,6 +91,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "port/battle_info.h"   // N6
 #include "port/data_patch.h"   // U6-U8
 #include "port/save_picture.h"   // U58
+#include "port/report.h"   // U107 (S5-E1)
 #include "port/font_slim.h"      // U68
 #include "port/turn_order.h"     // U76
 #include "ui/menus/crafting/potion.h"
@@ -2388,6 +2389,56 @@ static void CheckSavePicture() {
           noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
 }
 
+// U107 (sweep 5 S5-E2; Jeremy: option 2): a save's picture goes when its save is written over or deleted, unless the
+// new save or another save shows the same small picture. Made-up pictures A and B in a folder of their own (removed
+// after): A goes when only B is elsewhere; A stays when the new save is A, or another save is A; B goes with no others.
+static void CheckSavePictureForget() {
+    std::filesystem::path dir = std::filesystem::temp_directory_path() / "amann-check-save-pictures-forget";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::string folder = Port_SavePictureFolder();
+    Port_SavePictureSetFolder(dir.string());
+    std::vector<u16> capture((size_t)kSavePictureW * kSavePictureH);
+    for (size_t i = 0; i < capture.size(); i++) capture[i] = (u16)(i * 40503u) | 1;
+    static u8 a[4096], b[4096], aCopy[4096];
+    for (int i = 0; i < 4096; i++) { a[i] = (u8)(i * 3); b[i] = (u8)(i * 3 + 1); aCopy[i] = a[i]; }
+    Port_SavePictureSetCaptureForCheck(capture.data());
+    auto has = [](const u8* t) {
+        std::error_code e;
+        return std::filesystem::exists(Port_SavePicturePath(t, 4096), e);
+    };
+    bool made = Port_SavePictureStore(a, 4096) && Port_SavePictureStore(b, 4096) && has(a) && has(b);
+    const void* onlyB[1] = {b};
+    bool goneA = Port_SavePictureForget(a, 4096, nullptr, onlyB, 1) && !has(a) && has(b);
+    Port_SavePictureStore(a, 4096);
+    bool keptNew = !Port_SavePictureForget(a, 4096, aCopy, onlyB, 1) && has(a);
+    const void* withA[2] = {b, aCopy};
+    bool keptShared = !Port_SavePictureForget(a, 4096, nullptr, withA, 2) && has(a);
+    bool goneB = Port_SavePictureForget(b, 4096, nullptr, nullptr, 0) && !has(b) && has(a);
+    Port_SavePictureClear();
+    std::filesystem::remove_all(dir, ec);
+    Port_SavePictureSetFolder(folder);
+    Check(made && goneA && keptNew && keptShared && goneB, "U107 a save's picture goes with its save (S5-E2): made %s; "
+          "A gone with only B elsewhere %s; kept for a new save of the same picture %s; kept while another save shows "
+          "it %s; B gone with no other saves %s", made ? "yes" : "no", goneA ? "yes" : "no", keptNew ? "yes" : "no",
+          keptShared ? "yes" : "no", goneB ? "yes" : "no");
+}
+
+// U107 (sweep 5 S5-E1): F11 while the "What happened?" box is open is ignored (it made a second report, and the note
+// being typed went to it); with the box closed it asks a report as before (taken back: the check writes none).
+static void CheckReportNoteBox() {
+    Port_ReportPendingClearForCheck();
+    Port_ReportNoteBoxForCheck(true, "reports/check-box");
+    Port_ReportRequest();
+    bool ignored = !Port_ReportPending();
+    Port_ReportNoteBoxForCheck(false, "");
+    Port_ReportRequest();
+    bool asked = Port_ReportPending();
+    Port_ReportPendingClearForCheck();
+    Check(ignored && asked, "U107 F11 with the note box open: ignored (%s); with it closed: a report (%s)",
+          ignored ? "yes" : "no", asked ? "yes" : "no");
+}
+
 // PORT (U76): TURN ORDER's row: the round's turns from the one acting now, then the round again until 5 (a fighter's
 // second turn shows twice), the fallen left out; a made-up round (fighters 0 and 1, 1 with two turns).
 static void CheckTurnOrderList() {
@@ -2744,6 +2795,8 @@ void CheckModList() {
     CheckMouseMenus();   // U45 (Q48)
     CheckButtonIcons();   // U50 (Q61)
     CheckSavePicture();   // U58
+    CheckSavePictureForget();   // U107 (S5-E2)
+    CheckReportNoteBox();   // U107 (S5-E1)
     CheckFontSlim();      // U68
     CheckTurnOrderList();   // U76
 }

@@ -16,6 +16,7 @@
 
 #include "globals.h"
 #include "port/contpak.h"   // PORT (N10): the free pages past a byte
+#include "port/save_picture.h"   // PORT (U107, S5-E2): a save's picture goes with it
 #include "ui/widgets/ContPakData.h"
 #include "save/contpak/ContPakInit.h"
 #include "ui/widgets/widgetGroup.h"
@@ -254,6 +255,7 @@ void ContPakWidget::ConfirmDelete(BaseWidget* w) {
 // Delete the file in the button's varU16, then list the files again.
 void ContPakWidget::ErasePakSave(BaseWidget* w) {
     menuState = 2;
+    Port_SavePictureForgetFile((u8)w->varU16, NULL);   // PORT (U107, S5-E2): a deleted save's picture goes with it
     pfserr = Controller::ErasePakSave(w->varU16, 0);
     if (pfserr) {
         if (pfserr == PFS_ERR_BAD_DATA) {

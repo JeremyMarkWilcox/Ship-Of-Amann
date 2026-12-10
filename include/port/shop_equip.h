@@ -13,11 +13,12 @@
 
 #include "typedefs.h"
 
-// Could the member shown wear the item in the pack with this ID? (a gear type, and the game's checks pass)
-bool Port_ShopEquipOffer(u16 id);
-// Equip the item with this ID from the pack on the member shown, and bring the shop's lists up to date. False (and a
-// box saying why) when it can't be done.
-bool Port_ShopEquip(u16 id);
+// Could the member shown wear the item in the pack with this ID? (a gear type, and the game's checks pass). `slot`: the
+// pack's slot holding it (U107, sweep 5 S5-B1: a used and a fresh wand are two slots of one ID); -1: the ID's first.
+bool Port_ShopEquipOffer(u16 id, s32 slot = -1);
+// Equip the item with this ID from the pack (from `slot`, as above) on the member shown, and bring the shop's lists up
+// to date. False (and a box saying why) when it can't be done.
+bool Port_ShopEquip(u16 id, s32 slot = -1);
 // After a purchase: the question, when Port_ShopEquipOffer.
 void Port_ShopEquipAsk(u16 id);
 // The pause menu's Z in a shop: equip the highlighted row of the party's pack (nothing on the shop's side).

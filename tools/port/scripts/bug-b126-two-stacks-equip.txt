@@ -1,0 +1,44 @@
+# B126 (sweep 5 S5-B1): the shop's Z (U99: equip the highlighted pack row on the member shown) with two stacks of one
+# item: it equipped the first stack (shop_equip.cpp looked the item up by its ID). U107: the row's own slot. Here the
+# pack's line 5 is the used Wall of Bones (charges 2): Z puts that one on (before U107: the fresh one, 5).
+skip-splash
+start-game                               # (K11g) New Game to walking on the first map, fast
+stat 0 INT 30                            # (the wand wants more Intelligence than Alaron starts with)
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 1000
+give 0D7C 2                              # two fresh Wall of Bones wands
+equip 0 0D7C
+charges 0 0D7C 2                         # one used down to 2
+unequip 0 0D7C                           # back into the pack: two rows, a fresh (5) and a used (2)
+expect item 0D7C 2
+expect charges 0 0D7C -1                 # (none worn)
+warp 7 5 3 10 14                         # Becan's shop
+wait 300
+talk 0242                                # Becan
+press-until line 2 A every 60 timeout 1200   # the answers
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+shop-log                                 # the pack's lines 4 and 5: the two wands (line 5 the used one)
+press DRight                             # the party's list
+wait 30
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown                              # its line 5
+wait 20
+press Z                                  # equip it on Alaron
+wait 60
+expect charges 0 0D7C 2                  # the used one is worn (before U107: 5, the fresh one)
+expect item 0D7C 1
+press-until game 1 B every 60 timeout 1200
+wait 60
+quit

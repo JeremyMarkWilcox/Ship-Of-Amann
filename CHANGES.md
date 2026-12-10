@@ -33,11 +33,11 @@ If you played the first test build, start here. Each change is described in full
 
 **The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
 
-**52 more bug fixes** (83 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+**61 more bug fixes** (92 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes
 
-88 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+92 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -131,6 +131,10 @@ If you played the first test build, start here. Each change is described in full
 | port | A trap goes off when nobody has the Stamina to try disarming it, as if the try had failed | "Too tired to disarm the trap", and it stays |
 | port | A locked chest or door, or a trap, stays shut when the best Thief or Mechanic is too tired, though another member could do it | The best one tries; if they're too tired, you pick another who can |
 | port | Haggling stops when the best Merchant is too tired, though another member could haggle | The next best Merchant who can haggles instead |
+| port | Selling or dropping one of two wands or scrolls of a kind (one used, one fresh) took the first one, whichever you picked; equipping in a shop could put on the other one too | Each row sells, drops or equips its own |
+| port | The saves' pictures piled up: every save left one behind, the autosave's after every door and battle too | A save's picture goes when the save is written over or deleted |
+| port | Switching CART TRAVEL off in a town left its carter selling trips until you left | The cart and carter go at once |
+| port | F11 pressed while the "What happened?" box was open made a second report, and your note went to that one | F11 waits until the box is closed |
 | port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
 | port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
 | port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |

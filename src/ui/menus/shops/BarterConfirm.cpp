@@ -30,6 +30,33 @@
 #define BOX_RIGHT 240
 #define BOX_HEIGHT_AREA 240        // the box is centred in this height
 
+// PORT (U107, sweep 5 S5-B1; Jeremy 2026-12-09: "def a bug"): since K10a a used wand or scroll keeps its own slot, so
+// two rows can show one item. The ROM looked the item up by its ID (GetItemIndex, TakeItem, SetHighlight: the first
+// stack), so selling or dropping either of two Wall of Bones wands took the first one. U14 (C4-03) fixed using and
+// equipping the same way: each row knows its slot (varU8, set when the list is built); used while it still holds the
+// item.
+static s32 PortRowSlot(BaseWidget* entry, u16 id) {
+    s32 slot = entry ? entry->varU8 : -1;
+    Inventory_item* at = slot >= 0 && slot < PARTY->Inventory->GetMaxQuantity() ? PARTY->Inventory->GetItemEntry(slot)
+                                                                                 : NULL;
+    if (at && at->base.id == id) return slot;
+    return PARTY->Inventory->GetItemIndex(id);
+}
+// The party page's row of that slot: highlighted and `quantity` taken off it, as SetHighlight(id, quantity, 0xFF) does
+// with the item's first row; false when no row holds that slot.
+static bool PortTakeRowOfSlot(WidgetInvShop* list, u16 id, u8 slot, u8 quantity) {
+    WSMSub* sub = (WSMSub*)list->scrollMenu->substruct;
+    for (u16 i = list->inventorySize; i < sub->numChoices; i++) {
+        BaseWidget* entry = sub->items[i];
+        if (entry && entry->varU16 == id && entry->varU8 == slot && !entry->AFunc()) {
+            sub->highlight = i;
+            list->TakeItem(quantity);
+            return true;
+        }
+    }
+    return false;
+}
+
 // Nothing of its own to free (the base class frees the children).
 DollBarterConfirm::~DollBarterConfirm() {}
 
@@ -41,7 +68,7 @@ DollBarterConfirm::DollBarterConfirm(WidgetInvShop* shop, u32 sellPrice) : Widge
     this->salePrice = sellPrice;
     ItemInstance* item = (ItemInstance*)shop->scrollMenu->AFunc()->ZFunc();
     this->varU16 = item->id;
-    this->varU8 = PARTY->Inventory->GetItemIndex(this->varU16);
+    this->varU8 = PortRowSlot(shop->scrollMenu->AFunc(), this->varU16);   // PORT (U107, S5-B1): the picked row's slot
     this->quant = PARTY->Inventory->GetItemQuantity(this->varU8);
     if (this->salePrice) sprintf(buff, Cstring(SellYForX), this->salePrice, item->name);
     else sprintf(buff, Cstring(DropXConfirm), item->name);
@@ -115,9 +142,15 @@ BaseWidget* DollBarterConfirm::AFunc() {
     pause_Substruct* pause = PauseSub;
     BaseWidget* w = this->scroll->AFunc();
     if (w->varU8) {
-        PARTY->Inventory->TakeItem(this->varU16, w->varU8);
+        // PORT (U107, S5-B1): from the picked row's slot (the ROM: TakeItem(id), the first stack), and that row off the
+        // party page's list (the ROM: SetHighlight(id): the item's first row)
+        Inventory_item* at = this->varU8 < PARTY->Inventory->GetMaxQuantity() ? PARTY->Inventory->GetItemEntry(this->varU8)
+                                                                              : NULL;
+        if (at && at->base.id == this->varU16) PARTY->Inventory->IncItemQuantity(this->varU8, -(s32)w->varU8);
+        else PARTY->Inventory->TakeItem(this->varU16, w->varU8);
         PARTY->Gold += this->salePrice * w->varU8;
-        pause->dollmenu->lists->invMenu->SetHighlight(this->varU16, w->varU8, 0xFF);
+        if (!PortTakeRowOfSlot(pause->dollmenu->lists->invMenu, this->varU16, this->varU8, w->varU8))
+            pause->dollmenu->lists->invMenu->SetHighlight(this->varU16, w->varU8, 0xFF);
         pause->dollmenu->lists->invMenu->Tick();
         pause->dollmenu->lists->invMenu->scrollMenu->Update();
     }

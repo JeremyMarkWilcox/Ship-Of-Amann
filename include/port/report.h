@@ -22,8 +22,12 @@ void Port_ReportNote(const char* line);
 // Write a report: `kind` "crash" or "report", `what` the one-line cause, `stack` the stack text (or null). Returns
 // the folder (empty if it couldn't be made). Safe to call from a crash: no allocation it can avoid, no game code.
 std::string Port_ReportWrite(const char* kind, const char* what, const char* stack);
-// F11: a report with a screenshot, taken at the next frame.
+// F11: a report with a screenshot, taken at the next frame. (U107, S5-E1) Ignored while the "What happened?" box is
+// open: the note being typed belongs to the report that asked it.
 void Port_ReportRequest();
+// (U107) the data check opens and closes the box without drawing it (`folder`: its report's)
+void Port_ReportNoteBoxForCheck(bool open, const char* folder);
+void Port_ReportPendingClearForCheck();
 // (M23) a line to go in the next F11 report (the F2 panel's box; used once)
 void Port_ReportSetNote(const char* note);
 bool Port_ReportPending();
