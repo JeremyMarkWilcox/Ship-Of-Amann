@@ -5497,3 +5497,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   probe (a copy of tools.cpp in $HOME/k1/probe: the floor's height around the player, walls at body height).
 - Checked (Linux): 466 checks; `cart-travel` (Ugarit to Gwernia arrives at (58.2, -25.8, 19.8) in (13, 8)),
   `bug-b128-cart-off`, `bug-b130-cart-effects` pass. Not seen: Windows.
+
+
+## 2026-12-09: U110, Gwernia's cart there from the start
+- `src/port/cart_travel.cpp` (Gwernia's flag 63 to 1), `port/check_borg.cpp` (`CheckCartObjects`: flag C 1),
+  `tools/port/scripts/cart-travel.txt`, `bug-b128-cart-off.txt`, `bug-b130-cart-effects.txt` (no flag 63),
+  `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Why: Jeremy's report 2026-12-09-205347 (moved to reports/old): flags 51 set, 63 not (`AMANN_FIND_FLAGS=63` in the data
+  check: 63 is set only by dialogue 923, the castle's return scene).
+- Checked (Linux): 466 checks; `cart-travel`, `bug-b128-cart-off`, `bug-b130-cart-effects` pass; a new game with no
+  flags set: the carter on the bluff (object 104 at (62.0, 24.5)) and his box ("0 towns"). Not seen: Windows.

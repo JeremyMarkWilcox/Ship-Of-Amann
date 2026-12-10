@@ -2,7 +2,8 @@
 # Q36: CART TRAVEL. With the row ON, a carter (avatar 0204) and a cart (model 3246) by each town reached; talking to
 # him opens a choice box of the other towns reached, with fares (10 gold a cell, 5 percent off for each point of the
 # party's best Merchant, at most 30) and hours (1 for each 4 cells). Every town reached here (their arrival flags set).
-#  1  Gwernia (13, 8; U109: the bluff south of the village, by the tree): the box (cart-travel-01), Erromon taken:
+#  1  Gwernia (13, 8; U109: the bluff south of the village, by the tree; U110: home, there from the start: no flag
+#     set for it here): the box (cart-travel-01), Erromon taken:
 #     100 gold, 3 hours (-02: the arrival, by Erromon's cart)
 #  2  Erromon (3, 9): Merchant 3 (15 percent off, PRICE DETAILS says so: -03), Ugarit (18 cells: 180 -> 153 gold,
 #     5 hours; -04 there)
@@ -20,7 +21,6 @@ battles off
 enhance cart-travel on
 expect enhance cart-travel on
 enhance price-details shown
-flag 63 on
 flag 122 on
 flag 204 on
 flag 250 on

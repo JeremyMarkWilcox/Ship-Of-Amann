@@ -1779,7 +1779,7 @@ void CheckPlaceholderScene() {
 // U33 (Q36): CART TRAVEL's objects. Gwernia's cart's map (file 4247, Overworld (13, 8), the bluff south of the village
 // since U109; it was the village's 4244, (13, 7)) loaded with the row off keeps
 // the ROM's objects, with the converter's room after them (port/cart_travel.h); with it on, three more: the cart (model
-// 3246, its flag C 63, on the ground), the carter's spot (a wander node) and the carter (0204, the marker for his
+// 3246, its flag C 1: Gwernia's from the start since U110, on the ground), the carter's spot (a wander node) and the carter (0204, the marker for his
 // dialogue, the spot as his node). Freed again; the row as it was.
 void CheckCartObjects() {
     Guarded("cart travel objects", [] {
@@ -1797,7 +1797,7 @@ void CheckCartObjects() {
             const Borg9Data& d = h->dat;
             const voxelObject* o = d.voxelObjs + romCount;
             added = d.voxelObjCount == romCount + 3 && o[0].header.type == VOXEL_Scene && o[0].scene.borgArray[0].borgIndex == 3246 &&
-                    o[0].header.flagC == 63 && o[1].header.type == VOXEL_WanderNode && o[2].header.type == VOXEL_MonsterParty &&
+                    o[0].header.flagC == 1 && o[1].header.type == VOXEL_WanderNode && o[2].header.type == VOXEL_MonsterParty &&
                     o[2].monster.entityID == 0x0204 && o[2].monster.borg_13 == kPortCartMarker && o[2].monster.wanderNode == romCount + 1 &&
                     o[0].header.pos.y > -27.0f && o[0].header.pos.y < -23.0f;
             remove_borg_9(h);

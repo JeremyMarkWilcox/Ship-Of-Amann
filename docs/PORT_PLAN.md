@@ -3571,6 +3571,16 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `cart-travel` warps to the bluff and uses object 104, and rides Ugarit to Gwernia (new shot `cart-travel-05c`: the
   arrival); `bug-b128-cart-off`, `bug-b130-cart-effects` likewise. Linux: 466 checks; the three pass. Not seen on
   Windows (`cart-travel-01`, `-05c` and `-09` show the bluff: to approve).
+- [x] **U110. Gwernia's cart there from the start** (2026-12-09; Q36; Jeremy's report 2026-12-09-205347, "Carts are on but
+  there is no cart where we were suppose to place it"; "He has been to there though"). A town's cart and carter show,
+  and the town is a destination, once its flag is set (`kTowns`); Gwernia's was 63, set only by the castle's return
+  scene (dialogue 923: the quest guide's M04, "Return to Gwernia Castle"); his save had 51 (M04's need) and not 63,
+  so neither the village nor the bluff had a cart though Alaron had been about Gwernia. Gwernia is home: its flag is
+  now 1, which always reads set (`IsObjectShown` and `VoxelObjectIsVisible` flip by it, `getEventFlag(1)` is true):
+  the cart and carter from a new game's start (the carter knows of no other town until one is reached), and Gwernia
+  on every other carter's list. `CheckCartObjects` expects flag C 1; `cart-travel`, `bug-b128-cart-off` and
+  `bug-b130-cart-effects` no longer set 63 (the cart shows without it). Linux: 466 checks; the three pass, and a new
+  game with no flags set finds the carter on the bluff and his box. Not seen on Windows.
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral

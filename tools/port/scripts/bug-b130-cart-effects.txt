@@ -8,7 +8,6 @@ start-game
 god on
 battles off
 enhance cart-travel on
-flag 63 on                               # Gwernia reached
 flag 122 on                              # Erromon reached
 gold 1000
 time 9:00
