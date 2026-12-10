@@ -18,10 +18,10 @@ drink 0 100A
 wait 30
 press-until popup 0 B every 30 timeout 600   # (the potion's message)
 expect effects 0 1
-warp 0 13 7 52 28 -25.5                  # Gwernia, by the carter
+warp 0 13 8 58.2 19.8 -25.3              # Gwernia's bluff, by the carter (U109)
 wait 180
 press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
-use 166                                  # Gwernia's carter: a potion runs, so first the one-time warning
+use 104                                  # Gwernia's carter: a potion runs, so first the one-time warning
 wait 30
 expect popup-text A ride takes hours: potions and spells wear off on the way, as they would on foot.
 press B                                  # the popup closed: his box comes (it waits for the popup)

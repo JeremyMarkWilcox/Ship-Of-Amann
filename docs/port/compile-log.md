@@ -5487,3 +5487,13 @@ no-op on PC (measured on the A5 screenshots; written up there).
   (new), `tools/port/check/everything.txt`, `docs/PORT_PLAN.md`, `docs/BUGS.md`, `CHANGES.md`.
 - Checked (Linux): 466 checks (the free-flag check holds 4980 too); `bug-b130-cart-effects`, `cart-travel`,
   `bug-b128-cart-off`, `dismiss-potion` pass. Not seen: Windows.
+
+
+## 2026-12-09: U109, Gwernia's cart on the bluff by the tree
+- `src/port/cart_travel.cpp` (Gwernia's row of `kTowns`), `port/check_borg.cpp` (`CheckCartObjects`: map 4247),
+  `port/check_data.cpp` (the fares: Gwernia-Talewok 5 cells), `tools/port/scripts/cart-travel.txt`,
+  `bug-b128-cart-off.txt`, `bug-b130-cart-effects.txt`, `docs/PORT_PLAN.md`.
+- The spot: Jeremy's report 2026-12-09-204008 (moved to reports/old), its save loaded on Linux with a throwaway floor
+  probe (a copy of tools.cpp in $HOME/k1/probe: the floor's height around the player, walls at body height).
+- Checked (Linux): 466 checks; `cart-travel` (Ugarit to Gwernia arrives at (58.2, -25.8, 19.8) in (13, 8)),
+  `bug-b128-cart-off`, `bug-b130-cart-effects` pass. Not seen: Windows.

@@ -1496,7 +1496,7 @@ void CheckEnhancements() {
         int off = 0;
         bool ok1 = Port_CartFare(0, 1, 0, &fare, &hours, &cells, &off) && cells == 10 && fare == 100 && hours == 3;
         bool ok2 = Port_CartFare(1, 5, 3, &fare, &hours, &cells, &off) && cells == 18 && off == 15 && fare == 153 && hours == 5;
-        bool ok3 = Port_CartFare(0, 2, 9, &fare, &hours, &cells, &off) && cells == 6 && off == 30 && fare == 42 && hours == 2;
+        bool ok3 = Port_CartFare(0, 2, 9, &fare, &hours, &cells, &off) && cells == 5 && off == 30 && fare == 35 && hours == 2;   // (U109: Gwernia's cart in (13, 8), was 6 cells, 42 gold)
         bool bad = Port_CartFare(2, 2, 0, &fare, &hours, &cells, &off) || Port_CartFare(0, 6, 0, &fare, &hours, &cells, &off);
         // Q37 (U34): HUNT's tier: load_camp_ambush's level bands (above 5, 10, 15, 20), or the twin 5 further on
         bool tiers = Port_HuntTier(1, false) == 0 && Port_HuntTier(5, false) == 0 && Port_HuntTier(6, false) == 1 &&
@@ -1505,7 +1505,7 @@ void CheckEnhancements() {
         Check(tiers, "Q37: HUNT's tiers: level 1-5 tier 0 (or 5), 6-10 1 (6), 11-15 2 (7), 16-20 3 (8), above 20 4 (9)");
         Check(ok1 && ok2 && ok3 && !bad && Port_CartTownCount() == 6,
               "Q36: fares: Gwernia-Erromon 100 gold 3 hours; Erromon-Ugarit at Merchant 3 153 gold (15 off) 5 hours; "
-              "Gwernia-Talewok at Merchant 9 42 gold (30 off, the limit); no fare to the same town or a seventh");
+              "Gwernia-Talewok at Merchant 9 35 gold (30 off, the limit); no fare to the same town or a seventh");
     });
 }
 

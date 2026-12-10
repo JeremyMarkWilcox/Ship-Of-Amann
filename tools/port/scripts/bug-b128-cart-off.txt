@@ -11,12 +11,12 @@ flag 63 on                               # Gwernia reached
 flag 122 on                              # Erromon reached
 gold 1000
 time 9:00
-warp 0 13 7 52 28 -25.5                  # Gwernia, by the carter
+warp 0 13 8 58.2 19.8 -25.3              # Gwernia's bluff, by the carter (U109)
 wait 180
 press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
 enhance cart-travel original             # the row off, the town still loaded with its cart and carter
 wait 30                                  # (walking frames: the carter is sent away)
-use 166                                  # Gwernia's carter's object: inactive now, nothing to use
+use 104                                  # Gwernia's carter's object: inactive now, nothing to use
 wait 30
 expect widgets 0                         # no box (before U107: Erromon offered)
 press A

@@ -2,12 +2,14 @@
 # Q36: CART TRAVEL. With the row ON, a carter (avatar 0204) and a cart (model 3246) by each town reached; talking to
 # him opens a choice box of the other towns reached, with fares (10 gold a cell, 5 percent off for each point of the
 # party's best Merchant, at most 30) and hours (1 for each 4 cells). Every town reached here (their arrival flags set).
-#  1  Gwernia (13, 7): the box (cart-travel-01), Erromon taken: 100 gold, 3 hours (-02: the arrival, by Erromon's cart)
+#  1  Gwernia (13, 8; U109: the bluff south of the village, by the tree): the box (cart-travel-01), Erromon taken:
+#     100 gold, 3 hours (-02: the arrival, by Erromon's cart)
 #  2  Erromon (3, 9): Merchant 3 (15 percent off, PRICE DETAILS says so: -03), Ugarit (18 cells: 180 -> 153 gold,
 #     5 hours; -04 there)
-#  3  Ugarit (19, 27): 10 gold left, every line grey (-05); A on one: the carter says the fare (-05b); B closes the box
+#  3  Ugarit (19, 27): 10 gold left, every line grey (-05); A on one: the carter says the fare (-05b); B closes the box;
+#     then Gwernia from there (U109: the arrival on the bluff by its cart, -05c)
 #  4  Talewok (9, 13), Port Saiid (3, 15), Terminor (9, 19): each cart and carter (-06, -07, -08)
-#  5  ORIGINAL: Gwernia again, no cart, no carter (-09)
+#  5  ORIGINAL: Gwernia's bluff again, no cart, no carter (-09)
 # The log has each box ("cart travel: the carter of ... asks", a line a town) and trip ("cart travel: A to B, ...").
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\cart-travel.txt
 
@@ -28,11 +30,11 @@ gold 1000
 time 9:00
 
 # 1 Gwernia
-warp 0 13 7 52 28 -25.5
+warp 0 13 8 58.2 19.8 -25.3          # (U109: the bluff south of the village, where its cart now stands)
 wait 180
 press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
 where
-use 166                              # (Gwernia's carter: the village has other 0204 townsmen)
+use 104                              # (Gwernia's carter: map 4247's objects 102-104)
 wait 30
 expect widgets 1
 screenshot cart-travel-01
@@ -81,6 +83,14 @@ press B                              # B closes the box
 wait 30
 expect widgets 0
 expect cell 1927
+gold 1000                            # (U109) Gwernia from Ugarit: the arrival on the bluff, by its cart
+use 24
+wait 30
+press A                              # Gwernia: the first line
+wait-until cell 1308 timeout 600
+wait 120
+where
+screenshot cart-travel-05c
 
 # 4 the other carts
 warp 0 9 13 57 30 -23.5
@@ -95,9 +105,9 @@ screenshot cart-travel-08
 
 # 5 ORIGINAL: no cart
 enhance cart-travel original
-warp 0 13 7 52 28 -25.5
+warp 0 13 8 58.2 19.8 -25.3
 wait 180
 press-until popup 0 B every 30 timeout 300
-where                                # (its NPC list: no object 166, the carter)
+where                                # (its NPC list: no object 104, the carter)
 screenshot cart-travel-09
 quit

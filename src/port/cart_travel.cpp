@@ -47,7 +47,7 @@ struct Town {
 
 // (the spots: open flat ground by the road in, from the cells' map data; Jeremy approves them on screenshots)
 const Town kTowns[] = {
-    {"Gwernia",    4244, 13,  7,  63, 58.0f, 31.0f, 0.0f, 55.0f, 33.5f, 53.0f, 30.0f, -26.0f},   // the village, by the inn's square
+    {"Gwernia",    4247, 13,  8,  63, 61.5f, 21.0f, 0.0f, 62.0f, 24.5f, 58.2f, 19.8f, -25.8f},   // U109: the bluff south of the village, by the tree (Jeremy's report 2026-12-09-204008)
     {"Erromon",    3841,  3,  9, 122, 81.0f, 66.0f, 0.0f, 78.0f, 68.5f, 76.0f, 66.0f,   2.0f},   // inside the south gate
     {"Talewok",    4537,  9, 13, 204, 64.0f, 30.0f, 0.0f, 61.0f, 32.5f, 59.0f, 30.0f, -24.0f},   // below the north gate
     {"Port Saiid", 4527,  3, 15, 250, 40.0f, 24.0f, 0.0f, 43.0f, 26.5f, 45.0f, 24.0f, -27.0f},   // the square by the north road

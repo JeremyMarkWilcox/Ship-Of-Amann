@@ -1776,7 +1776,8 @@ void CheckPlaceholderScene() {
     });
 }
 
-// U33 (Q36): CART TRAVEL's objects. Gwernia's village map (file 4244, Overworld (13, 7)) loaded with the row off keeps
+// U33 (Q36): CART TRAVEL's objects. Gwernia's cart's map (file 4247, Overworld (13, 8), the bluff south of the village
+// since U109; it was the village's 4244, (13, 7)) loaded with the row off keeps
 // the ROM's objects, with the converter's room after them (port/cart_travel.h); with it on, three more: the cart (model
 // 3246, its flag C 63, on the ground), the carter's spot (a wander node) and the carter (0204, the marker for his
 // dialogue, the spot as his node). Freed again; the row as it was.
@@ -1785,12 +1786,12 @@ void CheckCartObjects() {
         u32 used0 = get_memUsed();
         u8 was = Port_EnhanceLevel(PORT_ENH_CART_TRAVEL);
         Port_EnhanceSet(PORT_ENH_CART_TRAVEL, 0, false);
-        Borg9Header* h = loadBorg9(4244);
+        Borg9Header* h = loadBorg9(4247);
         u16 romCount = h ? h->dat.voxelObjCount : 0;
         bool room = h && h->dat.voxelObjs[romCount].header.type == kPortMapRoomMark;
         if (h) remove_borg_9(h);
         Port_EnhanceSet(PORT_ENH_CART_TRAVEL, 1, false);
-        h = loadBorg9(4244);
+        h = loadBorg9(4247);
         bool added = false;
         if (h) {
             const Borg9Data& d = h->dat;
@@ -1802,7 +1803,7 @@ void CheckCartObjects() {
             remove_borg_9(h);
         }
         Port_EnhanceSet(PORT_ENH_CART_TRAVEL, was, false);
-        Check(romCount > 0 && room && added, "Q36: Gwernia's cell: %u objects as shipped and room after them (%s); with "
+        Check(romCount > 0 && room && added, "Q36: Gwernia's cart's cell (13, 8): %u objects as shipped and room after them (%s); with "
               "CART TRAVEL on, the cart (model 3246, on the ground), the carter's spot and the carter (0204) after them (%s)",
               romCount, room ? "yes" : "NO", added ? "yes" : "NO");
         Check(get_memUsed() == used0, "Q36: both loads freed again");

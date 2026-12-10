@@ -3559,6 +3559,18 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   script `bug-b130-cart-effects` (the warning, the box after it, the potion gone after the ride, no warning at the
   next carter). Linux: 466 checks; `bug-b130-cart-effects`, `cart-travel`, `bug-b128-cart-off`, `dismiss-potion`
   pass. Not seen on Windows.
+- [x] **U109. Gwernia's cart on the bluff by the tree** (2026-12-09; Q36; Jeremy's report 2026-12-09-204008, "[idea 2] I
+  would like the cart to be around where Alaron is by the tree. Just be sure that the cart and carter dont end up in
+  the water"). He stood at Overworld (13, 8) (58.2, 19.8), y -25.8: the bluff south of the village, the sea below its
+  east cliff. A throwaway floor probe of the cell (map file 4247, 843 triangles) over 33 x 33 units: a flat top at his
+  height from x 57 to 65 and z 18 to 31, the tree's trunk at x 57-60.5, z 23.5-27, the cliff from x 66, a gentle slope
+  down to the west. Now: the cart at (61.5, 21.0) (the top's open middle, about 3 from the trunk, the cliff and the
+  north edge), the carter at (62.0, 24.5) east of the trunk, a trip to Gwernia arriving where he stood (`kTowns`, map
+  file 4247 for 4244, cell (13, 8) for (13, 7)). The fares from Gwernia follow the cell (Talewok 6 cells to 5: the data
+  check's 42 gold to 35). `CheckCartObjects` loads 4247 (102 objects as shipped, the cart's three after them);
+  `cart-travel` warps to the bluff and uses object 104, and rides Ugarit to Gwernia (new shot `cart-travel-05c`: the
+  arrival); `bug-b128-cart-off`, `bug-b130-cart-effects` likewise. Linux: 466 checks; the three pass. Not seen on
+  Windows (`cart-travel-01`, `-05c` and `-09` show the bluff: to approve).
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
