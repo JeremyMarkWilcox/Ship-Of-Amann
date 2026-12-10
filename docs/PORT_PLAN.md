@@ -3582,6 +3582,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `bug-b130-cart-effects` no longer set 63 (the cart shows without it). Linux: 466 checks; the three pass, and a new
   game with no flags set finds the carter on the bluff and his box. Not seen on Windows.
 ## Stage V: the quest guide (Q34, 2026-11-02)
+- [x] **U111. The two decompressors replaced by MIT-licensed ones** (2026-12-09; Jeremy: to release builds and keep the
+  code private). `src/lib/LZ01.cpp` (LZO1X) and `src/lib/LZB.cpp` (NRV2B) recreated miniLZO and UCL, which are GPL, so
+  any build's source had to be offered with it. They are now lzokay's and RetDec's (both MIT; `THIRD_PARTY.md` carries
+  the notices), and every read and write is bounds-checked. The unused packer, self test and second unpackers are gone,
+  with their data-block filler (28 fillers, was 29; `include/port/data/lib_LZ01.inc` is no longer used). **The
+  repository's LICENSE is still GPL-3.0:** changing it waits for the other authors' OK (TallGaming, blackgamma7).
+  Linux, old against new: all 14,047 packed Borg files (66,073,032 bytes) and every text stream the data check and the
+  story run load, byte for byte; 466 checks, the story run's 66 steps. Not seen on Windows.
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
 guide: no story text of its own (an Oriana voice and "from the grave" stay ideas for Reimagined), off by default, per

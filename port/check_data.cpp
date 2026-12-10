@@ -281,7 +281,7 @@ void CheckDataBlock() {
     Section("D4 data block");
     std::string error;
     int fillers = Port_FillData(&error);
-    Check(fillers == 29, "%d source files' tables filled at start-up (29 expected: 28 from D4, sky tables A4 M5)%s%s", fillers,
+    Check(fillers == 28, "%d source files' tables filled at start-up (28 expected: 27 from D4, sky tables A4 M5)%s%s", fillers,
           error.empty() ? "" : ": ", error.c_str());
     if (fillers < 0) return;
 

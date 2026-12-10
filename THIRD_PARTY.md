@@ -10,7 +10,11 @@ Nothing in these lists is bundled unless the "In this repository" column says so
 | The decompilation (the C++ in `src/` and `include/`) | TallGaming's matching decompilation, built on blackgamma7's base project | see the base project row | **yes**: this repository started as a copy of it |
 | Base project: splat yaml, symbol tables, headers, Ghidra pseudocode | [blackgamma7/Aidyn](https://github.com/blackgamma7/Aidyn) | **no licence file**; the author states no AI was used there | yaml and symbol file (mapped to Rev 1, now in `docs/reference/`) and parts of `include/`: **yes**; `src_pseudo/`: no. Permission: asked and given (2026-10-21) for a new, separate repository with thanks in the README |
 | libultraship | [Kenix3/libultraship](https://github.com/Kenix3/libultraship) | MIT; its bundled libraries carry their own licences | planned as a git submodule (A2 task T3) |
-| miniLZO 1.06 (LZO1X) and UCL NRV2B decompressors | Markus F.X.J. Oberhumer, [oberhumer.com](http://www.oberhumer.com/opensource/) | GPL-2.0-or-later | the game ships them; `src/lib/LZ01.cpp` and `src/lib/LZB.cpp` recreate them and carry the original copyright and GPL notice; the project licence must be GPL-compatible (GPL-3.0 is) |
+| lzokay (LZO1X decompressor) | [AxioDL/lzokay](https://github.com/AxioDL/lzokay), commit `db2df1fcbebc2ed06c10f727f72567d40f06a2be` | MIT, copyright (c) 2018 Jack Andersen (the notice is below) | **yes**: `src/lib/LZ01.cpp`, changed |
+| RetDec (its NRV2B decompressor) | [avast/retdec](https://github.com/avast/retdec), commit `9450585772e6f1c18e5f0b2ad5518a18d6bce71e` | MIT, copyright (c) 2017 Avast Software (the notice is below) | **yes**: `src/lib/LZB.cpp`, changed |
+
+Until 2026-12-09 (U111) those two files were recreations of Markus Oberhumer's miniLZO and UCL (GPL-2.0-or-later). They
+are no longer in the port.
 
 ## Used only by the archived N64 build (`legacy/n64/`)
 
@@ -38,3 +42,22 @@ assembly; the PC port uses libultraship's reimplementation instead.
 
 halibabica (hacking and modding of Aidyn), TiberGuy (AidynEditor), Zoinkity (art assets and compression),
 Wiseguy (compiler analysis and recomp data), example6 (image identification).
+
+## The MIT licence of lzokay and RetDec
+
+Copyright (c) 2018 Jack Andersen (lzokay)
+
+Copyright (c) 2017 Avast Software (RetDec)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -5507,3 +5507,14 @@ no-op on PC (measured on the A5 screenshots; written up there).
   check: 63 is set only by dialogue 923, the castle's return scene).
 - Checked (Linux): 466 checks; `cart-travel`, `bug-b128-cart-off`, `bug-b130-cart-effects` pass; a new game with no
   flags set: the carter on the bluff (object 104 at (62.0, 24.5)) and his box ("0 towns"). Not seen: Windows.
+
+
+## 2026-12-09: U111, the two decompressors replaced by MIT-licensed ones
+- `src/lib/LZ01.cpp`, `src/lib/LZB.cpp`, `include/lib/decompress.h` (the result codes; the unused unpackers' declarations
+  gone), `port/check_data.cpp` (28 fillers), `THIRD_PARTY.md`, `src/lib/README.md`, `docs/PORT_PLAN.md`.
+- The room given is now a limit; 0 means none (`RomString::Load` and `CinematicText::LoadNextLine` pass 0).
+- Checked (Linux): HEAD's two files against the new ones: the 14,047 packed Borg files, 1,726 LZO streams found in the
+  ROM outside the Borg files, and the streams the data check, the story run and ten scripts load: no differences. 40,000
+  rounds of damaged data under the address and undefined-behaviour sanitizers: none found. 466 checks; the story run;
+  new-game 15d46b78 and fight 61237dda, as before. `menus` fails with HEAD's files too (since U108 `expect effects 100`,
+  the volume, is taken as U108's `expect effects <member> <n>`). Not seen: Windows.

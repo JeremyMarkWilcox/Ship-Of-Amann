@@ -1,145 +1,127 @@
 // =============================================================================
 // Library: NRV2B decompression ("LZB")
 //
-// NRV2B/UCL: Copyright (C) 1996-2002 Markus Franz Xaver Johannes Oberhumer. UCL is free
-// software under the GNU General Public License, version 2 or later; this file re-creates its
-// code to match the ROM and carries the same licence (THIRD_PARTY.md).
+// Most of the game's art is packed with NRV2B. The data mixes control bits with bytes: a 1 bit means "copy the next
+// byte"; otherwise the following bits give a match: how far back in the output, and how many bytes to copy. The control
+// bits are read a byte at a time, the top bit first. This is RetDec's decompressor (MIT licence, below), changed to work
+// on plain buffers and to check where a match starts. Replaced the recreation of UCL's (GPL) in U111. The source:
+// https://github.com/avast/retdec, commit 9450585772e6f1c18e5f0b2ad5518a18d6bce71e, src/unpacker/decompression/nrv/
+// nrv2b_data.cpp and bit_parsers.h.
 //
-// Most of the game's art is packed with NRV2B, from Markus Oberhumer's UCL
-// library (the error codes -201/-205 are UCL's). The data mixes control bits
-// with bytes: a 1 bit means "copy the next byte"; otherwise the following
-// bits give a match: how far back in the output, and how many bytes to copy.
+// Used by: decompressBorg (the Borg asset loader).
 //
-// UCL builds the same decompressor three times, with the control bits read
-// 8, 16 (little-endian) or 32 (little-endian) at a time. The game uses only
-// the 8-bit one; the other two are unused.
+// The MIT License (MIT)
+// Copyright (c) 2017 Avast Software
 //
-// Used by: the Borg asset loader (decompression of images and other files).
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+// documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+// permit persons to whom the Software is furnished to do so, subject to the following conditions:
 //
-// ROM: 0xA12F0-0xA1B70 (Rev 1); yaml name "LZB"
-// Status: all 3 functions match. (The literal loop must not be a `while`, or
-// GCC moves its test to the bottom.)
+// The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+// the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+// WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+// OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 // =============================================================================
-// BUILD: LZB a12f0
 
 #include "lib/decompress.h"
 
-// UCL's return codes.
-#define UCL_E_OK                     0
-#define UCL_E_INPUT_OVERRUN       (-201)
-#define UCL_E_INPUT_NOT_CONSUMED  (-205)
+namespace {
 
-// Read one control bit. `bb` holds the bits not used yet, with a marker bit
-// behind them; when only the marker is left, the next byte(s) are loaded.
-#define getbit_8(bb)    (bb *= 2, bb & 0xff ? (bb >> 8) & 1 : ((bb = src[ilen++] * 2 + 1) >> 8) & 1)
-#define getbit_le16(bb) (bb *= 2, bb & 0xffff ? (bb >> 16) & 1 \
-                         : (ilen += 2, ((bb = (src[ilen - 2] + src[ilen - 1] * 256u) * 2 + 1) >> 16) & 1))
-#define getbit_le32(bb, bc) (bc > 0 ? (bb >> --bc) & 1 \
-                             : (bc = 31, \
-                                bb = src[ilen] + src[ilen + 1] * 0x100 + src[ilen + 2] * 0x10000u + src[ilen + 3] * 0x1000000u, \
-                                ilen += 4, (bb >> 31) & 1))
+// The packed data: its bytes, and the control bits of the byte read last.
+struct BitReader {
+    const u8* data;
+    u32 size;
+    u32 pos;
+    u8 bits;       // the bits not used yet, at the top
+    u8 bitsLeft;
 
-// x = the next bit, as statements (written this way to match the original: the bit is
-// worked out straight into x; `x = getbit(bb)` goes through a temporary).
-#define getbit_8_into(x)    bb *= 2; x = bb & 0xff ? (bb >> 8) & 1 : ((bb = src[ilen++] * 2 + 1) >> 8) & 1
-#define getbit_le16_into(x) bb *= 2; x = bb & 0xffff ? (bb >> 16) & 1 \
-                            : (ilen += 2, ((bb = (src[ilen - 2] + src[ilen - 1] * 256u) * 2 + 1) >> 16) & 1)
-#define getbit_le32_into(x) x = getbit_le32(bb, bc)
+    bool GetByte(u32* byte) {
+        if (pos >= size) return false;
+        *byte = data[pos++];
+        return true;
+    }
 
-// x = x * 2 + the next bit, in the steps the ROM takes (x * 2 first).
-#define ADD_BIT_8(x)  { u32 twice = (x) * 2; u32 bit = getbit(bb); (x) = twice + bit; }
-// The same for the 8-bit version (written this way to match the original, last resort, no
-// code: the bit is pinned to $v0, so its refill puts the byte there too).
-#define ADD_BIT_8_PINNED(x) { u32 twice = (x) * 2; u32 bit = getbit(bb); (x) = twice + bit; }
-#define ADD_BIT_32(x) { u32 twice = (x) * 2; (x) = twice + getbit(bb); }
+    bool GetBit(u32* bit) {
+        if (bitsLeft == 0) {
+            u32 byte;
+            if (!GetByte(&byte)) return false;
+            bits = (u8)byte;
+            bitsLeft = 8;
+        }
+        *bit = (bits >> 7) & 1;
+        bits = (u8)(bits << 1);
+        bitsLeft--;
+        return true;
+    }
 
-// (empty asm, last resort: it emits nothing, but the extra uses of m_off make the
-// 16-bit version give m_off its register before ilen, as the ROM does)
-// PORT: the empty asm is gone; M_OFF_HINT_ASM() expands to nothing, like the other two M_OFF_HINT()s
-#define M_OFF_HINT_ASM()
+    // A number of any size: after each of its bits another bit says whether it ends there (1).
+    bool GetNumber(u32* number) {
+        u32 bit, last;
+        u32 value = 1;
+        do {
+            if (!GetBit(&bit) || !GetBit(&last)) return false;
+            value = value * 2 + bit;
+        } while (last == 0);
+        *number = value;
+        return true;
+    }
+};
 
-// The decompressor itself (UCL's n2b_d.c), for one getbit().
-#define NRV2B_DECOMPRESS_BODY                                               \
-    u32 ilen = 0, olen = 0, last_m_off = 1;                                 \
-    for (;;) {                                                              \
-        u32 m_off, m_len;                                                   \
-    literal:                                /* literal bytes */         \
-        if (getbit(bb)) {                                                   \
-            dst[olen++] = src[ilen++];                                      \
-            goto literal;                                                   \
-        }                                                                   \
-        m_off = 1;                                                          \
-        do {                                                                \
-            ADD_BIT(m_off);                                                 \
-        } while (getbit(bb) == 0);                                          \
-        if (m_off == 2) {                   /* the same distance again */   \
-            m_off = last_m_off;                                             \
-        } else {                                                            \
-            m_off = (m_off - 3) * 256 + src[ilen++];                        \
-            if (m_off == 0xFFFFFFFF) break; /* end marker */                \
-            last_m_off = ++m_off;                                           \
-            M_OFF_HINT();                                                   \
-        }                                                                   \
-        GETBIT_INTO(m_len);                                                 \
-        ADD_BIT(m_len);                                                     \
-        if (m_len == 0) {                                                   \
-            m_len++;                                                        \
-            do {                                                            \
-                ADD_BIT(m_len);                                             \
-            } while (getbit(bb) == 0);                                      \
-            m_len += 2;                                                     \
-        }                                                                   \
-        m_len += (m_off > 0xD00);           /* far matches are longer */    \
-        {                                                                   \
-            u8* m_pos = dst + olen - m_off;                                 \
-            dst[olen++] = *m_pos++;                                         \
-            do dst[olen++] = *m_pos++; while (--m_len > 0);                 \
-        }                                                                   \
-    }                                                                       \
-    *dst_len = olen;                                                        \
-    return ilen == src_len ? UCL_E_OK                                       \
-           : (ilen < src_len ? UCL_E_INPUT_NOT_CONSUMED : UCL_E_INPUT_OVERRUN);
+s32 Unpack(BitReader& in, u8* out, u32 outSize, u32* outPos) {
+    u32 lastDistance = 1;
+    u32 pos = 0;
+    u32 bit, byte;
 
-// Decompress src_len bytes at src into dst (control bits read 8 at a time).
-// *dst_len gets the output size.
-s32 decompress_LZB(u8* src, u32 src_len, u8* dst, u32* dst_len, void* wrkmem) {   // PORT: wrkmem (unused), as decompress.h declares it
-#define getbit(bb) getbit_8(bb)
-#define M_OFF_HINT()
-#define GETBIT_INTO(x) getbit_8_into(x)
-#define ADD_BIT(x) ADD_BIT_8_PINNED(x)
-    u32 bb = 0;
-    NRV2B_DECOMPRESS_BODY
-#undef getbit
-#undef GETBIT_INTO
-#undef ADD_BIT
-#undef M_OFF_HINT
+    for (;; *outPos = pos) {
+        if (!in.GetBit(&bit)) return UNPACK_INPUT_OVERRUN;
+        while (bit == 1) {
+            if (!in.GetByte(&byte)) return UNPACK_INPUT_OVERRUN;
+            if (pos >= outSize) return UNPACK_OUTPUT_OVERRUN;
+            out[pos++] = (u8)byte;
+            *outPos = pos;
+            if (!in.GetBit(&bit)) return UNPACK_INPUT_OVERRUN;
+        }
+
+        // how far back: 2 means the same as the match before
+        u32 distance;
+        if (!in.GetNumber(&distance)) return UNPACK_INPUT_OVERRUN;
+        if (distance == 2) {
+            distance = lastDistance;
+        } else {
+            if (!in.GetByte(&byte)) return UNPACK_INPUT_OVERRUN;
+            distance = ((distance - 3) << 8) | byte;
+            if (distance == 0xFFFFFFFFu) return in.pos == in.size ? UNPACK_OK : UNPACK_INPUT_LEFT;  // the end
+            lastDistance = ++distance;
+        }
+
+        // how many bytes
+        u32 high, count;
+        if (!in.GetBit(&high) || !in.GetBit(&bit)) return UNPACK_INPUT_OVERRUN;
+        count = high * 2 + bit;
+        if (count == 0) {
+            if (!in.GetNumber(&count)) return UNPACK_INPUT_OVERRUN;
+            count += 2;
+        }
+        count += distance > 0xD00 ? 2 : 1;
+
+        if (distance > pos) return UNPACK_LOOKBEHIND_OVERRUN;
+        if (count > outSize - pos) return UNPACK_OUTPUT_OVERRUN;
+        for (; count != 0; count--, pos++) out[pos] = out[pos - distance];
+    }
 }
 
-// Unused: the same, with the control bits read 16 at a time.
-s32 LZB_func_2(u8* src, u32 src_len, u8* dst, s32* dst_len) {
-#define getbit(bb) getbit_le16(bb)
-#define M_OFF_HINT() M_OFF_HINT_ASM()
-#define GETBIT_INTO(x) getbit_le16_into(x)
-#define ADD_BIT(x) ADD_BIT_8(x)
-    u32 bb = 0;
-    NRV2B_DECOMPRESS_BODY
-#undef getbit
-#undef GETBIT_INTO
-#undef ADD_BIT
-#undef M_OFF_HINT
-}
+}  // namespace
 
-// Unused: the same, with the control bits read 32 at a time.
-s32 LZB_func_3(u8* src, u32 src_len, u8* dst, s32* dst_len) {
-#define getbit(bb) getbit_le32(bb, bc)
-#define M_OFF_HINT()
-#define GETBIT_INTO(x) getbit_le32_into(x)
-#define ADD_BIT(x) ADD_BIT_32(x)
-    u32 bc = 0;   // (declared first to match the original)
-    u32 bb = 0;
-    NRV2B_DECOMPRESS_BODY
-#undef getbit
-#undef GETBIT_INTO
-#undef ADD_BIT
-#undef M_OFF_HINT
+// Unpack `CompSize` bytes at `compDat` into `OutDat`. *outSize: in, the room there (0: no limit); out, the unpacked
+// size. Returns UNPACK_OK or why it stopped.
+s32 decompress_LZB(u8* compDat, u32 CompSize, u8* OutDat, u32* outSize, void* wrkmem) {
+    BitReader in = {compDat, CompSize, 0, 0, 0};
+    u32 size = 0;
+    s32 result = Unpack(in, OutDat, *outSize != 0 ? *outSize : 0xFFFFFFFFu, &size);
+    *outSize = size;
+    return result;
 }
