@@ -330,7 +330,7 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         } else if (ok && a == "hp") {   // expect hp <member> <n> (B07): a member's hit points
             c->op = Op::ExpectHP;
             ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
-        } else if (ok && a == "effects") {   // expect effects <member> <n> (U108): potions and spells running on a member
+        } else if (ok && a == "active-effects") {   // expect active-effects <member> <n> (U108; "effects" is the volume): potions and spells running on a member
             c->op = Op::ExpectEffects;
             ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
         } else if (ok && a == "enhance") {   // expect enhance <name> <setting> (stage L0)

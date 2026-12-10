@@ -3555,7 +3555,7 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   and never kills (`IncEnchantments`), as at camp. Once a game (event flag 4980, `kPortCartWarnedFlag`: free in the
   game's data, the free-flag check now holds it too), the first time a carter is asked while a potion or spell runs on
   the party (a spell that never ends doesn't count), a popup: "A ride takes hours: potions and spells wear off on the
-  way, as they would on foot." His box opens once it is closed. New script line `expect effects <member> <n>`; new
+  way, as they would on foot." His box opens once it is closed. New script line `expect active-effects <member> <n>`; new
   script `bug-b130-cart-effects` (the warning, the box after it, the potion gone after the ride, no warning at the
   next carter). Linux: 466 checks; `bug-b130-cart-effects`, `cart-travel`, `bug-b128-cart-off`, `dismiss-potion`
   pass. Not seen on Windows.
@@ -3590,6 +3590,14 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   repository's LICENSE is still GPL-3.0:** changing it waits for the other authors' OK (TallGaming, blackgamma7).
   Linux, old against new: all 14,047 packed Borg files (66,073,032 bytes) and every text stream the data check and the
   story run load, byte for byte; 466 checks, the story run's 66 steps. Not seen on Windows.
+- [x] **U112. The `menus` script passes again** (2026-12-09). U108's script line `expect effects <member> <n>` took the
+  name of the sound effects' volume (`expect effects 100`), so `menus` failed as it was read. It is now
+  `expect active-effects`. Test tools only. Linux: `menus` and `bug-b130-cart-effects` pass.
+- [ ] **The licence notices in the zip** (noted 2026-12-09; with the licence change, before any public zip): the exe
+  has libultraship, ImGui, SDL3, GLEW, spdlog, fmt, nlohmann-json, tinyxml2, libzip, zlib, bzip2, monocypher, prism,
+  threadpool, StormLib (if linked) and stb in it, and most ask for their notice to go with it. Collect each one's
+  (`build/vcpkg/installed/x64-windows-static/share/*/copyright`, `build/release/_deps/*/LICEN*`, libultraship's own)
+  into one `THIRD_PARTY_LICENSES.txt`, and add it to `tools/port/package.ps1`'s list.
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
 guide: no story text of its own (an Oriana voice and "from the grave" stay ideas for Reimagined), off by default, per

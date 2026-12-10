@@ -16,7 +16,7 @@ wait 30
 drink 0 100A
 wait 30
 press-until popup 0 B every 30 timeout 600   # (the potion's message)
-expect effects 0 1
+expect active-effects 0 1
 warp 0 13 8 58.2 19.8 -25.3              # Gwernia's bluff, by the carter (U109)
 wait 180
 press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
@@ -31,13 +31,13 @@ wait-until region 0 timeout 600
 wait 240
 expect cell 309
 expect gold 900
-expect effects 0 0                       # the potion wore off on the way (before U108: on, ~2.8 hours left)
+expect active-effects 0 0                       # the potion wore off on the way (before U108: on, ~2.8 hours left)
 give 100A 1                              # another, and Erromon's carter: no warning again this game (flag 4980)
 wait 30
 drink 0 100A
 wait 30
 press-until popup 0 B every 30 timeout 600
-expect effects 0 1
+expect active-effects 0 1
 use 110                                  # Erromon's carter
 wait 30
 expect widgets 1                         # straight to his box

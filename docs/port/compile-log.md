@@ -5518,3 +5518,9 @@ no-op on PC (measured on the A5 screenshots; written up there).
   rounds of damaged data under the address and undefined-behaviour sanitizers: none found. 466 checks; the story run;
   new-game 15d46b78 and fight 61237dda, as before. `menus` fails with HEAD's files too (since U108 `expect effects 100`,
   the volume, is taken as U108's `expect effects <member> <n>`). Not seen: Windows.
+
+
+## 2026-12-09: U112, the `menus` script passes again
+- `src/port/script.cpp`, `include/port/tools.h` (a comment), `tools/port/scripts/bug-b130-cart-effects.txt`,
+  `docs/PORT_PLAN.md`: U108's `expect effects <member> <n>` is now `expect active-effects`.
+- Checked (Linux): 466 checks; `menus` and `bug-b130-cart-effects` pass. Not seen: Windows.
