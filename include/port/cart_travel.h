@@ -34,6 +34,12 @@ struct vec3f;
 constexpr u32 kPortMapSpareObjects = 4;   // the room after every map's objects
 constexpr u16 kPortMapRoomMark = 0x7E57;  // the first spare slot's type, as converted: room is there
 constexpr u32 kPortCartMarker = 0xCA27;   // the carter's dialogue number (the Borg listing has 14,585 files)
+// U108 (sweep 5 S5-A1; Jeremy 2026-12-09: "fix so it drains ... a popup (1) time is enough of a warning"): a ride's
+// hours run the party's potions and spells down, as on foot and at camp (the trip moved only the clock, so a potion
+// drunk before a ride lasted through it). Once a game, the first time a carter is asked while a potion or spell runs
+// on the party, a popup says so before his box: this event flag remembers it (free in the game's data: the data check;
+// the port takes its flags from 4990 down).
+constexpr u16 kPortCartWarnedFlag = 4980;
 
 // Port_PatchMap: add the cart, the spot and the carter to town cell map file `index` (the row on, room there, not
 // already added). Returns how many objects it added.

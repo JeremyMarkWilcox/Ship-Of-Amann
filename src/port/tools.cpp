@@ -1322,6 +1322,16 @@ int Port_ToolsPartyHP(int member) {   // (B07)
         return -1;
     return Entity::getHPCurrent(PARTY->Members[member]);
 }
+int Port_ToolsPartyEffects(int member) {   // (U108) potions and spells running on the member (-1: none there)
+    if (!Port_GameBooted() || !PARTY || member < 0 || member >= MAXPARTY || !PARTY->Members[member]) return -1;
+    CharSheet* c = PARTY->Members[member];
+    int n = 0;
+    if (c->potionEffects)
+        for (int k = 0; k < POTION_FXMAX; k++) n += c->potionEffects[k] != NULL;
+    if (c->effects)
+        for (int k = 0; k < MAGIC_FXMAX; k++) n += c->effects[k] != NULL;
+    return n;
+}
 bool Port_ToolsDoors(int trips) {   // (E05)
     if (!Port_GameBooted() || trips < 1) return false;
     for (int i = 0; i < trips; i++) memset_voxelChart_entries();

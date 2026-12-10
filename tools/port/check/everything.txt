@@ -49,6 +49,7 @@ script bug-b120-shop-members
 script bug-b126-two-stacks-sell
 script bug-b126-two-stacks-equip
 script bug-b128-cart-off
+script bug-b130-cart-effects
 script bug-e05
 script bug-q21-fight-on
 script bug-q21

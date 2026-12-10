@@ -1587,11 +1587,16 @@ void ListFreeFlags() {
         u16 f = Port_MapPatchFlag(i);
         if (gDataValues[f] || gameStates->states[f].Flag || gameStates->states[f].type != FLAG_BIT) patchFlagsFree = false;
     }
+    {   // (U108) CART TRAVEL's one-time warning remembers itself in one of them too
+        u16 f = kPortCartWarnedFlag;
+        if (gDataValues[f] || gameStates->states[f].Flag || gameStates->states[f].type != FLAG_BIT) patchFlagsFree = false;
+    }
     clear_gamestatefunnel();
     Line("    free event flags (4800-4990, from the top):%s", free.c_str());
     gFreeFlagCount = n;
-    Check(patchFlagsFree && n > 0, "free flags: the map fixes' flags (4990-4984, 4982, 4981) are held by no dialogue, map object or "
-          "computed flag and start clear (%u free from 4990 down listed)", n);
+    Check(patchFlagsFree && n > 0, "free flags: the map fixes' flags (4990-4984, 4982, 4981) and CART TRAVEL's warning (%u) are held "
+          "by no dialogue, map object or computed flag and start clear (%u free from 4990 down listed)",
+          (unsigned)kPortCartWarnedFlag, n);
 }
 
 // V2 (Q34): the quest guide's way over the map: from the new game's first cell (Overworld (9, 8)) every main step's

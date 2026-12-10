@@ -96,6 +96,25 @@ int CartIndex(const Borg9Data* map) {
 int sAskingTown = -1;   // the carter whose box is open
 int sTripTo = -1;       // a trip chosen, made once the box has closed
 int sTripFrom = -1;
+int sWarnTown = -1;     // (U108) the carter whose box opens once the one-time warning's popup has closed
+
+// (U108, S5-A1) Potions and spells running on the living members that run down with time (a spell of timer 0xFFFFFFFF
+// never ends: not counted)
+int RunningEffects() {
+    if (!PARTY) return 0;
+    int n = 0;
+    for (u16 i = 0; i < MAXPARTY; i++) {
+        CharSheet* c = PARTY->Members[i];
+        if (!c || Entity::isDead(c)) continue;
+        if (c->potionEffects)
+            for (int k = 0; k < POTION_FXMAX; k++) n += c->potionEffects[k] != NULL;
+        if (c->effects)
+            for (int k = 0; k < MAGIC_FXMAX; k++) n += c->effects[k] != NULL && c->effects[k]->timer != 0xFFFFFFFF;
+    }
+    return n;
+}
+const char* const kCartWarning = "A ride takes hours: potions and spells wear off on the way, as they would on foot.";
+void OpenBox(int town);   // (U108) the carter's choice box (below)
 
 int BestMerchant() {
     int best = 0;
@@ -233,7 +252,21 @@ bool Port_CartTalk(voxelObject* v) {
     }
     int town = (int)v->monster.globalLoot - 1;
     if (town < 0 || town >= kTownCount) return true;
-    if (sAskingTown >= 0 || sTripTo >= 0) return true;   // (the box is up, or a trip on its way)
+    if (sAskingTown >= 0 || sTripTo >= 0 || sWarnTown >= 0) return true;   // (the box is up, or a trip on its way)
+    // (U108, S5-A1) once a game, while a potion or spell runs on the party: the popup first, then the box
+    if (!getEventFlag(kPortCartWarnedFlag) && RunningEffects() > 0) {
+        setEventFlag(kPortCartWarnedFlag, true);
+        sWarnTown = town;
+        TrekTextPopup(kCartWarning);
+        Port_Log("cart travel: the one-time warning (%d potions and spells running): \"%s\"", RunningEffects(), kCartWarning);
+        return true;
+    }
+    OpenBox(town);
+    return true;
+}
+
+namespace {
+void OpenBox(int town) {
     int merchant = BestMerchant();
     int count = 0, offShown = 0;
     int list[kTownCount];
@@ -271,8 +304,8 @@ bool Port_CartTalk(voxelObject* v) {
     menu->AppendScrollMenu(stay);
     menu->Update();
     WHANDLE->AddWidget(menu);
-    return true;
 }
+} // namespace
 
 // (U107, S5-A2) The row turned off while a town with a cart is loaded: its carter goes at once (his wanderer and actor
 // freed, his object made inactive; some_monster_check keeps him hidden at any later activation). The cart itself isn't
@@ -307,6 +340,12 @@ void Port_CartFrame() {
         Port_Log("cart travel: the box closed (B)");
         sAskingTown = -1;
     }
+    // (U108) the one-time warning's popup closed: the carter's box
+    if (sWarnTown >= 0 && !WHANDLE->GetTail() && Port_ToolsTrekPopup() == 0 && !isDialougeMode()) {
+        int town = sWarnTown;
+        sWarnTown = -1;
+        if (Port_Enhanced(PORT_ENH_CART_TRAVEL)) OpenBox(town);
+    }
     if (sTripTo < 0) return;
     if (WHANDLE->GetTail() || Port_ToolsTrekPopup() != 0 || isDialougeMode() || !PARTY || !TerrainPointer) return;
     int from = sTripFrom, to = sTripTo;
@@ -315,10 +354,16 @@ void Port_CartFrame() {
     int off;
     if (!Port_CartFare(from, to, BestMerchant(), &fare, &hours, &cells, &off) || PARTY->Gold < fare) return;
     PARTY->Gold -= fare;
-    // the clock as at camp (World::Lapse8Hours): only the world's time moves on
+    // the clock moves on the trip's hours (U108: the party's potions and spells with it, below)
     s32 ticks = (s32)(hours * HOURS(1) / (TerrainPointer->daySpeed ? TerrainPointer->daySpeed : 1));
     u8 hourWas = World::GetHour(TerrainPointer), minuteWas = World::GetMinute(TerrainPointer);
     World::IncGameTime(TerrainPointer, ticks);
+    // (U108, S5-A1) the party's potions and spells run down with the hours, as on foot (TickGameTime) and at camp
+    // (CampHeal): the same ticks. Damage over time ticks once at most and never kills (IncEnchantments, as at camp).
+    int running = RunningEffects();
+    for (u16 i = 0; i < MAXPARTY; i++)
+        if (PARTY->Members[i]) Entity::IncEffects(PARTY->Members[i], NULL, (u32)ticks);
+    Port_Log("cart travel: the party's potions and spells run down %u hours (%d running)", hours, running);
     const Town& T = kTowns[to];
     Port_Log("cart travel: %s to %s, %u cells: %u gold (Merchant -%d percent), %u hours (%02u:%02u -> %02u:%02u)", kTowns[from].name,
              T.name, cells, fare, off, hours, hourWas, minuteWas, World::GetHour(TerrainPointer), World::GetMinute(TerrainPointer));

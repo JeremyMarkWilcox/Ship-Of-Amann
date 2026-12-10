@@ -84,6 +84,7 @@ const char* Port_ToolsStatName(int stat);
 // through the game's damage (Level points, then Stamina, then Endurance; 0 is a fall, Cheat Death still saves), up
 // through its healing. Clamped to the member's maximum.
 int Port_ToolsPartyHP(int member);
+int Port_ToolsPartyEffects(int member);   // (U108) `expect effects`: potions and spells running on a member (-1: none)
 bool Port_ToolsPartySetHP(int member, int hp);
 // Q22: items in the party's pack: `give <hex item> [<n>]` adds n (default 1), `expect item <hex item> <n>` checks the
 // count (every slot of the pack; 0 when none; -1 no game).

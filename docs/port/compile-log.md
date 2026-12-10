@@ -5479,3 +5479,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - Sounds: this session's machine (after the desktop app's restart) gives new-game 89a24b28 and fight 2a3c3746, for
   U107 and for a build of HEAD's versions of the changed files alike (U106's machine: 15d46b78, 61237dda); so U107
   changes no sound. Not seen: Windows (the pictures need its frames).
+
+
+## 2026-12-09: U108, a cart ride wears potions and spells down (B130)
+- `src/port/cart_travel.cpp`, `include/port/cart_travel.h` (a constant added), `src/port/tools.cpp`,
+  `include/port/tools.h`, `src/port/script.cpp`, `port/check_borg.cpp`, `tools/port/scripts/bug-b130-cart-effects.txt`
+  (new), `tools/port/check/everything.txt`, `docs/PORT_PLAN.md`, `docs/BUGS.md`, `CHANGES.md`.
+- Checked (Linux): 466 checks (the free-flag check holds 4980 too); `bug-b130-cart-effects`, `cart-travel`,
+  `bug-b128-cart-off`, `dismiss-potion` pass. Not seen: Windows.

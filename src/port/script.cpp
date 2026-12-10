@@ -48,7 +48,7 @@ namespace {
 enum class Op {
     Wait, WaitUntil, Press, PressUntil, Stick, Expect, ExpectAudio, SaveTest, Screenshot, AudioDump, Video, Hold,
     Release, WalkTo, Filter2D, Render, Picture, Sprint, Camera, Report, Turbo, Skip, Battle, SaveAs, Load, Warp,
-    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink,
+    Flag, Recruit, Stat, Skill, ExpectStat, ExpectFlag, Encounter, Cheat, God, Time, Weather, Noclip, Place, Where, ExpectStanding, Dismiss, ExpectNpc, SetGold, Talk, Use, Enhance, ExpectEnhance, SetHP, ExpectHP, ExpectEffects, Fall, Give, ExpectItem, Equip, Unequip, SetCharges, ExpectCharges, Watchdog, Freeze, ExpectFreezes, Battles, Doors, ExpectText, TeachSpell, Roll, ExpectAutosaves, Quit, Controls, Guide, Fight, CampAmbush, Turns, Dialogue, Cast, Walk, Answer, ShopLog, TrainerLog, MenuJob, StateDump, StateCompare, AutosaveDue, Drink,
     StoryBegin, StoryStep, StoryCheck, StoryDone, StoryEnd, StoryReady, StoryAt,   // (M16, from Eternal Chaos)
     RecordSteps,   // (M20, from Eternal Chaos)
     ExpectPopupText,   // (the test audit, B62)
@@ -329,6 +329,9 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
             ok = (bool)(in >> c->value) && c->value >= 0 && !(in >> a);
         } else if (ok && a == "hp") {   // expect hp <member> <n> (B07): a member's hit points
             c->op = Op::ExpectHP;
+            ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
+        } else if (ok && a == "effects") {   // expect effects <member> <n> (U108): potions and spells running on a member
+            c->op = Op::ExpectEffects;
             ok = (bool)(in >> c->count >> c->value) && c->count >= 0 && c->count < 4 && c->value >= 0 && !(in >> a);
         } else if (ok && a == "enhance") {   // expect enhance <name> <setting> (stage L0)
             c->op = Op::ExpectEnhance;
@@ -1065,6 +1068,14 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
         case Op::ExpectHP: {   // (B07)
             int now = Port_ToolsPartyHP(c.count);
             if (now != c.value) Fail(c, "member %s's HP is not %d (it is %d)", std::to_string(c.count).c_str(), c.value, now);
+            done = true;
+            break;
+        }
+        case Op::ExpectEffects: {   // (U108)
+            int now = Port_ToolsPartyEffects(c.count);
+            if (now != c.value)
+                Fail(c, "member %s's potions and spells running are not %d (they are %d)", std::to_string(c.count).c_str(),
+                     c.value, now);
             done = true;
             break;
         }

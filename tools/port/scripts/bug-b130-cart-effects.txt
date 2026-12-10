@@ -1,0 +1,47 @@
+# B130 (sweep 5 S5-A1; Jeremy 2026-12-09: "fix so it drains. I think a popup (1) time is enough of a warning ... It
+# also gives more weight to when you use a potion and could potentially stop an exploit"): CART TRAVEL's ride moved
+# only the clock, so a potion drunk before a 3-hour ride still had ~2.8 hours left on arrival. U108: the ride's hours run
+# the party's potions and spells down, as on foot and at camp; once a game, the first time a carter is asked while one
+# runs, a popup says so before his box.
+skip-splash
+start-game
+god on
+battles off
+enhance cart-travel on
+flag 63 on                               # Gwernia reached
+flag 122 on                              # Erromon reached
+gold 1000
+time 9:00
+give 100A 1                              # a Dexterity potion (three hours)
+wait 30
+drink 0 100A
+wait 30
+press-until popup 0 B every 30 timeout 600   # (the potion's message)
+expect effects 0 1
+warp 0 13 7 52 28 -25.5                  # Gwernia, by the carter
+wait 180
+press-until popup 0 B every 30 timeout 600   # (the journal's "new entry" lines from the flags)
+use 166                                  # Gwernia's carter: a potion runs, so first the one-time warning
+wait 30
+expect popup-text A ride takes hours: potions and spells wear off on the way, as they would on foot.
+press B                                  # the popup closed: his box comes (it waits for the popup)
+wait 60
+expect widgets 1
+press A                                  # Erromon: 3 hours
+wait-until region 0 timeout 600
+wait 240
+expect cell 309
+expect gold 900
+expect effects 0 0                       # the potion wore off on the way (before U108: on, ~2.8 hours left)
+give 100A 1                              # another, and Erromon's carter: no warning again this game (flag 4980)
+wait 30
+drink 0 100A
+wait 30
+press-until popup 0 B every 30 timeout 600
+expect effects 0 1
+use 110                                  # Erromon's carter
+wait 30
+expect widgets 1                         # straight to his box
+press B
+wait 30
+quit

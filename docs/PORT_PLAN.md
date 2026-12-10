@@ -3546,6 +3546,19 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
   `shop-sections`, `shop-member-tabs`, `mouse-shops`, `terminor-shop`, `inventory-sections`, `shop-tour-tools`,
   `cart-travel`, `autosave`, `save-slots`, `save-fixes`, `report-save`, `stamina-costs`, `price-details`,
   `chest-lock`, `new-game`, `fight` pass. Not seen on Windows (the pictures need its frames).
+- [x] **U108. A cart ride wears potions and spells down; a one-time warning** (2026-12-09; tracker B130; sweep 5
+  S5-A1; Jeremy: "fix so it drains. I think a popup (1) time is enough of a warning to explain to people it drains it.
+  It also gives more weight to when you use a potion and could potentially stop an exploit"). CART TRAVEL's trip moved
+  only the clock (`World::IncGameTime`), so a potion drunk before a 3-hour ride had ~2.8 hours left on arrival (its
+  comment called that camp's way: camp runs them through `CampHeal`). `Port_CartFrame` now gives every member's
+  potions and spells the same ticks (`Entity::IncEffects`, as `TickGameTime`); damage over time ticks once at most
+  and never kills (`IncEnchantments`), as at camp. Once a game (event flag 4980, `kPortCartWarnedFlag`: free in the
+  game's data, the free-flag check now holds it too), the first time a carter is asked while a potion or spell runs on
+  the party (a spell that never ends doesn't count), a popup: "A ride takes hours: potions and spells wear off on the
+  way, as they would on foot." His box opens once it is closed. New script line `expect effects <member> <n>`; new
+  script `bug-b130-cart-effects` (the warning, the box after it, the potion gone after the ride, no warning at the
+  next carter). Linux: 466 checks; `bug-b130-cart-effects`, `cart-travel`, `bug-b128-cart-off`, `dismiss-potion`
+  pass. Not seen on Windows.
 ## Stage V: the quest guide (Q34, 2026-11-02)
 
 **Goal (Jeremy):** help players who get lost ("this change will help new gamers play it much more easily"). A neutral
