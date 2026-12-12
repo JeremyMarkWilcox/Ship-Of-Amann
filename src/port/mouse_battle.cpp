@@ -1,5 +1,6 @@
 // PORT (U46e, the mouse's second round): choosing a battle target with the mouse (port/mouse_menu.h). While the
-// player chooses whom an attack, a one-target spell or a throw / shot is for (combat states 9, 10, 18), every fighter
+// player chooses whom a one-target spell or a throw / shot is for (combat states 10, 18; a melee attack's, 9, since
+// U113 only by the stick, the D-pad or the keys, the left click striking as A), every fighter
 // who may be chosen is a target on the screen: a click on one chooses it (the cursor, the attacker facing it and, for
 // a throw, the marker; the camera stays put, so the fighters don't slide under the pointer), a click on the one chosen
 // confirms it (A) (U78: pointing alone chose it before).
@@ -52,6 +53,16 @@ playerData* ActorOf(u32 i) {
 }
 
 // The list the state chooses from (nullptr: not choosing, or a spell for more than one)
+CombatSubstructB* ChoosingList(u8* state);
+
+// The list the mouse chooses from: a one-target spell (10) or a shot or throw (18). Not a melee attack (9): its
+// targets are only the fighters beside the attacker, chosen with the stick, the D-pad or the keys, and a left click
+// strikes the one chosen, as A (U113, Jeremy 2026-12-12: clicking a fighter right beside Alaron "feels very off")
+CombatSubstructB* MouseList(u8* state) {
+    CombatSubstructB* l = ChoosingList(state);
+    return l && *state != CombatState_9 ? l : nullptr;
+}
+
 CombatSubstructB* ChoosingList(u8* state) {
     if (!gCombatP || !gCombatP->current_Ent || !CombatPlayerTurnFlag) return nullptr;
     *state = gGlobals.combatBytes[0];
@@ -127,7 +138,7 @@ int Port_MouseBattleCursor() {
 
 void Port_MouseBattleTargets() {
     u8 state = 0;
-    CombatSubstructB* list = ChoosingList(&state);
+    CombatSubstructB* list = MouseList(&state);
     if (list) {
         for (u32 i = 0; i < gCombatP->EntCount && i < 18; i++) {
             if (!list->canTarget[i]) continue;
@@ -173,7 +184,7 @@ u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click) {
     const u16 kA = 0x8000;
     if (kind == PORT_MOUSE_BATTLE_FIGHTER) {
         u8 state = 0;
-        CombatSubstructB* list = ChoosingList(&state);
+        CombatSubstructB* list = MouseList(&state);
         if (!list || index < 0 || index >= 18 || !list->canTarget[index]) return 0;
         // (U78, Jeremy 2026-11-28: pointing and clicking "feel redundant rather than selecting with a click and attacking
         // with the next like usual": pointing no longer aims; a click on a fighter aims at it, a click on the one aimed at

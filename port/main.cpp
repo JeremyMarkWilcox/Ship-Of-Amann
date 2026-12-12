@@ -193,6 +193,17 @@ void PointerWinSet(HCURSOR cursor) {
         SetCursor(cursor);
     sPointer.winShown = cursor;
 }
+
+// (U113, Jeremy 2026-12-12: in battle the pointer "doesn't really show until you move it") Showing the cursor again
+// leaves Windows drawing nothing until the next mouse message brings the window's class cursor: set it now
+void PointerWinRefresh() {
+    if (!sPointer.hwnd) return;
+    HCURSOR cursor = sPointer.winShown ? sPointer.winShown : LoadCursor(nullptr, IDC_ARROW);
+    POINT p;
+    RECT r;
+    if (GetCursorPos(&p) && ScreenToClient(sPointer.hwnd, &p) && GetClientRect(sPointer.hwnd, &r) && PtInRect(&r, p))
+        SetCursor(cursor);
+}
 #endif
 
 void PointerLoad(const std::string& exeDir) {
@@ -1239,6 +1250,9 @@ int main(int argc, char** argv) {
             if (wantCursor != panelShown || capture != wasCaptured || Port_ControlsDevice() != cursorDevice ||
                 ++cursorFrames % 15 == 0) {
                 if (!capture) window->SetCursorVisibility(wantCursor);
+#ifdef _WIN32
+                if (!capture && wantCursor) PointerWinRefresh();   // (U113: drawn now, not at the next move)
+#endif
                 panelShown = wantCursor;
                 cursorDevice = Port_ControlsDevice();
             }

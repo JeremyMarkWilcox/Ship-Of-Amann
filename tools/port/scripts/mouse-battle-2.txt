@@ -1,7 +1,7 @@
 # U46h (the mouse's second round, the rest of U46e): choosing a battle target with the mouse for a sword, a one-target
 # spell and an area spell (mouse-battle.txt has the bow). Three fights against three Giant Rats. In each, Alaron ends
-# his turns until two rats are beside him. (1) His Short Sword (state 9): pointing at the rat on the right chooses it,
-# pointing at the sky changes nothing, a click strikes. (2) Lightning at rank 2, one target (state 10): the same. (3)
+# his turns until two rats are beside him. (1) His Short Sword (state 9): no pointer, the fighters aren't the mouse's
+# targets (U113): the D-pad steps to the other rat and A strikes. (2) Lightning at rank 2, one target (state 10): the same. (3)
 # Fireball, an area spell (state 11): the marker follows the ground under the pointer (held within the spell's range),
 # a click casts it. Each fight is then won. About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-battle-2.txt
@@ -17,17 +17,16 @@ wait-until combat 1 timeout 1800     # Alaron's turn
 press-until combat 9 A,Z every 60 timeout 6000   # end the turn until a rat is in reach; A: choose whom to strike
 wait 300
 expect target 1
-mouse 280 217 click                  # the rat on the right (U78: a click chooses)
+mouse 280 217                        # (the pointer moved over a rat: still not shown, U113)
 wait 10
-expect pointer 1
-expect target 3
-mouse 160 60                         # the sky: nothing changes
+expect pointer 0
+mouse off
+press DRight                         # the other rat
 wait 10
 expect target 3
-mouse 280 217 click                  # strike it
+press A                              # strike it
 wait 30
 expect target -1                     # (no longer choosing)
-mouse off
 wait 90
 win-battle
 wait-until game 6 timeout 1200
@@ -64,13 +63,13 @@ release CDown
 wait 300
 expect combat 10
 expect target 3
-mouse 30 235 click                   # the rat at the bottom left (U78: a click chooses)
+mouse 235 170 click                  # the rat on the right (U78: a click chooses)
 wait 10
-expect target 1
+expect target 2
 mouse 160 60                         # the sky: nothing changes
 wait 10
-expect target 1
-mouse 30 235 click                   # cast at it
+expect target 2
+mouse 235 170 click                  # cast at it
 wait 30
 expect target -1
 mouse off

@@ -1,7 +1,7 @@
 # U48 (Q56, the art audit's pick 5): AIM INFO (ORIGINAL / NAME / FULL). While the player chooses a target the battle's
 # box names it and how hurt it is (NAME), with its hit points and the chance to hit (FULL); an area spell lists who
 # the marker would hit, the player's own side marked. mouse-battle-2's three fights against three Giant Rats: (1) the
-# Short Sword (state 9): ORIGINAL keeps "begins action", NAME names the rat, FULL adds the chance; the mouse moves
+# Short Sword (state 9): ORIGINAL keeps "begins action", NAME names the rat, FULL adds the chance; the D-pad moves
 # the cursor and the box follows; B leaves the choice and the box says "begins action" again. (2) Lightning at rank 2
 # (state 10): FULL, the HP. (3) Fireball (state 11): who it would hit. About two minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\aim-info.txt
@@ -21,14 +21,13 @@ expect text begins action            # ORIGINAL: as shipped
 enhance aim-info name
 wait 10
 expect text Aiming at Giant Rat:
-mouse 280 217 click                  # the rat on the right (U78: a click chooses)
+press DRight                         # the other rat (U113: not the mouse, for a melee attack)
 wait 10
 expect target 3
 expect text Aiming at Giant Rat:
 enhance aim-info full
 wait 10
 expect text HP. Chance
-mouse off
 press B                              # leave the choice: the box's own line again
 wait 30
 expect combat 1
@@ -75,10 +74,9 @@ wait 300
 expect combat 10
 expect text Aiming at Giant Rat:
 expect text HP.
-mouse 160 190 click                  # cast at it
+press A                              # cast at it (the mouse is mouse-battle-2's)
 wait 30
 expect target -1
-mouse off
 wait 90
 win-battle
 wait-until game 6 timeout 1200
