@@ -1,0 +1,45 @@
+# U113 (tracker Q95; Jeremy's report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment
+# it just zeros out the xp cost ... 'Cannot train you further' if their skill lvl training cap is below the character's
+# current level"): at a trainer a lesson the member can't buy says why on the cost lines, in the game's own terms ("Can't
+# learn this", "Can't train you further", "Already mastered"; spells: "Needs the Wizard skill", "Needs Wizard N", "Not
+# of your school"), and his rows they can't buy are faded. Becan's trainer in Erromon with Alaron (Stealth set to 3,
+# Becan's most) and Godric: the log's trainer lines carry each lesson's reason ("can't: ..."), the cost line the
+# highlighted one's. Screenshots trainer-reasons-01 and -02. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\trainer-reasons.txt
+
+skip-splash
+start-game
+recruit Godric
+wait 120
+press-until popup 0 A every 60 timeout 1200
+skill 0 Stealth 3                        # Alaron at Becan's most: "Can't train you further"
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+cheat exp 2000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 2                                 # "I could a use a new axe."
+wait-until answer 0 timeout 900
+press-until line 17 A every 60 timeout 1200   # "...as a trainer now and then." (the answers)
+wait 30
+answer 2                                 # "I'll train."
+wait-until answer 0 timeout 900
+press-until game 5 A every 60 timeout 1200   # his reply, then the trainer
+wait 120
+trainer-log
+press DDown                              # Stealth (his second lesson)
+wait 30
+trainer-log                              # the cost line: Alaron's reason
+screenshot trainer-reasons-01-alaron
+press CRight                             # Godric
+wait 60
+trainer-log
+screenshot trainer-reasons-02-godric
+press DLeft                              # the spells (Alaron and Godric have no Wizard)
+wait 60
+trainer-log
+press-until game 1 B every 60 timeout 1200

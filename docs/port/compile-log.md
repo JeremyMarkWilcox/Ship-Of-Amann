@@ -5524,3 +5524,11 @@ no-op on PC (measured on the A5 screenshots; written up there).
 - `src/port/script.cpp`, `include/port/tools.h` (a comment), `tools/port/scripts/bug-b130-cart-effects.txt`,
   `docs/PORT_PLAN.md`: U108's `expect effects <member> <n>` is now `expect active-effects`.
 - Checked (Linux): 466 checks; `menus` and `bug-b130-cart-effects` pass. Not seen: Windows.
+
+## 2026-12-12: U113, a trainer says why a lesson can't be bought (Q95)
+- `include/ui/widgets/WidgetTrainShop.h`, `include/ui/widgets/DollMenu.h`, `src/ui/menus/shops/SkillTrain.cpp`,
+  `src/ui/menus/shops/SpellTrain.cpp`, `src/ui/menus/party/MenuSpells.cpp`, `src/port/tools.cpp`,
+  `tools/port/scripts/trainer-reasons.txt` (new), `tools/port/check/everything.txt`, `docs/BUGS.md`,
+  `docs/PORT_PLAN.md`, `CHANGES.md`.
+- Built from clean on Linux (the work folder was cleared); 466 checks; `trainer-reasons`, `skill-sections`,
+  `shop-tour-tools`, `mouse-shops`, `mouse-party`, `inventory-sections`, `trainer-close` pass. Not seen: Windows.

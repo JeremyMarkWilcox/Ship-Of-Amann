@@ -138,6 +138,7 @@ class WidgetMenuSpells: public WidgetMenu{
     ~WidgetMenuSpells();
     void InitMenu(DollMenuLists* list, u8 sel);
     void GetPrices();
+    void PortFadeLessons();   // PORT (U113): the trainer's rows the member can't buy faded
     Gfx * Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1);
     u8 Tick();
     u32 isAnimating();

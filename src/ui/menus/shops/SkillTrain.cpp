@@ -375,3 +375,23 @@ void WidgetSkillTrain::Confirm(u16 id, u16 teacherLV) {
 u32 WidgetSkillTrain::GetNumber() {
     return WidgetN_Other;
 }
+
+// PORT (U113, Q95; Jeremy's report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment it
+// just zeros out the xp cost ... 'Cannot train you further' if their skill lvl training cap is below the character's
+// current level"): Confirm's refusals, in Confirm's order, for the trainer's cost lines (WidgetMenuSpells::GetPrices).
+const char* WidgetSkillTrain::PortWhyNot(u16 id, u16 teacherLV) {
+    CharSkills* skills = PARTY->Members[this->partyPicker]->Skills;
+    u16 type = id >> 8;
+    u16 sub = id & 0xFF;
+    s8 level;
+    switch (type) {
+    case 0: level = skills->capSkillBaseMax(sub); break;
+    case 1: level = skills->capWeaponBaseMax(sub); break;
+    case 2: level = skills->capSheildBaseMax(); break;
+    default: return NULL;
+    }
+    if (level == -1) return "Can't learn this";
+    if (level >= (s32)teacherLV) return "Can't train you further";
+    if (level >= SKILLMAXBASE) return "Already mastered";
+    return NULL;
+}

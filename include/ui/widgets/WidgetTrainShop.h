@@ -46,6 +46,9 @@ class WidgetTrainShop : public WidgetMenu{
     float portTabsScale = 1.0f;
     void PortSetSection(u8 section);
     virtual void PortSectionChanged() {}
+    // PORT (U113, Q95): at a trainer, why the member can't buy lesson `id` from a teacher of `teacherLV` (the game's own
+    // refusals, as Confirm makes them, in a few words), or NULL when they can (as far as the costs: those show)
+    virtual const char* PortWhyNot(u16 id, u16 teacherLV) { return NULL; }
     void PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* labels = NULL);
     void PortTabsLook();
     void PortTabsPlace();
@@ -127,6 +130,7 @@ class WidgetSkillTrain:public WidgetTrainShop{
     void Confirm(u16 id, u16 teacherLV);
     u32 GetNumber();
     void PortSectionChanged();   // PORT (U102): ALL, COMBAT or OTHER (both the member's list and the trainer's)
+    const char* PortWhyNot(u16 id, u16 teacherLV);   // PORT (U113)
 };
 
 class WidgetSkillInfo: public BaseWidget{
@@ -170,6 +174,7 @@ class WidgetSpellTrain: public WidgetTrainShop{
     void Purchase(u16 id, u8 slotIndex);
     void Confirm(u16 id, u16 teacherLV);
     u32 GetNumber();
+    const char* PortWhyNot(u16 id, u16 teacherLV);   // PORT (U113)
 };
 bool shopkeepNotOriana();
 

@@ -3593,6 +3593,22 @@ should be called fog"; the cut content S-16 to S-20 noted in `docs/REIMAGINE.md`
 - [x] **U112. The `menus` script passes again** (2026-12-09). U108's script line `expect effects <member> <n>` took the
   name of the sound effects' volume (`expect effects 100`), so `menus` failed as it was read. It is now
   `expect active-effects`. Test tools only. Linux: `menus` and `bug-b130-cart-effects` pass.
+- [x] **U113. A trainer says why a lesson can't be bought** (2026-12-12; tracker Q95; Jeremy's report 2026-12-03-200823:
+  "we should label if you can learn a skill or not. At the moment it just zeros out the xp cost ... 'Cannot train you
+  further' if their skill lvl training cap is below the character's current level"; the third of the four planned on
+  2026-12-03, numbered U103 then: those numbers went to the Stamina work). `WidgetTrainShop::PortWhyNot(id, teacherLV)`
+  (virtual, NULL by default): `WidgetSkillTrain`'s gives Confirm's refusals in Confirm's order, "Can't learn this" (the
+  member's level -1), "Can't train you further" (at or past the teacher's level), "Already mastered" (10);
+  `WidgetSpellTrain`'s: "Needs the Wizard skill", "Can't train you further", "Already mastered", "Needs Wizard N", "Not
+  of your school". `WidgetMenuSpells::GetPrices` writes the reason on the XP cost line (its text 32 long, was 20) and
+  clears the gold line; the game gave the same refusal only on A, and the lines read "XP Cost: 0".
+  `PortFadeLessons` (each GetPrices) fades the trainer's other rows the member can't buy (alpha 110; the highlight keeps
+  its own colours). No setting: it only says what A would. `trainer-log` gives each line's reason ("can't: ...") and
+  the cost line. New script `trainer-reasons` (on the check everything list): Becan's trainer, Alaron with Stealth at
+  3 (Becan's most): Stealth, Missile and Shield "Can't train you further"; Godric: Hafted, Missile and Shield "Can't
+  learn this". The spells' reasons not run (Becan teaches none). Linux: 466 checks; `trainer-reasons`,
+  `skill-sections`, `shop-tour-tools`, `mouse-shops`, `mouse-party`, `inventory-sections`, `trainer-close` pass. Not
+  seen on Windows.
 - [ ] **The licence notices in the zip** (noted 2026-12-09; with the licence change, before any public zip): the exe
   has libultraship, ImGui, SDL3, GLEW, spdlog, fmt, nlohmann-json, tinyxml2, libzip, zlib, bzip2, monocypher, prism,
   threadpool, StormLib (if linked) and stb in it, and most ask for their notice to go with it. Collect each one's

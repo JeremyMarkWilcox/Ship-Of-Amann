@@ -87,7 +87,7 @@ void WidgetMenuSpells::InitMenu(DollMenuLists* list, u8 sel) {
         this->SpellSkills[i]->Tick();
         this->SpellSkills[i]->scrollMenu->Update();
     }
-    this->expCost = new WidgetClipText(NULL, 20);
+    this->expCost = new WidgetClipText(NULL, 32);   // PORT (U113): 32 (was 20), room for "Can't train you further"
     this->expCost->SetColor(COLOR_RED1);
     this->expCost->SetCoords(30, 169);
     this->Link(this->expCost);
@@ -106,7 +106,16 @@ void WidgetMenuSpells::InitMenu(DollMenuLists* list, u8 sel) {
 void WidgetMenuSpells::GetPrices() {
     BaseWidget* entry = this->SpellSkills[this->selected]->AFunc();
     this->partyPicker = gPartyPicker;
-    if (entry) {
+    // PORT (U113, Q95): a lesson the member can't buy says why on the cost lines (the game's own refusal, which it gave
+    // only on A; the lines showed "XP Cost: 0"), and the trainer's rows they can't buy are faded
+    PortFadeLessons();
+    const char* why = NULL;
+    if (entry && entry->AFunc())
+        why = this->lists->menus[this->lists->menuIndex]->PortWhyNot(entry->varU16, entry->AFunc()->varU16);
+    if (why) {
+        snprintf(Utilities::GetWidgetText(this->expCost), 32, "%s", why);
+        sprintf(Utilities::GetWidgetText(this->goldCost), " ");
+    } else if (entry) {
         WidgetTrainShop* list = this->lists->menus[this->lists->menuIndex];
         s32 exp = list->GetExpPrice(entry->varU16);
         s32 gold = this->lists->menus[this->lists->menuIndex]->GetGoldPrice(entry->varU16);
@@ -121,6 +130,21 @@ void WidgetMenuSpells::GetPrices() {
     }
     sprintf(Utilities::GetWidgetText(this->expRemain), Cstring(ExpRemain),
             PARTY->Members[this->partyPicker]->EXP->spending);
+}
+
+// PORT (U113): the trainer's shown rows the member can't buy faded (the highlight keeps its own colours).
+void WidgetMenuSpells::PortFadeLessons() {
+    WidgetTrainShop* lessons = this->SpellSkills[this->selected];
+    WidgetTrainShop* own = this->lists ? this->lists->menus[this->lists->menuIndex] : NULL;
+    if (!lessons || !lessons->scrollMenu || !own) return;
+    WSMSub* sub = (WSMSub*)lessons->scrollMenu->substruct;
+    for (u16 i = 0; i < sub->numChoices; i++) {
+        BaseWidget* row = sub->items[i];
+        if (!row || i == sub->highlight) continue;
+        bool no = row->AFunc() && own->PortWhyNot(row->varU16, row->AFunc()->varU16);
+        row->SetColor(lessons->scrollMenu->col.R, lessons->scrollMenu->col.G, lessons->scrollMenu->col.B,
+                      no ? 110 : lessons->scrollMenu->col.A);
+    }
 }
 
 // Drawn in the narrow font.

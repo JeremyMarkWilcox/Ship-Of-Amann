@@ -2039,19 +2039,27 @@ void Port_ToolsTrainerLog() {
     if (!t) { Port_Log("tools: trainer-log: not at a trainer"); return; }
     Port_Log("tools: trainer: keeper %04X member %d gold %u XP %u; %s list shown", (unsigned)gGlobals.playerCharStruct.current_shopkeep, (int)t->partyPicker,
              PARTY ? PARTY->Gold : 0u, TrainerExp(), t->selected ? "the skills" : "the spells");
+    Port_Log("tools: trainer: cost line \"%s\"", TextOf(t->expCost));   // (U113: the reason when it can't be bought)
+    DollMenuLists* lists = t->lists;
     for (int li = 0; li < 2; li++) {
         WidgetTrainShop* l = t->SpellSkills[li];
+        // (U113) the member's own list of that kind: why they can't buy a line
+        WidgetTrainShop* own = lists ? (li == 1 ? (WidgetTrainShop*)lists->skillMenu : (WidgetTrainShop*)lists->spellMenu) : nullptr;
         WSMSub* s = ListSub(l);
         for (int i = 0; s && i < s->numChoices; i++) {
             BaseWidget* e = s->items[i];
             if (li == 1) {
                 WidgetSkillInfo* si = (WidgetSkillInfo*)e;
-                Port_Log("tools: trainer: skill line %d id %04X \"%s\" teacher level %d; exp price %d gold price %d", i, e->varU16, TextOf(si->skillText),
-                         si->skillVal ? (int)si->skillVal->varU16 : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+                const char* why = own && e->AFunc() ? own->PortWhyNot(e->varU16, e->AFunc()->varU16) : nullptr;
+                Port_Log("tools: trainer: skill line %d id %04X \"%s\" teacher level %d; exp price %d gold price %d%s%s", i, e->varU16, TextOf(si->skillText),
+                         si->skillVal ? (int)si->skillVal->varU16 : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16),
+                         why ? "; can't: " : "", why ? why : "");
             } else {
                 WidgetSpellEntry* se = (WidgetSpellEntry*)e;
-                Port_Log("tools: trainer: spell line %d id %04X \"%s\" rank %d; exp price %d gold price %d", i, e->varU16, se->spell ? se->spell->base.name : "?",
-                         se->spell ? (int)se->spell->level : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16));
+                const char* why = own && e->AFunc() ? own->PortWhyNot(e->varU16, e->AFunc()->varU16) : nullptr;
+                Port_Log("tools: trainer: spell line %d id %04X \"%s\" rank %d; exp price %d gold price %d%s%s", i, e->varU16, se->spell ? se->spell->base.name : "?",
+                         se->spell ? (int)se->spell->level : -1, (int)l->GetExpPrice(e->varU16), (int)l->GetGoldPrice(e->varU16),
+                         why ? "; can't: " : "", why ? why : "");
             }
         }
     }

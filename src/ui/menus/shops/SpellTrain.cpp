@@ -320,3 +320,27 @@ void ReplaceChar(char* str, char ch0, char ch1) {
 u32 WidgetSpellTrain::GetNumber() {
     return WidgetN_Other;
 }
+
+// PORT (U113, Q95): Confirm's refusals, in Confirm's order, for the trainer's cost lines (WidgetMenuSpells::GetPrices).
+const char* WidgetSpellTrain::PortWhyNot(u16 id, u16 teacherLV) {
+    static char buf[32];
+    CharSheet* chara = PARTY->Members[this->partyPicker];
+    s8 wizard = chara->Skills->capSkillBaseMax(SKILL_Wizard);
+    if (wizard == -1) return "Needs the Wizard skill";
+    u8 slot;
+    if (chara->spellbook->HaveSpell(id, &slot)) {
+        SpellInstance* spell = chara->spellbook->spells[slot];
+        if (teacherLV <= spell->level) return "Can't train you further";
+        if (TempSpell::IsMaxRank(spell)) return "Already mastered";
+        return NULL;
+    }
+    if (!gGlobals.pause.ShopSpells || !gGlobals.pause.ShopSpells->HaveSpell(id, &slot)) return NULL;
+    SpellInstance* spell = gGlobals.pause.ShopSpells->spells[slot];
+    if (wizard < spell->wizard) {
+        snprintf(buf, sizeof buf, "Needs Wizard %d", (int)spell->wizard);
+        return buf;
+    }
+    u8 school = chara->EXP->school;
+    if (school != SCHOOL_Chaos && spell->school != SCHOOL_NONE && school != spell->school) return "Not of your school";
+    return NULL;
+}
