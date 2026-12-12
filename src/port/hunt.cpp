@@ -90,15 +90,23 @@ void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* 
     // a mod's HUNT title (in the unused REST title's slot, 0x375A) matches CAMP and JOURNAL; without one, the text
     // (never the ROM's own picture there: that's the old REST title)
     std::vector<u8> modded;
-    if (Port_ModBorgFile(BORG8_RestTitleOLD, 8, &modded)) sLabel = WidgetB8(BORG8_RestTitleOLD);
+    bool picture = Port_ModBorgFile(BORG8_RestTitleOLD, 8, &modded);
+    if (picture) sLabel = WidgetB8(BORG8_RestTitleOLD);
     else sLabel = new WidgetClipText(kText, strlen(kText));
     // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
     // beside CAMP the scroll's rolled edge covered it)
     s16 step = journalLabel->posY - campLabel->posY;   // (the shipped 19)
     s16 x = campLabel->posX + (s16)campLabel->GetWidth() - (s16)sLabel->GetWidth();
     s16 y = campLabel->posY + step - 2 + ((s16)campLabel->GetHeight() - (s16)sLabel->GetHeight()) / 2;
+    s16 journalX = journalLabel->posX;
+    if (picture) {   // (the mod's three titles, each centred in its picture: all three centred on CAMP's middle; Jeremy,
+                     // 2026-12-12)
+        s16 mid = campLabel->posX + (s16)campLabel->GetWidth() / 2;
+        x = mid - (s16)sLabel->GetWidth() / 2;
+        journalX = mid - (s16)journalLabel->GetWidth() / 2;
+    }
     sLabel->SetCoords(x, y);
-    journalLabel->SetCoords(journalLabel->posX, journalLabel->posY + step - 4);
+    journalLabel->SetCoords(journalX, journalLabel->posY + step - 4);
     sLabel->SetColor(COLOR_RED1);
     page->Link(sLabel);
 }
