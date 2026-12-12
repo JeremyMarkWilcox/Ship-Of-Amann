@@ -91,8 +91,9 @@ and run `build\release\ship-of-amann.exe` from there.
 
 - **Jeremy Wilcox:** C++ Programmer, game designer, QA unit and manual tester.
 - **Ken (TallGaming):** the decompilation this port is built on. This repository's first commit is his work.
-- **[blackgamma7](https://github.com/blackgamma7/Aidyn):** the research the decompilation started
-  from, used with permission.
+- **[blackgamma7](https://github.com/blackgamma7/Aidyn):** the original Aidyn Chronicles decompilation
+  project: the ROM layout, symbol tables, headers and decompiled code that Ken's decompilation and this
+  port are built on. Used with permission.
 - **[Kenix3 and Harbour Masters](https://github.com/HarbourMasters):**
   [libultraship](https://github.com/Kenix3/libultraship), the library the port runs on.
 - **halibabica, TiberGuy, Zoinkity, Wiseguy and example6**, whose earlier work on Aidyn and the N64
