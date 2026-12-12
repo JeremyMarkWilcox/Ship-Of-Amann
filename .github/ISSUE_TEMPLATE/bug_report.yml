@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in the game is broken, wrong or crashes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! The fastest way to get a bug fixed:
+        1. Press **F11** in the game, right where it happens. It saves a report with a screenshot and a save of that moment.
+        2. When you quit, the `reports` folder opens. Zip the report's folder and attach it below.
+        For a crash or a freeze, zip the folder in `crashes` instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, if you know them. "It happened once" is fine too.
+  - type: textarea
+    id: report
+    attributes:
+      label: The F11 or crash report
+      description: Drag the zipped report folder here.
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: The zip's name, or the "build" line at the top of report.txt.
+      placeholder: ShipOfAmann-2026-12-31-abc1234
+  - type: dropdown
+    id: device
+    attributes:
+      label: Playing with
+      options: [Controller, Keyboard, Mouse and keyboard, A mix]

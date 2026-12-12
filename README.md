@@ -37,6 +37,9 @@ You need your own copy of the game. **No game data is included here, and none wi
 2. Put your US ROM (Rev 1) in that folder and name it `baserom.us.z64`.
 3. Run `ship-of-amann.exe`.
 
+After you name Alaron, you choose how to play. Everything starts as the original 2001 game:
+press C-up to turn every improvement on, or pick them one by one.
+
 Windows may warn you that the program isn't signed. Click **More info**, then **Run anyway**.
 
 <details>

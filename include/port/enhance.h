@@ -106,7 +106,7 @@ u8 Port_EnhanceAllState(bool newGame);
 u8 Port_EnhanceAllOnLevel(u8 row);                    // a row's setting in ALL ON
 void Port_EnhanceAllNext(bool newGame);
 const char* Port_EnhanceAllHint(bool newGame);        // what the next press does: "<C-up icon>: ALL ON"
-const char* Port_EnhanceAllHintText(int i);           // the hints, 0-2 (the data check measures them); NULL past
+const char* Port_EnhanceAllHintText(int i);           // the hints, 0-3 (the data check measures them); NULL past
 
 // E01 (PORT_ENH_POTION_PRICES): the list price a potion is sold from (WidgetInvShop::GetGoldPrice halves it, less the
 // barter). ORIGINAL: `price`. Else capped by its recipe's ingredients' list price (spice, herb, gemstone from the gear

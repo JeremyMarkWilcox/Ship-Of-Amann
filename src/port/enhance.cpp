@@ -263,7 +263,8 @@ const char* Port_EnhanceOptionHelp(u8 row, bool fromPause) {
 
 // ---- Q65: the ALL switch ----
 
-static const char* const kAllHints[3] = { "\x83: ALL ORIGINAL", "\x83: ALL ON", "\x83: YOUR CHOICES" };   // (0x83: the C-up icon)
+static const char* const kAllHints[4] = { "\x83: ALL ORIGINAL", "\x83: ALL ON", "\x83: YOUR CHOICES",
+                                          "STARTS AS THE 2001 GAME. \x83: ALL ON" };   // (0x83: the C-up icon; the last on a new game's page)
 
 u8 Port_EnhanceAllOnLevel(u8 row) {
     if (row >= PORT_ENH_COUNT) return 0;
@@ -313,13 +314,13 @@ void Port_EnhanceAllNext(bool newGame) {
 
 const char* Port_EnhanceAllHint(bool newGame) {
     switch (Port_EnhanceAllState(newGame)) {
-        case PORT_ENH_ALL_ORIGINAL: return kAllHints[1];
+        case PORT_ENH_ALL_ORIGINAL: return newGame ? kAllHints[3] : kAllHints[1];   // (a new game: says what ORIGINAL means)
         case PORT_ENH_ALL_ON: return sMixKept[newGame ? 1 : 0] ? kAllHints[2] : kAllHints[0];
         default: return kAllHints[0];
     }
 }
 
-const char* Port_EnhanceAllHintText(int i) { return i >= 0 && i < 3 ? kAllHints[i] : nullptr; }
+const char* Port_EnhanceAllHintText(int i) { return i >= 0 && i < 4 ? kAllHints[i] : nullptr; }
 
 // ---- E01: potion prices ----
 
