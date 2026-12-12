@@ -3,7 +3,7 @@
 **A native PC port of *Aidyn Chronicles: The First Mage*, the 2001 Nintendo 64 RPG.**
 
 Ship Of Amann runs at your screen's resolution and 60 frames a second, in widescreen, with
-mouse, keyboard and controller support. It fixes 93 of the original's bugs and adds more than
+mouse, keyboard and controller support. It fixes 95 of the original's bugs and adds more than
 20 optional improvements.
 
 **Status:** early playtest, Windows only.

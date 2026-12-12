@@ -2,16 +2,16 @@
 
 Ship Of Amann plays Aidyn Chronicles: The First Mage exactly as it shipped on the N64, minus its bugs, with every other change optional and off by default.
 
-It is a native PC version built on libultraship, the way Ship of Harkinian is: you supply your own copy of the US N64 ROM, and nothing from the game ships with it. Three rules shape every change below:
+It is a native PC version built on libultraship, the way Ship of Harkinian is: you supply your own copy of the US N64 ROM, and nothing from the game ships with it. Two rules shape every change below:
 
 - **Broken things are fixed outright.** A crash, a lost item or a skill that did nothing is a bug, not the game's character.
 - **Everything else is a setting, and its first choice is ORIGINAL** (the game as it shipped). Where the original behaviour is itself a bug, its help line says so.
 
-## New since the 31 October test build
+## Highlights
 
-If you played the first test build, start here. Each change is described in full further down.
+The biggest changes. Each is described in full further down.
 
-**Four new settings** (Enhancements; each starts at ORIGINAL):
+**Settings that help you follow the game** (Enhancements; each starts at ORIGINAL):
 - **QUEST GUIDE:** what to do next, from the story so far and without spoilers: in the journal, as a mark on the compass, and on the maps.
 - **GEAR COMPARE:** an item's details compare it with what the member wears now, and say who can equip it (or why not).
 - **CART TRAVEL:** a carter by the road into each town you have reached rides you to the others, for a fare.
@@ -32,11 +32,11 @@ If you played the first test build, start here. Each change is described in full
 
 **The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
 
-**62 more bug fixes** (93 in all), most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+**95 bug fixes**, most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes
 
-93 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+95 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
