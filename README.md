@@ -8,7 +8,12 @@ mouse, keyboard and controller support. It fixes 93 of the original's bugs and a
 
 **Status:** early playtest, Windows only.
 
-<!-- SCREENSHOTS: a battle with the turn order showing, a town, and a menu -->
+![Gwernia Castle at sunset, in widescreen](docs/images/castle.jpg)
+
+| | |
+|---|---|
+| ![Aiming at a Giant Bat, with the turn order along the top](docs/images/battle-aim.jpg) | ![A critical hit explained in the battle text](docs/images/battle-text.jpg) |
+| ![Comparing a ring with your gear before equipping it](docs/images/gear-compare.jpg) | |
 
 ## What's new
 
