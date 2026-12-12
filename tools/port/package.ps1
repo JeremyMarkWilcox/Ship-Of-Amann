@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $buildDir = Join-Path $repo $Build
 $fromBuild = @("ship-of-amann.exe", "ship-of-amann.pdb", "f3d.o2r")
-$fromRepo = @("CHANGES.md", "LICENSE", "THIRD_PARTY.md", "tools\port\README-TESTERS.txt")
+$fromRepo = @("CHANGES.md", "LICENSE", "THIRD_PARTY.md", "THIRD_PARTY_LICENSES.txt", "tools\port\README-TESTERS.txt")
 $allowed = $fromBuild + ($fromRepo | ForEach-Object { Split-Path $_ -Leaf })
 
 foreach ($f in $fromBuild) {

@@ -44,7 +44,8 @@ ship-of-amann.exe        the game
 ship-of-amann.pdb        lets crash reports name the code that crashed (keep it next to the exe)
 f3d.o2r                  the renderer's shaders (the game won't start without it)
 CHANGES.md               everything this version changes from the N64 game: bug fixes, settings, controls
-LICENSE, THIRD_PARTY.md  the licences
+LICENSE, THIRD_PARTY.md, THIRD_PARTY_LICENSES.txt
+                         the licences
 
 Made by the game, next to the exe: saves\ (your saves and autosaves), logs\, crashes\, reports\,
 screens\, mods\, and ship-of-amann.cfg.json (your settings).
