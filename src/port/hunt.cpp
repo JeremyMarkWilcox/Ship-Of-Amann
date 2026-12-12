@@ -13,9 +13,13 @@
 #include "borg/borg9/b9voxel.h"
 #include "ui/widgets/Calendar.h"
 #include "ui/widgets/WidgetClipText.h"
+#include "ui/widgets/WidgetBorg8.h"
+#include "port/mods.h"
+#include "borg/Borgindecies.h"
 #include "ui/widgets/textPopup.h"
 #include "ui/widgets/handler.h"
 #include <cstring>
+#include <vector>
 #include <cstdio>
 #include "gameclasses/entity.h"
 #include "gameclasses/CharStats.h"
@@ -83,7 +87,11 @@ int Port_HuntTier(u32 level, bool twin) {
 
 void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* journalLabel) {
     static const char kText[] = "HUNT";
-    sLabel = new WidgetClipText(kText, strlen(kText));
+    // a mod's HUNT title (in the unused REST title's slot, 0x375A) matches CAMP and JOURNAL; without one, the text
+    // (never the ROM's own picture there: that's the old REST title)
+    std::vector<u8> modded;
+    if (Port_ModBorgFile(BORG8_RestTitleOLD, 8, &modded)) sLabel = WidgetB8(BORG8_RestTitleOLD);
+    else sLabel = new WidgetClipText(kText, strlen(kText));
     // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
     // beside CAMP the scroll's rolled edge covered it)
     s16 step = journalLabel->posY - campLabel->posY;   // (the shipped 19)

@@ -36,9 +36,9 @@ expect weapon 0
 mouse 36 127 click                       # the slot is empty now: nothing
 wait 30
 expect weapon 0
-mouse 230 89 click                       # the list's title: the next list (the spells)
+mouse 230 89 click                       # the list's title: the next list, as Right (the stats)
 wait 60
-expect menu-list 1
+expect menu-list 3
 mouse 230 89 click                       # and the next (the skills)
 wait 60
 expect menu-list 2

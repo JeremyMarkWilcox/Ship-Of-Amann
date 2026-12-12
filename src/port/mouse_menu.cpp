@@ -50,6 +50,21 @@ int sMemberSteps = 0;
 // (U46c) a picture lit under the pointer (the party page's arrows and list title): its own colour, given back after
 BaseWidget* sTinted = nullptr;
 Color32 sTintedColor;
+const u8* sTintedTint = nullptr;   // (B131) the gold (or BACK's yellow) it was given
+// (B131) a lit picture that stopped being a target while lit (a click on the list's title queues Left: the page changes
+// a frame later, with the old title still gold): its own colour, given back when it's a target again and still that
+// gold (a picture the game has coloured since, or a new one where it was, is left alone)
+struct Stale {
+    BaseWidget* widget;
+    Color32 color;
+    const u8* tint;
+};
+std::vector<Stale> sStale;
+void StaleAdd() {
+    if (!sTinted) return;
+    if (sStale.size() >= 8) sStale.erase(sStale.begin());
+    sStale.push_back({sTinted, sTintedColor, sTintedTint});
+}
 
 // the game's frame only (drawing and Port_MouseFrameDone)
 std::vector<Target> sBuilding;
@@ -259,7 +274,7 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 }
                 return 0;
             }
-            if (e.index == 200) return click ? kDLeft : 0;   // the list's title: the next list (as Left)
+            if (e.index == 200) return click ? kDRight : 0;   // the list's title: the next list (as Right: Jeremy, 2026-12-12)
             if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
             if (e.index == 301) return click ? kR : 0;
             return 0;
@@ -509,20 +524,40 @@ void Port_MouseFrameDone() {
             }
         // (U46c) the party page's page arrows and list title light up under the pointer (their own colour back after;
         // only while the picture is still a target, so never on a freed one)
+        // (B131) a picture left gold, a target again: its own colour back first
+        for (size_t i = 0; i < sStale.size();) {
+            bool back = false;
+            for (const Target& e : targets)
+                if (e.widget == sStale[i].widget) back = true;
+            if (!back) {
+                i++;
+                continue;
+            }
+            BaseWidget* w = sStale[i].widget;
+            const u8* t = sStale[i].tint;
+            if (w != sTinted && t && w->col.R == t[0] && w->col.G == t[1] && w->col.B == t[2])
+                w->SetColor(sStale[i].color.R, sStale[i].color.G, sStale[i].color.B, sStale[i].color.A);
+            sStale.erase(sStale.begin() + i);
+        }
         BaseWidget* lit = hit >= 0 && ((targets[hit].kind == PORT_MOUSE_PARTY && targets[hit].index >= 200) ||
                                        targets[hit].kind == PORT_MOUSE_PAGE_ARROW || targets[hit].kind == PORT_MOUSE_BACK)
                               ? targets[hit].widget : nullptr;
         if (lit != sTinted) {
-            if (sTinted)
+            if (sTinted) {
+                bool target = false;
                 for (const Target& e : targets)
                     if (e.widget == sTinted) {
                         sTinted->SetColor(sTintedColor.R, sTintedColor.G, sTintedColor.B, sTintedColor.A);
+                        target = true;
                         break;
                     }
+                if (!target) StaleAdd();   // (B131)
+            }
             sTinted = lit;
             if (lit) {
                 sTintedColor = lit->col;
                 const u8* tint = targets[hit].kind == PORT_MOUSE_BACK ? kTintBack : kTint;
+                sTintedTint = tint;
                 lit->SetColor(tint[0], tint[1], tint[2], lit->col.A);
             }
         }
@@ -590,6 +625,7 @@ void Port_MouseFrameDone() {
         sDragWidget = nullptr;
         sDragLine = -1;
         sMemberSteps = 0;
+        StaleAdd();   // (B131: the party page's pictures outlive a frame without targets)
         sTinted = nullptr;   // (the picture's colour stays lit only if it was lit as the menu closed: its widget is gone)
     }
     sLastX = x;
