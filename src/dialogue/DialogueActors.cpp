@@ -20,6 +20,7 @@
 // BUILD: dialogueActors 4fb10
 
 #include "globals.h"
+#include "port/shop_switch.h"   // PORT (U114)
 #include "include_rom.h"
 #include "dialogue/dialoug.h"
 #include "engine/camera/Camera.h"
@@ -319,6 +320,7 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
             break;
         case B13Com_Shop:
             InitShop();
+            Port_ShopSwitchNote(1, dat);   // PORT (U114): does this conversation train too?
             dialougemode_0x90_funcs3(GameStateA_7, inst, dat);
             break;
         case B13Com_Battle:
@@ -327,6 +329,7 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
             break;
         case B13Com_Train:
             init_skill_trainer();
+            Port_ShopSwitchNote(2, dat);   // PORT (U114): does this conversation sell too?
             dialougemode_0x90_funcs3(GameStateA_5, inst, dat);
             break;
         case B13Com_EndDialoug:

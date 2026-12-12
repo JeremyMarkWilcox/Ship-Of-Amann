@@ -42,6 +42,7 @@
 #include "port/enhance.h"   // PORT (N3, Q13)
 #include "port/inv_sections.h"   // PORT (U98)
 #include "port/shop_equip.h"   // PORT (U99)
+#include "port/shop_switch.h"   // PORT (U114)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -241,7 +242,7 @@ BaseWidget* WidgetBarter_ACallback(BaseWidget* w0, BaseWidget* w1) {
 // B: leave (returns this: close). At a treasure with items left: ask first (a
 // key item can't be left behind).
 BaseWidget* WidgetBarter::BFunc() {
-    if ((this->invType ^ INV_TREASURE) != 0) return this;   // (xor: the ROM's test)
+    if ((this->invType ^ INV_TREASURE) != 0) return Port_ShopSwitchAsk() ? NULL : this;   // (xor: the ROM's test; PORT U114: his lessons too? ask)
     if (gGlobals.pause.shopInv->GetQuantity() == 0) return this;
     if (!gGlobals.pause.shopInv->HasNoKeyItem()) {
         TextPopup_New(Cstring(GetKeyItem), 155, 40, COLOR_WHITE, COLOR_DARKGRAY_T, true);

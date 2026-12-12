@@ -39,6 +39,7 @@
 #include "borg/allocQueue.h"
 #include "borg/freeQueue.h"
 #include "port/image2d.h"   // PORT (stage F)
+#include "port/shop_switch.h"   // PORT (U114)
 #include "port/enhance.h"   // PORT (L7): battle fades
 #include "port/dialog_skip.h"   // PORT (L9)
 #include "port/port_log.h"
@@ -203,6 +204,7 @@ u8 Trek_GameState(Gfx** gg) {
             if (gGlobals.QueueA.items) break;
             GetSnapshot_();
             gGlobals.pause.BackgroundTypeCopy = gGlobals.sky.Type;
+            Port_ShopSwitchTrek();   // PORT (U114): from a shop to the same person's lessons, or back: their data now
             switch (pc->gameStateB) {
                 case GameStateB_5:
                     nextState = GameStateA_5;

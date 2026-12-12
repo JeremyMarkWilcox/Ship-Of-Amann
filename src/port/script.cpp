@@ -28,6 +28,7 @@
 #include "port/picture.h"
 #include "port/inv_sections.h"   // (U98)
 #include "port/shop_equip.h"   // (U99)
+#include "port/shop_switch.h"   // (U114)
 #include "port/sprint.h"    // PORT (stage I0)
 #include "port/report.h"    // PORT (stage J)
 #include "port/tools.h"     // PORT (stage T)
@@ -55,7 +56,7 @@ enum class Op {
     HeapPoison,   // (the test audit, B83)
     Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection, ShopSwitches };
 
 struct Command {
     Op op;
@@ -148,6 +149,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "menu-list") *w = What::MenuList;   // (U46c) the party page: the list shown, the member, the weapon
     else if (s == "member") *w = What::Member;
     else if (s == "weapon") *w = What::Weapon;
+    else if (s == "shop-switches") *w = What::ShopSwitches;   // (U114) times a shop's or trainer's other screen was opened by its question
     else if (s == "skill-section") *w = What::SkillSection;   // (U102) the member's skills' section (0 ALL .. 2 OTHER; -1)
     else if (s == "sell-section") *w = What::SellSection;   // (U101) a shop's party list's tab (members, then the pack)
     else if (s == "shop-section") *w = What::ShopSection;   // (U100) a shop's section shown (0 ALL .. 3 ITEMS; -1)
@@ -214,11 +216,12 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::ShopSection: return Port_ToolsShopSection();
     case What::SellSection: return Port_ToolsSellSection();
     case What::SkillSection: return Port_ToolsSkillSection();
+    case What::ShopSwitches: return Port_ShopSwitchCount();
     }
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section", "shop-switches"};
     return kNames[(int)w];
 }
 
@@ -446,6 +449,10 @@ bool ParseLine(const std::string& raw, int line, Command* c, std::string* why) {
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
         c->value = a == "on";
+    } else if (op == "shop-switch") {   // shop-switch on|off (U114): the question on leaving a shop or a trainer
+        c->op = Op::Sprint;
+        ok = (bool)(in >> a) && (a == "on" || a == "off") && !(in >> c->name);
+        c->value = a == "on" ? 31 : 30;
     } else if (op == "inventory") {   // inventory original|sections (U98)
         c->op = Op::Sprint;
         ok = (bool)(in >> a) && (a == "original" || a == "sections") && !(in >> c->name);
@@ -1576,7 +1583,8 @@ bool Port_ScriptStep(const Port_GameStatus& st, u32 retrace) {
             done = true;
             break;
         case Op::Sprint:   // (stage I0; U96: 10 / 11 RUN SPEED)
-            if (c.value >= 20) Port_InvSectionsSet(c.value == 21);   // (U98)
+            if (c.value >= 30) Port_ShopSwitchScriptAsks(c.value == 31);   // (U114)
+            else if (c.value >= 20) Port_InvSectionsSet(c.value == 21);   // (U98)
             else if (c.value >= 10) Port_RunSpeedSet(c.value == 11);
             else Port_SprintSet(c.value != 0);
             done = true;

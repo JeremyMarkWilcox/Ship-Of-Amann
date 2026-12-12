@@ -14,9 +14,11 @@
 
 #include "globals.h"
 #include "ui/widgets/DollMenu.h"
+#include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/WidgetBarter.h"
 #include "ui/widgets/WidgetTrainShop.h"
 #include "port/inv_sections.h"   // PORT (U98d)
+#include "port/shop_switch.h"   // PORT (U114)
 #include "audio/SFX.h"
 #define SFX_PORT_INV_SECTION 0x73D   // (the lists' slide, DollMenuLists.cpp)
 
@@ -64,6 +66,8 @@ BaseWidget* WidgetDollMenu::AFunc() {
 // B: the barter screen decides (it may ask first); otherwise leave (this).
 BaseWidget* WidgetDollMenu::BFunc() {
     if (this->barter_widget) return this->barter_widget->BFunc();
+    // PORT (U114, Q96): leaving a trainer whose conversation also sells: "Shop with ...?" (port/shop_switch.h)
+    if (gGlobals.pause.pauseMenuState == PauseMenuState_Train && Port_ShopSwitchAsk()) return NULL;
     return this;
 }
 

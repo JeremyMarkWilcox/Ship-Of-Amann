@@ -23,6 +23,7 @@
 // BUILD: dialogueMode 50ab0
 
 #include "globals.h"
+#include "port/shop_switch.h"   // PORT (U114)
 #include "dialogue/dialoug.h"
 #include "game/game.h"
 #include "engine/camera/Camera.h"
@@ -310,6 +311,13 @@ ItemID set_shopkeep(void) {
 void init_skill_trainer(void) {
     ItemID trainer = set_shopkeep();
     if (trainer == 0) return;
+    Port_InitTrainerFor(trainer);
+}
+
+// PORT (U114): the trainer's data for `trainer` (init_skill_trainer's body; also when leaving his shop for his lessons,
+// with no conversation running: port/shop_switch.h)
+void Port_InitTrainerFor(ItemID trainer) {
+    gGlobals.playerCharStruct.current_shopkeep = trainer;
     u8 index = GETINDEX(trainer);
     SpellBook *spells = NULL;
     u16 i = 0;
@@ -344,6 +352,12 @@ void init_skill_trainer(void) {
 void InitShop(void) {
     ItemID keep = set_shopkeep();
     if (keep == 0) return;
+    Port_InitShopFor(keep);
+}
+
+// PORT (U114): the shop's data for `keep` (InitShop's body; also when leaving his lessons for his shop)
+void Port_InitShopFor(ItemID keep) {
+    gGlobals.playerCharStruct.current_shopkeep = keep;
     GenericInventory *inv = new GenericInventory();
     shop_ram *shop = NULL;
     u8 i;

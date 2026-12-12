@@ -285,6 +285,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q93 | Skills in sections: ALL, COMBAT, OTHER | QoL | port | Low | The party page's skills, a trainer's, after a battle; with INVENTORY SECTIONS | (none) | Built (U102): tabs over the member's SKILLS title, Y (C-up) or a click for the next; COMBAT is the weapons, the shield and Warrior, OTHER the rest (Wizard: its uses outside a battle); a trainer's list follows the member's | `PortSkillShown`, `WidgetSkillTrain::PortSectionChanged` (`SkillTrain.cpp`); the tabs now in `WidgetTrainShop` (`TrainShop.cpp`). F11 report 2026-12-03-200823. Script `skill-sections` | menus |
 | Q94 | Show the hidden Stamina costs: STAMINA COSTS, and every skill that costs Stamina says so | QoL | port | Low | Shops, locks, traps, the Healer menu, armour crafting, the battle menu; the skills' descriptions | `QOL_STAMINA_COSTS` | Fixed (U103/U104, 1302b32) | STAMINA COSTS: ORIGINAL / SHOWN: "-N Stamina" / "needs N Stamina" outside battle (shop value line, lock, trap menu and success, Healer menu, armour crafting); BATTLE INFO does it in battle and refuses what can't be paid; the seven skills that cost Stamina say so in their descriptions whatever the setting; the Stamina stat's says what spends it. Facebook group feedback, 2026-12-08. Audit: docs/SKILLS.md | `stamina-costs`, the skill descriptions check |
 | Q95 | A trainer says why a lesson can't be bought | QoL | port | Low | Any trainer: skills and spells | (none) | Built (U113): the cost lines show the game's own reason ("Can't learn this", "Can't train you further", "Already mastered"; spells: "Needs the Wizard skill", "Needs Wizard N", "Not of your school") in place of "XP Cost: 0", and the trainer's rows the member can't buy are faded | `PortWhyNot` (`SkillTrain.cpp`, `SpellTrain.cpp`: Confirm's refusals in its order); `WidgetMenuSpells::GetPrices`, `PortFadeLessons` (`MenuSpells.cpp`). F11 report 2026-12-03-200823. Script `trainer-reasons` | menus |
+| Q96 | Leaving a shop offers the same person's lessons, and back | QoL | port | Low | Anyone who both sells and trains (Becan) | (none) | Built (U114): B in a shop asks "Train with <name>?" (Train / Leave), B in the lessons "Shop with <name>?" (Shop / Leave); the other screen opens from the map with no talk again. Only for someone whose talk has both a shop and a lesson command; B on the question stays in the screen | `src/port/shop_switch.cpp` (`Port_ShopSwitchNote` from `B13Com_Shop` / `B13Com_Train`, `Port_ShopSwitchAsk` in `Barter::BFunc` / `DollMenuControl::BFunc`, `Port_ShopSwitchTrek` in `GameTrek`); `Port_InitShopFor` / `Port_InitTrainerFor` (`DialogueMode.cpp`). F11 report 2026-12-03-201028. Script `shop-switch` | menus |
 
 ## Details
 
@@ -345,8 +346,6 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Found (K11m):** his farewell is one scene on one trigger spot on the forest road (Overworld (9,8)), shown once
   Shamsuk is dead; leaving by another route never plays it, passing the spot much later does. The scene is staged on
   that spot, so a fix needs more trigger spots: map data.
-- **Closed (L, 2026-10-28):** left as shipped (Jeremy: the original's story stays as it is). Farris's arc, with B16's
-  staff, is R01 in `docs/REIMAGINE.md`.
 
 ### B09. Sholeh acts as if you rescued her even when you skipped the desert scene
 
@@ -356,7 +355,6 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Found (K11k):** her inn talk (dialogue 1220) checks the desert meeting only for its greeting; every branch after it
   is written as a second meeting ("Once again I've brought my questions", "I still owe you the life debt"). There are
   no lines for a first meeting at the inn, so a fix needs new text. Recruiting her works either way (K11f).
-- **Closed (L, 2026-10-28):** left as shipped (Jeremy: no new story text in the original); R02 in `docs/REIMAGINE.md`.
 
 ### B10. Sholeh can't be recruited if the party is full on first meeting in Ugarit
 
@@ -424,8 +422,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 - **Sources:** <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/78228266>
 - **Found (L):** the staff is Ehud's Staff (`0739`), carried by Shamsuk (0% weapon drop); Farris's talk (dialogue
   1176) never offers it ("Look for me tomorrow" leads nowhere); dialogue only shows it as a prop. Not a bug: cut
-  content, left as shipped. Jeremy's branch (kill Farris for it, or recruit him with it equipped) is **R01** in
-  `docs/REIMAGINE.md` (the tracker's "Reimagined" tab).
+  content, left as shipped.
 
 ### B17. Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0)
 
@@ -442,8 +439,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   follow computed flag 5284 ("CalendarToDNotNight", NOT 5283: time of day above 3). Day only (bits 0280): STTE03 cell
   (1,5), STTE04 (3,3), STTE05 (1,3), STTE07 (5,1), STTE09 (1,9), STTE10 (5,3). Night only (0380): STTE02 (1,7), shop
   65; STTE10 (5,5). Always: STTE06 (13,5), shop 69. STTE01 and STTE08 have no figure. The Helm of Defense (`0902`) is
-  sold by shops 65 and 69, so it is always on sale at STTE06. No NPC holding a key item vanishes. **Not a bug**, left as
-  shipped; friendlier shop hours are R03 in `docs/REIMAGINE.md`.
+  sold by shops 65 and 69, so it is always on sale at STTE06. No NPC holding a key item vanishes. 
 
 ### B19. Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory
 
@@ -556,7 +552,6 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   soft-lock, from the code (not run): its effect (`Entity.cpp`, `SpellInd_Escape`) calls `CombatEntity::Escaped()`,
   which frees the target's cell and removes its figure at once, during the spell's animation; `FinishAttack` then
   waits on a figure that is gone. Monsters flee through the same function on their own turn, outside an animation.
-  Making it work is R04 in `docs/REIMAGINE.md`.
 
 ### B31. Hole in the sky, and a texture wall that blocks the path
 
@@ -629,8 +624,6 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
   (`claude/SPELL_TOUR_R32.md`), 103 Windows screenshots of the visuals. B78 = SP-01, B79 = SP-02, B80 = SP-03, fixed in
   U25 `83abd71` (scripts `spell-escape.txt`, `spell-wraith-touch.txt`, `spell-detect-phase.txt`, all seen on Windows
   2026-11-05).
-- Kept as shipped for the Remastered, no row: only wands and scrolls lose a spell charge; helmets, gloves, cloaks,
-  belts and amulets cast for ever (SP-04; noted under R32 in `docs/REIMAGINE.md`). SP-05 was the `god` tool (fixed).
 
 ### B81-B84. Found by the dialogue tour (2026-11-05)
 
@@ -721,8 +714,7 @@ Jeremy's art-battle run; research only. Each row says what was seen, measured or
 - **Code:** Chest contents rolled at open time: src/data/ChestDB.cpp, src/world/ChestBoom.cpp. Probably leave in vanilla and fixes.
 - **Found (L, 2026-10-28):** `get_chest_loot` rolls a chest's gold, a reagent chance and up to six items from its loot
   table when it is opened, with the game's shared random-number generator (it runs every frame), so a reload rolls
-  again; wandering packs start from their wander nodes and move at random. **Not a bug: random by design**, left as
-  shipped. Loot fixed per chest is R05 in `docs/REIMAGINE.md`.
+  again; wandering packs start from their wander nodes and move at random. 
 - **Sources:** <https://gamefaqs.gamespot.com/n64/196565-aidyn-chronicles-the-first-mage/faqs/11234>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79407504>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/80922251>; <https://gamefaqs.gamespot.com/boards/196565-aidyn-chronicles-the-first-mage/79382394>
 
 ### E07. Strength potions and spells let you equip weapons you're too weak for

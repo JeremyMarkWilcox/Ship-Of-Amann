@@ -6,7 +6,6 @@ It is a native PC version built on libultraship, the way Ship of Harkinian is: y
 
 - **Broken things are fixed outright.** A crash, a lost item or a skill that did nothing is a bug, not the game's character.
 - **Everything else is a setting, and its first choice is ORIGINAL** (the game as it shipped). Where the original behaviour is itself a bug, its help line says so.
-- **The game's design stays as it was.** Ideas that would change the story or rules are kept for a separate later version, Reimagined (the last section).
 
 ## New since the 31 October test build
 
@@ -236,6 +235,7 @@ Keyboard, mouse and any modern controller work out of the box (a note at the bot
 - **BUTTON ICONS** (Options, Controls; ORIGINAL by default): YOURS shows, wherever the game's text has an N64 button icon ("DETAILS" with the yellow C-down triangle), the button you press for it instead: the pad's (X, LT, MENU...) when you last used a pad or one has just been connected, or the key bound to it when you last used the keyboard. Simple letters for now, in the space of the original icon; proper icons will come with the UI repaint.
 - **INVENTORY** (Options, Controls; SECTIONS by default): the party page's inventory has tabs over its title (with the C-up button's icon), ALL, WEAPONS, ARMOR (and shields, helmets, cloaks, gloves, belts, boots, rings, amulets), ITEMS (potions, scrolls, wands, herbs and the other materials) and KEY (keys, letters, maps). C-up (or a click on a tab) shows the next; Left and Right still go to the spells, skills and stats. Every list is grouped in that order, and a shop's sell list leaves out the key items it won't buy (a map it buys stays). ORIGINAL keeps the N64's single list.
 - **Trainers say why:** a lesson you can't buy says so on the cost lines ("Can't learn this", "Can't train you further", "Already mastered", or for spells what's missing) instead of "XP Cost: 0", and the trainer's lessons you can't buy are faded.
+- **Shop and lessons in one visit:** leaving the shop of someone who also trains (Becan) asks whether to train with them, and leaving their lessons asks whether to shop, so you don't have to talk to them again.
 - **Skills in sections:** with INVENTORY on SECTIONS, the skills list (the party page, a trainer's, after a battle) has tabs too: ALL, COMBAT (the weapons, the shield, Warrior) and OTHER; Y shows the next, and a trainer's list follows yours.
 - **Sections in a shop:** with INVENTORY on SECTIONS, a shop's list has the same tabs (ALL, WEAPONS, ARMOR, ITEMS) at the bottom of its panel; Y (C-up) shows the next. Appraise is then Z on the shop's side (the hint under the lists says so). Your side goes by who has it: a tab per party member, then PACK (what nobody wears, the things you can sell); Y there shows the next.
 - **Equipping in a shop:** buy gear the member shown at the top can wear and the shop asks whether to equip it now; or press Z on gear in your pack to put it on that member (EQUIP and the button show under your list when it can). What comes off goes into your pack, ready to sell. The N64 had no way to equip in a shop.
@@ -259,30 +259,6 @@ Every crash, every freeze and every F11 press writes a report folder next to the
 Each folder holds `report.txt` (what happened, where you were on the map, your party and their stats, your settings, the code's stack at that moment and the last lines of the log), plus a copy of the full log and your settings file. An F11 report's `save.sav` lets whoever reads the report stand where you stood (`ship-of-amann --load-save <the path of save.sav>`, on a throwaway save file: your own saves aren't touched). After F11 a box asks what happened: a type (Bug, Feel, UI, Art, Text, Idea), how bad (1 polish, 2 a player would complain, 3 blocks play) and a line of words; Enter adds it to the report, Escape skips. (Or open the F2 panel, type the note and press Report.) F11 is the way to name a spot: a hole in the floor, a wall you walk through, a floating object. Press it standing right there. F12 takes a plain screenshot into `screens/`.
 
 **Mods:** `.o2r` files dropped in the `mods` folder (made the first time the game runs) replace the game's maps, models or pictures. They load in order of their file names, or in the order `mods/load-order.txt` gives (one file name a line); when two mods replace the same file, the later one wins. The game's log and the debug panel (F2, Mods) list each mod with its name, version, author and files, and any file two mods both replace. A mod made for another game (its `amann/mod.json` says which) is listed but not loaded.
-
-## Left as the game shipped
-
-This port fixes what is broken and keeps what the designers meant, even when players dislike it. The ideas below change the game's design, so they are saved for a separate **Reimagined** version instead of being slipped into this one.
-
-| Report | Why it stays | Where it goes |
-| --- | --- | --- |
-| B08 Farris's story ends abruptly | The story as written | Reimagined |
-| B09 Sholeh's rescue text | The story as written | Reimagined |
-| B16 Necromancy staff missing | Cut before release | Reimagined |
-| B18 Shops close at night | Designed that way | Reimagined |
-| B30 Escape spell missing | Cut before release | Reimagined |
-| E03 Drain spells too strong | Balance as shipped | Reimagined |
-| E06 Re-rolling loot by reloading | Balance as shipped | Reimagined |
-| Q01 Slow combat | Design | Reimagined |
-| Q02 Too many misses | Design | Reimagined |
-| Q05 Party formations | New feature | Reimagined |
-| Q09 Thin shops | Design | Reimagined |
-| Q10 Recruits' magic | Design | Reimagined |
-| Q11 Slow opening | Design | Reimagined |
-| Q12 Sparse music | Design | Reimagined |
-| Q15 Fast travel between the portals (CART TRAVEL, above, rides between towns) | New feature | Reimagined |
-| Q17 Area-spell accuracy | Balance as shipped | Reimagined |
-| Q19 Bigger party | New feature | Reimagined |
 
 **Checked and not bugs:** B15, B19 and B28 behave the same on the N64.
 

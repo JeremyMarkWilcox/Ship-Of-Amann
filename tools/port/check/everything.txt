@@ -137,6 +137,7 @@ script shop-sections
 script shop-member-tabs
 script skill-sections
 script trainer-reasons
+script shop-switch
 script terminor-shop
 script throw-target
 script tools-encounter

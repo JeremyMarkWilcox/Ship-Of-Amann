@@ -1,0 +1,48 @@
+# U114 (tracker Q96; Jeremy's report 2026-12-03-201028: "when you exit out of the shop or the skill trainer section it
+# would be nice if he asked if you wanted to do the other so you don't have to go through the boilerplate convo
+# again"): leaving the shop of someone whose conversation also trains asks "Train with <name>?" (Train / Leave), and
+# leaving his lessons "Shop with <name>?" (Shop / Leave); the other opens straight from the map. Becan in Erromon: his
+# shop, B, Train: his lessons; B, Shop: his shop again; B, Leave: the map. The log's "shop switch:" lines. Screenshots
+# shop-switch-01 (the question) and -02 (his lessons). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\shop-switch.txt
+
+skip-splash
+shop-switch on                           # (a script asks only with this: the other scripts' B presses leave)
+start-game
+flag 131 on                              # met Becan at his shop (dialogue 963)
+flag 71 on                               # talked to him at the inn (927)
+gold 5000
+warp 7 5 3 10 14                         # his shop
+wait 300
+talk 0242
+press-until line 2 A every 60 timeout 1200
+wait 30
+answer 1                                 # "Do you have any potions?"
+wait-until answer 0 timeout 900
+press-until game 7 A every 60 timeout 1200   # his reply, then the shop
+wait 120
+expect game 7
+press B                                  # leaving: "Train with Becan?"
+wait 60
+expect game 7                            # (still the shop, the question over it)
+screenshot shop-switch-01-question
+press A                                  # Train
+wait-until game 5 timeout 900            # his lessons, from the map
+wait 120
+expect shop-switches 1
+trainer-log
+screenshot shop-switch-02-lessons
+press B                                  # leaving: "Shop with Becan?"
+wait 60
+press A                                  # Shop
+wait-until game 7 timeout 900
+wait 120
+expect shop-switches 2
+shop-log                                 # (his stock again)
+press B                                  # leaving: the question again
+wait 60
+press DDown                              # Leave
+wait 20
+press A
+wait-until game 1 timeout 900            # the map
+expect shop-switches 2
