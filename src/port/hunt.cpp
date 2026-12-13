@@ -114,7 +114,7 @@ BaseWidget* Port_HuntLabel() { return sLabel; }
 bool Port_HuntChoose() {
     if (!(camp_float_array[World::getTerrain(TerrainPointer)] > 0.0f)) {
         Port_Log("hunt: refused: the party cannot camp here (terrain %u)", World::getTerrain(TerrainPointer));
-        ErrPopup("The party cannot camp here.");
+        ErrPopup("The party cannot hunt here.");   // (Jeremy, 2026-12-13: was "camp", the camp's own line)
         return false;
     }
     if (!getEventFlag(FLAG_Gwernia2MembersNoBrenna)) {   // (the game's camp ambushes begin with it too)

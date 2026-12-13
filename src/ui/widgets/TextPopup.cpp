@@ -17,6 +17,7 @@
 #include "ui/widgets/WidgetMenu.h"
 #include "ui/widgets/Utilities.h"
 #include "game/title/titleScreen.h"
+#include "port/mouse_menu.h"   // PORT (2026-12-13): a click anywhere closes a message box
 
 // Fade in (90 a frame) up to the box's alpha. Returns the new state.
 u8 TextPopup_FadeIn(BaseWidget* w) {
@@ -53,11 +54,25 @@ BaseWidget* TextPopup_Close(BaseWidget* caller, BaseWidget* popup) {
 // Make a w x h popup in the middle of the screen showing `txt` in the first
 // colour, on a box with the second colour's alpha. Adds it to the widget
 // handler if `addToHandler`.
+// PORT (Jeremy's report 2026-12-13-172813: "you should just be able to click anywhere"): the message box is the
+// mouse's only target while it's up, the whole screen, and a click is A (which closes it)
+namespace {
+class PortTextPopup : public WidgetMenu {
+public:
+    Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) override {
+        Port_MouseModalBegin();
+        Port_MouseTarget(PORT_MOUSE_BUTTON, this, 0x8000, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+        Port_MouseModalEnd();
+        return WidgetMenu::Render(g, x0, y0, x1, y1);
+    }
+};
+} // namespace
+
 WidgetMenu* TextPopup_New(const char* txt, u16 w, u16 h, u8 red0, u8 green0, u8 blue0, u8 alpha0,
                           u8 red1, u8 green1, u8 blue1, u8 alpha1, u32 addToHandler) {
     u16 x = (SCREEN_WIDTH - w) / 2;
     u16 y = (SCREEN_HEIGHT - h) / 2;
-    WidgetMenu* popup = new WidgetMenu();
+    WidgetMenu* popup = new PortTextPopup();   // PORT: was a plain WidgetMenu (the mouse's target above)
     popup->fadeIn = TextPopup_FadeIn;
     popup->fadeOut = TextPopup_FadeOut;
     textbox_bgAlpha = alpha1;

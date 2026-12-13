@@ -5,7 +5,7 @@
 #  2  HUNT on the start's forest road (terrain 2) with Godric and Rheda, the game's own tier 0 (Giant Rat, Goblin):
 #     the battle (hunt-03), won: the camp scene (the campfire, 8 hours on)
 #  3  HUNT again, the twin tier 5 (Giant Bat, Giant Rat), fled from the battle's pause menu (Flee): no rest (hunt-04)
-#  4  HUNT in Gwernia's village (a town: no camping): "The party cannot camp here." (hunt-05)
+#  4  HUNT in Gwernia's village (a town: no camping): "The party cannot hunt here." (hunt-05)
 # The log: "hunt: chosen ...", "hunt: terrain T, tier N ...", "hunt: the battle won / not won", "hunt: the rest ...".
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\hunt.txt
 
