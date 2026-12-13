@@ -4,6 +4,9 @@
 #include "port/boot.h"
 #include "port/port_log.h"
 #include "port/shadow_plate.h"   // U69
+#include "port/mods.h"           // (2026-12-13) Jeremy's crown on the compass, when a mod has it
+#include "port/image2d.h"
+#include "borg/borg8.h"
 #include "globals.h"
 #include "dialogue/dialoug.h"
 #include "game/eventFlag.h"
@@ -575,6 +578,23 @@ Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir) {
         float sx = cx + (uz * ax - ux * az) * radius, sy = cy - (ux * ax + uz * az) * radius;
         int x = (int)sx, y = (int)sy;
         u8 a = (u8)(gGlobals.brightness * 255.0f);
+        // (2026-12-13, Jeremy: the main quest's crown in place of the gold square, about its size; loaded once, the
+        // picture kept for the run)
+        static int crownState = -1;   // -1 not asked yet, 0 no mod has it, 1 loaded
+        static Borg8Header* crown = nullptr;
+        if (crownState < 0) {
+            crownState = Port_ModHasPicture(PORT_PICTURE_QUEST_MAIN) ? 1 : 0;
+            if (crownState) crown = loadBorg8(PORT_PICTURE_QUEST_MAIN);
+            if (!crown || !crown->dat.Width || !crown->dat.Height) crownState = 0;
+        }
+        if (crownState) {
+            const float w = 9.0f, h = 9.0f * crown->dat.Height / crown->dat.Width;   // (the square's width)
+            Port_Image2DScope port2d(PORT_2D_HUD);
+            g = Borg8_DrawSimple(g, crown, sx - w / 2, sy - h / 2, w / crown->dat.Width, h / crown->dat.Height, 255, 255,
+                                 255, a);
+            drawn++;
+            continue;
+        }
         g = DrawRectangle(g, x - 4, y - 4, x + 4, y + 4, 0, 0, 0, (u8)(a * 200 / 255));
         g = DrawRectangle(g, x - 3, y - 3, x + 3, y + 3, 230, 200, 120, a);   // gold: the main path
         drawn++;
