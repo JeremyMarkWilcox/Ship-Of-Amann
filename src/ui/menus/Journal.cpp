@@ -29,6 +29,7 @@
 #include "lib/stringN64.h"
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/guide.h"         // PORT (V1): the quest guide's "Next:" lines
+#include "port/mods.h"          // PORT (2026-12-13): Jeremy's quest icons in front of the guide lines
 
 #define FILENAME "./menus/journal.cpp"
 
@@ -36,18 +37,35 @@
 // PORT (U56, Jeremy 2026-11-26): a quest guide line in the journal: the text in the journal's own ink, its first
 // `prefix` characters ("<diamond> Main:" or "<diamond> Side:", a line of their own above the hint) drawn again on top in the step's colour (gold for the
 // main quest, blue for a side one; the word too, for colour-blind players). The font's '_' is its diamond.
+// (2026-12-13) With a mod's quest icon (port/mods.h), the icon in the diamond's place (the label starts with spaces
+// there), 9 game px, as drawn.
 class JournalGuideLine : public WidgetClipText {
 public:
     char prefix[16];
     u8 r, g, b;
-    JournalGuideLine(const char* text, const char* pre, u8 red, u8 green, u8 blue) : WidgetClipText(text, 400) {
+    WidgetBorg8* icon = nullptr;
+    JournalGuideLine(const char* text, const char* pre, u8 red, u8 green, u8 blue, s32 iconIndex = -1)
+        : WidgetClipText(text, 400) {
         snprintf(prefix, sizeof prefix, "%s", pre);
         r = red;
         g = green;
         b = blue;
+        if (iconIndex >= 0) {
+            icon = WidgetB8(iconIndex);
+            icon->SetWidth(9);
+            icon->SetHeight(9);
+        }
     }
+    ~JournalGuideLine() { delete icon; }
     Gfx* Render(Gfx* gfx, s16 x0, s16 y0, s16 x1, s16 y1) override {
         gfx = WidgetClipText::Render(gfx, x0, y0, x1, y1);   // the whole line in the ink
+        if (icon) {
+            icon->posX = posX;
+            icon->posY = posY - 1;
+            icon->boundX0 = boundX0, icon->boundX1 = boundX1, icon->boundY0 = boundY0, icon->boundY1 = boundY1;
+            icon->SetColor(255, 255, 255, (u8)(col.A * fadeFloatMirror));
+            gfx = icon->Render(gfx, x0, y0, x1, y1);
+        }
         WidgetSubstruct_ClipText* sub = (WidgetSubstruct_ClipText*)substruct;
         s32 left = boundX0 < x0 ? x0 : boundX0, right = x1 < boundX1 ? x1 : boundX1;
         s32 top = boundY0 < y0 ? y0 : boundY0, bottom = y1 < boundY1 ? y1 : boundY1;
@@ -119,10 +137,14 @@ void Journal::InitMenu(s16 newest) {
         if (n) scrollList->AddEntry(WClipTXT("  "));
         for (int i = 0; i < n; i++) {
             const PortGuideStep* s = Port_GuideStep(cur[i]);
-            const char* pre = s->main ? "_ Main:" : "_ Side:";
+            s32 icon = s->main ? PORT_PICTURE_QUEST_MAIN : PORT_PICTURE_QUEST_SIDE;
+            if (!Port_ModHasPicture(icon)) icon = -1;
+            // (with an icon, three spaces in the diamond's place: the icon is drawn there)
+            const char* pre = s->main ? (icon >= 0 ? "    Main:" : "_ Main:") : (icon >= 0 ? "    Side:" : "_ Side:");
             char text[96];
             snprintf(text, sizeof text, "%s\n%s", pre, s->hint);   // (the hint on the line under its label: Jeremy, neater)
-            BaseWidget* line = s->main ? new JournalGuideLine(text, pre, 176, 124, 16) : new JournalGuideLine(text, pre, 40, 70, 160);
+            BaseWidget* line = s->main ? new JournalGuideLine(text, pre, 176, 124, 16, icon)
+                                       : new JournalGuideLine(text, pre, 40, 70, 160, icon);
             line->SetColor(98, 70, 60, 0xFF);   // (the journal's ink, as its entries)
             scrollList->AddEntry(line);
         }

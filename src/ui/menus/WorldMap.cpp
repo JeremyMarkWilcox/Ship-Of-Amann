@@ -24,6 +24,7 @@
 #include "borg/Borgindecies.h"
 #include "engine/heapN64.h"
 #include "port/guide.h"   // PORT (V3): the quest guide's marks
+#include "port/mods.h"    // PORT (2026-12-13): Jeremy's quest icons, when a mod has them
 
 #define FILENAME "./maps/worldmap.cpp"
 
@@ -107,6 +108,23 @@ bool WidgetMenuWorldMap::Init() {
                 if (size < 3) size = 3;
             }
             s16 x = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35, y = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29;
+            // (2026-12-13) a mod's icon for it (Jeremy's crown or sealed scroll): drawn once, as drawn, 9 game px
+            s32 icon = s->main ? PORT_PICTURE_QUEST_MAIN : PORT_PICTURE_QUEST_SIDE;
+            if (Port_ModHasPicture(icon)) {
+                delete marks[0];
+                delete marks[1];
+                WidgetBorg8* mark = WidgetB8(icon);
+                const s16 sz = 9;
+                mark->SetWidth(sz);
+                mark->SetHeight(sz);
+                mark->SetColor(255, 255, 255, 255);
+                Link(mark);
+                mark->posX = x - sz / 2;
+                mark->posY = y - sz / 2;
+                mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + sz;
+                mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + sz;
+                continue;
+            }
             for (int layer = 0; layer < 2; layer++) {
                 WidgetBorg8* mark = marks[layer];
                 s16 sz = layer == 0 ? size + 2 : size;

@@ -29,6 +29,8 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 #define PORT_PICTURE_HEADINGS 20001      // the option pages' headings and the Autosaves page's, in kPictureHeadings'
                                          // order (mods.cpp): AUDIO, GRAPHICS, CONTROLS, BATTLE, RULES, HELPERS, GAME,
                                          // AUTOSAVES
+#define PORT_PICTURE_QUEST_MAIN 20009   // the quest guide's marks (Jeremy's icons, drawn as they are, 9 game px): a main
+#define PORT_PICTURE_QUEST_SIDE 20010   // step's (the crown) and a side step's (the sealed scroll); the map and the journal
 bool Port_ModHasPicture(s32 index);
 // The picture a mod has for the heading `text` (by its words, any case), or -1: none (the text style is used).
 s32 Port_ModHeadingPicture(const char* text);

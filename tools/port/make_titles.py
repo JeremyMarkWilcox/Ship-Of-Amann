@@ -68,6 +68,20 @@ MARKER_INK = (26, 20, 18)
 # the redrawn letters, parchment-title style. (text: capitals big, small letters as small capitals; the box in 4x pixels
 # round the old word; "R" right-aligned / "L" left-aligned on edge x (game px); the baseline; big and small heights;
 # how wide it may be, in game px: narrower to fit, so HitPoints stays clear of the portraits' boxes)
+# The calendar page's background (Borg 218, the ROM's; no HD redraw yet): scaled up 4x, its day numbers and the
+# compass's N taken out (filled in from round them: the moons' discs stay) and set again in the redrawn letters, each
+# number centred where the old one was, so the day marker (Calendar.cpp: 14 px squares) still frames it
+CAL_BG = 218
+CAL_GRID = (162, 68, 14)        # the first square's left and top, the squares' size (7 a row; day 1 in the 4th)
+CAL_NUMBER_H, CAL_N_H = 7.0, 8.5   # the digits' and the N's height (game px)
+CAL_N_BOX = (24, 161, 38, 173)     # round the old N
+CAL_TINT = (128, 80, 56)           # (the old numbers' brown)
+# where Calendar.cpp puts the day's black square (17 px): x = column * 14 + xOff + 160, y = row * 14 + 65; xOff -1 on
+# these squares (row * 7 + column), else -2. The new numbers are centred in it (Jeremy, 2026-12-12)
+CAL_MARKER_XOFF1 = {4, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 23, 26, 28, 29}
+# Jeremy's quest icons (his drawings, as they are: 72 x 72 PNGs, 9 game px at 8x), when the files are there:
+# pictures only a mod has (port/mods.h: PORT_PICTURE_QUEST_MAIN, _SIDE)
+QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/quest_side.png", 20010, "QuestSide")]
 PARTY_BG = 217
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
 PARTY_WORDS = [
@@ -163,6 +177,20 @@ class Font:
         g = self.img.crop((x0, y0, x0 + max(width, self.k), y0 + self.ch)).convert("RGBA")
         bb = g.getbbox()
         return g.crop(bb) if bb else g
+
+    def set_glyph(self, c):
+        """The letter as it sits on the font's line: its own width, the cell's full height (digits that hang below the
+        line keep hanging), and the line's place in the cell (the bottom of H)."""
+        idx = self.table[ord(c) - 32]
+        x0, y0 = (idx // FONT_ROWS) * self.cw, (idx % FONT_ROWS) * self.ch
+        g = self.img.crop((x0, y0, x0 + self.cw, y0 + self.ch)).convert("RGBA")
+        bb = g.getbbox()
+        g = g.crop((bb[0], 0, bb[2], self.ch))
+        if not hasattr(self, "line"):
+            h = self.table[ord("H") - 32]
+            hx, hy = (h // FONT_ROWS) * self.cw, (h % FONT_ROWS) * self.ch
+            self.line = self.img.crop((hx, hy, hx + self.cw, hy + self.ch)).getbbox()[3]
+        return g, self.line
 
 
 def styled(font, text, W, H, first, rest, base):
@@ -308,6 +336,65 @@ def font_look(draft, tint):
     return out
 
 
+def calendar_page(font, rom):
+    import cv2
+    import numpy as np
+    d = borg(rom, CAL_BG)
+    f, w, h, _, pal, off = struct.unpack(">HHHHII", d[:16])
+    small = ci8_image(d) if f == 4 else Image.frombytes("RGBA", (w, h), d[off:off + w * h * 4])
+    a = np.array(small).astype(int)
+    lum = a[:, :, :3].mean(axis=2)
+    gx, gy, sq = CAL_GRID
+    marks = np.zeros((h, w), np.uint8)
+    cells = []   # (day, centre x, baseline) from the old numbers
+    for day in range(1, 29):
+        i = day + 2
+        x0, y0 = gx + (i % 7) * sq, gy + (i // 7) * sq
+        dark = (lum[y0:y0 + sq, x0:x0 + sq] < 165) & (a[y0:y0 + sq, x0:x0 + sq, 3] > 200)
+        ys, xs = np.nonzero(dark)
+        marks[y0:y0 + sq, x0:x0 + sq] |= dark.astype(np.uint8)
+        cells.append((day, x0 + (xs.min() + xs.max() + 1) / 2, y0 + ys.max() + 1))
+    nx0, ny0, nx1, ny1 = CAL_N_BOX
+    ndark = (lum[ny0:ny1, nx0:nx1] < 165) & (a[ny0:ny1, nx0:nx1, 3] > 200)
+    marks[ny0:ny1, nx0:nx1] |= ndark.astype(np.uint8)
+    ys, xs = np.nonzero(ndark)
+    n_cell = (nx0 + (xs.min() + xs.max() + 1) / 2, ny0 + ys.max() + 1)
+    big = small.resize((w * 4, h * 4), Image.LANCZOS)
+    b = np.array(big)
+    mask = cv2.dilate(cv2.resize(marks * 255, (w * 4, h * 4), interpolation=cv2.INTER_NEAREST), np.ones((7, 7), np.uint8))
+    rgb = cv2.inpaint(np.ascontiguousarray(b[:, :, :3]), mask, 7, cv2.INPAINT_TELEA)
+    page = Image.fromarray(np.dstack([rgb, b[:, :, 3]]))
+    page.save("out/titles/PauseBGMap_clean_4x.png")
+    k = 4 * CAL_NUMBER_H / font.glyph("H").height
+    layer = Image.new("RGBA", page.size, (0, 0, 0, 0))
+
+    def put(text, cx, base, scale):
+        # (on the font's own line: its old-style digits hang below it as drawn)
+        parts = []
+        for c in text:
+            g, line = font.set_glyph(c)
+            parts.append((g.resize((max(1, round(g.width * scale)), max(1, round(g.height * scale))), Image.LANCZOS),
+                          round(line * scale)))
+        gap = 1
+        total = sum(p.width for p, _ in parts) + gap * (len(parts) - 1)
+        x = round(cx * 4 - total / 2)
+        for p, line in parts:
+            layer.alpha_composite(p, (x, round(base * 4) - line))
+            x += p.width + gap
+
+    rows = {}
+    for day, cx, base in cells:   # (one line a row: the old numbers' bottoms wander a pixel)
+        r = (day + 2) // 7
+        rows[r] = min(rows.get(r, 9999), base)
+    for day, _, base in cells:
+        i = day + 2
+        cx = (i % 7) * 14 + (-1 if i in CAL_MARKER_XOFF1 else -2) + 160 + 17 / 2
+        put(str(day), cx, rows[i // 7], k)
+    put("N", n_cell[0], n_cell[1], 4 * CAL_N_H / font.glyph("N").height)
+    page.alpha_composite(font_look(layer, CAL_TINT))
+    return page, w, h
+
+
 def hard(v):   # (crisp edges)
     return 0 if v < 70 else (255 if v > 150 else int((v - 70) * 255 / 80))
 
@@ -448,6 +535,21 @@ def main():
             z.writestr(f"borg/{PARTY_BG}.b8", data)
             files.append({"borg": PARTY_BG, "bytes": len(data), "name": "PauseBGStats, 4x (Jeremy's, its words set again)",
                           "path": f"borg/{PARTY_BG}.b8", "type": 8})
+        for path, b, name in QUEST_ICONS:
+            if not os.path.exists(path):
+                continue
+            icon = Image.open(path).convert("RGBA")
+            k = icon.width // 9
+            icon = icon.resize((9 * k, 9 * k), Image.LANCZOS) if icon.size != (9 * k, 9 * k) else icon
+            data = struct.pack(">HHHHII", 1, 9, 9, k, 0, 16) + icon.tobytes()
+            z.writestr(f"borg/{b}.b8", data)
+            files.append({"borg": b, "bytes": len(data), "name": name + f" (Jeremy's, {k}x)", "path": f"borg/{b}.b8", "type": 8})
+        cal, cw, ch = calendar_page(font, rom)
+        cal.save("out/titles/PauseBGMap_4x.png")
+        data = struct.pack(">HHHHII", 1, cw, ch, 4, 0, 16) + cal.tobytes()
+        z.writestr(f"borg/{CAL_BG}.b8", data)
+        files.append({"borg": CAL_BG, "bytes": len(data), "name": "PauseBGMap, 4x (its numbers set again)",
+                      "path": f"borg/{CAL_BG}.b8", "type": 8})
         msheet = Image.new("RGBA", (400, 50 * len(MARKERS)), (214, 196, 168, 255))   # (the original, the new: on parchment)
         for n, (name, b, text, box, dot, tall) in enumerate(MARKERS):
             orig = ci8_image(borg(rom, b))
