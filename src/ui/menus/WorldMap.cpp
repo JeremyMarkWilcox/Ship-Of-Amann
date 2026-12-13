@@ -108,13 +108,14 @@ bool WidgetMenuWorldMap::Init() {
                 if (size < 3) size = 3;
             }
             s16 x = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35, y = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29;
-            // (2026-12-13) a mod's icon for it (Jeremy's crown or sealed scroll): drawn once, as drawn, 9 game px
+            // (2026-12-13) a mod's icon for it (Jeremy's crown or sealed scroll): drawn once, as drawn, 6 game px
+            // (9 at first: Jeremy, "maybe half the size?"; two thirds keeps the drawing readable at 1080p)
             s32 icon = s->main ? PORT_PICTURE_QUEST_MAIN : PORT_PICTURE_QUEST_SIDE;
             if (Port_ModHasPicture(icon)) {
                 delete marks[0];
                 delete marks[1];
                 WidgetBorg8* mark = WidgetB8(icon);
-                const s16 sz = 9;
+                const s16 sz = 6;
                 mark->SetWidth(sz);
                 mark->SetHeight(sz);
                 mark->SetColor(255, 255, 255, 255);
