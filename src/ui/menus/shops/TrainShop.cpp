@@ -109,7 +109,7 @@ static int PortTextW(const char* text, float scale) {
 }
 #define PORT_TABS_GAP 5
 #define PORT_TABS_HINT "(\x83)"        // (U98f, Jeremy's report 2026-12-03-195456: "the 'Y' could be a little bigger ...
-#define PORT_TABS_HINT_SCALE 0.95f    // with (Y)": the button in brackets, near the font's own size)
+#define PORT_TABS_HINT_SCALE 0.82f    // with (Y)": the button in brackets, bigger than the tabs; 0.95 until 2026-12-12)
 
 // PORT (U98d, Q89): the tabs' look: the shown section in the title's red, the others in the page's brown, faded;
 // their scale and places (in the lists' narrow font, as drawn) so the row fits the list's width, centred under the
@@ -134,7 +134,7 @@ void WidgetTrainShop::PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* l
 void WidgetTrainShop::PortTabsLook() {
     if (!this->portTabs[0]) return;
     SlimFont;
-    float scale = 0.75f;
+    float scale = 0.7f;   // (2026-12-12, Jeremy: 0.75 and the 0.95 (Y) touched the Gold line and the rule under it)
     int total = 0;
     for (int pass = 0; pass < 20; pass++) {   // (U101b: in steps of 0.02: the font's scaled widths don't shrink evenly)
         total = this->portTabsHint ? PortTextW(PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +
@@ -167,7 +167,7 @@ void WidgetTrainShop::PortTabsPlace() {
     if (x < this->posX + this->portTabsLeft) x = this->posX + this->portTabsLeft;   // (U101b)
     SlimFont;
     if (this->portTabsHint) {   // (U98e) the C-up button first
-        this->portTabsHint->SetCoords(x, this->portTabsY - 2);   // (bigger: 2 higher, its middle on the row's)
+        this->portTabsHint->SetCoords(x, this->portTabsY - 1);   // (bigger: 1 higher, its middle on the row's)
         this->portTabsHint->boundX0 = this->boundX0;
         this->portTabsHint->boundX1 = this->boundX1;
         x += PortTextW(PORT_TABS_HINT, PORT_TABS_HINT_SCALE) + PORT_TABS_GAP;

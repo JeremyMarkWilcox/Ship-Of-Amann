@@ -8,7 +8,7 @@ The ROM supplies only each original title's size and picture format; none of its
                                       [--out build/dev44/mods/Titles_test.o2r]
 
 Run from the repo's root. A preview of every title is written to out/titles/sheet.png (the colours as the game shows
-them), and each title at 4x to out/titles/. Needs Pillow.
+them), and each title at 4x to out/titles/. Needs Pillow, and numpy and OpenCV for the party page.
 """
 import argparse
 import json
@@ -51,6 +51,31 @@ GOLD_STOPS = [(0.0, (190, 120, 84)), (0.5, (150, 90, 62)), (0.8, (98, 59, 42)), 
 GOLD_LIGHT = (232, 176, 128)   # the highlight on each stroke's top-left edge
 GOLD_LIGHT_DEPTH = 6           # (how far into the stroke, in 4x pixels)
 GOLD_RIM, GOLD_GLOW = (60, 36, 52), (128, 80, 176)
+# The calendar map's city names (CI8 originals: a small black word and the town's dot). The dot is kept as it is (where
+# the town is), the word is set again in the redrawn letters: (name, Borg, text, the word's box x0, y0, x1, y1 in game
+# pixels (inclusive), the dot's box, how tall the letters are)
+MARKERS = [
+    ("CityMarkerErromon", 14268, "ERROMON", (0, 4, 29, 8), (23, 0, 25, 2), 5),
+    ("CityMarkerGwernia", 14269, "GWERNIA", (4, 0, 31, 4), (0, 6, 2, 8), 5),
+    ("CityMarkerSaiid", 14270, "PORT SAIID", (0, 0, 32, 4), (26, 6, 28, 8), 5),
+    ("CityMarkerTalewok", 14271, "TALEWOK", (0, 0, 28, 4), (23, 6, 25, 8), 5),
+    ("CityMarkerTerminor", 14272, "TERMINOR", (0, 0, 33, 3), (41, 1, 43, 3), 4),
+    ("CityMarkerUgairt", 14273, "UGARIT", (0, 0, 20, 4), (22, 6, 24, 8), 5),
+]
+MARKER_INK = (26, 20, 18)
+# The party page's background (Borg 217, Jeremy's HD redraw in Lettering_mod.o2r): its painted words erased (each
+# replaced with parchment copied from the nearest clean stretch of the same page, its edges feathered) and set again in
+# the redrawn letters, parchment-title style. (text: capitals big, small letters as small capitals; the box in 4x pixels
+# round the old word; "R" right-aligned / "L" left-aligned on edge x (game px); the baseline; big and small heights;
+# how wide it may be, in game px: narrower to fit, so HitPoints stays clear of the portraits' boxes)
+PARTY_BG = 217
+PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
+PARTY_WORDS = [
+    ("HitPoints", (640, 122, 872, 174), "R", 216.0, 48.5, 6.8, 6.8, 56),   # (down to its numbers' line; 20% smaller: Jeremy)
+    ("Level", (734, 207, 870, 258), "C", 0, 63.25, 6.8, 6.8, 40),   # ("C": centred on HitPoints' middle, Jeremy)
+    ("Gold:", (740, 262, 868, 313), "C", 0, 77.0, 6.8, 6.8, 40),
+    ("Details", (930, 838, 1106, 884), "L", 242.25, 218.25, 6.0, 6.0, 34),   # (as "Level": Jeremy, 2026-12-12)
+]
 FIRST, REST = 11, 8.5        # letter heights in game pixels: the first letter, the rest
 BASE = {221: 14, 230: 14, 20000: 14, 237: 14.8, 238: 14.8}   # the baseline (game pixels from the top); else 15
 SCALE = {237: 0.72, 238: 0.72}   # (STATS, SPELLS: as small as SKILLS and INVENTORY, which the port draws at 72%)
@@ -165,6 +190,122 @@ def styled(font, text, W, H, first, rest, base):
         im.alpha_composite(p, (x, y - p.height))
         x += p.width + gap
     return im
+
+
+def ci8_image(d):
+    f, w, h, _, pal, off = struct.unpack(">HHHHII", d[:16])
+    p = [struct.unpack(">H", d[pal + 2 * i:pal + 2 * i + 2])[0] for i in range(256)]
+    c = [((v >> 11 & 31) * 255 // 31, (v >> 6 & 31) * 255 // 31, (v >> 1 & 31) * 255 // 31, 255 if v & 1 else 0) for v in p]
+    im = Image.new("RGBA", (w, h))
+    im.putdata([c[d[off + i]] for i in range(w * h)])
+    return im
+
+
+def marker(font, orig, text, box, dot, tall):
+    """The town's dot from the original (4x, as it was), the name in the redrawn letters, all one height, left on the
+    word's box and no wider than it."""
+    W, H = orig.width * 4, orig.height * 4
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = orig.crop((dot[0], dot[1], dot[2] + 1, dot[3] + 1)).resize(((dot[2] - dot[0] + 1) * 4, (dot[3] - dot[1] + 1) * 4), Image.NEAREST)
+    out.alpha_composite(d, (dot[0] * 4, dot[1] * 4))
+    parts = []
+    for c in text:
+        if c == " ":
+            parts.append(Image.new("RGBA", (round(tall * 4 * 0.45), 1), (0, 0, 0, 0)))
+            continue
+        g = font.glyph(c)
+        h = tall * 4
+        parts.append(g.resize((max(1, round(g.width * h / g.height)), h), Image.LANCZOS))
+    gap = 2
+    total = sum(p.width for p in parts) + gap * (len(parts) - 1)
+    room = (box[2] - box[0] + 1) * 4
+    k = min(1.0, (room - 2) / total)   # (narrower to fit, the gaps too; 2 px spare for rounding)
+    parts = [p.resize((max(1, int(p.width * k)), p.height), Image.LANCZOS) for p in parts]
+    gap = gap * k
+    word = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    x, base = float(box[0] * 4), (box[3] + 1) * 4
+    for p in parts:
+        word.alpha_composite(p, (int(x), base - p.height))
+        x += p.width + gap
+    a = word.getchannel("A").point(hard)
+    ink = Image.new("RGBA", (W, H), MARKER_INK + (255,))
+    ink.putalpha(a)
+    out.alpha_composite(ink)
+    return out
+
+
+def erase_words(img):
+    """The words in PARTY_WORDS' boxes gone: each filled from the clean stretch of the page that best matches the ring
+    round it (no letters, lines or edges in it), brightness matched, the edges feathered."""
+    import cv2
+    import numpy as np
+    im = np.array(img)
+    rgb = im[:, :, :3].astype(np.float32)
+    lum = rgb.mean(axis=2)
+    H, W = lum.shape
+    feature = cv2.dilate(((lum < 140) | (im[:, :, 3] < 250)).astype(np.uint8), np.ones((5, 5), np.uint8))
+    out = rgb.copy()
+    for _, (x0, y0, x1, y1), *_ in PARTY_WORDS:
+        word = np.zeros((H, W), np.uint8)
+        word[y0:y1, x0:x1] = lum[y0:y1, x0:x1] < 165
+        word = cv2.dilate(word, np.ones((7, 7), np.uint8))
+        ys, xs = np.nonzero(word)
+        bx0, by0, bx1, by1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        ring = (cv2.dilate(word, np.ones((15, 15), np.uint8)) - word).astype(bool)
+        r = ring[by0 - 8:by1 + 8, bx0 - 8:bx1 + 8]
+        a = rgb[by0 - 8:by1 + 8, bx0 - 8:bx1 + 8][r]
+        best = None
+        for dy in range(-120, 121, 4):
+            for dx in range(-400, 401, 4):
+                if abs(dx) < (bx1 - bx0) // 2 and abs(dy) < (by1 - by0):
+                    continue
+                sx0, sy0, sx1, sy1 = bx0 + dx - 8, by0 + dy - 8, bx1 + dx + 8, by1 + dy + 8
+                if sx0 < 0 or sy0 < 0 or sx1 > W or sy1 > H or feature[sy0:sy1, sx0:sx1].any():
+                    continue
+                cost = float(((a - rgb[sy0:sy1, sx0:sx1][r]) ** 2).mean()) + 0.02 * dy * dy
+                if best is None or cost < best[0]:
+                    best = (cost, dx, dy)
+        _, dx, dy = best
+        m = np.clip(cv2.GaussianBlur(word.astype(np.float32), (0, 0), 3) * 1.6, 0, 1)[..., None]
+        src = np.roll(np.roll(rgb, -dy, axis=0), -dx, axis=1)
+        src = src + (rgb[ring].mean(axis=0) - src[ring].mean(axis=0))
+        out = out * (1 - m) + src * m
+    return Image.fromarray(np.dstack([np.clip(out, 0, 255).astype(np.uint8), im[:, :, 3]]))
+
+
+def party_word(font, size, text, align, edge, base, big, small, widest):
+    # (Jeremy, 2026-12-12: "HitPoints", "Level", "Gold" are the font's own small letters after the capital, not small
+    # capitals) every letter at the capitals' scale, so the small ones keep their own height; all-capital words
+    # (DETAILS) at `small`
+    caps = text.isupper()
+    k = 4 * (small if caps else big) / font.glyph("H").height
+    parts = []
+    gap = GAP
+    for c in text:
+        g = font.glyph(c)
+        parts.append(g.resize((max(1, round(g.width * k)), max(1, round(g.height * k))), Image.LANCZOS))
+    total = sum(p.width for p in parts) + GAP * (len(parts) - 1)
+    if total > widest * 4:
+        k = widest * 4 / total
+        parts = [p.resize((max(1, int(p.width * k)), p.height), Image.LANCZOS) for p in parts]
+        total = sum(p.width for p in parts) + GAP * (len(parts) - 1)
+    x = round(edge * 4) - total if align == "R" else round(edge * 4) - total // 2 if align == "C" else round(edge * 4)
+    left = x / 4
+    mid = (x + total / 2) / 4
+    im = Image.new("RGBA", size, (0, 0, 0, 0))
+    for p in parts:
+        im.alpha_composite(p, (x, round(base * 4) - p.height))
+        x += p.width + GAP
+    return im, mid
+
+
+def font_look(draft, tint):
+    """As the game draws its font: the redrawn letters keep their own light middles and darker borders, coloured by
+    `tint` (the page's text colour)."""
+    r, g, b, a = draft.split()
+    out = Image.merge("RGBA", (r.point(lambda v: v * tint[0] // 255), g.point(lambda v: v * tint[1] // 255),
+                               b.point(lambda v: v * tint[2] // 255), a.point(hard)))
+    return out
 
 
 def hard(v):   # (crisp edges)
@@ -285,6 +426,40 @@ def main():
             was = Image.frombytes("RGBA", (w, h), orig[off:off + w * h * 4]).resize((W, H), Image.NEAREST)
             gsheet.alpha_composite(was, (8, n * 110 + 6))
             gsheet.alpha_composite(look, (480, n * 110 + 6))
+        letters = zipfile.ZipFile(args.font)
+        if f"borg/{PARTY_BG}.b8" in letters.namelist():   # (Jeremy's HD page, its words set again)
+            b8 = letters.read(f"borg/{PARTY_BG}.b8")
+            _, w, h, k, _, off = struct.unpack(">HHHHII", b8[:16])
+            page = Image.frombytes("RGBA", (w * k, h * k), b8[off:off + w * k * h * k * 4])
+            clean = erase_words(page)
+            clean.save("out/titles/PauseBGStats_clean_4x.png")
+            words = Image.new("RGBA", page.size, (0, 0, 0, 0))
+            first_mid = None
+            for text, _, align, edge, base, big, small, widest in PARTY_WORDS:
+                if align == "C":
+                    edge = first_mid
+                im, mid = party_word(font, page.size, text, align, edge, base, big, small, widest)
+                if first_mid is None:
+                    first_mid = mid
+                words.alpha_composite(im)
+            clean.alpha_composite(font_look(words, PARTY_TINT))   # (the font's own border: Jeremy, 2026-12-12)
+            clean.save("out/titles/PauseBGStats_4x.png")
+            data = struct.pack(">HHHHII", 1, w, h, k, 0, 16) + clean.tobytes()
+            z.writestr(f"borg/{PARTY_BG}.b8", data)
+            files.append({"borg": PARTY_BG, "bytes": len(data), "name": "PauseBGStats, 4x (Jeremy's, its words set again)",
+                          "path": f"borg/{PARTY_BG}.b8", "type": 8})
+        msheet = Image.new("RGBA", (400, 50 * len(MARKERS)), (214, 196, 168, 255))   # (the original, the new: on parchment)
+        for n, (name, b, text, box, dot, tall) in enumerate(MARKERS):
+            orig = ci8_image(borg(rom, b))
+            look = marker(font, orig, text, box, dot, tall)
+            data = struct.pack(">HHHHII", 1, orig.width, orig.height, 4, 0, 16) + look.tobytes()
+            look.save(f"out/titles/{name}_4x.png")
+            z.writestr(f"borg/{b}.b8", data)
+            files.append({"borg": b, "bytes": len(data), "name": name + ", 4x", "path": f"borg/{b}.b8", "type": 8})
+            msheet.alpha_composite(orig.resize((orig.width * 4, orig.height * 4), Image.NEAREST), (4, n * 50 + 6))
+            msheet.alpha_composite(look, (200, n * 50 + 6))
+        msheet = msheet.resize((msheet.width * 2, msheet.height * 2), Image.NEAREST)
+        msheet.convert("RGB").save("out/titles/markers.png")
         for n, text in enumerate(GOLD_HEADINGS):
             b = GOLD_HEADINGS_FIRST + n
             H = GOLD_HEADING_H * 4

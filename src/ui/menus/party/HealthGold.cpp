@@ -25,6 +25,23 @@
 #include "lib/stringN64.h"
 #include "port/battle_info.h"   // PORT (N6)
 #include "gameclasses/CharStats.h"
+#include "port/mods.h"   // PORT: the numbers' size with a mod's party page
+#include "borg/Borgindecies.h"
+#include <vector>
+
+// PORT (Jeremy, 2026-12-12): with a mod's party page (its labels smaller, in the redrawn letters), the numbers beside
+// them 30% smaller (20%, then 10% more), on the same baseline (asked once: the mods are chosen at start)
+static void PortPartyNumber(WidgetClipText* t) {
+    static int small = -1;
+    if (small < 0) {
+        std::vector<u8> bytes;
+        small = Port_ModBorgFile(BORG8_PauseBGStats, 8, &bytes) ? 1 : 0;
+    }
+    if (!small) return;
+    WidgetSubstruct_ClipText* sub = (WidgetSubstruct_ClipText*)t->substruct;
+    sub->scale.x = sub->scale.y = 0.7f;
+    t->posY += 1;   // (on the labels' baselines, Jeremy's screenshot; and the gold clear of the tabs under it)
+}
 
 #define BIG_PORTRAIT 40            // the chosen member's portrait size
 #define SMALL_PORTRAIT 24          // the others'
@@ -64,21 +81,25 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     sprintf(buff, "%u", Entity::GetLevel(chara));
     this->LevelText = new WidgetClipText(buff, 5);
     this->LevelText->SetCoords(223, 55);
+    PortPartyNumber(this->LevelText);
     this->LevelText->SetColor(COLOR_RED1);
     this->Link(this->LevelText);
     sprintf(buff, "%d", PARTY->Gold);
     this->GoldText = new WidgetClipText(buff, 10);
     this->GoldText->SetCoords(223, 69);
+    PortPartyNumber(this->GoldText);
     this->GoldText->SetColor(COLOR_RED1);
     this->Link(this->GoldText);
     sprintf(buff, "%d", Entity::getHPCurrent(chara));
     this->CurrHPText = new WidgetClipText(buff, 4);
     this->CurrHPText->SetCoords(223, 41);
+    PortPartyNumber(this->CurrHPText);
     this->CurrHPText->SetColor(COLOR_RED1);
     this->Link(this->CurrHPText);
     sprintf(buff, "%d", Entity::getHPMax(chara));
     this->MaxHPText = new WidgetClipText(buff, 4);
     this->MaxHPText->SetCoords(255, 41);
+    PortPartyNumber(this->MaxHPText);
     this->MaxHPText->SetColor(COLOR_RED1);
     this->Link(this->MaxHPText);
 }
@@ -109,6 +130,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
         sprintf(buff, "%u", Entity::GetLevel(chara));
         this->LevelText = new WidgetClipText(buff, 3);
         this->LevelText->SetCoords(223, 55);
+        PortPartyNumber(this->LevelText);
         this->LevelText->posX += this->posX;
         this->LevelText->boundX0 += this->posX;
         this->LevelText->boundX1 += this->posX;
@@ -124,6 +146,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
         sprintf(buff, "%u", Entity::getHPCurrent(chara));
         this->CurrHPText = new WidgetClipText(buff, 4);
         this->CurrHPText->SetCoords(223, 41);
+        PortPartyNumber(this->CurrHPText);
         this->CurrHPText->posX += this->posX;
         this->CurrHPText->boundX0 += this->posX;
         this->CurrHPText->boundX1 += this->posX;
@@ -139,6 +162,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
         sprintf(buff, "%u", Entity::getHPMax(chara));
         this->MaxHPText = new WidgetClipText(buff, 4);
         this->MaxHPText->SetCoords(255, 41);
+        PortPartyNumber(this->MaxHPText);
         this->MaxHPText->posX += this->posX;
         this->MaxHPText->boundX0 += this->posX;
         this->MaxHPText->boundX1 += this->posX;

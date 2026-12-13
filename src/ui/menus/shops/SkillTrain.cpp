@@ -70,7 +70,7 @@ WidgetSkillTrain::WidgetSkillTrain(bool istrainer) : WidgetTrainShop() {
             this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
             this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
             this->TitleWidget->SetCoords(158, 85);
-            PortMakeTabs(3, 70, 78, kTabs);
+            PortMakeTabs(3, 70, 79, kTabs);   // (as the inventory's, PORT_TABS_Y)
         }
     }
     this->SetColor(COLOR_RED1);

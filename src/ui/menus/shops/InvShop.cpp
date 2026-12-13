@@ -40,7 +40,7 @@
 #include "ui/widgets/WidgetClipText.h"
 
 // PORT (U98d-f): the inventory's section tabs (WidgetTrainShop::PortMakeTabs, TrainShop.cpp since U102)
-#define PORT_TABS_Y 78
+#define PORT_TABS_Y 79   // (Jeremy, 2026-12-12: a pixel lower, clear of the gold above it; was 78)
 #define PORT_TABS_SHOP_Y 190   // (U100) a shop's, under its value lines
 
 #define MEMBER_ITEMS 15            // other items a party member can carry
