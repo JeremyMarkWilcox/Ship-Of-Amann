@@ -115,15 +115,16 @@ bool WidgetMenuWorldMap::Init() {
                 delete marks[0];
                 delete marks[1];
                 WidgetBorg8* mark = WidgetB8(icon);
-                const s16 sz = 6;
-                mark->SetWidth(sz);
-                mark->SetHeight(sz);
+                // (the main quest's crown a little bigger, its own shape: Jeremy, 2026-12-13)
+                const s16 w = s->main ? 8 : 6, h = 6;
+                mark->SetWidth(w);
+                mark->SetHeight(h);
                 mark->SetColor(255, 255, 255, 255);
                 Link(mark);
-                mark->posX = x - sz / 2;
-                mark->posY = y - sz / 2;
-                mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + sz;
-                mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + sz;
+                mark->posX = x - w / 2;
+                mark->posY = y - h / 2;
+                mark->boundX0 = mark->posX, mark->boundX1 = mark->posX + w;
+                mark->boundY0 = mark->posY, mark->boundY1 = mark->posY + h;
                 continue;
             }
             for (int layer = 0; layer < 2; layer++) {

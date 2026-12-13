@@ -51,18 +51,20 @@ public:
         r = red;
         g = green;
         b = blue;
-        if (iconIndex >= 0) {
+        if (iconIndex >= 0) {   // (at its own size: the scroll 9 x 9, the crown 10 x 8)
             icon = WidgetB8(iconIndex);
-            icon->SetWidth(9);
-            icon->SetHeight(9);
+            if (icon->borg8) {
+                icon->SetWidth(icon->borg8->dat.Width);
+                icon->SetHeight(icon->borg8->dat.Height);
+            }
         }
     }
     ~JournalGuideLine() { delete icon; }
     Gfx* Render(Gfx* gfx, s16 x0, s16 y0, s16 x1, s16 y1) override {
         gfx = WidgetClipText::Render(gfx, x0, y0, x1, y1);   // the whole line in the ink
         if (icon) {
-            icon->posX = posX - 11;
-            icon->posY = posY - 1;
+            icon->posX = posX - (s16)icon->GetWidth() - 2;
+            icon->posY = posY + (8 - (s16)icon->GetHeight()) / 2;   // (its middle on the label's)
             // (in the margin: the line's and the list's left edges would clip it away, so they're moved out for it;
             // top and bottom still clip as the line does, for the scrolling)
             icon->boundX0 = icon->posX, icon->boundX1 = posX, icon->boundY0 = boundY0, icon->boundY1 = boundY1;

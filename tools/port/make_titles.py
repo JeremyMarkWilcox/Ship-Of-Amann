@@ -539,9 +539,12 @@ def main():
             if not os.path.exists(path):
                 continue
             icon = Image.open(path).convert("RGBA")
-            k = icon.width // 9
-            icon = icon.resize((9 * k, 9 * k), Image.LANCZOS) if icon.size != (9 * k, 9 * k) else icon
-            data = struct.pack(">HHHHII", 1, 9, 9, k, 0, 16) + icon.tobytes()
+            k = 8   # (any size and shape: centred on a canvas of whole game px at 8x)
+            gw, gh = -(-icon.width // k), -(-icon.height // k)
+            canvas = Image.new("RGBA", (gw * k, gh * k), (0, 0, 0, 0))
+            canvas.alpha_composite(icon, ((gw * k - icon.width) // 2, (gh * k - icon.height) // 2))
+            icon = canvas
+            data = struct.pack(">HHHHII", 1, gw, gh, k, 0, 16) + icon.tobytes()
             z.writestr(f"borg/{b}.b8", data)
             files.append({"borg": b, "bytes": len(data), "name": name + f" (Jeremy's, {k}x)", "path": f"borg/{b}.b8", "type": 8})
         cal, cw, ch = calendar_page(font, rom)
