@@ -28,6 +28,7 @@
 #include "include_rom.h"
 #include "engine/romcopy.h"
 #include "lib/decompress.h"
+#include "port/mods.h"   // PORT: pictures only a mod has
 #include "port/borg_convert.h"   // PORT: the asset pipeline (A3 D6)
 #include "port/rom_records.h"   // PORT: the listing is big-endian
 
@@ -140,6 +141,20 @@ borgHeader* getBorgItem(s32 index) {
     u8* data;   // (the N64's u32 size is gone: Port_LoadBorgFile sizes the block)
 
     s32 memBefore = get_memUsed();
+    if (index >= PORT_PICTURE_FIRST && Port_ModHasPicture(index)) {
+        // PORT (2026-12-12): a picture only a mod has (port/mods.h): a private copy, freed as one (index -1)
+        listing.Type = 8;
+        listing.Compression = 0;
+        listing.compressed = listing.uncompressed = listing.Offset = 0;
+        borg = (borgHeader*)Port_LoadBorgFile(index, &listing, gBorgHeaderSizes[8], __LINE__);
+        borg_funcs_a[8](borg);
+        borg_funcs_b[8](borg, NULL);
+        borg->index = -1;
+        borg->unk = 0;
+        borg_mem[8] += get_memUsed() - memBefore;
+        borg_count[8]++;
+        return borg;
+    }
     if (index >= (s32)borgTotal || index < 0) {
         CRASH("n64Borg.cpp, GetBorgItem()", "item index is out of range");
     }

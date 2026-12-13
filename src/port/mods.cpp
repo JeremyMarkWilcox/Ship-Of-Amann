@@ -46,6 +46,26 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes) {
     return true;
 }
 
+bool Port_ModHasPicture(s32 index) {
+    std::vector<u8> bytes;
+    return Port_ModBorgFile(index, 8, &bytes);
+}
+
+s32 Port_ModHeadingPicture(const char* text) {
+    static const char* const kPictureHeadings[] = {"AUDIO", "GRAPHICS", "CONTROLS", "BATTLE", "RULES", "HELPERS",
+                                                   "GAME", "AUTOSAVES"};
+    if (!text) return -1;
+    for (u32 i = 0; i < sizeof kPictureHeadings / sizeof kPictureHeadings[0]; i++) {
+        const char* a = kPictureHeadings[i];
+        const char* b = text;
+        while (*a && *b && toupper((unsigned char)*a) == toupper((unsigned char)*b)) a++, b++;
+        if (*a || *b) continue;
+        s32 index = PORT_PICTURE_HEADINGS + (s32)i;
+        return Port_ModHasPicture(index) ? index : -1;
+    }
+    return -1;
+}
+
 // ── The loaded mods (M4) ────────────────────────────────────────────────────
 
 void Port_SetMods(std::vector<Port_Mod> mods, const std::string& folder) {

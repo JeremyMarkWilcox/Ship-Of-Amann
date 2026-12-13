@@ -87,11 +87,9 @@ int Port_HuntTier(u32 level, bool twin) {
 
 void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* journalLabel) {
     static const char kText[] = "HUNT";
-    // a mod's HUNT title (in the unused REST title's slot, 0x375A) matches CAMP and JOURNAL; without one, the text
-    // (never the ROM's own picture there: that's the old REST title)
-    std::vector<u8> modded;
-    bool picture = Port_ModBorgFile(BORG8_RestTitleOLD, 8, &modded);
-    if (picture) sLabel = WidgetB8(BORG8_RestTitleOLD);
+    // a mod's HUNT title (a picture only a mod has: port/mods.h) matches CAMP and JOURNAL; without one, the text
+    bool picture = Port_ModHasPicture(PORT_PICTURE_HUNT);
+    if (picture) sLabel = WidgetB8(PORT_PICTURE_HUNT);
     else sLabel = new WidgetClipText(kText, strlen(kText));
     // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
     // beside CAMP the scroll's rolled edge covered it)

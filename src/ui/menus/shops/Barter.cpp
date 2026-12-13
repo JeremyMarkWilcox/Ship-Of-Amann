@@ -44,6 +44,8 @@
 #include "port/shop_equip.h"   // PORT (U99)
 #include "port/shop_switch.h"   // PORT (U114)
 
+#define PORT_EQUIP_HINT_RIGHT 246   // PORT: where the hint under the party list ends (the painted DETAILS starts ~252)
+
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
 #define HINT_X 23
@@ -153,7 +155,11 @@ void WidgetBarter::UpdateGoldText() {
         sprintf(Utilities::GetWidgetText(this->goldText), " ");
         Utilities::ChangeWidgetText(this->portNote, (char*)" ", true);
     }
-    if (this->portEquipHint) Utilities::ChangeWidgetText(this->portEquipHint, (char*)Port_ShopEquipHint(), true);   // PORT (U99)
+    if (this->portEquipHint) {   // PORT (U99)
+        Utilities::ChangeWidgetText(this->portEquipHint, (char*)Port_ShopEquipHint(), true);
+        // (Jeremy, 2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
+        this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), 209);
+    }
 }
 
 // Drawn in the narrow font.

@@ -51,10 +51,11 @@ class WidgetOptionsMenu: public WidgetMenu{
 #define OptionN_Quit 9997        // PORT (S9): Quit Game (asks first: port/quit.h)
 
 // PORT (stage I4): the "Menu"-style text title (OptionsConfig.cpp), shared with the Autosaves page (O2): `parts` is
-// OPTIONS_TITLE_PARTS widgets, linked to `page`; parts[0] is the one to measure.
-void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha);
-void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y);
-void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts);
+// OPTIONS_TITLE_PARTS widgets, linked to `page`; parts[0] is the one to measure. (2026-12-12) When a mod has a
+// picture for the heading (port/mods.h), parts[0] is that picture and the rest are NULL.
+void OptionsTitleMake(BaseWidget* page, BaseWidget** parts, const char* text, float scale, u8 alpha);
+void OptionsTitlePlace(BaseWidget** parts, s16 x, s16 y);
+void OptionsTitleFree(BaseWidget* page, BaseWidget** parts);
 
 BaseWidget* WidgetOptions_Left(BaseWidget* w0,BaseWidget* w1);
 BaseWidget* WidgetOptions_Right(BaseWidget* w0,BaseWidget* w1);
@@ -106,7 +107,7 @@ struct OptionsGroupDef {
     u8 where;                   // OptionsWhere bits: the pages that show it (N10; was pauseOnly)
 };
 struct OptionsConfigSubstruct{
-WidgetClipText* GroupTitle;    // the group's header (was the Audio header; the title screen's box follows it)
+BaseWidget* GroupTitle;    // the group's header (was the Audio header; the title screen's box follows it)
 WidgetBorg8* arrowL;
 WidgetBorg8* arrowR;
 WidgetClipText* optionTitles[OPTIONS_MAX_LINES];   // the shown group's lines
@@ -115,7 +116,7 @@ WidgetClipText* HelpText;      // the selected line's help, at the page's foot (
 // drawn eight times around itself), gold on the top half of the letters, bronze on the bottom (the widgets clip
 // vertically). parts[0] is the gold half (the one the page lays out and measures); the others follow it.
 #define OPTIONS_TITLE_PARTS 10
-WidgetClipText* TitleParts[OPTIONS_TITLE_PARTS];
+BaseWidget* TitleParts[OPTIONS_TITLE_PARTS];
 WidgetBorg8* TitleImage;       // (NULL since I4: the group's header is the page's title; the "Options" picture went)
 u8 selected;                   // the line, within the group
 u8 group;                      // the group shown (an index into the groups the page offers)

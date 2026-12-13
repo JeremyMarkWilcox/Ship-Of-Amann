@@ -36,7 +36,7 @@ class WidgetContPakData : public WidgetMenu{
     u8 pad296[2];
     u32 titleIndex;
     WidgetBorg8 *titleWidget;
-    WidgetClipText* autoTitle[10];   // PORT (O2): the Autosaves page's text title (OPTIONS_TITLE_PARTS; else NULLs)
+    BaseWidget* autoTitle[10];   // PORT (O2): the Autosaves page's text title (OPTIONS_TITLE_PARTS; else NULLs)
     WidgetChoiceDia *waitPrompt;
     u8 showingSaveFiles;
     Color32 col0;

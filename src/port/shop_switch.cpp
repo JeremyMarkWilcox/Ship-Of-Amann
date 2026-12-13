@@ -59,8 +59,14 @@ bool Port_ShopSwitchAsk() {
     if (!sBoth || !sKeeper || gGlobals.playerCharStruct.current_shopkeep != sKeeper) return false;
     bool shop = gGlobals.pause.pauseMenuState == PauseMenuState_Barter;
     if (shop != (sOpen == 1)) return false;   // (a treasure, after a battle: not his)
+    // (Jeremy, 2026-12-12) some conversations' names are internal labels ("STAI01"): with a digit
+    // in it, no name (a table of the shopkeepers' real names is a task for later)
     const char* name = gEntityDB ? gEntityDB->GetEntityName(sKeeper) : NULL;
-    std::string text = std::string(shop ? "Train with " : "Shop with ") + (name && *name ? name : "them") + "?";
+    bool real = name && *name;
+    for (const char* c = name; real && *c; c++)
+        if (*c >= '0' && *c <= '9') real = false;
+    std::string text = real ? std::string(shop ? "Train with " : "Shop with ") + name + "?"
+                            : std::string(shop ? "Train here too?" : "Shop here too?");
     Color32 textColor;
     Color32 backColor;
     Color32_Set(&textColor, COLOR_WHITE);

@@ -20,6 +20,19 @@ void Port_SetModFileSource(Port_ModFileSource source);
 // The mods' version of Borg file `index` (of type `type`), or false: the ROM's is used.
 bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 
+// ── Pictures only a mod has (2026-12-12: the titles in the redrawn font's style) ──
+// A mod may hold Borg 8 pictures under numbers past the ROM's (borg/<n>.b8, n from PORT_PICTURE_FIRST): loadBorg8
+// loads one as a private copy (getBorgItem, BorgMain.cpp). The game asks first (Port_ModHasPicture) and keeps its own
+// way of drawing the thing when no mod has the picture, so with no mods the game is as before.
+#define PORT_PICTURE_FIRST 20000
+#define PORT_PICTURE_HUNT 20000          // the calendar's HUNT (port/hunt.cpp)
+#define PORT_PICTURE_HEADINGS 20001      // the option pages' headings and the Autosaves page's, in kPictureHeadings'
+                                         // order (mods.cpp): AUDIO, GRAPHICS, CONTROLS, BATTLE, RULES, HELPERS, GAME,
+                                         // AUTOSAVES
+bool Port_ModHasPicture(s32 index);
+// The picture a mod has for the heading `text` (by its words, any case), or -1: none (the text style is used).
+s32 Port_ModHeadingPicture(const char* text);
+
 // ── The loaded mods (stage M4): the F2 panel's Mods list, the log at start, the bug and crash reports ──
 // port/main.cpp fills the list from libultraship's archives (in their load order); this file keeps plain data only,
 // so the data check can test it (CheckModList).

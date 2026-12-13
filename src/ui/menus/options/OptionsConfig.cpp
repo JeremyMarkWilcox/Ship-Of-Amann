@@ -38,6 +38,7 @@
 #include <utility>
 #include <cstdio>
 #include "audio/SFX.h"
+#include "port/mods.h"   // PORT: a mod's picture of a heading
 
 // PORT (stage I3): the groups and their lines. The texts are the game's strings where it has them (upper case, as
 // its font shows them); the port's lines carry their value in the text (ChangeWidgetText refreshes it).
@@ -111,6 +112,12 @@ static const char* OptionsText_PageBattle() { return "BATTLE"; }
 static const char* OptionsText_PageRules() { return "RULES"; }
 static const char* OptionsText_PageHelpers() { return "HELPERS"; }
 static const char* OptionsText_Begin() { return "< BEGIN <"; }   // (U65, Q72: a skull either side, the font's '<')
+// PORT (Jeremy, 2026-12-12): BEGIN and the ALL line in the titles' copper, at the lines' size, so they stand out; the
+// skulls stay white (two white copies of the line over it, each clipped to its skull). The page's: InitMenu forgets
+// them, ShowGroup makes them again (they're linked to the page, which frees them with itself).
+#define OPTIONS_COPPER 170, 104, 70
+static s8 sBeginLine = -1;
+static WidgetClipText* sSkulls[2] = { NULL, NULL };
 static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES, PORT_ENH_BATTLE_TEXT,
                                       PORT_ENH_AIM_INFO, PORT_ENH_TURN_ORDER, PORT_ENH_BATTLE_INFO,
                                       PORT_ENH_SPELL_DETAILS, PORT_ENH_MOVE_EDGE };
@@ -215,13 +222,21 @@ static void OptionsArrowColor(OptionsConfigSubstruct* sub, WidgetBorg8* arrow, b
 
 // The title style (optionsMenu.h): make the parts for `text` at `scale`; parts[0] is the gold top half. Linked to
 // the page in drawing order: the outline first, then the two halves.
-void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text, float scale, u8 alpha) {
-    static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
+void OptionsTitleMake(BaseWidget* page, BaseWidget** parts, const char* text, float scale, u8 alpha) {
+    s32 picture = Port_ModHeadingPicture(text);   // (2026-12-12: a mod's picture of it, as MENU's: port/mods.h)
+    if (picture >= 0) {
+        parts[0] = WidgetB8(picture);
+        parts[0]->SetColor(255, 255, 255, alpha);
+        for (int i = 1; i < OPTIONS_TITLE_PARTS; i++) parts[i] = NULL;
+        page->Link(parts[0]);
+        return;
+    }
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
-        parts[i] = WClipTXTSafe((char*)text);
-        ((WidgetSubstruct_ClipText*)parts[i]->substruct)->scale.x = scale;
-        ((WidgetSubstruct_ClipText*)parts[i]->substruct)->scale.y = scale;
-        parts[i]->boundX1 = SCREEN_WIDTH;
+        WidgetClipText* t = WClipTXTSafe((char*)text);
+        ((WidgetSubstruct_ClipText*)t->substruct)->scale.x = scale;
+        ((WidgetSubstruct_ClipText*)t->substruct)->scale.y = scale;
+        t->boundX1 = SCREEN_WIDTH;
+        parts[i] = t;
     }
     for (int i = 2; i < OPTIONS_TITLE_PARTS; i++) {   // the outline: purple
         parts[i]->SetColor(110, 60, 190, alpha);
@@ -233,8 +248,12 @@ void OptionsTitleMake(BaseWidget* page, WidgetClipText** parts, const char* text
     page->Link(parts[0]);
 }
 // Place the parts at (x, y): the outline around, the halves split at the letters' middle.
-void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
+void OptionsTitlePlace(BaseWidget** parts, s16 x, s16 y) {
     static const s8 kOutline[8][2] = { {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
+    if (!parts[1]) {   // (a mod's picture)
+        parts[0]->SetCoords(x, y);
+        return;
+    }
     s16 h = parts[0]->GetHeight();
     s16 mid = y + h / 2;
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
@@ -244,10 +263,7 @@ void OptionsTitlePlace(WidgetClipText** parts, s16 x, s16 y) {
         parts[i]->boundY1 = i == 0 ? mid : (s16)(y + h + 2);
     }
 }
-static void OptionsTitleText(WidgetClipText** parts, const char* text) {
-    for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) Utilities::ChangeWidgetText(parts[i], (char*)text, true);
-}
-void OptionsTitleFree(BaseWidget* page, WidgetClipText** parts) {
+void OptionsTitleFree(BaseWidget* page, BaseWidget** parts) {
     for (int i = 0; i < OPTIONS_TITLE_PARTS; i++) {
         if (!parts[i]) continue;
         page->Unlink(parts[i]);
@@ -409,6 +425,8 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         LButtonFunc = options_func_CLeft;
         RButtonFunc = options_func_CRight;
     }
+    sBeginLine = -1;   // PORT (2026-12-12): another page's were freed with it
+    sSkulls[0] = sSkulls[1] = NULL;
     ShowGroup(0);
     Controller::GetDelay(0);
 }
@@ -430,6 +448,9 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (sub->arrowR) { Unlink(sub->arrowR); delete sub->arrowR; sub->arrowR = NULL; }
     if (sub->AllHint) { Unlink(sub->AllHint); delete sub->AllHint; sub->AllHint = NULL; }   // PORT (Q65)
     portAllHover = 0;
+    for (int k = 0; k < 2; k++)   // PORT (2026-12-12): BEGIN's white skulls
+        if (sSkulls[k]) { Unlink(sSkulls[k]); delete sSkulls[k]; sSkulls[k] = NULL; }
+    sBeginLine = -1;
     sub->group = group < sub->groupCount ? group : 0;
     sub->selected = 0;
     sub->firstRow = 0;
@@ -464,6 +485,15 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         sub->optionTitles[i]->boundX1 = SCREEN_WIDTH - 8;   // (a long binding may run to the page's edge)
         sub->optionTitles[i]->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
         Link(sub->optionTitles[i]);
+        if (line->text == OptionsText_Begin) sBeginLine = (s8)i;
+    }
+    if (sBeginLine >= 0) {   // PORT (2026-12-12): BEGIN copper (Render), its skulls white over it
+        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_COPPER, sub->alpha0);
+        for (int k = 0; k < 2; k++) {
+            sSkulls[k] = WClipTXTSafe((char*)OptionsText_Begin());
+            sSkulls[k]->SetColor(225, 225, 225, sub->alpha0);
+            Link(sSkulls[k]);
+        }
     }
     LayoutRows();
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
@@ -484,7 +514,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
         sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
         sub->AllHint->boundX1 = SCREEN_WIDTH - 8;
-        sub->AllHint->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);   // (U54: the lines' colour, as the help line)
+        sub->AllHint->SetColor(OPTIONS_COPPER, sub->alpha0);   // (2026-12-12: the titles' copper; was the lines' colour, U54)
         Link(sub->AllHint);
         OptionsConfig_RefreshAllHint(sub);
     }
@@ -528,6 +558,21 @@ void WidgetOptionsConfig::LayoutRows() {
         if (def->lines[i].kind == OptionsLine_Slider) y += SFXSlider->GetHeight();
     }
     sub->boxBottom = y;
+    if (sBeginLine >= 0 && sBeginLine < sub->lineCount && sSkulls[0] && sSkulls[1]) {   // PORT (2026-12-12)
+        WidgetClipText* t = sub->optionTitles[sBeginLine];
+        s16 x = t->posX, w = (s16)t->GetWidth();
+        s16 left = (s16)Font::GetWidth(gGlobals.scene.font, "<");
+        s16 right = (s16)Font::GetWidth(gGlobals.scene.font, "< BEGIN ");
+        for (int k = 0; k < 2; k++) {
+            sSkulls[k]->SetCoords(x, t->posY);
+            sSkulls[k]->boundY0 = t->posY - 2;
+            sSkulls[k]->boundY1 = t->posY + t->GetHeight() + 2;
+        }
+        sSkulls[0]->boundX0 = x - 2;
+        sSkulls[0]->boundX1 = x + left + 1;
+        sSkulls[1]->boundX0 = x + right;
+        sSkulls[1]->boundX1 = x + w + 2;
+    }
 }
 
 // PORT (U45, Q48): the mouse points at a line: as Up / Down to it (the old line's colour back, the rows, the help)
@@ -553,7 +598,7 @@ void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portAllHover = lit;
     if (!sub->AllHint) return;
-    if (!lit) sub->AllHint->SetColor(sub->red0, sub->green0, sub->blue0, col.A);   // (U54: the lines' colour)
+    if (!lit) sub->AllHint->SetColor(OPTIONS_COPPER, col.A);   // (2026-12-12: the titles' copper)
     else if (sub->fromTitle) sub->AllHint->SetColor(sub->red1, sub->green1, sub->blue1, col.A);
     else sub->AllHint->SetColor(255, 225, 150, col.A);
 }
@@ -651,6 +696,10 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     u8 alpha = sub->alpha0 + ((sub->alpha1 - sub->alpha0) / sub->blendSteps) * sub->blendStep;
     sub->blendStep += sub->blendDir;
     if (sub->blendStep == 0 || sub->blendStep == sub->blendSteps) sub->blendDir = -sub->blendDir;
+    if (sBeginLine >= 0 && sBeginLine < sub->lineCount && sBeginLine != sub->selected)   // PORT (2026-12-12): copper at rest
+        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_COPPER, col.A);
+    for (int k = 0; k < 2; k++)
+        if (sSkulls[k]) sSkulls[k]->col.A = col.A;
     if (sub->selected < sub->lineCount)
         sub->optionTitles[sub->selected]->SetColor(col.R, col.G, col.B, alpha * (u8)(col.A / 255));
     return RenderChildren(g, x0, y0, x1, y1);

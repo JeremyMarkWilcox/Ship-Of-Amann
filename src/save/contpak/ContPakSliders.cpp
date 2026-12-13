@@ -92,7 +92,10 @@ static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipTe
     *label = Utilities::AddClipTextWidget(panel, "More Files", x0, y0, x0 + 120, y0 + 20, 16);
     (*label)->SetColor(c.R, c.G, c.B, panel->col.A);
     (*label)->Tick();
-    *arrows = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0 + (*label)->GetWidth() + 6, y0 + 1);
+    // (Jeremy, 2026-12-12: beside the label the arrow ran off the panel's right edge) under the label, centred on it
+    WidgetBorg8* arrow = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0, y0 + (*label)->GetHeight() + 2);
+    arrow->SetCoords(x0 + ((s16)(*label)->GetWidth() - (s16)arrow->GetWidth()) / 2, arrow->posY);
+    *arrows = arrow;
     (*arrows)->varU16 = (u16)index;   // PORT (U65): which arrows, for the mouse (MoreFilesTargets)
     (*arrows)->SetColor(c.R, c.G, c.B, panel->col.A);
     SetWidgetBounds(*arrows, (*arrows)->posX, (*arrows)->posY, (*arrows)->posX + (*arrows)->GetWidth(),
