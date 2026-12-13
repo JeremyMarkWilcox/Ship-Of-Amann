@@ -112,10 +112,11 @@ static const char* OptionsText_PageBattle() { return "BATTLE"; }
 static const char* OptionsText_PageRules() { return "RULES"; }
 static const char* OptionsText_PageHelpers() { return "HELPERS"; }
 static const char* OptionsText_Begin() { return "< BEGIN <"; }   // (U65, Q72: a skull either side, the font's '<')
-// PORT (Jeremy, 2026-12-12): BEGIN and the ALL line in the titles' copper, at the lines' size, so they stand out; the
+// PORT (Jeremy, 2026-12-12): BEGIN and the ALL line in a soft purple (the titles' glow, lighter), at the lines' size,
+// so they stand out but fit (copper at first); the
 // skulls stay white (two white copies of the line over it, each clipped to its skull). The page's: InitMenu forgets
 // them, ShowGroup makes them again (they're linked to the page, which frees them with itself).
-#define OPTIONS_COPPER 170, 104, 70
+#define OPTIONS_SOFT_PURPLE 186, 152, 230
 static s8 sBeginLine = -1;
 static WidgetClipText* sSkulls[2] = { NULL, NULL };
 static constexpr u8 kPageBattle[] = { PORT_ENH_ENEMY_TURNS, PORT_ENH_BATTLE_FADES, PORT_ENH_BATTLE_TEXT,
@@ -487,8 +488,8 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
         Link(sub->optionTitles[i]);
         if (line->text == OptionsText_Begin) sBeginLine = (s8)i;
     }
-    if (sBeginLine >= 0) {   // PORT (2026-12-12): BEGIN copper (Render), its skulls white over it
-        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_COPPER, sub->alpha0);
+    if (sBeginLine >= 0) {   // PORT (2026-12-12): BEGIN soft purple (Render), its skulls white over it
+        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_SOFT_PURPLE, sub->alpha0);
         for (int k = 0; k < 2; k++) {
             sSkulls[k] = WClipTXTSafe((char*)OptionsText_Begin());
             sSkulls[k]->SetColor(225, 225, 225, sub->alpha0);
@@ -514,7 +515,7 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
         sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
         sub->AllHint->boundX1 = SCREEN_WIDTH - 8;
-        sub->AllHint->SetColor(OPTIONS_COPPER, sub->alpha0);   // (2026-12-12: the titles' copper; was the lines' colour, U54)
+        sub->AllHint->SetColor(OPTIONS_SOFT_PURPLE, sub->alpha0);   // (2026-12-12: soft purple; was the lines' colour, U54)
         Link(sub->AllHint);
         OptionsConfig_RefreshAllHint(sub);
     }
@@ -598,7 +599,7 @@ void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portAllHover = lit;
     if (!sub->AllHint) return;
-    if (!lit) sub->AllHint->SetColor(OPTIONS_COPPER, col.A);   // (2026-12-12: the titles' copper)
+    if (!lit) sub->AllHint->SetColor(OPTIONS_SOFT_PURPLE, col.A);   // (2026-12-12: soft purple)
     else if (sub->fromTitle) sub->AllHint->SetColor(sub->red1, sub->green1, sub->blue1, col.A);
     else sub->AllHint->SetColor(255, 225, 150, col.A);
 }
@@ -696,8 +697,8 @@ Gfx* WidgetOptionsConfig::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     u8 alpha = sub->alpha0 + ((sub->alpha1 - sub->alpha0) / sub->blendSteps) * sub->blendStep;
     sub->blendStep += sub->blendDir;
     if (sub->blendStep == 0 || sub->blendStep == sub->blendSteps) sub->blendDir = -sub->blendDir;
-    if (sBeginLine >= 0 && sBeginLine < sub->lineCount && sBeginLine != sub->selected)   // PORT (2026-12-12): copper at rest
-        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_COPPER, col.A);
+    if (sBeginLine >= 0 && sBeginLine < sub->lineCount && sBeginLine != sub->selected)   // PORT (2026-12-12): soft purple at rest
+        sub->optionTitles[sBeginLine]->SetColor(OPTIONS_SOFT_PURPLE, col.A);
     for (int k = 0; k < 2; k++)
         if (sSkulls[k]) sSkulls[k]->col.A = col.A;
     if (sub->selected < sub->lineCount)

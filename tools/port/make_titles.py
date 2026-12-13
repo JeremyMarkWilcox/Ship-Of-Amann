@@ -38,6 +38,8 @@ GOLD_TITLES = [
     ("TitleMenui", 242, "MENU"),   # (PAUSE, 254, and OPTIONS, 253, are never shown)
     ("LoadGameTitle", 241, "LOAD GAME"),
     ("TitleEnterName", 249, "ENTER NAME"),
+    ("SaveGameTitle", 255, "SAVE GAME"),
+    ("TitleTheater", 256, "THEATER"),
 ]
 # The option pages' headings, pictures only a mod has (port/mods.h: PORT_PICTURE_HEADINGS on, in this order); each
 # as wide as its word, GOLD_HEADING_H tall

@@ -108,15 +108,19 @@ static void MoreFilesTargets(BaseWidget* panel, WidgetBorg8* arrows, WidgetClipT
     if (!arrows || !label) return;
     u32 kind = arrows->varU16;   // (PlaceMoreFiles keeps the picture's number there: the loaded picture's own is -1)
     const u16 kLeft = 0x0200, kRight = 0x0100;
-    float y0 = label->posY - 2, y1 = label->posY + label->GetHeight() + 2;
-    float ax0 = arrows->posX, ax1 = arrows->posX + arrows->GetWidth();
+    // (2026-12-12: the arrows under the label, PlaceMoreFiles) the label's line, then the arrows' own line under it
+    float y0 = label->posY - 2, y1 = label->posY + label->GetHeight();
+    float ay0 = y1, ay1 = arrows->posY + arrows->GetHeight() + 3;
+    float lx0 = label->posX - 3, lx1 = label->posX + label->GetWidth() + 3;
+    float ax0 = arrows->posX - 4, ax1 = arrows->posX + arrows->GetWidth() + 4;
+    u16 one = kind == ARROW_LEFT ? kLeft : kRight;
+    Port_MouseTarget(PORT_MOUSE_BUTTON, panel, one, lx0, y0, lx1, y1);   // (the label: Right, or Left when that's all)
     if (kind == ARROW_BOTH) {
-        float mid = (ax0 + ax1) / 2;
-        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kRight, label->posX - 3, y0, ax0, y1);
-        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kLeft, ax0, y0, mid, y1);
-        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kRight, mid, y0, ax1 + 3, y1);
+        float mid = arrows->posX + arrows->GetWidth() / 2.0f;
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kLeft, ax0, ay0, mid, ay1);
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kRight, mid, ay0, ax1, ay1);
     } else {
-        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, kind == ARROW_LEFT ? kLeft : kRight, label->posX - 3, y0, ax1 + 3, y1);
+        Port_MouseTarget(PORT_MOUSE_BUTTON, panel, one, ax0, ay0, ax1, ay1);
     }
 }
 
