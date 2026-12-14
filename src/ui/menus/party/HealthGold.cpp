@@ -49,6 +49,22 @@ static void PortPartyNumber(WidgetClipText* t) {
 #define FADE_TIME 15
 #define PORT_ROPE_ICON_H 12      // PORT: the rope's end marks' height, in game pixels
 
+// PORT: a mod's mark (picture `index`) at one end of the rope (220, 27, HP_BAR_WIDTH x 10), or NULL: none
+static WidgetBorg8* PortRopeIcon(WidgetMenu* page, s32 index, bool right) {
+    if (!Port_ModHasPicture(index)) return NULL;
+    WidgetBorg8* icon = WidgetB8(index);
+    if (!icon || !icon->borg8) return NULL;
+    float aspect = (float)icon->borg8->dat.Width / icon->borg8->dat.Height;
+    s16 h = PORT_ROPE_ICON_H;
+    s16 w = (s16)(h * aspect + 0.5f);
+    icon->SetWidth(w);
+    icon->SetHeight(h);
+    icon->SetColor(0xFF, 0xFF, 0xFF, 0xFF);
+    icon->SetCoords(right ? 220 + HP_BAR_WIDTH + 1 : 220 - w - 1, 27 + 5 - h / 2);
+    page->Link(icon);
+    return icon;
+}
+
 // The box for this member.
 WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7) {
     char buff[64];
@@ -59,23 +75,10 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->HPBar->SetHeight(10);
     this->HPBar->SetCoords(220, 27);
     this->Link(this->HPBar);
-    // PORT (Jeremy, 2026-12-13): a mod's mark at the rope's HitPoints end (his red potion), left of the rope and
-    // centred on its height; drawn at its own shape, PORT_ROPE_ICON_H game px tall
-    this->portHpIcon = NULL;
-    if (Port_ModHasPicture(PORT_PICTURE_ROPE_HP)) {
-        WidgetBorg8* icon = WidgetB8(PORT_PICTURE_ROPE_HP);
-        if (icon && icon->borg8) {
-            float aspect = (float)icon->borg8->dat.Width / icon->borg8->dat.Height;
-            s16 h = PORT_ROPE_ICON_H;
-            s16 w = (s16)(h * aspect + 0.5f);
-            icon->SetWidth(w);
-            icon->SetHeight(h);
-            icon->SetColor(0xFF, 0xFF, 0xFF, 0xFF);
-            icon->SetCoords(220 - w - 1, 27 + 5 - h / 2);   // (the rope: 220, 27, 10 tall)
-            this->Link(icon);
-            this->portHpIcon = icon;
-        }
-    }
+    // PORT (Jeremy, 2026-12-13): a mod's marks at the rope's ends (his red potion left: HitPoints; his green one
+    // right: Stamina), outside the rope and centred on its height; each drawn at its own shape
+    this->portHpIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_HP, false);
+    this->portStamIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_STAM, true);
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
     this->portChara = chara;
     this->portStamina = NULL;
@@ -213,7 +216,8 @@ u8 WidgetHealthGold::Tick() {
         s->boundY1 = this->HPBar->boundY1;
         s->col.A = this->HPBar->col.A;
     }
-    if (this->portHpIcon) this->portHpIcon->col.A = this->HPBar->col.A;   // PORT: fades with the rope
+    if (this->portHpIcon) this->portHpIcon->col.A = this->HPBar->col.A;   // PORT: the marks fade with the rope
+    if (this->portStamIcon) this->portStamIcon->col.A = this->HPBar->col.A;
     return TickChildren();
 }
 
