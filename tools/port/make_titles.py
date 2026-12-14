@@ -81,7 +81,8 @@ CAL_TINT = (128, 80, 56)           # (the old numbers' brown)
 CAL_MARKER_XOFF1 = {4, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 23, 26, 28, 29}
 # Jeremy's quest icons (his drawings, as they are: 72 x 72 PNGs, 9 game px at 8x), when the files are there:
 # pictures only a mod has (port/mods.h: PORT_PICTURE_QUEST_MAIN, _SIDE)
-QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/quest_side.png", 20010, "QuestSide")]
+QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/quest_side.png", 20010, "QuestSide"),
+               ("out/icons/rope_hp.png", 20011, "RopeHP")]
 PARTY_BG = 217
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
 PARTY_WORDS = [
