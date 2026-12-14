@@ -46,6 +46,7 @@ class WidgetHealthGold: public WidgetMenu{
     WidgetBorg8* portHpIcon;    // PORT: a mod's mark at the rope's HitPoints end (Jeremy's red potion), or NULL
     WidgetBorg8* portStamIcon;  // PORT: and at its Stamina end (his green potion), or NULL
     WidgetBorg8* portRingIcon;  // PORT: and at the split, in the notch's place (his iron ring; BATTLE INFO), or NULL
+    WidgetBorg8* portRingBroken;   // PORT: his broken ring, at the HitPoints' end when no Stamina is left, or NULL
     CharSheet* portChara;       // PORT (N6): whose bar it is
     WidgetHealthGold(CharSheet* chara);
     ~WidgetHealthGold();

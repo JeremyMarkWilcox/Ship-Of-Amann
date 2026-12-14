@@ -86,6 +86,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->portChara = chara;
     this->portStamina = NULL;
     this->portRingIcon = NULL;
+    this->portRingBroken = NULL;
     // (U72: the rope itself in the stamina colour, not a flat band: a grey copy of the rope, tinted; U72b: a child
     // after the bar, so it is clipped with the page and fades with the bar)
     if (Port_BattleInfoOn()) {
@@ -105,6 +106,9 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
             // placed each Tick, hidden where the notch would be
             this->portRingIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_RING, ropeW, false);
             if (this->portRingIcon) this->portRingIcon->col.A = 0;
+            // (Jeremy, 2026-12-14: no Stamina left: a broken ring, not none, so it reads as a cue, not a bug)
+            this->portRingBroken = PortRopeIcon(this, PORT_PICTURE_ROPE_RING_BROKEN, ropeW, false);
+            if (this->portRingBroken) this->portRingBroken->col.A = 0;
         }
     }
     sprintf(buff, "%u", Entity::GetLevel(chara));
@@ -224,6 +228,12 @@ u8 WidgetHealthGold::Tick() {
             ring->SetCoords(at - ring->GetWidth() / 2, ring->posY);
             ring->col.A = shown ? this->HPBar->col.A : 0;
             s->boundX0 = s->boundX1 = at;
+        }
+        if (WidgetBorg8* broken = this->portRingBroken) {   // PORT: no Stamina left: the broken ring at the HP's end
+            bool none = stamW < 1.0f && this->HpPercent >= 1;
+            s16 end = this->HPBar->posX + this->HpPercent;
+            broken->SetCoords(end - broken->GetWidth() / 2, broken->posY);
+            broken->col.A = none ? this->HPBar->col.A : 0;
         }
         s->boundY0 = this->HPBar->boundY0;
         s->boundY1 = this->HPBar->boundY1;
