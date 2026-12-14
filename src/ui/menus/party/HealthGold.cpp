@@ -60,8 +60,7 @@ static WidgetBorg8* PortRopeIcon(WidgetMenu* page, s32 index, s16 ropeW, bool ri
     icon->SetWidth(w);
     icon->SetHeight(h);
     icon->SetColor(0xFF, 0xFF, 0xFF, 0xFF);
-    // (right: past the rope as drawn, its picture's own width (77), not HP_BAR_WIDTH: the faded rope ends there;
-    // Jeremy's report 2026-12-13-213540)
+    // (right: past a full rope, as far from it as the left one: Jeremy's report 2026-12-13-222108)
     icon->SetCoords(right ? 220 + ropeW + 1 : 220 - w - 1, 27 + 5 - h / 2);
     page->Link(icon);
     return icon;
@@ -79,7 +78,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->Link(this->HPBar);
     // PORT (Jeremy, 2026-12-13): a mod's marks at the rope's ends (his red potion left: HitPoints; his green one
     // right: Stamina), outside the rope and centred on its height; each drawn at its own shape
-    s16 ropeW = this->HPBar->borg8 ? this->HPBar->borg8->dat.Width : HP_BAR_WIDTH;
+    s16 ropeW = HP_BAR_WIDTH;   // (a full rope's length: the faded rope behind is only the lost HP, Jeremy)
     this->portHpIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_HP, ropeW, false);
     this->portStamIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_STAM, ropeW, true);
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
