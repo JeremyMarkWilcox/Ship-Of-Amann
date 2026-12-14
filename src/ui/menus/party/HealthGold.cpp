@@ -26,6 +26,7 @@
 #include "port/battle_info.h"   // PORT (N6)
 #include "gameclasses/CharStats.h"
 #include "port/mods.h"   // PORT: the numbers' size with a mod's party page
+#include "port/port_log.h"
 #include "borg/Borgindecies.h"
 #include <vector>
 
@@ -235,6 +236,14 @@ u8 WidgetHealthGold::Tick() {
 
 // Draws the children.
 Gfx* WidgetHealthGold::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
+    // PORT (Jeremy's report 2026-12-14-174248: the green potion cut off in a shop): the span it is drawn within, in
+    // the log when it stops short of the page's edge (the rope's marks reach x 310)
+    static s16 lastX0 = -32768, lastX1 = -32768;
+    if ((x0 != lastX0 || x1 != lastX1) && x1 > 290 && x1 < SCREEN_WIDTH) {   // (short of the page's edge only)
+        lastX0 = x0;
+        lastX1 = x1;
+        Port_Log("party page: the HitPoints box drawn within x %d to %d", x0, x1);
+    }
     RENDERCHILDREN();
 }
 

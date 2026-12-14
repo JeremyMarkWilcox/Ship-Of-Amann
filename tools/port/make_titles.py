@@ -12,6 +12,7 @@ them), and each title at 4x to out/titles/. Needs Pillow, and numpy and OpenCV f
 """
 import argparse
 import json
+import glob
 import os
 import struct
 import zipfile
@@ -551,6 +552,24 @@ def main():
             data = struct.pack(">HHHHII", 1, gw, gh, k, 0, 16) + icon.tobytes()
             z.writestr(f"borg/{b}.b8", data)
             files.append({"borg": b, "bytes": len(data), "name": name + f" (Jeremy's, {k}x)", "path": f"borg/{b}.b8", "type": 8})
+        # Jeremy's redrawn pictures in place of the game's (out/icons/items/<borg>_<name>.png): any whole multiple of
+        # the original's size (64x64 for a 16x16 icon: 4x)
+        for path in sorted(glob.glob("out/icons/items/*.png")):
+            stem = os.path.basename(path)[:-4]
+            b, _, name = stem.partition("_")
+            if not b.isdigit():
+                continue
+            b = int(b)
+            _, ow, oh = struct.unpack(">HHH", borg(rom, b)[:6])
+            pic = Image.open(path).convert("RGBA")
+            k = pic.width // ow
+            if k < 1 or pic.size != (ow * k, oh * k) or k > 8:
+                print(f"{path}: {pic.size} is not a whole multiple (1-8) of {ow}x{oh}: skipped")
+                continue
+            data = struct.pack(">HHHHII", 1, ow, oh, k, 0, 16) + pic.tobytes()
+            z.writestr(f"borg/{b}.b8", data)
+            files.append({"borg": b, "bytes": len(data), "name": (name or str(b)) + f" (Jeremy's, {k}x)",
+                          "path": f"borg/{b}.b8", "type": 8})
         for path, b, name in HD_PICTURES:
             if not os.path.exists(path):
                 continue
