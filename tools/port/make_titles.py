@@ -84,6 +84,8 @@ CAL_MARKER_XOFF1 = {4, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 23, 26, 28, 29}
 QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/quest_side.png", 20010, "QuestSide"),
                ("out/icons/rope_hp.png", 20011, "RopeHP"), ("out/icons/rope_stam.png", 20012, "RopeStamina"),
                ("out/icons/rope_ring.png", 20013, "RopeRing")]
+HD_PICTURES = [("out/title_hd/TitleCard_4x.png", 259, "TitleCard"),   # (cleaned-up copies of the originals,
+               ("out/title_hd/TitleCardShadow_4x.png", 260, "TitleCardShadow")]   # 4x; packed if present)
 PARTY_BG = 217
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
 PARTY_WORDS = [
@@ -549,6 +551,14 @@ def main():
             data = struct.pack(">HHHHII", 1, gw, gh, k, 0, 16) + icon.tobytes()
             z.writestr(f"borg/{b}.b8", data)
             files.append({"borg": b, "bytes": len(data), "name": name + f" (Jeremy's, {k}x)", "path": f"borg/{b}.b8", "type": 8})
+        for path, b, name in HD_PICTURES:
+            if not os.path.exists(path):
+                continue
+            pic = Image.open(path).convert("RGBA")
+            k = 4
+            data = struct.pack(">HHHHII", 1, pic.width // k, pic.height // k, k, 0, 16) + pic.tobytes()
+            z.writestr(f"borg/{b}.b8", data)
+            files.append({"borg": b, "bytes": len(data), "name": name + f" ({k}x)", "path": f"borg/{b}.b8", "type": 8})
         cal, cw, ch = calendar_page(font, rom)
         cal.save("out/titles/PauseBGMap_4x.png")
         data = struct.pack(">HHHHII", 1, cw, ch, 4, 0, 16) + cal.tobytes()

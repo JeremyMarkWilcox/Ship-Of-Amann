@@ -4,7 +4,7 @@
 // Shows the screens before the title menu, one after another:
 //   5 Expansion Pak note -> 4 copyright text -> 1 spinning N64 logo
 //   -> 2 THQ logo -> 3 H2O logo -> 0 done.
-// Each screen fades in, stays for a while, then fades out (Timer). The state
+// Each screen fades in, stays for a while, then fades out (Timer). PORT: a press or a click skips them all. The state
 // number lives in gGlobals.titleSplashVars.state.
 // The retail game has no version text (ShowVersion) and no "code segment
 // too big" warning; those are in the debug build only.
@@ -22,6 +22,7 @@
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/boot.h"         // PORT: the splash skip
 #include "port/image2d.h"      // PORT: the 2D filter's kinds (stage F)
+#include "port/mouse_menu.h"   // PORT: a click skips the splash screens
 
 // how fast a screen fades in and out (alpha change per controller tick)
 #define FADE_STEP 15
@@ -29,6 +30,13 @@
 // Start and end of the copyright string table in the cartridge ROM (set by the linker).
 static u8* const copyright_ROM_START = ROM_PTR(u8, copyright_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 static u8* const copyright_ROM_END = ROM_PTR(u8, copyright_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
+
+// PORT (Jeremy, 2026-12-13): A, B, Start or a click anywhere skips the splash screens: the one showing fades out
+// at once and the title follows (the original could not be skipped). Set by Press, read by Timer, reset by Load.
+static bool sPortSkipAll = false;
+static void PortSplashPress(const controller_aidyn* input) {
+    if (input && (input->pressed & (0x8000 | 0x4000 | 0x1000))) sPortSkipAll = true;   // (A, B, Start)
+}
 
 // Fade one splash screen in, hold it for `showTime` ticks, then fade it out.
 // When it is gone, `*nextState` becomes `next`. `alpha2` (optional) fades in
@@ -39,6 +47,7 @@ void TitleSplash::Timer(u16* fadeState, u8* alpha, u8* alpha2, u32 showTime, u8*
     s16 a = *alpha;
     u16 state = *fadeState;
     if (alpha2) a2 = *alpha2;
+    if (sPortSkipAll && state != 2) state = 2;   // PORT: skipped: fade out now
     switch (state) {
         case 0:  // fading in
             a += FADE_STEP;
@@ -58,9 +67,9 @@ void TitleSplash::Timer(u16* fadeState, u8* alpha, u8* alpha2, u32 showTime, u8*
             if (a <= 0) {
                 splashscreen_fadeTimer++;
                 a = 0;
-                if (splashscreen_fadeTimer >= 20) {
+                if (splashscreen_fadeTimer >= (sPortSkipAll ? 1 : 20)) {   // PORT: no black pause when skipped
                     state = 0;
-                    *nextState = next;
+                    *nextState = sPortSkipAll ? 0 : next;   // PORT: skipped: straight to the title
                 }
             }
             break;
@@ -101,6 +110,7 @@ void TitleSplash::N64Free() {
 // Load everything the splash screens need.
 void TitleSplash::Load() {
     gGlobals.titleSplashVars.state = 5;
+    sPortSkipAll = false;   // PORT
     gGlobals.titleSplashVars.thqBorg8 = loadBorg8(BORG8_LogoTHQ);
     gGlobals.titleSplashVars.h20Borg8 = loadBorg8(BORG8_LogoH2O);
     if (gExpPakFlag) {
@@ -136,6 +146,12 @@ u8 TitleSplash::Show(Gfx** gfx) {
         if (Port_SkipSplash()) gGlobals.titleSplashVars.state = 0;   // PORT: straight to the title (port/boot.h)
     }
     u8 running = true;
+    // PORT: the whole window is a target while a screen shows: a click is A (wide pictures: the sides too)
+    if (gGlobals.titleSplashVars.state != 0) {
+        Port_MouseModalBegin();
+        Port_MouseTarget(PORT_MOUSE_BUTTON, nullptr, 0x8000, -1000.0f, -1000.0f, 1000.0f, 1000.0f);
+        Port_MouseModalEnd();
+    }
     *gfx = Graphics::SomeOtherInit(*gfx, FULL_SCREENSPACE, 0, 0, 0, 0);
     // (the cases are in the original's order)
     switch (gGlobals.titleSplashVars.state) {
@@ -186,6 +202,7 @@ u8 TitleSplash::ExpansionPak(Gfx** gfx) {
     controller_aidyn* input;
     while (Controller::GetInput(&input, 0)) {
         Controller::GetDelay(0);
+        PortSplashPress(input);   // PORT
         Timer(&splashscreen_exppakdatA, &sSplashExpPakAlpha, NULL, 30, &state, 4);
     }
     Borg8(&g, sSplashExpPakAlpha, sSplashExpPak);
@@ -209,6 +226,7 @@ u8 TitleSplash::Copyright(Gfx** gfx) {
     controller_aidyn* input;
     while (Controller::GetInput(&input, 0)) {
         Controller::GetDelay(0);
+        PortSplashPress(input);   // PORT
         Timer(&sSplashCopyrightState, &sSplashCopyrightGray, NULL, 120, &state, 1);
     }
     RSPFUNC6(g);
@@ -257,6 +275,7 @@ u8 TitleSplash::N64Logo(Gfx** gfx) {
     look.z = -n64LogoVec3.z;
     while (Controller::GetInput(&input, 0)) {
         Controller::GetDelay(0);
+        PortSplashPress(input);   // PORT
         Timer(&sSplashN64state, &sSplashN64Alpha, NULL, 120, &state, 2);
         N64LogoRot += 2.0;
     }
@@ -278,6 +297,7 @@ u8 TitleSplash::THQLogo(Gfx** gfx) {
     controller_aidyn* input;
     while (Controller::GetInput(&input, 0)) {
         Controller::GetDelay(0);
+        PortSplashPress(input);   // PORT
         Timer(&gSplashTHQTimer, &sSplashTHQAlpha, NULL, 120, &state, 3);
     }
     Borg8(&g, sSplashTHQAlpha, gGlobals.titleSplashVars.thqBorg8);
@@ -293,6 +313,7 @@ u8 TitleSplash::H2OLogo(Gfx** gfx) {
     controller_aidyn* input;
     while (Controller::GetInput(&input, 0)) {
         Controller::GetDelay(0);
+        PortSplashPress(input);   // PORT
         Timer(&gSplashH2OTimer, &h20LogoAlpha, NULL, 120, &state, 0);
     }
     Borg8(&g, h20LogoAlpha, gGlobals.titleSplashVars.h20Borg8);
