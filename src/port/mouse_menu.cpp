@@ -19,6 +19,7 @@
 #include "ui/font.h"                 // (U64) BACK
 #include "borg/borg8.h"              // (U64) its plate
 #include "port/shadow_plate.h"       // (U69)
+#include "port/enhance.h"            // the haggle's note
 #include "game/title/titleScreen.h"  // (U64) the title's first menus: no BACK
 #include <cstdlib>
 #include <deque>
@@ -420,6 +421,7 @@ static bool BackUseless() {
 Gfx* Port_MouseBackDraw(Gfx* g) {
     if (sBackDrawn) return g;
     sBackDrawn = true;
+    g = Port_HaggleNoteDraw(g);   // (Jeremy, 2026-12-14: once a frame, over the shop)
     bool show = sShown && !BackUseless() && font_pointer;
     if (show != sBackShown)
         Port_Log("mouse: BACK %s (pointer %d, game state %d, title %d)", show ? "shown" : "hidden", (int)sShown,

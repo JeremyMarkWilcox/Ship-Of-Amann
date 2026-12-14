@@ -120,6 +120,11 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level);
 // the Stamina (15 - skill). " " at an even trade or with the row ORIGINAL. (The game's font has no % glyph, and the
 // value line's room ends at the panel's edge: hence words, on a line of their own, at most 20 characters.)
 const char* Port_PriceDetailsNote(bool selling);
+// (Jeremy, 2026-12-14) STAMINA COSTS SHOWN: what a shop's haggle cost, at the top of the screen for a few seconds as
+// the shop opens ("Rheda haggled: -14 Stamina"), not in the value line. Set by Party::Barter; drawn once a frame by
+// the widget handler (port/mouse_menu.cpp), only while the shop is open.
+void Port_HaggleNoteSet(const char* who, int cost, bool tired);
+Gfx* Port_HaggleNoteDraw(Gfx* g);
 extern bool gPortBarterTired;   // Party::Barter: the best Merchant couldn't pay the Stamina (the shop's full markup)
 u32 Port_EnhanceIngredientCost(u8 potion);   // its recipe's ingredients at list price; 0 if it has no recipe
 

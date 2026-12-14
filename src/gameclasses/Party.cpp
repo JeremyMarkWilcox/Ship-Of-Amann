@@ -800,7 +800,11 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
                 s32 s = m->Skills->getModdedSkill(SKILL_Merchant);
                 if (s && nextSkill <= s && CharStats::getModded(m->Stats, STAT_STAM) >= 15 - s) { nextSkill = s; next = j; }
             }
-            if (next == MAXPARTY) { gPortBarterTired = true; return merchSkill * 0.05f; }
+            if (next == MAXPARTY) {
+                gPortBarterTired = true;
+                Port_HaggleNoteSet(member->name, cost, true);   // PORT (Jeremy, 2026-12-14): said at the top
+                return merchSkill * 0.05f;
+            }
             Port_Log("haggle: %s too tired (needs %d): %s haggles (Merchant %d)", member->name, cost, Members[next]->name, nextSkill);
             member = Members[next];
             bestSkill = nextSkill;
@@ -808,6 +812,7 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
             gPortBarterCost = cost;
         }
         Entity::DecreaseHP(member, cost);
+        Port_HaggleNoteSet(member->name, cost, false);   // PORT (Jeremy, 2026-12-14): said at the top
         return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
     }
     return merchSkill * 0.05f;

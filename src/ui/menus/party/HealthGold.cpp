@@ -244,6 +244,9 @@ u8 WidgetHealthGold::Tick() {
         s->boundY0 = this->HPBar->boundY0;
         s->boundY1 = this->HPBar->boundY1;
         s->col.A = this->HPBar->col.A;
+        // PORT (Jeremy's report 2026-12-14-182932: a line showed behind the broken ring): bounds of no width still
+        // draw a column; a notch not wanted (none, or a mod's ring in its place) is see-through instead
+        if (!shown || this->portRingIcon) s->col.A = 0;
     }
     if (this->portHpIcon) this->portHpIcon->col.A = this->HPBar->col.A;   // PORT: the marks fade with the rope
     if (this->portStamIcon) this->portStamIcon->col.A = this->HPBar->col.A;

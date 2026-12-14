@@ -17,6 +17,8 @@
 #include "gameclasses/party.h"
 #include "combat/CombatStruct.h"
 #include "port/battle_info.h"   // PORT (U103): gPortBarterCost
+#include "port/shadow_plate.h"   // (the haggle's note)
+#include "ui/font.h"
 
 namespace {
 
@@ -456,7 +458,8 @@ const char* Port_PriceDetailsNote(bool selling) {
     float b = gBarterFloat;
     // PORT (U104): STAMINA COSTS SHOWN: what the haggle cost the best Merchant as the shop opened ("-12 Stamina"), or
     // what it would have ("Too tired: needs 12 Stamina"), with PRICE DETAILS or without it
-    bool stamina = Port_Enhanced(PORT_ENH_STAMINA_COSTS) && gPortBarterCost > 0;
+    // (Jeremy, 2026-12-14: the Stamina part moved to a note at the top of the screen: Port_HaggleNoteSet)
+    bool stamina = false;
     if (!Port_Enhanced(PORT_ENH_PRICE_DETAILS)) {
         if (stamina) {
             if (gPortBarterTired) snprintf(text, sizeof text, "Too tired: needs %d Stamina", gPortBarterCost);
@@ -487,4 +490,42 @@ const char* Port_PriceDetailsNote(bool selling) {
         Port_Log("price details: \"%s\" (%s, factor %.2f)", text, selling ? "selling" : "buying", b);
     }
     return text;
+}
+
+// ---- (Jeremy, 2026-12-14) the haggle's note at the top of the screen ----
+namespace {
+char sHaggleNote[64];
+int sHaggleFrames = 0;   // frames still to show (the last 30 fade out)
+bool sHaggleShown = false;   // drawn over the shop yet
+}
+
+void Port_HaggleNoteSet(const char* who, int cost, bool tired) {
+    if (!Port_Enhanced(PORT_ENH_STAMINA_COSTS) || cost <= 0) return;
+    if (tired) snprintf(sHaggleNote, sizeof sHaggleNote, "Too tired to haggle: needs %d Stamina", cost);
+    else snprintf(sHaggleNote, sizeof sHaggleNote, "%s haggled: -%d Stamina", who ? who : "The party", cost);
+    sHaggleFrames = 180;
+    sHaggleShown = false;
+    Port_Log("haggle note: \"%s\"", sHaggleNote);
+}
+
+Gfx* Port_HaggleNoteDraw(Gfx* g) {
+    if (sHaggleFrames <= 0) return g;
+    if (gGlobals.gameStateA != GameStateA_7) {   // (not yet open: wait; the shop closed: the note goes with it)
+        if (sHaggleShown) sHaggleFrames = 0;
+        return g;
+    }
+    sHaggleShown = true;
+    if (!font_pointer) return g;
+    u8 alpha = sHaggleFrames < 30 ? (u8)(sHaggleFrames * 255 / 30) : 255;
+    sHaggleFrames--;
+    const float scale = 0.8f;
+    int w = Font::GetWidthScaled(font_pointer, sHaggleNote, scale);
+    int x0 = 160 - w / 2 - 6, y0 = 6, x1 = 160 + w / 2 + 6, y1 = y0 + 14;
+    g = Port_ShadowPlate(g, x0, y0, x1, y1, (u8)(alpha * 220 / 255));
+    font_pointer->col.R = 240;
+    font_pointer->col.G = 240;
+    font_pointer->col.B = 240;
+    font_pointer->col.A = alpha;
+    Font::PrintMain(font_pointer, &g, sHaggleNote, x0 + 6, y0 + 4, 0, 320, 0, 0, 320, 240, scale, scale);
+    return g;
 }
