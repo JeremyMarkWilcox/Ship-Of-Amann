@@ -84,6 +84,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->portStamIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_STAM, ropeW, true);
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
     this->portChara = chara;
+    this->portShownHp = Entity::getHPCurrent(chara);
     this->portStamina = NULL;
     this->portRingIcon = NULL;
     this->portRingBroken = NULL;
@@ -152,6 +153,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
         fades->Tick(10);
     }
     this->portChara = chara;   // PORT (N6)
+    this->portShownHp = Entity::getHPCurrent(chara);
     float ratio = (float)Entity::getHPCurrent(chara) / Entity::getHPMax(chara);
     s16 width = ratio * this->HPBar->GetWidth();
     if (this->HpPercent != width) fades->AddItem(new GuiAnimatorS16(&this->HpPercent, width, FADE_TIME, &double_array_0));
@@ -210,6 +212,10 @@ void WidgetHealthGold::Update(CharSheet* chara) {
 
 // Run the fades and cut the bar to its length.
 u8 WidgetHealthGold::Tick() {
+    // PORT (Jeremy's report 2026-12-14-182633): HP that changed with the page open (a shop's haggle takes the best
+    // Merchant's Stamina as it opens, after this box was made) moved the ring but not the numbers or the rope
+    if (this->portChara && !this->aniManage.present && Entity::getHPCurrent(this->portChara) != this->portShownHp)
+        this->Update(this->portChara);
     this->aniManage.Tick(1);
     this->HPBar->boundX0 = this->HPBar->posX;
     this->HPBar->boundX1 = this->HPBar->posX + this->HpPercent;

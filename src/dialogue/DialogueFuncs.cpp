@@ -19,6 +19,35 @@
 #include "dialogue/dialoug.h"
 #include "ui/widgets/Utilities.h"
 #include "engine/Controller.h"
+#include "borg/borg13.h"
+#include "port/port_log.h"
+
+// PORT (Jeremy, 2026-12-14, report 2026-12-14-181420): a shopkeeper's or trainer's "buy or train?" answers had no
+// way out (B does nothing in a conversation; the BACK on screen did nothing): a last answer, PORT_ANSWER_LEAVE, ends
+// the conversation as the script's own "end" command does. Only where an answer leads to a shop or lessons.
+#define PORT_ANSWER_LEAVE 0xFFFE   // (an answer's line is a u8: never this)
+static const char* const kPortLeaveText = "Nothing for now.";
+
+// Does line `line` end the conversation itself (an answer that is already a way out)?
+static bool PortEndsTalk(Borg13Data* dat, u32 line) {
+    if (!dat || !dat->commands_pointer || line >= dat->CmdCount) return false;
+    const borg13command& c = dat->commands_pointer[line];
+    for (int k = 0; k < 4; k++)
+        if (c.ops[k].com == B13Com_EndDialoug) return true;
+    return false;
+}
+
+// Does line `line` (or a line under it, `depth` deep) open a shop or lessons?
+static bool PortLeadsToShop(Borg13Data* dat, u32 line, int depth) {
+    if (!dat || !dat->commands_pointer || line >= dat->CmdCount) return false;
+    const borg13command& c = dat->commands_pointer[line];
+    for (int k = 0; k < 4; k++)
+        if (c.ops[k].com == B13Com_Shop || c.ops[k].com == B13Com_Train) return true;
+    if (depth <= 0) return false;
+    for (int i = 0; i < 8 && c.children[i] != 0xFF; i++)
+        if (PortLeadsToShop(dat, c.children[i], depth - 1)) return true;
+    return false;
+}
 
 // Make the box's widgets for dialogue type `type` (2 and 4: big boxes with
 // background `bg`).
@@ -187,6 +216,11 @@ bool DialougeClass::ChooseAnswer(BaseWidget* w) {
     // line came out as 92 of Sholeh's 61 and its "text" overran the text box, over her animation: a crash)
     u16 chosen = w ? w->varU16 : 0;
     ClearScrollMenu();
+    if (chosen == PORT_ANSWER_LEAVE) {   // PORT: "Nothing for now.": the conversation ends (the box is freed)
+        Port_Log("dialogue: left with the added answer");
+        dialougemode_0x90_funcs3(GameStateA_1, inst, borg_13_dat);
+        return false;
+    }
     if (sameSpeakerNext == 0) {
         if (inst->nextNode != 0xFF) NextDialogStep(inst, borg_13_dat, inst->nextNode);   // a script jump
         else NextDialogStep(inst, borg_13_dat, chosen);   // the chosen answer's line
@@ -253,9 +287,19 @@ bool DialougeClass::Setup() {
         if ((inst->diags[1].next != 0xFF && !sameSpeaker) || sameSpeakerNext) {
             // the answers, in a list above the bottom
             sub->scrollMenu->boundX0 = sub->scrollMenu->posX = sub->text->boundX0 + 10;
-            for (int i = 1; inst->diags[i].next != 0xFF && i < 9; i++) {
+            bool portShop = false, portOut = false;
+            int i = 1;
+            for (; inst->diags[i].next != 0xFF && i < 9; i++) {
                 BaseWidget* answer = WText(inst->diags[i].txt);
                 answer->varU16 = inst->diags[i].next;
+                answer->varU8 = i;
+                sub->scrollMenu->Append(answer);
+                if (!sameSpeakerNext && PortLeadsToShop(borg_13_dat, inst->diags[i].next, 2)) portShop = true;
+                if (PortEndsTalk(borg_13_dat, inst->diags[i].next)) portOut = true;
+            }
+            if (portShop && !portOut && i < 9) {   // PORT: the way out (above)
+                BaseWidget* answer = WText(kPortLeaveText);
+                answer->varU16 = PORT_ANSWER_LEAVE;
                 answer->varU8 = i;
                 sub->scrollMenu->Append(answer);
             }

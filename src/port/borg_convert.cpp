@@ -14,6 +14,7 @@
 #include "port/rom_records.h"
 #include "lib/stringN64.h"   // bzero
 #include "port/mods.h"      // (E4)
+#include "port/port_log.h"
 
 #define FILENAME "./src/n64borg.cpp"   // the heap's records name the game's loader, as before
 
@@ -64,9 +65,13 @@ void Port_SwapBorgListing(BorgListing* l) {
 
 // Unpack file `index` into a scratch allocation (freed by the caller); *n64Size: its size. A mod's version of the
 // file (port/mods.h) is used instead of the ROM's when one is installed.
-static u8* Unpack(s32 index, const BorgListing* listing, u32 line, size_t* n64Size) {
+// `fromMod`: set to whether a mod's file was used; `useMods` false: the ROM's own, always.
+static u8* Unpack(s32 index, const BorgListing* listing, u32 line, size_t* n64Size, bool* fromMod = nullptr,
+                  bool useMods = true) {
     std::vector<u8> mod;
-    if (Port_ModBorgFile(index, listing->Type, &mod)) {
+    if (fromMod) *fromMod = false;
+    if (useMods && Port_ModBorgFile(index, listing->Type, &mod)) {
+        if (fromMod) *fromMod = true;
         u8* n64 = (u8*)HALLOC(mod.size(), line);
         memcpy(n64, mod.data(), mod.size());
         *n64Size = mod.size();
@@ -79,14 +84,35 @@ static u8* Unpack(s32 index, const BorgListing* listing, u32 line, size_t* n64Si
     return n64;
 }
 
+// PORT (Jeremy's crash 2026-12-14-182047: a mod rebuilt while the game ran, the archive's index stale): a mod's
+// file the converter can't take is logged once and the game's own is used, rather than stopping the game. A
+// picture only a mod has (PORT_PICTURE_FIRST and up: no ROM file behind it) still stops it.
+static bool RomFallback(s32 index, bool fromMod, const char* why) {
+    if (!fromMod || index >= PORT_PICTURE_FIRST) return false;
+    static std::vector<s32> logged;
+    bool seen = false;
+    for (s32 i : logged) seen = seen || i == index;
+    if (!seen) {
+        logged.push_back(index);
+        Port_Log("mods: Borg file %d from a mod can't be used (%s): the game's own instead", index, why);
+    }
+    return true;
+}
+
 size_t Port_BorgDataSize(s32 index, const BorgListing* listing) {
     const PortBorgConverter* conv = ConverterFor(listing);
     if (!conv) Reject(index, listing->Type, "no converter", "a Borg type without a converter");
     size_t n64Size;
-    u8* n64 = Unpack(index, listing, __LINE__, &n64Size);
+    bool fromMod;
+    u8* n64 = Unpack(index, listing, __LINE__, &n64Size, &fromMod);
     char why[160] = "";
     size_t size = conv->pcSize(n64, n64Size, why, sizeof why);
     HFREE(n64, __LINE__);
+    if (size == 0 && RomFallback(index, fromMod, why)) {
+        n64 = Unpack(index, listing, __LINE__, &n64Size, nullptr, false);
+        size = conv->pcSize(n64, n64Size, why, sizeof why);
+        HFREE(n64, __LINE__);
+    }
     if (size == 0) Reject(index, listing->Type, conv->name, why);
     return size;
 }
@@ -99,9 +125,15 @@ u8* Port_LoadBorgFile(s32 index, const BorgListing* listing, size_t headerBytes,
         Reject(index, listing->Type, "no converter", "a Borg type without a converter (types 0, 10 and 14 have no files)");
     }
     size_t n64Size;
-    u8* n64 = Unpack(index, listing, line, &n64Size);
+    bool fromMod;
+    u8* n64 = Unpack(index, listing, line, &n64Size, &fromMod);
     char why[160] = "";
     size_t dataSize = conv->pcSize(n64, n64Size, why, sizeof why);
+    if (dataSize == 0 && RomFallback(index, fromMod, why)) {   // PORT: the game's own picture instead
+        HFREE(n64, line);
+        n64 = Unpack(index, listing, line, &n64Size, nullptr, false);
+        dataSize = conv->pcSize(n64, n64Size, why, sizeof why);
+    }
     if (dataSize == 0) {
         HFREE(n64, line);
         Reject(index, listing->Type, conv->name, why);

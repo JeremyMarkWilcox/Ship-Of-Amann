@@ -462,6 +462,17 @@ void OnTerminate() {
     std::abort();
 }
 
+#ifdef _WIN32
+// (Jeremy, 2026-12-14: "the mouse doesn't show over the crash popup") The game hides Windows' pointer (it draws its
+// own, or none) and may hold it in the window: before a box the player must click, the system's arrow, free
+static void PointerForBox() {
+    ClipCursor(nullptr);
+    ReleaseCapture();
+    for (int i = 0; i < 64 && ShowCursor(TRUE) < 0; i++) {}   // (Windows counts hides: show until it shows)
+    SetCursor(LoadCursor(nullptr, IDC_ARROW));
+}
+#endif
+
 // Says where the report went and who to send it to (Windows: a box in front of the game, then the folder opened;
 // the console otherwise). The freeze watchdog is stopped first: a box waiting for OK is not a freeze (it wrote a
 // second, misleading report while the box sat behind the full-screen window).
@@ -480,6 +491,7 @@ void CrashMessage(const std::string& folder) {
         return;
     }
     if (HWND game = GetActiveWindow()) ShowWindow(game, SW_MINIMIZE);   // (a full-screen window hid the box)
+    PointerForBox();
     MessageBoxA(nullptr, text.c_str(), "Ship Of Amann crashed", MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
     if (!folder.empty()) ShellExecuteA(nullptr, "open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #else
@@ -755,7 +767,10 @@ void StartupError(const std::string& text, bool box) {
     Port_Log("%s", text.c_str());
     std::cerr << "Ship Of Amann: " << text << std::endl;
 #ifdef _WIN32
-    if (box) MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    if (box) {
+        PointerForBox();
+        MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    }
 #else
     (void)box;
 #endif

@@ -411,7 +411,10 @@ static bool BackUseless() {
         int state = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
         if (state == IntroM_StartGameMenu || state == IntroM_processIntoMenu) return true;
     }
-    return gGlobals.gameStateA == GameStateA_Dialog && isDialougeMode();
+    // (Jeremy's report 2026-12-14-181420: a shopkeeper's "buy or train?" answers showed BACK, which did nothing: a
+    // conversation on the map runs in game state 1, not GameStateA_Dialog; B never leaves one, in either)
+    // (not a shop or trainer the talk opened: game state 7 and others keep BACK)
+    return isDialougeMode() && (gGlobals.gameStateA == GameStateA_Dialog || gGlobals.gameStateA == GameStateA_1);
 }
 
 Gfx* Port_MouseBackDraw(Gfx* g) {
