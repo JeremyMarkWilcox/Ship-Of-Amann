@@ -32,7 +32,8 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 #define PORT_PICTURE_QUEST_MAIN 20009   // the quest guide's marks (Jeremy's icons, drawn as they are, 9 game px): a main
 #define PORT_PICTURE_QUEST_SIDE 20010   // step's (the crown) and a side step's (the sealed scroll); the map and the journal
 #define PORT_PICTURE_ROPE_HP 20011      // the party page's HitPoints rope: the mark at its HitPoints end (Jeremy's red
-#define PORT_PICTURE_ROPE_STAM 20012    // potion), at its Stamina end (his green potion); 20013 kept for the split's
+#define PORT_PICTURE_ROPE_STAM 20012    // potion), at its Stamina end (his green potion), and at the split between
+#define PORT_PICTURE_ROPE_RING 20013    // them, in the dark notch's place (his iron ring)
 bool Port_ModHasPicture(s32 index);
 // The picture a mod has for the heading `text` (by its words, any case), or -1: none (the text style is used).
 s32 Port_ModHeadingPicture(const char* text);

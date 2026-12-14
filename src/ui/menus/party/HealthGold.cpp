@@ -85,6 +85,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
     this->portChara = chara;
     this->portStamina = NULL;
+    this->portRingIcon = NULL;
     // (U72: the rope itself in the stamina colour, not a flat band: a grey copy of the rope, tinted; U72b: a child
     // after the bar, so it is clipped with the page and fades with the bar)
     if (Port_BattleInfoOn()) {
@@ -100,6 +101,10 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
             this->portStamina->SetColor(c.R, c.G, c.B, this->HPBar->col.A);
             this->portStamina->boundX0 = this->portStamina->boundX1 = 220;   // (nothing until the first Tick)
             this->Link(this->portStamina);
+            // PORT (Jeremy, 2026-12-13): a mod's iron ring in the notch's place (over it: the notch is then kept empty);
+            // placed each Tick, hidden where the notch would be
+            this->portRingIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_RING, ropeW, false);
+            if (this->portRingIcon) this->portRingIcon->col.A = 0;
         }
     }
     sprintf(buff, "%u", Entity::GetLevel(chara));
@@ -215,6 +220,11 @@ u8 WidgetHealthGold::Tick() {
         bool shown = stamW >= 1.0f && at > this->HPBar->posX;   // (no Stamina left, or nothing but Stamina: no notch)
         s->boundX0 = shown ? at - 1 : at;
         s->boundX1 = shown ? at + 1 : at;
+        if (WidgetBorg8* ring = this->portRingIcon) {   // PORT: the ring centred on the split; the notch left empty
+            ring->SetCoords(at - ring->GetWidth() / 2, ring->posY);
+            ring->col.A = shown ? this->HPBar->col.A : 0;
+            s->boundX0 = s->boundX1 = at;
+        }
         s->boundY0 = this->HPBar->boundY0;
         s->boundY1 = this->HPBar->boundY1;
         s->col.A = this->HPBar->col.A;
