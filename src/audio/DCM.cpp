@@ -306,9 +306,9 @@ ALMicroTime DCM::VoiceHandler(void *arg) {
                         vol = (chan->vol * entry->vol) >> 4;
                         dcmStruct2 *inst = &song->ptr0x18[chan->chanInd];
                         CHANNEL_PAN(entry, chan);
-                        // PORT: MUSIC NEW: a song whose OGG plays instead starts no voices of its own; the rest
-                        // of it runs as shipped (port/music_new.h)
-                        if (!Port_MusicMutes(i, entry->id))
+                        // PORT: MUSIC NEW: a song whose OGG plays instead starts none of its music notes (its
+                        // sound effects still play); the rest of it runs as shipped (port/music_new.h)
+                        if (!Port_MusicMutesNote(i, entry->id, chan->chanInd))
                             AddVoice(&chan->index, &chan->id, inst->instrumentDat, chan->samplePos,
                                      inst->sampleStart, inst->sampleEnd, inst->loops[3], chan->pitch,
                                      vol, pan, entry->steal);

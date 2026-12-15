@@ -3,10 +3,14 @@
 #include "port/music_new.h"
 #include "port/port_log.h"
 #include "port/script.h"
+#include "port/rom.h"
+#include "port/rom_offsets.h"
+#include "lib/decompress.h"
 
 #include "globals.h"
 #include "audio/SFX.h"
 #include "borg/borg12.h"
+#include "port/rom_records.h"   // Port_ReadBe32
 
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
@@ -38,6 +42,47 @@ void (*sSaver)(bool) = nullptr;
 std::map<u32, std::filesystem::path> sFiles;                       // song number -> its OGG
 std::map<u32, std::shared_ptr<std::vector<uint8_t>>> sData;        // read once, kept
 std::unordered_map<const Borg12Sub*, u32> sSongOf;                 // loadBorg12's songs
+std::unordered_map<const Borg12Sub*, std::vector<u32>> sSamplesOf; // their samples (Borg11 numbers), by instrument
+
+// The game's music songs (zones, battles, title, credits: the audio plan's index); every sample they play is music.
+constexpr u32 kMusicSongs[] = { 1445, 1451, 1460, 1465, 1475, 1481, 1483, 1486, 1490, 1493, 1495, 1497, 1503, 1509,
+                                1514, 1525, 1526, 1527, 1533, 1563, 1564, 1577, 1579, 1580, 1586, 1935, 1936 };
+std::set<u32> sMusicSamples;
+bool sMusicSamplesRead = false;
+
+// A Borg 12 file's sample numbers, read from the ROM (not the game's memory; a mod's copy isn't looked at).
+std::vector<u32> RomSongSamples(u32 index) {
+    std::vector<u32> out;
+    const u8* rom = Rom::Data();
+    if (!rom) return out;
+    size_t entry = borg_listings_OFFSET + 8 + (size_t)index * 16;
+    if (index >= Port_ReadBe32(rom + borg_listings_OFFSET) || entry + 16 > Rom::Size()) return out;
+    int16_t type = (int16_t)((rom[entry] << 8) | rom[entry + 1]);
+    int16_t comp = (int16_t)((rom[entry + 2] << 8) | rom[entry + 3]);
+    u32 packed = Port_ReadBe32(rom + entry + 4), size = Port_ReadBe32(rom + entry + 8);
+    size_t at = borg_files_OFFSET + Port_ReadBe32(rom + entry + 12);
+    if (type != 12 || at + packed > Rom::Size() || size > 0x100000) return out;
+    std::vector<u8> in(rom + at, rom + at + packed), file(size + 64);
+    u32 got = size;
+    if (comp == 0) file.assign(in.begin(), in.end());
+    else if (comp == 1) decompress_LZ01(in.data(), packed, file.data(), &got);
+    else decompress_LZB(in.data(), packed, file.data(), &got);
+    if (comp != 0) file.resize(got);
+    if (file.size() < 32) return out;
+    u32 list = Port_ReadBe32(file.data()), count = Port_ReadBe32(file.data() + 0x0C);
+    if (count > 256 || (size_t)list + 4ull * count > file.size()) return out;
+    for (u32 i = 0; i < count; i++) out.push_back(Port_ReadBe32(file.data() + list + 4 * i));
+    return out;
+}
+
+void ReadMusicSamples() {
+    if (sMusicSamplesRead) return;
+    sMusicSamplesRead = true;
+    for (u32 song : kMusicSongs)
+        for (u32 sample : RomSongSamples(song)) sMusicSamples.insert(sample);
+    Port_Log("music: the music songs play %zu samples; a replaced song's other notes (sound effects) still play",
+             sMusicSamples.size());
+}
 
 struct Stream {
     bool used = false;
@@ -136,13 +181,13 @@ bool Start(u8 slot, u32 id, u32 number, bool loop) {
     return true;
 }
 
-// The song's own notes stop (its voices); its slot keeps running.
+// The song's music notes playing now stop (its sound effects go on); its slot keeps running.
 void SilenceSong(u8 slot, u32 id) {
     DCM_struct* entry = gDCMManager.DCMStructPointer + slot;
     if (entry->active != 2 || entry->id != id) return;
     for (u32 i = 0; i < entry->borg12->channelCount; i++) {
         DCM_sub* chan = &entry->ptr0[i];
-        DCM::StopVoice(chan->index, chan->id);
+        if (Port_MusicMutesNote(slot, id, chan->chanInd)) DCM::StopVoice(chan->index, chan->id);
     }
 }
 
@@ -220,6 +265,12 @@ void Port_MusicNoteBorg12(Borg12Header* header, u32 index) {
     if (header && header->dat) sSongOf[&header->dat->sub] = index;
 }
 
+void Port_MusicNoteInstrument(Borg12Sub* song, u32 slot, u32 borg11) {
+    std::vector<u32>& v = sSamplesOf[song];
+    if (v.size() <= slot) v.resize(slot + 1, 0);
+    v[slot] = borg11;
+}
+
 void Port_MusicSongAdded(u8 slot, u32 id, Borg12Sub* song, u8 loop) {
     for (Stream& s : sStreams)   // (a slot taken again: whatever played there is over)
         if (s.used && s.slot == slot) Close(s);
@@ -233,7 +284,10 @@ void Port_MusicSongAdded(u8 slot, u32 id, Borg12Sub* song, u8 loop) {
             Port_Log("music: %05u (looping) plays as shipped%s", found->second, Active() ? ": no OGG for it" : "");
         return;
     }
-    if (Start(slot, id, found->second, loop)) Port_Log("music: %05u plays its OGG", found->second);
+    if (Start(slot, id, found->second, loop)) {
+        ReadMusicSamples();   // (once, before its first note)
+        Port_Log("music: %05u plays its OGG", found->second);
+    }
 }
 
 void Port_MusicSongRemoved(u8 slot, u32 id) {
@@ -245,6 +299,16 @@ bool Port_MusicMutes(u8 slot, u32 id) {
     for (const Stream& s : sStreams)
         if (s.used && s.slot == slot && s.id == id) return true;
     return false;
+}
+
+bool Port_MusicMutesNote(u8 slot, u32 id, u8 instrument) {
+    if (!Port_MusicMutes(slot, id)) return false;
+    ReadMusicSamples();
+    const Borg12Sub* song = gDCMManager.DCMStructPointer[slot].borg12;
+    auto samples = sSamplesOf.find(song);
+    if (samples == sSamplesOf.end() || instrument >= samples->second.size() || sMusicSamples.empty())
+        return true;   // (not known: all of it is replaced)
+    return sMusicSamples.count(samples->second[instrument]) != 0;
 }
 
 void Port_MusicMix(int16_t* buf, int32_t frames) {
