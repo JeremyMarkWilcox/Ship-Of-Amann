@@ -1,4 +1,4 @@
-// PORT (L9): hold Start for 3 seconds to skip a conversation to its next question. See include/port/dialog_skip.h.
+// PORT (L9): hold Start for 1.5 seconds to skip a conversation to its next question. See include/port/dialog_skip.h.
 #include "port/dialog_skip.h"
 #include "port/boot.h"
 #include "port/sched.h"   // (U93: the retraces a hold has lasted)
@@ -74,7 +74,7 @@ void Port_DialogSkipPad(u16* buttons) {
             sSkipping = true;
             sRead = 0;
             sHold = 0;
-            Port_Log("conversation skip: Start held 3 s, skipping to the next question");
+            Port_Log("conversation skip: Start held 1.5 s, skipping to the next question");
             if (AtQuestion()) Stop("a question");   // (already at one: nothing to skip)
         }
     } else sHold = 0;
