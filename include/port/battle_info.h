@@ -5,7 +5,7 @@
 // the stats list. Spells cost stamina (the spell's stamina - the cast level, at least 1) and an ingredient, told to the
 // player only after the cast fails. With the row SHOWN (PORT_ENH_BATTLE_INFO):
 //  - the battle's health bars (CombatDrawHealthbar, Gui.cpp) and the party menu's bar (WidgetHealthGold) draw the
-//    stamina slice in its own colour (pale blue, U72): none left = tired (hits x0.8, hit x1.15 easier, no spells);
+//    stamina slice in its own colour (a pale mint, 2026-12-14; pale blue before), with a mod's ring at the split (broken: none left) : none left = tired (hits x0.8, hit x1.15 easier, no spells);
 //  - the battle's spell menu (WidgetCombatSkills) lists every spell with its cost ("Fireball  14 ST  spice x3"),
 //    the ones the caster can't pay dimmed (the stamina, or an ingredient the pack lacks: those are listed too);
 //  - the spell panel (WidgetItemDetail(SpellInstance*)) says the stamina cost and how many of the ingredient the
@@ -23,6 +23,9 @@ bool Port_BattleInfoOn();
 void Port_BattleInfoStaminaColor(Color32* out);
 // (U105) The party page's notch in the health rope (where the Stamina part begins): the rope's braid, dark.
 void Port_BattleInfoNotchColor(Color32* out);
+// (2026-12-14) A mod's iron ring across a battle health bar at the Stamina split (`broken`: none left, at the HP's
+// top), centred at (cx, cy), tinted (r, g, b) for the screen's brightness. Nothing without the mod's pictures.
+Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b);
 // (U72) The party page's health rope (`bar`, BORG8_HealthBar, a mod's painted one too) in grey, its brightest at
 // white (an IA16 picture of the same size and HD factor, made once per picture and kept): drawn tinted in the stamina
 // colour over the rope's stamina part, the rope's braid kept. nullptr if it can't be read.

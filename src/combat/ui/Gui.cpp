@@ -528,6 +528,15 @@ Gfx * CombatDrawHealthbar(Gfx *g,u32 delta){
         Portraits::BlendColors(&stamCol,&stamBlended,gGlobals.brightness);
         g = DrawRectangle(g,x,top,x1,stamBottom,stamBlended.R,stamBlended.G,stamBlended.B,0xff);
       }
+      // PORT (Jeremy, 2026-12-14): a mod's ring across the bar where the Stamina ends; with none left, broken, on the
+      // HP's top (tired: hits land harder, no spells)
+      Color32 white = {255, 255, 255, 255}, whiteB;
+      Portraits::BlendColors(&white,&whiteB,gGlobals.brightness);
+      bool none = CharStats::getModded(chara->Stats, STAT_STAM) < 1;
+      if (!none && stamBottom > top && stamBottom < bottom)
+        g = Port_BattleInfoRingDraw(g, x + 1.5f, stamBottom, false, whiteB.R, whiteB.G, whiteB.B);
+      else if (none && frac > 0)
+        g = Port_BattleInfoRingDraw(g, x + 1.5f, top, true, whiteB.R, whiteB.G, whiteB.B);
     }
 
   }

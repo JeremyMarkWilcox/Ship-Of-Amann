@@ -102,7 +102,8 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
             if (sb > top) {
                 // (U76d, Jeremy: "stamina needs to be slightly dark blue or else it looks like the bar is empty": the
                 // pale blue of the party page's rope reads as an empty bar this thin)
-                Color32 sc = { 60, 110, 205, 255 }, scB;
+                // (2026-12-14: green, as everywhere: a deeper one than the portraits' bars' mint, for the same reason)
+                Color32 sc = { 0x6F, 0xC8, 0x6A, 255 }, scB;
                 Portraits::BlendColors(&sc, &scB, gGlobals.brightness);
                 g = DrawRectangle(g, bx, top, bx + 3, sb, scB.R, scB.G, scB.B, alpha);
             }

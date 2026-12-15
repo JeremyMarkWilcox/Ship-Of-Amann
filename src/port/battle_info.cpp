@@ -15,14 +15,16 @@
 #include <vector>
 #include "borg/borg8.h"
 #include "port/image2d.h"   // (U72) the rope's pixels
+#include "port/mods.h"      // the battle ring's pictures
 
 bool Port_BattleInfoOn() { return Port_Enhanced(PORT_ENH_BATTLE_INFO); }
 
 void Port_BattleInfoStaminaColor(Color32* out) {
-    // (U72, Jeremy 2026-11-28: one stamina colour everywhere, pale blue: the yellow was lost in the party page's rope)
-    out->R = 0x96;
-    out->G = 0xC8;
-    out->B = 0xF5;
+    // (U72, Jeremy 2026-11-28: one stamina colour everywhere, pale blue: the yellow was lost in the party page's rope;
+    // 2026-12-14: a pale mint, with the green potion and the ring: lighter than the HP part's green below it)
+    out->R = 0xA8;
+    out->G = 0xE8;
+    out->B = 0xA0;
     out->A = 0xFF;
 }
 
@@ -241,4 +243,23 @@ const char* Port_BattleInfoStaminaText() {
     return "Stamina is part of your hit points: damage takes it first. It powers spells, laying on hands, herbs, "
            "songs, picking locks, disarming traps, crafting armor and haggling. At 0 you hit worse, are hit more "
            "easily and can't cast or sing. Camping, inns and Stamina potions restore it.";
+}
+
+// (Jeremy, 2026-12-14) A mod's ring across a battle health bar, centred at (cx, cy), 7 game px wide (wider than the
+// 3 px bar: a clamp round it); `broken`: the broken one (no Stamina left). Nothing without the mod's pictures.
+Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b) {
+    static int state[2] = {-1, -1};
+    static Borg8Header* pic[2] = {nullptr, nullptr};
+    int i = broken ? 1 : 0;
+    if (state[i] < 0) {
+        s32 index = broken ? PORT_PICTURE_BATTLE_RING_BROKEN : PORT_PICTURE_BATTLE_RING;
+        state[i] = Port_ModHasPicture(index) ? 1 : 0;
+        if (state[i]) pic[i] = loadBorg8(index);
+        if (!pic[i] || !pic[i]->dat.Width || !pic[i]->dat.Height) state[i] = 0;
+    }
+    if (!state[i]) return g;
+    const float w = 7.0f, h = w * pic[i]->dat.Height / pic[i]->dat.Width;
+    Port_Image2DScope port2d(PORT_2D_COMBAT);
+    return Borg8_DrawSimple(g, pic[i], cx - w / 2, cy - h / 2, w / pic[i]->dat.Width, h / pic[i]->dat.Height, r, gr, b,
+                            255);
 }

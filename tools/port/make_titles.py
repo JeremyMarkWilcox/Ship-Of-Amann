@@ -85,7 +85,10 @@ CAL_MARKER_XOFF1 = {4, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 23, 26, 28, 29}
 QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/quest_side.png", 20010, "QuestSide"),
                ("out/icons/rope_hp.png", 20011, "RopeHP"), ("out/icons/rope_stam.png", 20012, "RopeStamina"),
                ("out/icons/rope_ring.png", 20013, "RopeRing"),
-               ("out/icons/rope_ring_broken.png", 20014, "RopeRingBroken")]
+               ("out/icons/rope_ring_broken.png", 20014, "RopeRingBroken"),
+               # (2026-12-14) the same two turned a quarter (lying across the battle's upright health bars)
+               ("out/icons/rope_ring.png", 20015, "BattleRing", 90),
+               ("out/icons/rope_ring_broken.png", 20016, "BattleRingBroken", 90)]
 HD_PICTURES = [("out/title_hd/TitleCard_4x.png", 259, "TitleCard"),   # (cleaned-up copies of the originals,
                ("out/title_hd/TitleCardShadow_4x.png", 260, "TitleCardShadow")]   # 4x; packed if present)
 PARTY_BG = 217
@@ -542,10 +545,12 @@ def main():
             z.writestr(f"borg/{PARTY_BG}.b8", data)
             files.append({"borg": PARTY_BG, "bytes": len(data), "name": "PauseBGStats, 4x (Jeremy's, its words set again)",
                           "path": f"borg/{PARTY_BG}.b8", "type": 8})
-        for path, b, name in QUEST_ICONS:
+        for path, b, name, *turn in QUEST_ICONS:
             if not os.path.exists(path):
                 continue
             icon = Image.open(path).convert("RGBA")
+            if turn:
+                icon = icon.rotate(turn[0], expand=True)
             k = 8   # (any size and shape: centred on a canvas of whole game px at 8x)
             gw, gh = -(-icon.width // k), -(-icon.height // k)
             canvas = Image.new("RGBA", (gw * k, gh * k), (0, 0, 0, 0))
