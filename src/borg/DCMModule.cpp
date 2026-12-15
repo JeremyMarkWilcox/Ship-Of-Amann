@@ -19,6 +19,7 @@
 #include "borg/n64Borg.h"
 #include "audio/SFX.h"
 #include "engine/heapN64.h"
+#include "port/music_new.h"   // PORT: MUSIC NEW
 
 #define FILENAME "./src/n64BorgDCMModule.cpp"
 
@@ -83,7 +84,9 @@ void n64BorgDCMModule_free(Borg12Header* header) {
 // Load music file number `index` from the ROM.
 Borg12Header* loadBorg12(u32 index) {
     clearBorgFlag();
-    return (Borg12Header*)getBorgItem(index);
+    Borg12Header* header = (Borg12Header*)getBorgItem(index);
+    Port_MusicNoteBorg12(header, index);   // PORT: which song it is, for MUSIC NEW (port/music_new.h)
+    return header;
 }
 
 // Free a music file.

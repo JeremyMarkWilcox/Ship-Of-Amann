@@ -30,6 +30,7 @@
 #include "port/pad.h"       // PORT (stage I4): the bindings
 #include "port/enhance.h"   // PORT (stage L0): the enhancements
 #include "port/volume.h"    // PORT: MASTER, AMBIENCE
+#include "port/music_new.h"   // PORT: MUSIC NEW / ORIGINAL
 #include "port/mouse_menu.h"   // PORT (U45): the mouse in menus
 #include "port/button_icons.h"   // PORT (U50, Q61): BUTTON ICONS
 #include "port/old_pads.h"   // PORT (U87, Q84): OLD CONTROLLERS
@@ -56,6 +57,7 @@ static const OptionsLineDef kAudioLines[] = {
     { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
     { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
     { OptionsLine_Slider, OptionsText_Ambience, NULL, &gAmannVolAmbience, 0, "BACKGROUND SOUNDS: WATER, WIND" },
+    { OptionsLine_Toggle, Port_MusicOptionText, Port_MusicOptionFlip, NULL, 0, "NEW SONGS FROM THE MUSIC FOLDER" },   // (2026-12-14)
 };
 static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {

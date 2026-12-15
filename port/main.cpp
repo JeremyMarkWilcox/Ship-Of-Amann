@@ -80,6 +80,7 @@
 #include "port/image2d.h"
 #include "port/picture.h"
 #include "port/inv_sections.h"   // (U98)
+#include "port/music_new.h"   // (MUSIC NEW, 2026-12-14)
 #include "port/sprint.h"
 #include "port/mouse_menu.h"   // (U45, Q48)
 #include "port/enhance.h"   // PORT (stage L0)
@@ -1118,6 +1119,15 @@ int main(int argc, char** argv) {
         Port_ButtonIconsSetSaver([](bool on) {
             if (Port_EnhanceIsScripted()) return;
             sCvars2d->SetInteger("gAmannButtonIcons", on ? 1 : 0);
+            sCvars2d->Save();
+        });
+        // MUSIC (port/music_new.h, 2026-12-14): NEW unless the CVar says ORIGINAL (the OGGs in the music folder next to
+        // the exe); a script starts at ORIGINAL and never saves it (U46g)
+        Port_MusicInit(exeDir.c_str());
+        Port_MusicSet(!scripted && sCvars2d->GetInteger("gAmannMusicNew", 1) != 0);
+        Port_MusicSetSaver([](bool on) {
+            if (Port_EnhanceIsScripted()) return;
+            sCvars2d->SetInteger("gAmannMusicNew", on ? 1 : 0);
             sCvars2d->Save();
         });
         // INVENTORY (U98, Q89): SECTIONS unless the CVar says ORIGINAL; a script starts at ORIGINAL and never saves it

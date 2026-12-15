@@ -8,6 +8,7 @@
 #include "port/volume.h"        // (MASTER)
 #include "port/script.h"
 #include "port/rom.h"
+#include "port/music_new.h"   // MUSIC NEW
 
 #include <cstdio>
 #include <filesystem>
@@ -128,6 +129,7 @@ void Port_AudioOutRetrace() {
 
 int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
     int32_t samples = (int32_t)(len / 4);
+    Port_MusicMix((int16_t*)buf, samples);   // MUSIC NEW (port/music_new.h): the OGGs, before the levels and the dump
     sStats.buffers++;
     sStats.samples += (uint64_t)samples;
     sStats.lastLength = samples;

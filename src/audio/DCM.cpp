@@ -18,6 +18,7 @@
 #include "audio/SFX.h"
 #include "engine/heapN64.h"
 #include "engine/mathN64.h"
+#include "port/music_new.h"   // PORT: MUSIC NEW
 
 #define FILENAME "./src/dcm.cpp"
 
@@ -75,6 +76,7 @@ bool DCM::Add(u8 *oIndex, s32 *oID, Borg12Sub *song, u8 vol, u8 pan, u8 loop, s3
         *oIndex = index;
         ok = true;
         *oID = entry->id;
+        Port_MusicSongAdded(index, entry->id, song, loop);   // PORT: MUSIC NEW: an OGG instead? (port/music_new.h)
     } else {
         ok = false;
         *oIndex = 0;
@@ -169,6 +171,7 @@ bool DCM::Remove(u8 index, u32 id) {
             DCM_sub *chan = &entry->ptr0[i];
             StopVoice(chan->index, chan->id);
         }
+        Port_MusicSongRemoved(index, id);   // PORT: MUSIC NEW: its OGG stops too
         return true;
     }
     return false;
@@ -180,6 +183,7 @@ void DCM::StopAll() {
         DCM_struct *entry = gDCMManager.DCMStructPointer + i;
         if (entry->active == DCM_PLAYING) {
             entry->active = DCM_FREE;
+            Port_MusicSongRemoved(i, entry->id);   // PORT: MUSIC NEW: its OGG stops too
             u32 count = entry->borg12->channelCount;
             for (u8 j = 0; j < count; j++) {
                 DCM_sub *chan = &entry->ptr0[j];
@@ -302,9 +306,12 @@ ALMicroTime DCM::VoiceHandler(void *arg) {
                         vol = (chan->vol * entry->vol) >> 4;
                         dcmStruct2 *inst = &song->ptr0x18[chan->chanInd];
                         CHANNEL_PAN(entry, chan);
-                        AddVoice(&chan->index, &chan->id, inst->instrumentDat, chan->samplePos,
-                                 inst->sampleStart, inst->sampleEnd, inst->loops[3], chan->pitch,
-                                 vol, pan, entry->steal);
+                        // PORT: MUSIC NEW: a song whose OGG plays instead starts no voices of its own; the rest
+                        // of it runs as shipped (port/music_new.h)
+                        if (!Port_MusicMutes(i, entry->id))
+                            AddVoice(&chan->index, &chan->id, inst->instrumentDat, chan->samplePos,
+                                     inst->sampleStart, inst->sampleEnd, inst->loops[3], chan->pitch,
+                                     vol, pan, entry->steal);
                     }
                 }
                 if (entry->byteIndex < song->dataSize) {
