@@ -19,6 +19,11 @@
 // borg/DCMModule.cpp (loadBorg12), audio/DCM.cpp (Add, Remove, StopAll, VoiceHandler), port/audio_out.cpp (the mix).
 #pragma once
 
+// (Jeremy, 2026-12-14: "turn off the option for now. I need to hand place it all") 0: the MUSIC line is left out of
+// the Audio page and the music is ORIGINAL for everyone, gAmannMusicNew ignored; only the CVar gAmannMusicTest = 1
+// (set by hand in ship-of-amann.cfg.json) plays the OGGs, for placing them. 1: the line back, as above.
+#define PORT_MUSIC_NEW_SHOWN 0
+
 #include "typedefs.h"
 #include <cstdint>
 

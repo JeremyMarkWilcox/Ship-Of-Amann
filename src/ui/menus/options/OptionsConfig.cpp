@@ -57,7 +57,9 @@ static const OptionsLineDef kAudioLines[] = {
     { OptionsLine_Slider, OptionsText_Music, NULL, &gGlobals.VolBGM, 0, "THE MUSIC'S VOLUME" },
     { OptionsLine_Slider, OptionsText_Sound, NULL, &gGlobals.VolSFX, 0, "THE SOUND EFFECTS' VOLUME" },
     { OptionsLine_Slider, OptionsText_Ambience, NULL, &gAmannVolAmbience, 0, "BACKGROUND SOUNDS: WATER, WIND" },
+#if PORT_MUSIC_NEW_SHOWN   // (hidden while the songs are placed by hand: port/music_new.h)
     { OptionsLine_Toggle, Port_MusicOptionText, Port_MusicOptionFlip, NULL, 0, "NEW SONGS FROM THE MUSIC FOLDER" },   // (2026-12-14)
+#endif
 };
 static const char* OptionsText_Bind();   // (below)
 static const OptionsLineDef kGraphicsLines[] = {

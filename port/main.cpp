@@ -1124,9 +1124,12 @@ int main(int argc, char** argv) {
         // MUSIC (port/music_new.h, 2026-12-14): NEW unless the CVar says ORIGINAL (the OGGs in the music folder next to
         // the exe); a script starts at ORIGINAL and never saves it (U46g)
         Port_MusicInit(exeDir.c_str());
-        Port_MusicSet(!scripted && sCvars2d->GetInteger("gAmannMusicNew", 1) != 0);
+        // (PORT_MUSIC_NEW_SHOWN 0, 2026-12-14: hidden while the songs are placed by hand: only gAmannMusicTest plays them)
+        Port_MusicSet(!scripted && (PORT_MUSIC_NEW_SHOWN ? sCvars2d->GetInteger("gAmannMusicNew", 1)
+                                                          : sCvars2d->GetInteger("gAmannMusicTest", 0)) != 0);
         Port_MusicSetSaver([](bool on) {
             if (Port_EnhanceIsScripted()) return;
+            if (!PORT_MUSIC_NEW_SHOWN) return;   // (hidden: nothing flips it, nothing saved)
             sCvars2d->SetInteger("gAmannMusicNew", on ? 1 : 0);
             sCvars2d->Save();
         });
