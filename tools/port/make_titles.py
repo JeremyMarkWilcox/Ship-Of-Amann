@@ -94,7 +94,8 @@ PARTY_WORDS = [
     ("HitPoints", (640, 122, 872, 174), "R", 216.0, 48.5, 6.8, 6.8, 56),   # (down to its numbers' line; 20% smaller: Jeremy)
     ("Level", (734, 207, 870, 258), "C", 0, 63.25, 6.8, 6.8, 40),   # ("C": centred on HitPoints' middle, Jeremy)
     ("Gold:", (740, 262, 868, 313), "C", 0, 77.0, 6.8, 6.8, 40),
-    ("Details", (930, 838, 1106, 884), "L", 242.25, 218.25, 6.0, 6.0, 34),   # (as "Level": Jeremy, 2026-12-12)
+    ("Details", (930, 838, 1106, 884), "L", 248.25, 214.25, 6.0, 6.0, 34),   # (as "Level": Jeremy, 2026-12-12; 6 right
+    # and 4 up, on the shop hint's line: 2026-12-14, the key cap with it in BigAssMenu.cpp)
 ]
 FIRST, REST = 11, 8.5        # letter heights in game pixels: the first letter, the rest
 BASE = {221: 14, 230: 14, 20000: 14, 237: 14.8, 238: 14.8}   # the baseline (game pixels from the top); else 15

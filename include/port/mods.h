@@ -36,6 +36,9 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 #define PORT_PICTURE_ROPE_RING 20013    // them, in the dark notch's place (his iron ring); with no Stamina left, his
 #define PORT_PICTURE_ROPE_RING_BROKEN 20014   // broken ring at the HitPoints' end instead
 bool Port_ModHasPicture(s32 index);
+// A mod's party page (picture 217, BORG8_PauseBGStats) is used: its words were set again (make_titles.py), Details
+// among them. Asked once (the mods are chosen at start).
+bool Port_PartyPageModded();
 // The picture a mod has for the heading `text` (by its words, any case), or -1: none (the text style is used).
 s32 Port_ModHeadingPicture(const char* text);
 

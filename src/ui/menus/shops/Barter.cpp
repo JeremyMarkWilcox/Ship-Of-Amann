@@ -20,6 +20,7 @@
 
 #include "globals.h"
 #include "port/button_icons.h"   // PORT: the hint's Z in brown
+#include <cstring>
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/DollMenu.h"
 #include "ui/widgets/WidgetBarter.h"
@@ -45,7 +46,8 @@
 #include "port/shop_equip.h"   // PORT (U99)
 #include "port/shop_switch.h"   // PORT (U114)
 
-#define PORT_EQUIP_HINT_RIGHT 246   // PORT: where the hint under the party list ends (the painted DETAILS starts ~252)
+#define PORT_EQUIP_HINT_RIGHT 238   // PORT: where the hint under the party list ends (Jeremy, 2026-12-14: 8 further
+                                    // left, the page's Details 6 further right: make_titles.py)
 #define PORT_EQUIP_HINT_Y 206       // PORT (Jeremy, 2026-12-14): its top, clear of the page's ragged edge (was 209)
 
 #define INV_TREASURE 1
@@ -157,11 +159,7 @@ void WidgetBarter::UpdateGoldText() {
         sprintf(Utilities::GetWidgetText(this->goldText), " ");
         Utilities::ChangeWidgetText(this->portNote, (char*)" ", true);
     }
-    if (this->portEquipHint) {   // PORT (U99)
-        Utilities::ChangeWidgetText(this->portEquipHint, (char*)Port_ShopEquipHint(), true);
-        // (Jeremy, 2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
-        this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), PORT_EQUIP_HINT_Y);
-    }
+    PortHintRefresh();   // PORT (U99)
 }
 
 // Drawn in the narrow font.
@@ -176,8 +174,20 @@ Gfx* WidgetBarter::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
 }
 
 // Runs the children in the slim font.
+// PORT (U99): the hint under the party list, set again when what it says changes (Jeremy, 2026-12-14: Appraise
+// didn't show as the shop opened: its tabs, which it asks about, are made after the first value line)
+void WidgetBarter::PortHintRefresh() {
+    if (!this->portEquipHint) return;
+    const char* want = Port_ShopEquipHint();
+    if (strcmp(Utilities::GetWidgetText(this->portEquipHint), want) == 0) return;
+    Utilities::ChangeWidgetText(this->portEquipHint, (char*)want, true);
+    // (Jeremy, 2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
+    this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), PORT_EQUIP_HINT_Y);
+}
+
 u8 WidgetBarter::Tick() {
     SlimFont;
+    PortHintRefresh();
     u8 state = TickChildren();
     NormalFont;
     return state;

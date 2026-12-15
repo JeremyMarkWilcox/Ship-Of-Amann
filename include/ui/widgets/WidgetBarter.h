@@ -18,6 +18,7 @@ class WidgetBarter: public WidgetMenu{
     WidgetClipText *goldText;
     u32 unused98;   // (no code we have reads or writes it, AFunc's ROM bytes included)
     WidgetClipText *portNote;   // PORT (N3, Q13): the haggle's line under the value (PRICE DETAILS)
+    void PortHintRefresh();   // PORT: the hint below, when what it says changes
     WidgetClipText *portEquipHint = NULL;   // PORT (U99, Q90): "EQUIP" and Z under the party's list (port/shop_equip.h)
     WidgetBarter(WidgetTrainShop* shop, ItemID merchantID);
     ~WidgetBarter();

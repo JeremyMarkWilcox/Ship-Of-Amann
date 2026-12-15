@@ -19,6 +19,7 @@
 // BUILD: widget/bigAssMenu 2ef80
 
 #include "globals.h"
+#include "port/mods.h"   // PORT: the modded party page's Details
 #include "lib/stringN64.h"
 #include "debug/N64Print.h"
 #include "engine/crash.h"
@@ -280,7 +281,11 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                              w->posY + 210, w->borg8 ? (int)w->borg8->head.index : -2);
                 }
                 // (U98g, Jeremy's report 2026-12-03-195908: "add ()s around the K as well": 6 wider to the right for them)
-                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281, w->posY + 210, w->posX + 298, w->posY + 221, cx0, cx1, true);
+                // (Jeremy, 2026-12-14: with a mod's party page, its Details 6 right and 4 up, on the shop hint's line; the
+                // key cap with it: make_titles.py PARTY_WORDS)
+                int dx = Port_PartyPageModded() ? 6 : 0, dy = Port_PartyPageModded() ? -4 : 0;
+                g = Port_ButtonIconBadge(g, 0x84, w->posX + 281 + dx, w->posY + 210 + dy, w->posX + 298 + dx,
+                                         w->posY + 221 + dy, cx0, cx1, true);
             }
         } else {
             // PORT (U60): only the page shown, at rest, gives the mouse its targets

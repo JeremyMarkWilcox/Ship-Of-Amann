@@ -51,6 +51,12 @@ bool Port_ModHasPicture(s32 index) {
     return Port_ModBorgFile(index, 8, &bytes);
 }
 
+bool Port_PartyPageModded() {
+    static int modded = -1;
+    if (modded < 0) modded = Port_ModHasPicture(217) ? 1 : 0;   // (BORG8_PauseBGStats)
+    return modded == 1;
+}
+
 s32 Port_ModHeadingPicture(const char* text) {
     static const char* const kPictureHeadings[] = {"AUDIO", "GRAPHICS", "CONTROLS", "BATTLE", "RULES", "HELPERS",
                                                    "GAME", "AUTOSAVES"};
