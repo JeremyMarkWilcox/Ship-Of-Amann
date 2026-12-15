@@ -170,11 +170,11 @@ const char* Port_ShopEquipHint() {
     if (!barter || barter->invType != 0) return " ";
     // (U100) the shop's side with its tabs: Appraise is Z there
     if (barter->description == barter->itemWidget)
-        return barter->itemWidget->portTabs[0] && barter->itemWidget->scrollMenu->AFunc() ? "Appraise  \x87" : " ";
+        return barter->itemWidget->portTabs[0] && barter->itemWidget->scrollMenu->AFunc() ? "Appraise (\x87)" : " ";
     if (barter->description != barter->partyList) return " ";
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
     if (!row || row->AFunc() || !Port_ShopEquipOffer(((ItemInstance*)row->ZFunc())->id, RowSlot(row))) return " ";
-    return "Equip  \x87";   // (Jeremy, 2026-12-14: as Appraise, not in capitals)
+    return "Equip (\x87)";   // (Jeremy, 2026-12-14: as Appraise: not in capitals, its button in brackets like Details (K))
 }
 
 int Port_ShopEquipCount() { return sCount; }
