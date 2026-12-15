@@ -21,6 +21,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -222,9 +223,16 @@ void Port_MusicNoteBorg12(Borg12Header* header, u32 index) {
 void Port_MusicSongAdded(u8 slot, u32 id, Borg12Sub* song, u8 loop) {
     for (Stream& s : sStreams)   // (a slot taken again: whatever played there is over)
         if (s.used && s.slot == slot) Close(s);
-    if (!Active() || sFiles.empty()) return;
     auto found = sSongOf.find(song);
-    if (found == sSongOf.end() || !sFiles.count(found->second)) return;
+    if (found == sSongOf.end()) return;
+    if (!Active() || !sFiles.count(found->second)) {
+        // (once each: which looping songs, and the loops among the sounds, play here with no OGG, so the next songs
+        // to make are known from a play session's log)
+        static std::set<u32> sSaid;
+        if (loop && sSaid.insert(found->second).second)
+            Port_Log("music: %05u (looping) plays as shipped%s", found->second, Active() ? ": no OGG for it" : "");
+        return;
+    }
     if (Start(slot, id, found->second, loop)) Port_Log("music: %05u plays its OGG", found->second);
 }
 
