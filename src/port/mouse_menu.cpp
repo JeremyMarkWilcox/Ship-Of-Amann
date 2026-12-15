@@ -235,12 +235,10 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
             if (!doll) return 0;
             if (e.index < 4) {   // a portrait: only a click, the member's own (the portraits slide round to it)
                 if (!click || !doll->portraits || sMemberSteps) return 0;
-                int size = doll->portraits->partySize, ahead = (e.index - gPartyPicker + size) % size;
-                if (!ahead) return 0;
-                // (C-left shows the next member, the portrait to the right of the big one; C-right the one before)
-                sMemberButton = ahead * 2 <= size ? kCLeft : kCRight;
-                sMemberSteps = ahead * 2 <= size ? ahead : size - ahead;
-                Port_Log("mouse: portrait of member %d: %d step(s)", e.index, sMemberSteps);
+                // (Jeremy, 2026-12-14: stepping C-left / C-right slid through the members between: straight there)
+                if (e.index == gPartyPicker) return 0;
+                Port_Log("mouse: portrait of member %d: straight to it", e.index);
+                doll->PortSelectMember((u8)e.index);
                 return 0;
             }
             if (e.index >= 100 && e.index < 100 + 15) {   // a doll slot: its item in the inventory list, a click as A

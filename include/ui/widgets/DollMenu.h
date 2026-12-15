@@ -29,6 +29,7 @@ class DollMenuPortraits: public WidgetMenu{
     ~DollMenuPortraits();
     u32 AnimationCount();
     void SchoolAspectIcons(u8 dir);
+    void PortJumpTo(u8 member);   // PORT (Jeremy, 2026-12-14): straight to a member, every portrait in one slide
     Gfx* Render(Gfx*g,s16 x0,s16 y0,s16 x1,s16 y1);
     u8 Tick();
 };
@@ -174,6 +175,8 @@ class WidgetDollMenu: public WidgetMenu {
     u32 InitMenu(u8 unused, u8 list);   // list: which list to show first
     bool IsAnimated();
     void CHorizontal(u8 dir);
+    void PortSelectMember(u8 member);   // PORT: a portrait clicked: that member at once (PortJumpTo)
+    void PortMemberChanged();           // PORT: the rest of the page follows gPartyPicker (CHorizontal's tail)
     Gfx* Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1);
     u8 Tick();
     u32 GetNumber();

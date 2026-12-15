@@ -189,6 +189,65 @@ void DollMenuPortraits::SchoolAspectIcons(u8 dir) {
     } else this->schoolIcon = NULL;
 }
 
+// PORT (Jeremy, 2026-12-14): straight to `member`: each portrait slides once to its new place (the big one's or a
+// small one's, the constructor's layout), not a slide per member between; the name and icons fade as a step's do
+void DollMenuPortraits::PortJumpTo(u8 member) {
+    if (AnimationCount() || this->partySize < 2 || member >= this->partySize || member == this->selectedMember) return;
+    // the places as they are now (slot 0 the big one's, then to its right), read from the portraits in them: the
+    // page may sit moved (a pause section's offset)
+    s16 slotX[4], slotY[4], slotW[4], slotH[4];
+    for (u8 j = 0; j < this->partySize; j++) {
+        u8 slot = (u8)((j - this->selectedMember + this->partySize) % this->partySize);
+        slotX[slot] = this->portraits[j]->posX;
+        slotY[slot] = this->portraits[j]->posY;
+        slotW[slot] = this->Ws[j];
+        slotH[slot] = this->Hs[j];
+    }
+    for (u8 i = 0; i < this->partySize; i++) {
+        u8 slot = (u8)((i - member + this->partySize) % this->partySize);
+        this->aniManage.AddItem(new GuiAnimatorS16(&this->portraits[i]->posX, slotX[slot], FADE_TIME, &double_array_0));
+        this->aniManage.AddItem(new GuiAnimatorS16(&this->portraits[i]->posY, slotY[slot], FADE_TIME, &double_array_0));
+        this->aniManage.AddItem(new GuiAnimatorS16(&this->Ws[i], slotW[slot], FADE_TIME, &double_array_0));
+        this->aniManage.AddItem(new GuiAnimatorS16(&this->Hs[i], slotH[slot], FADE_TIME, &double_array_0));
+    }
+    this->aniManage.AddItem(new GuiAnimatorU8(&this->names[this->selectedMember]->col.A, 0, FADE_TIME, &double_array_0));
+    this->aniManage.AddItem(new GuiAnimatorU8(&this->names[member]->col.A, 0xFF, FADE_TIME, &double_array_0));
+    this->Unlink(this->portraits[member]);   // (the big one in front)
+    this->Link(this->portraits[member]);
+    this->selectedMember = member;
+    CharSheet* chara = PARTY->Members[member];
+    u32 icon;
+    u8 aspect = chara->EXP->GetAspect();
+    WidgetBorg8* old = this->aspectIcon;
+    if (old->varU16 != aspect) {
+        GuiAnimator* fadeOut = new GuiAnimatorU8(&old->col.A, 0, FADE_TIME, &double_array_0);
+        this->aniManage.AddItem(new GuiAnimatorL(fadeOut, old));
+        getAspectIcon(aspect, &icon);
+        this->aspectIcon = WidgetB8(icon);
+        this->aspectIcon->SetCoords(old->posX, old->posY);
+        this->aspectIcon->col.A = 0;
+        this->aspectIcon->varU16 = aspect;
+        this->Link(this->aspectIcon);
+        this->aniManage.AddItem(new GuiAnimatorU8(&this->aspectIcon->col.A, 0xFF, FADE_TIME, &double_array_0));
+    }
+    WidgetBorg8* oldSchool = this->schoolIcon;
+    u8 school = chara->EXP->school;
+    if (oldSchool) {
+        if (oldSchool->varU16 == school) return;
+        GuiAnimator* fadeOut = new GuiAnimatorU8(&oldSchool->col.A, 0, FADE_TIME, &double_array_0);
+        this->aniManage.AddItem(new GuiAnimatorL(fadeOut, oldSchool));
+    }
+    getSchoolIcon(school, &icon);
+    if (icon) {
+        this->schoolIcon = WidgetB8(icon);
+        this->schoolIcon->SetCoords(this->aspectIcon->posX + this->aspectIcon->GetWidth() + 2, this->aspectIcon->posY);
+        this->schoolIcon->col.A = 0;
+        this->schoolIcon->varU16 = school;
+        this->Link(this->schoolIcon);
+        this->aniManage.AddItem(new GuiAnimatorU8(&this->schoolIcon->col.A, 0xFF, FADE_TIME, &double_array_0));
+    } else this->schoolIcon = NULL;
+}
+
 // Drawn in the narrow font.
 Gfx* DollMenuPortraits::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     SlimFont;

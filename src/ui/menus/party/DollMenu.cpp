@@ -127,6 +127,20 @@ void WidgetDollMenu::CHorizontal(u8 dir) {
         gPartyPicker = (gPartyPicker + 1) % PARTY->PartySize;
     }
     this->portraits->SchoolAspectIcons(dir);
+    PortMemberChanged();
+}
+
+// PORT (Jeremy, 2026-12-14: a clicked portrait stepped through the members between, one slide each): straight to it
+void WidgetDollMenu::PortSelectMember(u8 member) {
+    if (IsAnimated() || PARTY->PartySize < 2 || member >= PARTY->PartySize || member == gPartyPicker) return;
+    if (!PARTY->Members[member]) return;
+    gPartyPicker = member;
+    this->portraits->PortJumpTo(member);
+    PortMemberChanged();
+}
+
+// The page after the chosen member changed (the portraits already moving).
+void WidgetDollMenu::PortMemberChanged() {
     this->charStats_widget->Update(PARTY->Members[gPartyPicker]);
     if (this->barter_widget) {   // PORT (U97): in a shop only the portraits and the member's numbers change (the
         // sell list already shows everyone's gear, and the shop holds the party list's inventory widget: its lists
