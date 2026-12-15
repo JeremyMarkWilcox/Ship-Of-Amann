@@ -92,8 +92,6 @@ QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/que
 HD_PICTURES = [("out/title_hd/TitleCard_4x.png", 259, "TitleCard"),   # (cleaned-up copies of the originals,
                ("out/title_hd/TitleCardShadow_4x.png", 260, "TitleCardShadow")]   # 4x; packed if present)
 PARTY_BG = 217
-PARTY_BG_NEW = "out/pages/00217_PauseBGStats_NEW.jpg"   # (Jeremy, 2026-12-15) a whole new page: used when present (its
-                                                         # own HitPoints, Level, Gold; Details set in the font)
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
 PARTY_WORDS = [
     ("HitPoints", (640, 122, 872, 174), "R", 216.0, 48.5, 6.8, 6.8, 56),   # (down to its numbers' line; 20% smaller: Jeremy)
@@ -313,21 +311,6 @@ def erase_words(img):
     return Image.fromarray(np.dstack([np.clip(out, 0, 255).astype(np.uint8), im[:, :, 3]]))
 
 
-def new_party_page(path):
-    """Jeremy's new party page (any size, 4:3) at 4x, 1280 x 960: the black round the parchment see-through (the dark
-    pixels joined to the picture's edge), its border softened a pixel."""
-    import cv2
-    import numpy as np
-    rgb = np.asarray(Image.open(path).convert("RGB").resize((1280, 960), Image.LANCZOS))
-    lum = rgb.astype(np.int32).sum(axis=2) // 3
-    dark = np.pad((lum < 45).astype(np.uint8), 1, constant_values=1)   # (a dark frame: one fill reaches every edge)
-    mask = np.zeros((dark.shape[0] + 2, dark.shape[1] + 2), np.uint8)
-    cv2.floodFill(dark, mask, (0, 0), 2, flags=4)
-    alpha = np.where(dark[1:-1, 1:-1] == 2, 0, 255).astype(np.uint8)
-    alpha = cv2.GaussianBlur(alpha, (3, 3), 0.8)
-    return Image.fromarray(np.dstack([rgb, alpha]).astype(np.uint8), "RGBA")
-
-
 def party_word(font, size, text, align, edge, base, big, small, widest):
     # (Jeremy, 2026-12-12: "HitPoints", "Level", "Gold" are the font's own small letters after the capital, not small
     # capitals) every letter at the capitals' scale, so the small ones keep their own height; all-capital words
@@ -541,21 +524,7 @@ def main():
             gsheet.alpha_composite(was, (8, n * 110 + 6))
             gsheet.alpha_composite(look, (480, n * 110 + 6))
         letters = zipfile.ZipFile(args.font)
-        if os.path.exists(PARTY_BG_NEW):   # (Jeremy, 2026-12-15: a new page; its words its own but Details)
-            page = new_party_page(PARTY_BG_NEW)
-            page.save("out/titles/PauseBGStats_new_4x.png")
-            words = Image.new("RGBA", page.size, (0, 0, 0, 0))
-            for text, _, align, edge, base, big, small, widest in PARTY_WORDS:
-                if text == "Details":
-                    im, _ = party_word(font, page.size, text, align, edge, base, big, small, widest)
-                    words.alpha_composite(im)
-            page.alpha_composite(font_look(words, PARTY_TINT))
-            page.save("out/titles/PauseBGStats_4x.png")
-            data = struct.pack(">HHHHII", 1, 320, 240, 4, 0, 16) + page.tobytes()
-            z.writestr(f"borg/{PARTY_BG}.b8", data)
-            files.append({"borg": PARTY_BG, "bytes": len(data), "name": "PauseBGStats, 4x (Jeremy's new page)",
-                          "path": f"borg/{PARTY_BG}.b8", "type": 8})
-        elif f"borg/{PARTY_BG}.b8" in letters.namelist():   # (Jeremy's HD page, its words set again)
+        if f"borg/{PARTY_BG}.b8" in letters.namelist():   # (Jeremy's HD page, its words set again)
             b8 = letters.read(f"borg/{PARTY_BG}.b8")
             _, w, h, k, _, off = struct.unpack(">HHHHII", b8[:16])
             page = Image.frombytes("RGBA", (w * k, h * k), b8[off:off + w * k * h * k * 4])
