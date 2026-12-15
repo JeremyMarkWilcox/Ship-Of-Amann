@@ -247,7 +247,7 @@ const char* Port_BattleInfoStaminaText() {
 
 // (Jeremy, 2026-12-14) A mod's ring across a battle health bar, centred at (cx, cy), 7 game px wide (wider than the
 // 3 px bar: a clamp round it); `broken`: the broken one (no Stamina left). Nothing without the mod's pictures.
-Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b) {
+Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b, u8 a) {
     static int state[2] = {-1, -1};
     static Borg8Header* pic[2] = {nullptr, nullptr};
     int i = broken ? 1 : 0;
@@ -261,5 +261,5 @@ Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 g
     const float w = 7.0f, h = w * pic[i]->dat.Height / pic[i]->dat.Width;
     Port_Image2DScope port2d(PORT_2D_COMBAT);
     return Borg8_DrawSimple(g, pic[i], cx - w / 2, cy - h / 2, w / pic[i]->dat.Width, h / pic[i]->dat.Height, r, gr, b,
-                            255);
+                            a);
 }

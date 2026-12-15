@@ -102,11 +102,22 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
             if (sb > top) {
                 // (U76d, Jeremy: "stamina needs to be slightly dark blue or else it looks like the bar is empty": the
                 // pale blue of the party page's rope reads as an empty bar this thin)
-                // (2026-12-14: green, as everywhere: a deeper one than the portraits' bars' mint, for the same reason)
-                Color32 sc = { 0x6F, 0xC8, 0x6A, 255 }, scB;
+                // (2026-12-14: these are the bars Jeremy approved in the mockup: the same mint as CombatDrawHealthbar's,
+                // the ring at its end marking the split)
+                Color32 sc, scB;
+                Port_BattleInfoStaminaColor(&sc);
                 Portraits::BlendColors(&sc, &scB, gGlobals.brightness);
                 g = DrawRectangle(g, bx, top, bx + 3, sb, scB.R, scB.G, scB.B, alpha);
             }
+            // (Jeremy's report 2026-12-14-212456: no rings in battle: with TURN ORDER these bars are the ones shown,
+            // not CombatDrawHealthbar's) a mod's ring where the Stamina ends; broken on the HP's top with none left
+            Color32 white = { 255, 255, 255, 255 }, whiteB;
+            Portraits::BlendColors(&white, &whiteB, gGlobals.brightness);
+            bool none = CharStats::getModded(chara->Stats, STAT_STAM) < 1;
+            if (!none && sb > top && sb < bb)
+                g = Port_BattleInfoRingDraw(g, bx + 1.5f, sb, false, whiteB.R, whiteB.G, whiteB.B, alpha);
+            else if (none && frac > 0.0f)
+                g = Port_BattleInfoRingDraw(g, bx + 1.5f, top, true, whiteB.R, whiteB.G, whiteB.B, alpha);
         }
     }
     return g;

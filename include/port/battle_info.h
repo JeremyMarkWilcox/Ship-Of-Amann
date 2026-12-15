@@ -25,7 +25,7 @@ void Port_BattleInfoStaminaColor(Color32* out);
 void Port_BattleInfoNotchColor(Color32* out);
 // (2026-12-14) A mod's iron ring across a battle health bar at the Stamina split (`broken`: none left, at the HP's
 // top), centred at (cx, cy), tinted (r, g, b) for the screen's brightness. Nothing without the mod's pictures.
-Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b);
+Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b, u8 a = 255);
 // (U72) The party page's health rope (`bar`, BORG8_HealthBar, a mod's painted one too) in grey, its brightest at
 // white (an IA16 picture of the same size and HD factor, made once per picture and kept): drawn tinted in the stamina
 // colour over the rope's stamina part, the rope's braid kept. nullptr if it can't be read.
