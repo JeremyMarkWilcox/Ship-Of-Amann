@@ -19,6 +19,7 @@
 // BUILD: unk_3d620 3d620   (yaml file name, ROM start: this file is finished and built into the ROM)
 
 #include "globals.h"
+#include "port/button_icons.h"   // PORT: the hint's Z in brown
 #include "ui/widgets/PauseWidget.h"
 #include "ui/widgets/DollMenu.h"
 #include "ui/widgets/WidgetBarter.h"
@@ -45,6 +46,7 @@
 #include "port/shop_switch.h"   // PORT (U114)
 
 #define PORT_EQUIP_HINT_RIGHT 246   // PORT: where the hint under the party list ends (the painted DETAILS starts ~252)
+#define PORT_EQUIP_HINT_Y 206       // PORT (Jeremy, 2026-12-14): its top, clear of the page's ragged edge (was 209)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -113,7 +115,7 @@ WidgetBarter::WidgetBarter(WidgetTrainShop* shop, ItemID merchantID) : WidgetMen
     // the member shown (port/shop_equip.h), left of the page's painted DETAILS, in its brown
     this->portEquipHint = new WidgetClipText(NULL, 16);
     this->portEquipHint->SetColor(127, 71, 61, 255);
-    this->portEquipHint->SetCoords(190, 209);
+    this->portEquipHint->SetCoords(190, PORT_EQUIP_HINT_Y);
     this->Link(this->portEquipHint);
     this->itemWidget->boundX0 = 20;
     this->itemWidget->boundX1 = 157;
@@ -158,13 +160,16 @@ void WidgetBarter::UpdateGoldText() {
     if (this->portEquipHint) {   // PORT (U99)
         Utilities::ChangeWidgetText(this->portEquipHint, (char*)Port_ShopEquipHint(), true);
         // (Jeremy, 2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
-        this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), 209);
+        this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), PORT_EQUIP_HINT_Y);
     }
 }
 
 // Drawn in the narrow font.
 Gfx* WidgetBarter::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     SlimFont;
+    // PORT (Jeremy, 2026-12-14: the Z after Appraise was grey): the button labels drawn here in the page's brown, as
+    // the tabs' are (InvShop)
+    Port_ButtonIconTintScope tint(127, 71, 61);
     Gfx* ret = RenderChildren(g, x0, y0, x1, y1);
     NormalFont;
     return ret;
