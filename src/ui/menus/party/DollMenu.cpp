@@ -25,6 +25,7 @@
 #include "engine/crash.h"
 #include "audio/SFX.h"
 #include "port/mouse_menu.h"   // PORT (U46c)
+#include "port/mods.h"   // PORT: the arrows' halves
 
 #define SFX_SWITCH_MEMBER 0x739
 
@@ -69,12 +70,28 @@ u32 WidgetDollMenu::InitMenu(u8 unused, u8 list) {
     }
     if (this->spells_widget) this->spells_widget->SetHighlight();
     if (gGlobals.pause.pauseMenuState == PauseMenuState_DefaultOpen) {   // arrows: the sections left and right can be reached
+        // PORT (Jeremy, 2026-12-15): with a mod's two halves, two pictures (the mouse lights the one it points at),
+        // where the halves of the game's one sit (its columns 0-22 and 24-46)
+        if (Port_ModHasPicture(PORT_PICTURE_PAGE_ARROW_L) && Port_ModHasPicture(PORT_PICTURE_PAGE_ARROW_R)) {
+            WidgetBorg8* left = WidgetB8(PORT_PICTURE_PAGE_ARROW_L);
+            WidgetBorg8* right = WidgetB8(PORT_PICTURE_PAGE_ARROW_R);
+            left->SetColor(COLOR_RED1);
+            right->SetColor(COLOR_RED1);
+            left->SetCoords(126, 207);
+            right->SetCoords(126 + 24, 207);
+            this->Link(left);
+            this->Link(right);
+            this->portPageArrows = left;
+            this->portPageArrowR = right;
+            this->portPageArrowsBoth = true;
+        } else {
         WidgetBorg8* arrows = WidgetB8(BORG8_SliderArrowLR);
         arrows->SetColor(COLOR_RED1);
         arrows->SetCoords(126, 207);
         this->Link(arrows);
         this->portPageArrows = arrows;   // PORT (U46c)
         this->portPageArrowsBoth = true;
+        }
     } else if (gGlobals.pause.pauseMenuState == PauseMenuState_Combat) {   // in combat only the left one
         WidgetBorg8* arrows = WidgetB8(BORG8_SliderArrowL);
         arrows->SetColor(COLOR_RED1);

@@ -388,7 +388,10 @@ void Port_MouseTargetDollMenu(WidgetDollMenu* doll) {   // (U46c)
                 Port_MouseTarget(PORT_MOUSE_PARTY, t, 200, t->posX, t->posY, t->posX + t->GetWidth(), t->posY + t->GetHeight());
     if (BaseWidget* a = doll->portPageArrows) {   // one picture: both arrows (the left one only in a battle)
         float x0 = a->posX, x1 = a->posX + a->GetWidth(), y0 = a->posY - 3, y1 = a->posY + a->GetHeight() + 3;
-        if (doll->portPageArrowsBoth) {
+        if (BaseWidget* r = doll->portPageArrowR) {   // (2026-12-15) two pictures: each its own target, lit alone
+            Port_MouseTarget(PORT_MOUSE_PARTY, a, 300, x0 - 3, y0, x1, y1);
+            Port_MouseTarget(PORT_MOUSE_PARTY, r, 301, r->posX, y0, r->posX + r->GetWidth() + 3, y1);
+        } else if (doll->portPageArrowsBoth) {
             float mid = (x0 + x1) / 2;
             Port_MouseTarget(PORT_MOUSE_PARTY, a, 300, x0 - 3, y0, mid, y1);
             Port_MouseTarget(PORT_MOUSE_PARTY, a, 301, mid, y0, x1 + 3, y1);

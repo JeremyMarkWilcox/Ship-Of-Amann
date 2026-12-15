@@ -170,6 +170,7 @@ class WidgetDollMenu: public WidgetMenu {
     WidgetBarter* barter_widget;
     WidgetBorg8* portPageArrows = nullptr;   // PORT (U46c): the page arrows (the mouse's targets), and both or the left only
     bool portPageArrowsBoth = false;
+    WidgetBorg8* portPageArrowR = nullptr;   // PORT (2026-12-15): with a mod's halves, the right one (the left: above)
     WidgetDollMenu(u8 unused, u8 list);
     ~WidgetDollMenu();
     u32 InitMenu(u8 unused, u8 list);   // list: which list to show first

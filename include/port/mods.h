@@ -37,6 +37,8 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 #define PORT_PICTURE_ROPE_RING_BROKEN 20014   // broken ring at the HitPoints' end instead
 #define PORT_PICTURE_BATTLE_RING 20015          // the two turned a quarter, across the battle's health bars
 #define PORT_PICTURE_BATTLE_RING_BROKEN 20016   // (port/battle_info.h Port_BattleInfoRingDraw)
+#define PORT_PICTURE_PAGE_ARROW_L 20017   // the party page's arrows (BORG8_SliderArrowLR) in two halves, each its own
+#define PORT_PICTURE_PAGE_ARROW_R 20018   // picture, so the mouse lights only the one it points at (Jeremy, 2026-12-15)
 bool Port_ModHasPicture(s32 index);
 // A mod's party page (picture 217, BORG8_PauseBGStats) is used: its words were set again (make_titles.py), Details
 // among them. Asked once (the mods are chosen at start).
