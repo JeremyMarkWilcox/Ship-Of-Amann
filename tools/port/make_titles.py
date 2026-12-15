@@ -92,7 +92,7 @@ QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/que
 HD_PICTURES = [("out/title_hd/TitleCard_4x.png", 259, "TitleCard"),   # (cleaned-up copies of the originals,
                ("out/title_hd/TitleCardShadow_4x.png", 260, "TitleCardShadow")]   # 4x; packed if present)
 # (Jeremy, 2026-12-15) the party page's arrows (14166, SliderArrowLR, 47 x 8) as two pictures, one lit at a time:
-# his halves when drawn (any size: centred on a canvas of whole game px at 8x), else the game's own cut at its gap
+# his halves when drawn (his scale from their height, 8 game px; centred on whole game px), else the game's own cut at its gap
 ARROW_HALVES = [("out/icons/SliderArrowLR_L.png", 20017, 0, 23), ("out/icons/SliderArrowLR_R.png", 20018, 24, 47)]
 PARTY_BG = 217
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
@@ -553,12 +553,12 @@ def main():
         for path, b, c0, c1 in ARROW_HALVES:
             if os.path.exists(path):
                 icon = Image.open(path).convert("RGBA")
-                k = 8
+                k = max(1, min(8, round(icon.height / ah)))   # (the arrow is 8 game px tall: his scale from that)
                 gw, gh = -(-icon.width // k), -(-icon.height // k)
                 canvas = Image.new("RGBA", (gw * k, gh * k), (0, 0, 0, 0))
                 canvas.alpha_composite(icon, ((gw * k - icon.width) // 2, (gh * k - icon.height) // 2))
                 data = struct.pack(">HHHHII", 1, gw, gh, k, 0, 16) + canvas.tobytes()
-                how = "Jeremy's, 8x"
+                how = f"Jeremy's, {k}x"
             else:   # (the game's IA8 halves, its greys kept: the page tints them)
                 px = bytes(v for y in range(ah) for x in range(c0, c1)
                            for v in ((lr[aoff + y * aw + x] >> 4) * 17,) * 3 + ((lr[aoff + y * aw + x] & 15) * 17,))
