@@ -65,6 +65,9 @@
 #ifndef AMANN_BUILD
 #define AMANN_BUILD "unknown"
 #endif
+#ifndef AMANN_VERSION
+#define AMANN_VERSION "?"   // (CMakeLists.txt: project's VERSION)
+#endif
 #include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
@@ -946,7 +949,8 @@ int main(int argc, char** argv) {
     // bug and crash reports (stage J, port/report.h): crashes/ and reports/ next to the exe
     Port_ReportSetPaths(exeDir, (std::filesystem::path(exeDir) / "logs" / "ship-of-amann-port.txt").string(),
                         Ship::Context::GetPathRelativeToAppDirectory("logs/" + kAppName + ".log"),
-                        Ship::Context::GetPathRelativeToAppDirectory(kConfigFile), AMANN_BUILD);
+                        Ship::Context::GetPathRelativeToAppDirectory(kConfigFile),
+                        "v" AMANN_VERSION " (" AMANN_BUILD ")");
 #ifdef _WIN32
     _CrtSetReportHook(OnCrtReport);
 #endif

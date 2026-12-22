@@ -30,7 +30,7 @@ ORIGINAL setting. [CHANGES.md](CHANGES.md) has the full list.
 
 ## Playing
 
-You need your own copy of the game. **No game data is included here, and none will be.**
+**The game itself isn't included.** The download has redrawn and cleaned-up menu art, but you need your own ROM to play.
 
 1. Download the latest zip from [Releases](../../releases) and unzip it somewhere you can write
    to, such as Documents.

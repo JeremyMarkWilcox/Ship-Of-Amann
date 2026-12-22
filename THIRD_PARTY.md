@@ -12,6 +12,8 @@ Nothing in these lists is bundled unless the "In this repository" column says so
 | libultraship | [Kenix3/libultraship](https://github.com/Kenix3/libultraship) | MIT; its bundled libraries carry their own licences | planned as a git submodule (A2 task T3) |
 | lzokay (LZO1X decompressor) | [AxioDL/lzokay](https://github.com/AxioDL/lzokay), commit `db2df1fcbebc2ed06c10f727f72567d40f06a2be` | MIT, copyright (c) 2018 Jack Andersen (the notice is below) | **yes**: `src/lib/LZ01.cpp`, changed |
 | RetDec (its NRV2B decompressor) | [avast/retdec](https://github.com/avast/retdec), commit `9450585772e6f1c18e5f0b2ad5518a18d6bce71e` | MIT, copyright (c) 2017 Avast Software (the notice is below) | **yes**: `src/lib/LZB.cpp`, changed |
+| stb_vorbis (OGG decoder) | [nothings/stb](https://github.com/nothings/stb) | public domain or MIT, by Sean Barrett (the notice is at the end of the file) | **yes**: `src/lib/stb_vorbis.c` |
+| The menus' art | Jeremy Wilcox's redraws of the game's menu pictures; the calendar page and the title card are the game's own, enlarged and cleaned up | the original pictures: copyright THQ Inc. / H2O Entertainment | **no**: a mod file in the release zip (`mods/00_Ship_Of_Amann_Art.o2r`) |
 
 Until 2026-12-09 (U111) those two files were recreations of Markus Oberhumer's miniLZO and UCL (GPL-2.0-or-later). They
 are no longer in the port.

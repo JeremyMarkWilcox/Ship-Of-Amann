@@ -42,7 +42,7 @@ void Port_ReportNoteBoxDone(const char* tag, int weight, const char* text);
 void Port_ReportTakePending();   // (the draw side, once the frame is there: writes the report and asks the screenshot)
 const std::string& Port_ReportLastFolder();
 
-// Who testers send reports to (the crash box, the F11 notice, README-TESTERS.txt).
+// Who testers send reports to (the crash box, the F11 notice, README.txt).
 #define PORT_REPORT_EMAIL "jeremymarkwilcox@gmail.com"
 #define PORT_REPORT_DISCORD "jerichoblack"
 // The on-screen notice after F11 (drawn by port/debug_window.cpp over every screen for a few seconds): the text, or

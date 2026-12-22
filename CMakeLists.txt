@@ -5,7 +5,8 @@
 # libultraship needs 3.24
 cmake_minimum_required(VERSION 3.24)
 
-project(ship-of-amann LANGUAGES C CXX)
+# The version: in the reports, the art mod and the zip's name (tools/port/package.ps1 reads this line)
+project(ship-of-amann VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -139,6 +140,7 @@ add_custom_target(amann_build_stamp
     VERBATIM)
 add_dependencies(${PROJECT_NAME} amann_build_stamp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${AMANN_STAMP_DIR})
+target_compile_definitions(${PROJECT_NAME} PRIVATE "AMANN_VERSION=\"${PROJECT_VERSION}\"")   # (0.9.0, before the commit)
 # PORT (U46f): libultraship's PNG reader (stb_image) for the pointer's pictures (port/main.cpp, port/cursor_art.h)
 target_link_libraries(${PROJECT_NAME} PRIVATE stb)
 # No console window (Jeremy, 2026-10-31: crashes close it, and the log, the reports and a script's result are in
