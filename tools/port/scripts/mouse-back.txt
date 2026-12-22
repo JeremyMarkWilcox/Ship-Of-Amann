@@ -1,6 +1,7 @@
 # U64: the menus' BACK button, in the bottom-left corner (white, yellow under the pointer): a click is B. None on the
 # title's menu (B does nothing there); on the pause menu's settings (back to the list) and its list (the pause menu
 # closes); the name entry's: mouse-name. The side button and Escape aren't scripted (they come through ImGui).
+# BACK is at the wide window's left edge, left of the 4:3 picture's 0 (Linux: WIDE=1).
 # Screenshots mouse-back-*.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-back.txt
 
@@ -43,14 +44,14 @@ wait 20
 press A
 wait-until options 1 timeout 120
 wait 90
-mouse 25 227
+mouse -32 227
 wait 30
 screenshot mouse-back-03-settings
-mouse 25 227 click                   # back to the list
+mouse -32 227 click                   # back to the list
 wait-until options 0 timeout 120
 wait 60
 expect options 0
-mouse 25 227 click                   # the list's B: the pause menu closes
+mouse -32 227 click                   # the list's B: the pause menu closes
 wait-until game 1 timeout 300
 wait 60
 expect game 1

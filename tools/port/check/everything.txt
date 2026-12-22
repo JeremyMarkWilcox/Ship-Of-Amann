@@ -149,12 +149,13 @@ script trek-popup
 
 story
 
-sound new-game ab4615d4c383f3d82a1d3e87dc816fa3398f7cdb
-sound pause 9bb96c8918dd653b7da2d65de1a768b03f666aef
-sound late-skip f7a1c2c03d477daa5fd26871cb4ebfbdbef30ede
-sound video-modes e16f0b811b75966cf87c2597116257350e21a6e5
-sound fight 71c23c355d05f2d45f027799928bed998963c410
-# (The values are Windows' and Linux's alike since 2026-11-23: the Linux check waits a retrace for each screenshot, as
+sound new-game f485529038ffadcc6aad5ee84572c4ab90e6d38c
+sound pause 90f716781071f677b9103f68650b8002476b0a42
+sound late-skip f6b39b5b94d93b73e0b4dfbd86b44ec63413ba53
+sound video-modes d165fb9df32548a91f5cbd88e9770f5084aa4b49
+sound fight da6d27d0cd00c6d1d3c2f6eeab6eadc1e28352f1
+# (The values are Windows' release build's, 2026-12-21. Linux's differ from them since then: four by at most 15 of
+# 32768 a sample, fight by its battle's dice. From 2026-11-23 both were alike: the Linux check waits a retrace for each screenshot, as
 # Windows does. menus' sound isn't listed: it differs between the two, since its Controls page waits for a press,
 # which times out on Linux: Windows gave fd0ed0a782cfe2634d8f701bf4357edb24a95d69, Linux
 # 25c970a19182d06f0500b3df83c292925ec6b706, on 2026-11-23.)

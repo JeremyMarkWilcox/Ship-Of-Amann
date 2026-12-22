@@ -15,9 +15,9 @@ wait 120
 press A                              # New Game
 wait-until title 2 timeout 300       # the name entry
 wait 120
-mouse 25 227                         # (U64) BACK in the bottom-left corner (it shows once the pointer is up)
+mouse -32 227                         # (U64) BACK at the wide window's left edge, left of the 4:3 picture's 0 (Linux: WIDE=1); it shows once the pointer is up
 wait 30
-mouse 25 227 click                   # (U64) BACK in the bottom-left corner: back to the start menu
+mouse -32 227 click                   # (U64) BACK in the bottom-left corner: back to the start menu
 wait-until title 1 timeout 120
 wait 60
 press A                              # New Game again

@@ -1944,49 +1944,50 @@ step M32                                   # to the top of Shamsuk's tower (448,
     stick 0 -60 for 20
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    # (Niesen's scene 1167 is long: about 11,000 frames)
+    press-until line -1 A every 20 timeout 20000
+    # (Niesen's scene 1167 is long: about 11,000 frames; it starts a moment late on a fast PC, after the first wait here,
+    # so the waits after it are as long)
     wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     where m32a
     expect flag 448 on
@@ -1999,18 +2000,18 @@ step M32                                   # to the top of Shamsuk's tower (448,
     stick 0 -60 for 20
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     wait 90
     win-battle
-    press-until line -1 A every 20 timeout 6000
-    wait-until game 1 timeout 6000
+    press-until line -1 A every 20 timeout 20000
+    wait-until game 1 timeout 20000
     press-until popup 0 B every 20 timeout 300
     where m32
     expect flag 2133 on
