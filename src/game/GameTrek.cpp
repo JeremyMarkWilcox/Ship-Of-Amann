@@ -180,8 +180,9 @@ u8 Trek_GameState(Gfx** gg) {
         case GameStateB_8:
             // PORT (Q62, the art audit): two frames of the world alone first (no HUD, no widgets, no NEXT line or
             // popup): the picture is read from two frames back (port/gfx_readback.h), so the menu sits on the scene
-            // itself, not on the sundial, portraits and compass around it. The menu opens two frames later.
-            if (sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+            // itself, not on the sundial, portraits and compass around it. The menu opens two frames later (B132: or as
+            // soon as one of them has been drawn, when Windows skips them).
+            if (sPortWorldFrames < 2 || (!Port_GfxWorldFrameDrawn(sPortWorldFrames) && sPortWorldFrames < kPortWorldFramesMax)) {
                 sPortWorldFrames++;
                 Port_GfxWorldFrame();
                 if (getenv("AMANN_SNAPSHOT_LOG")) Port_Log("snapshot log: world-only frame %d, ticker %u, buffer %d", sPortWorldFrames, gGlobals.ticker, Graphics::GetBufferChoice());
@@ -220,8 +221,9 @@ u8 Trek_GameState(Gfx** gg) {
             }
             gTrekFrames = 0;
             gZoneMemoryFreed = 0;
+            Port_Log("snapshot: %s (a menu opens from the map), after %d frame(s)",
+                     Port_GfxWorldFrameDrawn(kPortWorldFramesMax) ? "the world alone" : "NOT the world alone", sPortWorldFrames);
             sPortWorldFrames = 0;   // PORT (Q62)
-            Port_Log("snapshot: the world alone (a menu opens from the map)");
             break;
         case GameStateB_15:
             // load another map

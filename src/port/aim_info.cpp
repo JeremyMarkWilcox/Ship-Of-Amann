@@ -74,7 +74,8 @@ void Compose(u8 level, char* out, size_t size) {
         if (level >= 2 && n > 0 && (size_t)n < size) {
             n += snprintf(out + n, size - n, ", %d of %d HP", hp, max);
             int chance = Chance(me, t, state);
-            if (chance >= 0 && n > 0 && (size_t)n < size) n += snprintf(out + n, size - n, ". Chance %d", chance);
+            // (the attack's own sum can pass 100, which always hits: shown as 100)
+            if (chance >= 0 && n > 0 && (size_t)n < size) n += snprintf(out + n, size - n, ". Chance %d", chance > 100 ? 100 : chance);
         }
         if (n > 0 && (size_t)n + 1 < size) strcat(out, ".");
         return;

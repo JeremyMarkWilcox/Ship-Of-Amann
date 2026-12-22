@@ -87,7 +87,9 @@
 //                                            `menu-fresh`: 1 while the value / cost lines show it, U46b; also
 //                                            the party page's line; `menu-list`, `member`, `weapon`: U46c;
 //                                            `calendar`: CAMP 0, HUNT 1, JOURNAL 2, U46d; `target`: the fighter
-//                                            chosen while a battle target is chosen, -1 not, U46e)
+//                                            chosen while a battle target is chosen, -1 not, U46e;
+//                                            `marker`: the battle's marker, where an area spell is aimed, as
+//                                            x * 100 + z, -1 outside a battle, 2026-12-22)
 //   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`

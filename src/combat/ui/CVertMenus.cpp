@@ -20,6 +20,7 @@
 #include "ui/widgets/CombatScrollMenu.h"
 #include "ui/widgets/textPopup.h"
 #include "port/battle_info.h"   // PORT (N6): every spell listed, the costs shown
+#include "port/mouse_menu.h"   // PORT (2026-12-22): a left click picks at once
 
 // PORT: declared before use (defined below); const: it only passes the text on
 BaseWidget * combat_text_No_use(const char *text);
@@ -50,13 +51,23 @@ bool can_Combat_C_vert(controller_aidyn *cont){
 }
 
 // State 22 (skills menu open): runs the menu; releasing C-Down closes it.
+// PORT (2026-12-22): so does a left click in it (closing picks the highlighted entry), C-Down still held.
 void combat_control_case_0x16(controller_aidyn *cont){
+  if (Port_MouseBattleMenuPick()) {
+    Combat_CloseCVertMenu();
+    return;
+  }
   gCombatCVertMenu->Control(cont);
   if (((cont->held | cont->pressed) & C_DOWN) == 0) Combat_CloseCVertMenu();
 }
 
 // State 23 (items menu open): runs the menu; releasing C-Up closes it.
+// PORT (2026-12-22): or a left click, as above.
 void combat_control_case_0x17(controller_aidyn *cont){
+  if (Port_MouseBattleMenuPick()) {
+    Combat_CloseCVertMenu();
+    return;
+  }
   gCombatCVertMenu->Control(cont);
   if (((cont->held | cont->pressed) & C_UP) == 0) Combat_CloseCVertMenu();
 }
@@ -102,6 +113,7 @@ void Combat_menu_C_Up(){
   s32 armor;
   s32 shield;
   bool ok = false;
+  Port_MouseBattleMenuPick();   // PORT (2026-12-22): a click left over from a menu that closed otherwise doesn't count
   CancelAction();
   gGlobals.combatBytes[0] = CombatState_23;
   bool hasPotions = hasUsablePotions(potions);
@@ -123,6 +135,7 @@ void combat_menu_C_down(){
   s32 troub = 0;
   s32 hands = 0;
   s32 herbs = 0;
+  Port_MouseBattleMenuPick();   // PORT (2026-12-22): as above
   CancelAction();
   gGlobals.combatBytes[0] = CombatState_22;
   bool hasSkills = can_perform_or_heal(&troub,&hands,&herbs);

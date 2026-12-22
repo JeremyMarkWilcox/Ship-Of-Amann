@@ -44,6 +44,9 @@ std::deque<u16> sQueue;
 bool sReleaseNext = false;
 bool sShown = false;
 bool sHeldReal = false, sHeldScript = false;   // (U46a)
+bool sPlaced = false;   // (B133) the program put the pointer where it is: not a move of the player's
+float sHomeX = SCREEN_WIDTH / 2.0f, sHomeY = SCREEN_HEIGHT / 2.0f;   // (B133) where it is put when it comes back
+bool sBattlePick = false;   // (2026-12-22) a click picked from a battle's held menu (Port_MouseBattleMenuPick)
 
 // (U46c) a portrait clicked: the member switches left to make, one C press at a time (each slides the portraits)
 u16 sMemberButton = 0;
@@ -74,6 +77,12 @@ float sLastX = -1000.0f, sLastY = -1000.0f;
 // (U46a) a slider dragged: the page and its line, while the button stays down after a press on its bar
 BaseWidget* sDragWidget = nullptr;
 int sDragLine = -1;
+// (2026-12-22) a battle's held menu: its list last frame (only compared), the entry highlighted then, and whether the
+// keys or the wheel moved the highlight last (then where the pointer was: a click's small shake doesn't take it back)
+BaseWidget* sBattleList = nullptr;
+int sBattleEntry = -1;
+bool sBattleKeys = false;
+float sBattleX = 0.0f, sBattleY = 0.0f;
 u32 sLeftDone = 0;
 bool sEnabled = true;   // MOUSE IN MENUS (U85: only whether the pointer stays while a pad is in use; port/main.cpp)
 int sTargetsOff = 0;   // (U60) a pause page off screen is being drawn
@@ -171,6 +180,12 @@ bool AnyTarget(const std::vector<Target>& t) {   // (U64: BACK alone doesn't put
     for (const Target& e : t)
         if (e.modalGroup != -1) return true;
     return false;
+}
+
+// (2026-12-22) A battle's held menu is open: the spells and skills (C-down held), the potions and item spells (C-up)
+bool BattleMenuOpen() {
+    return gGlobals.gameStateA == GameStateA_Combat &&
+           (gGlobals.combatBytes[0] == CombatState_22 || gGlobals.combatBytes[0] == CombatState_23);
 }
 
 // Highlight the target's entry; the button a click then presses
@@ -315,10 +330,15 @@ void Port_MouseTargetList(BaseWidget* w, bool combat) {
     if (!combat && sub->reds[0] == sub->reds[1] && sub->greens[0] == sub->greens[1] && sub->blues[0] == sub->blues[1] &&
         sub->alphas[0] == sub->alphas[1])
         return;
+    // (2026-12-22) a battle's list: every row as wide as the widest, so moving straight down never misses a short one
+    float widest = 0.0f;
+    for (int i = 0; combat && i < sub->numChoices; i++)
+        if (BaseWidget* e = sub->items[i])
+            if (e->posX + e->GetWidth() > widest) widest = e->posX + e->GetWidth();
     for (int i = 0; i < sub->numChoices; i++) {
         BaseWidget* e = sub->items[i];
         if (!e) continue;
-        float x0 = e->posX, y0 = e->posY, x1 = e->posX + e->GetWidth(), y1 = e->posY + e->GetHeight();
+        float x0 = e->posX, y0 = e->posY, x1 = combat ? widest : e->posX + e->GetWidth(), y1 = e->posY + e->GetHeight();
         // within the list's own bounds (the entries scrolled out of view aren't drawn)
         if (y0 < w->boundY0) y0 = w->boundY0;
         if (y1 > w->boundY1) y1 = w->boundY1;
@@ -416,6 +436,7 @@ static bool BackUseless() {
     // (Jeremy's report 2026-12-14-181420: a shopkeeper's "buy or train?" answers showed BACK, which did nothing: a
     // conversation on the map runs in game state 1, not GameStateA_Dialog; B never leaves one, in either)
     // (not a shop or trainer the talk opened: game state 7 and others keep BACK)
+    if (BattleMenuOpen()) return true;   // (2026-12-22: a battle's held menu closes by letting its button go)
     return isDialougeMode() && (gGlobals.gameStateA == GameStateA_Dialog || gGlobals.gameStateA == GameStateA_1);
 }
 
@@ -481,11 +502,13 @@ void Port_MouseFrameDone() {
     sModalCount = 0;
     float x, y, wheel;
     u32 presses;
-    bool held;
+    bool held, placed;
     {
         std::lock_guard<std::mutex> g(sLock);
         x = sX;
         y = sY;
+        placed = sPlaced;
+        sPlaced = false;
         wheel = sWheel;
         sWheel = 0.0f;
         presses = sLeftPresses;
@@ -493,6 +516,8 @@ void Port_MouseFrameDone() {
     }
     bool enabled = sScriptUsed || !Port_ScriptActive();
     bool shown = enabled && AnyTarget(targets) && !Port_PadFreeWalking();
+    // (2026-12-22) an area spell's marker, moved with the stick or the keys last
+    bool keysAim = gGlobals.gameStateA == GameStateA_Combat && Port_MouseBattleKeysAim(x, y, placed);
     // AMANN_MOUSE_LOG=1: the targets, each time their number changes (to find a script's coordinates)
     // (=2: also every two seconds, for menus that slide into place)
     static const char* kLogEnv = getenv("AMANN_MOUSE_LOG");
@@ -510,6 +535,9 @@ void Port_MouseFrameDone() {
         // a conversation's answers: a chirp with the pointer, so the choice is cued
         if (shown && isDialougeMode()) PlayAudioSound(&gGlobals.SFXStruct, BORG12_CursorChirp, 0, 1.0, 30, 0);
     }
+    if (placed) sLastX = x, sLastY = y;   // (B133: what the pointer was put on isn't pointed at until it moves)
+    float homeX = SCREEN_WIDTH / 2.0f, homeY = SCREEN_HEIGHT / 2.0f;
+    bool battlePick = false;
     std::vector<u16> queue;
     if (shown) {
         int hit = Pick(targets, x, y);
@@ -569,7 +597,30 @@ void Port_MouseFrameDone() {
         }
         float dx = x - sLastX, dy = y - sLastY;
         bool moved = dx >= 0.5f || dx <= -0.5f || dy >= 0.5f || dy <= -0.5f;
-        if (hit >= 0 && moved) Apply(targets[hit], false, x, y);
+        // (2026-12-22, Jeremy: letting the button go picks the spell highlighted "and we can leave that but I'd like the
+        // left click to select it immedately as well") In a battle's held menu a left click picks at once what letting
+        // go would: the entry the pointer is on; or, when the keys or the wheel moved the highlight since the pointer
+        // moved, the one they left it on, wherever the pointer rests.
+        BaseWidget* battle = nullptr;
+        if (BattleMenuOpen())
+            for (const Target& e : targets)
+                if (e.kind == PORT_MOUSE_COMBAT_LIST) battle = e.widget;
+        if (battle) {
+            int entry = ((WSMSub*)battle->substruct)->highlight;
+            if (battle != sBattleList) sBattleKeys = false;   // (just opened)
+            else if (entry != sBattleEntry) {
+                sBattleKeys = true;
+                sBattleX = x;
+                sBattleY = y;
+            }
+            if (sBattleKeys && x - sBattleX < 4.0f && sBattleX - x < 4.0f && y - sBattleY < 4.0f && sBattleY - y < 4.0f)
+                moved = false;
+        }
+        if (keysAim) moved = false;
+        if (hit >= 0 && moved) {
+            Apply(targets[hit], false, x, y);
+            if (targets[hit].kind == PORT_MOUSE_COMBAT_LIST) sBattleKeys = false;
+        }
         // (U46a) a slider: a press on its bar starts a drag; while the button is down the volume follows the pointer
         // (on or off the bar), the line found again each frame (the page may have closed)
         if (sDragWidget) {
@@ -585,6 +636,14 @@ void Port_MouseFrameDone() {
             }
         }
         for (; sLeftDone != presses; sLeftDone++) {
+            if (battle && !(hit >= 0 && targets[hit].kind == PORT_MOUSE_BACK)) {   // (2026-12-22, above)
+                if (hit >= 0 && targets[hit].kind == PORT_MOUSE_COMBAT_LIST && !sBattleKeys) Apply(targets[hit], false, x, y);
+                battlePick = true;
+                Port_PadMouseLeftRest();
+                Port_Log("mouse: a click picks entry %d of the battle's menu, at (%.0f, %.0f)",
+                         ((WSMSub*)battle->substruct)->highlight, x, y);
+                continue;
+            }
             if (hit < 0) continue;   // (empty space: nothing)
             if (targets[hit].kind == PORT_MOUSE_OPTION_SLIDER) {
                 const Target& e = targets[hit];
@@ -626,7 +685,18 @@ void Port_MouseFrameDone() {
         if (steps > 5) steps = 5;
         if (steps < -5) steps = -5;
         for (int i = 0; i < std::abs(steps); i++) queue.push_back(steps > 0 ? kDUp : kDDown);
+        sBattleList = battle;
+        if (battle) {
+            sBattleEntry = ((WSMSub*)battle->substruct)->highlight;
+            for (const Target& e : targets)
+                if (e.widget == battle && e.index == sBattleEntry) {   // (B133: at the end of its words, not over them)
+                    float end = e.x0 + ((WSMSub*)battle->substruct)->items[e.index]->GetWidth() + 4.0f;
+                    homeX = end < e.x1 - 3.0f ? end : e.x1 - 3.0f;
+                    homeY = (e.y0 + e.y1) / 2.0f;
+                }
+        }
     } else {
+        sBattleList = nullptr;
         sLeftDone = presses;   // (the plain click: A while held, Port_PadMouseButtons)
         sDragWidget = nullptr;
         sDragLine = -1;
@@ -638,7 +708,30 @@ void Port_MouseFrameDone() {
     sLastY = y;
     std::lock_guard<std::mutex> g(sLock);
     sShown = shown;
+    sHomeX = homeX;
+    sHomeY = homeY;
+    if (battlePick) {
+        sBattlePick = true;
+        sQueue.clear();   // (the wheel's steps still waiting were the menu's)
+        return;
+    }
     for (u16 b : queue) sQueue.push_back(b);
+}
+
+bool Port_MouseBattleMenuPick() {
+    std::lock_guard<std::mutex> g(sLock);
+    bool pick = sBattlePick;
+    sBattlePick = false;
+    return pick;
+}
+void Port_MouseHome(float* x, float* y) {
+    std::lock_guard<std::mutex> g(sLock);
+    *x = sHomeX;
+    *y = sHomeY;
+}
+void Port_MousePlaced() {
+    std::lock_guard<std::mutex> g(sLock);
+    sPlaced = true;
 }
 
 void Port_MouseSetPointer(float x, float y) {
@@ -679,6 +772,13 @@ void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, fl
     float left = (width - SCREEN_WIDTH * scale) / 2.0f;
     *gx = (wx - left) / scale;
     *gy = wy / scale;
+}
+void Port_MouseGameToWindow(float gx, float gy, int width, int height, int* wx, int* wy) {
+    if (height <= 0) height = SCREEN_HEIGHT;
+    float scale = (float)height / SCREEN_HEIGHT;
+    float left = (width - SCREEN_WIDTH * scale) / 2.0f;
+    *wx = (int)(gx * scale + left);
+    *wy = (int)(gy * scale);
 }
 
 bool Port_MouseMenuShown() {

@@ -199,3 +199,14 @@ amann_lus_replace("${fix}" "src/ship/debug/CrashHandler.cpp"
                 "Crash", MB_OK | MB_ICONERROR);]=]
     [=[    crashHandler->PrintStack(ex->ContextRecord);
     /* ship-of-amann fix: the game's crash callback shows the one box (where the report is, who to send it to) */]=] 1)
+
+# ---- Fix 7: the ticked components' list freed before it was read (found in W08: two crashes in Context::Tick) ----
+# Context::Tick looped over *mTickableComponents.Get(). Get() returns its own copy of the list, and in C++20 that copy is
+# freed before the loop's first step, so three times a frame the loop read freed memory. That mostly went unseen; when
+# another thread took the memory in between, the game stopped there (Jeremy's Debug build, 2026-11-05 and 11-06). The
+# copy is now kept while the loop reads it. (ComponentHierarchyWindow.cpp has the same loop; the game never opens it.)
+set(fix "the ticked components' list kept while it is read")
+amann_lus_replace("${fix}" "src/ship/core/Context.cpp"
+    [=[    for (const auto& tickable : *mTickableComponents.Get()) {]=]
+    [=[    const auto tickables = mTickableComponents.Get(); /* ship-of-amann fix: kept while the loop reads it */
+    for (const auto& tickable : *tickables) {]=] 1)

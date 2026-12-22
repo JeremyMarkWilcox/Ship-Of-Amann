@@ -78,7 +78,7 @@ const Page kPages[PORT_CONTROLS_PAGES] = {
     { "CONVERSATION",
       { { "Next line, answer", kA },
         { "Pick an answer", 0, "D-pad or left stick", "Arrows or W A S D" },
-        { "Skip to the question", 0, "Hold Start 3 seconds", "Hold Space 3 seconds" } } },
+        { "Skip to the question", 0, "Hold Start 1.5 seconds", "Hold Space 1.5 seconds" } } },
     { "CINEMATIC", { { "Skip", kStart } } },
 };
 

@@ -16,5 +16,11 @@
 bool Port_CursorScale(const u8* rgba, int w, int h, int factor, std::vector<u8>* out);
 // The pointer pictures' pixel size in window pixels for a window this high: half the game pixel's (U62; at least 1)
 int Port_CursorFactor(int windowHeight);
+// (B133) Show or hide the pointer: brings Windows' count of the ShowCursor calls to exactly 0 (shown) or -1 (hidden).
+// Each ShowCursor(true) adds one to it and each ShowCursor(false) takes one away, and Windows draws the pointer only
+// at 0 or more, so hiding it again and again piles up. `show` is ShowCursor (it returns the count after the call). A
+// pointer already as asked never changes on the way, so asking again doesn't make it blink. Returns the count reached:
+// with no mouse Windows answers -1 whatever is asked, so it gives up after a while.
+int Port_CursorCount(int (*show)(bool), bool visible);
 // Where the picture `name` (cursor.png, cursor-press.png) is looked for, in order
 std::vector<std::string> Port_CursorPaths(const std::string& exeDir, const std::string& name);

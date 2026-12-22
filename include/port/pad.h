@@ -30,6 +30,13 @@ bool Port_PadStickIsC();     // (P1) the right stick is the C buttons on this re
 // last frame) turn and tilt the camera, as the camera stick does.
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy);
 u16 Port_PadMouseButtons();   // the N64 bits the mouse holds (Controller.cpp adds them to port 1)
+// (2026-12-22) A press of the left button is a click when the pointer is up as it goes down, and A when it is hidden,
+// never both. (Before, the click that starts a bow's aim or brings up a conversation's answers was A and then, in the
+// same frame, a click on whatever the hidden pointer was over; and a click that closed a menu went on as A in what came
+// after, while the button was still down.)
+// The left button picked an entry of a battle's held menu: a press in the next third of a second does nothing (a double
+// click's second press would cast the spell where the menu was, or start the song).
+void Port_PadMouseLeftRest();
 // Q41: the right mouse button: held now, how many presses so far, and the frame (gGlobals.ticker) of the last one
 bool Port_PadMouseRightDown();
 u32 Port_PadMouseRightPresses();

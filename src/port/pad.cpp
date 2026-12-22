@@ -17,6 +17,8 @@ u32 sButtons = 0;
 const float kDeadZone = 0.15f;
 bool sMouseLeft = false, sMouseRight = false, sMouseLook = false;
 u32 sMouseRightPresses = 0, sMouseRightAt = 0;   // (Q41)
+bool sMouseLeftClick = false;   // (2026-12-22) this press is a click (or nothing), not A, until it is let go
+int sMouseLeftRest = 0;         // frames in which a new press does nothing (Port_PadMouseLeftRest)
 float sMouseDX = 0.0f, sMouseDY = 0.0f;   // (pixels not yet handed to the camera)
 const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: Jeremy, "a little more quickly")
 // (P1) the right stick as the C buttons: pressed past kStickCOn, kept until back inside kStickCOff (no flicker at
@@ -73,7 +75,12 @@ bool Port_PadCameraHeld() {
     return sCamX != 0.0f || sCamY != 0.0f || sMouseLook;   // (the mouse held still holds the camera where it is)
 }
 void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int dy) {
-    if (leftButton && !sMouseLeft) Port_MouseLeftPress();   // (U45: a click, for the menus; before sMouseLeft takes the new state)
+    if (sMouseLeftRest > 0) sMouseLeftRest--;
+    if (leftButton && !sMouseLeft) {   // (U45: a click, for the menus; before sMouseLeft takes the new state)
+        bool up = Port_MouseMenuShown();
+        if (up && sMouseLeftRest == 0) Port_MouseLeftPress();
+        sMouseLeftClick = up || sMouseLeftRest > 0;
+    }
     sMouseLeft = leftButton;
     Port_MouseSetLeftHeld(leftButton);   // (U46a: a slider's drag)
     if (rightButton && !sMouseRight) {   // (Q41: a press)
@@ -85,6 +92,7 @@ void Port_PadSetMouse(bool leftButton, bool rightButton, bool look, int dx, int 
     sMouseDX += (float)dx;
     sMouseDY += (float)dy;
 }
+void Port_PadMouseLeftRest() { sMouseLeftRest = 20; }
 bool Port_PadMouseRightDown() { return sMouseRight; }
 u32 Port_PadMouseRightPresses() { return sMouseRightPresses; }
 u32 Port_PadMouseRightPressedAt() { return sMouseRightAt; }
@@ -93,7 +101,7 @@ u16 Port_PadMouseButtons() {
     // A (conversations, combat), as before, unless the pointer is up for a menu (U45: then a click chooses the entry
     // it is on, and a click on empty space does nothing)
     // (U75, B107, Jeremy 2026-11-28: "Left clk should open chests like x does": walking free too)
-    if (sMouseLeft && !Port_MouseMenuShown()) bits |= 0x8000;
+    if (sMouseLeft && !sMouseLeftClick && !Port_MouseMenuShown()) bits |= 0x8000;
     bits |= Port_MouseMenuButtons();   // (U45: a click's or the wheel's press, one read each)
     return bits;
 }

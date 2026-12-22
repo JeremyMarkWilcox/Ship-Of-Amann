@@ -20,6 +20,13 @@ int Port_CursorFactor(int windowHeight) {
     return f < 1 ? 1 : f > 16 ? 16 : f;
 }
 
+int Port_CursorCount(int (*show)(bool), bool visible) {
+    const int want = visible ? 0 : -1;
+    int count = show(visible);   // (this way first: 0 goes to 1 and back, -1 to -2 and back, never across)
+    for (int i = 0; i < 1000 && count != want; i++) count = show(count < want);
+    return count;
+}
+
 std::vector<std::string> Port_CursorPaths(const std::string& exeDir, const std::string& name) {
     std::vector<std::string> paths;
     if (!exeDir.empty()) paths.push_back(exeDir + "/cursor/" + name);

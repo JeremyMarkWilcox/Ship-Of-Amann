@@ -33,4 +33,4 @@ built; each moves into its real file once that file is written.
 - `// written this way to match the original: <what>`: an odd-looking shape that the original compiler
   needs to give the same bytes.
 
-The headers are in `include/` (included as `"<system>/name.h"`; map: [include/README.md](../include/README.md)). How to build: [docs/PORT_PLAN.md](../docs/PORT_PLAN.md). The old N64 build and its checking scripts are archived in [legacy/n64/](../legacy/n64/scripts/README.md).
+The headers are in `include/` (included as `"<system>/name.h"`; map: [include/README.md](../include/README.md)). How to build: [the main README's Building section](../README.md#building). The old N64 build and its checking scripts are archived in [legacy/n64/](../legacy/n64/scripts/README.md).

@@ -127,6 +127,7 @@ struct PointerArt {
     bool hwndLooked = false;
     HCURSOR win[2] = {nullptr, nullptr};
     HCURSOR winShown = nullptr;
+    bool keptIn = false;          // (B133: PointerKeepIn)
 #endif
 };
 PointerArt sPointer;
@@ -208,7 +209,96 @@ void PointerWinRefresh() {
     if (GetCursorPos(&p) && ScreenToClient(sPointer.hwnd, &p) && GetClientRect(sPointer.hwnd, &r) && PtInRect(&r, p))
         SetCursor(cursor);
 }
+
+// (B133) The game's picture on the desktop; false when the pointer isn't the game's to move or to hold (another window
+// is in front, or the game is minimised)
+bool PointerWinArea(RECT* area) {
+    RECT r;
+    if (!sPointer.hwnd || GetForegroundWindow() != sPointer.hwnd || IsIconic(sPointer.hwnd) ||
+        !GetClientRect(sPointer.hwnd, &r) || r.right < 64 || r.bottom < 64)
+        return false;
+    POINT a = {0, 0}, b = {r.right, r.bottom};
+    if (!ClientToScreen(sPointer.hwnd, &a) || !ClientToScreen(sPointer.hwnd, &b)) return false;
+    area->left = a.x;
+    area->top = a.y;
+    area->right = b.x;
+    area->bottom = b.y;
+    return true;
+}
 #endif
+
+// (B133, Jeremy 2026-12-22: "getting the mouse back feels kind of buggy still") Show or hide the pointer; called again
+// every 15 frames. libultraship's SetCursorVisibility(false) takes one off Windows' count of ShowCursor calls each time,
+// so a minute hidden in a battle left the count 240 under, and showing it gives back 15 a call: four seconds without a
+// pointer, moved or not (what U113 took for Windows waiting for a move). Its own window's count is held at 0 or -1 here.
+void PointerVisible(Ship::Window& window, bool visible) {
+#ifdef _WIN32
+    if (sPointer.hwnd) {
+        static bool was = false;   // (shown at the last call)
+        int count = Port_CursorCount([](bool on) -> int { return ShowCursor(on ? TRUE : FALSE); }, visible);
+        if (visible) PointerWinRefresh();
+        // (for a report: shown for 15 frames and Windows itself says it isn't drawing it)
+        static int lines = 0;
+        CURSORINFO info = {};
+        info.cbSize = sizeof info;
+        if (visible && was && lines < 20 && GetForegroundWindow() == sPointer.hwnd && GetCursorInfo(&info) &&
+            info.flags != CURSOR_SHOWING) {
+            lines++;
+            Port_Log("mouse: the game shows the pointer, Windows doesn't (state %lu, count %d)", (unsigned long)info.flags, count);
+        }
+        was = visible;
+        return;
+    }
+#endif
+    window.SetCursorVisibility(visible);
+}
+
+// (B133, Jeremy: "we might need to add a function to get it to appear in the center or something whenever used") The
+// pointer comes back after `away` frames hidden (a battle's menu or aim, a conversation's answers, a box): put it in the
+// middle of the picture, or on the entry highlighted in a battle's held menu (Port_MouseHome). After less than a second
+// (a menu changing its page) it stays where it was, unless that is outside the window. True if it was moved.
+bool PointerComeBack(u32 away) {
+#ifdef _WIN32
+    RECT area;
+    POINT p;
+    if (!PointerWinArea(&area) || !GetCursorPos(&p)) return false;
+    bool outside = !PtInRect(&area, p);
+    if (away < 60 && !outside) return false;
+    int w = area.right - area.left, h = area.bottom - area.top, x = w / 2, y = h / 2;
+    float gx, gy;
+    Port_MouseHome(&gx, &gy);
+    Port_MouseGameToWindow(gx, gy, w, h, &x, &y);
+    x = x < 0 ? 0 : x > w - 1 ? w - 1 : x;
+    y = y < 0 ? 0 : y > h - 1 ? h - 1 : y;
+    if (!SetCursorPos(area.left + x, area.top + y)) return false;
+    Port_Log("mouse: the pointer back after %u frames, put at (%.0f, %.0f)%s", away, gx, gy,
+             outside ? " (it was outside the window)" : "");
+    return true;
+#else
+    (void)away;
+    return false;
+#endif
+}
+
+// (B133, Jeremy: "One time the mouse came out of the window and was hard to get back into it") Hold the pointer inside
+// the window, or let it go; each frame. Captured (walking), libultraship holds it itself, in the middle. True if it was
+// taken hold of now (the pointer may have been moved in).
+bool PointerKeepIn(bool keep, bool captured) {
+#ifdef _WIN32
+    RECT area, now;
+    bool in = keep && PointerWinArea(&area), taken = false;
+    if (in) {
+        if (!GetClipCursor(&now) || !EqualRect(&now, &area)) taken = ClipCursor(&area) != FALSE;   // (Windows drops it at times)
+    } else if (sPointer.keptIn && !captured)
+        ClipCursor(nullptr);
+    sPointer.keptIn = in;
+    return taken;
+#else
+    (void)keep;
+    (void)captured;
+    return false;
+#endif
+}
 
 void PointerLoad(const std::string& exeDir) {
     sPointer.loaded = true;
@@ -1264,27 +1354,38 @@ int main(int argc, char** argv) {
             // shows while the mouse and keyboard are the device in use (the mouse moving makes them so; a pad's button or
             // a pad connecting makes the pad so, port/controls_help.h), and its state is asserted again every 15 frames
             // and whenever the device changes, not only when our own rule changes (something else hid it)
+            static Ship::Coords lastPos = {-1, -1};
             {
-                static Ship::Coords lastPos = {-1, -1};
                 Ship::Coords now = window->GetMousePos();
                 if (!capture && lastPos.x >= 0 && (std::abs(now.x - lastPos.x) > 2 || std::abs(now.y - lastPos.y) > 2))
                     Port_ControlsSetDevice(0);
                 lastPos = now;
             }
             static int cursorDevice = -1;
-            static u32 cursorFrames = 0;
+            static u32 cursorFrames = 0, cursorAway = 0;
             // (U85, Jeremy's report 2026-12-01-165302: still no pointer after the pad went. His MOUSE IN MENUS was off,
             // which turned the menus' mouse off altogether; Jeremy: it is "simply a setting to show the mouse WHEN the
             // gamepad is on"): a menu always takes the mouse; the pointer shows with the mouse and keyboard in use,
             // and with the pad in use only when MOUSE IN MENUS is on
             bool wantCursor = !capture && (panel || noteBox ||
                               (Port_MouseMenuShown() && (Port_ControlsDevice() == 0 || Port_MouseMenuEnabled())));
+            // (B133) With the mouse and keyboard in use, a battle, a conversation or a scene keeps the pointer in the window
+            // while it is hidden (nobody sees it leave, and the next click went to another program), a battle also while it
+            // aims; the menus let it go (the title bar, another screen), and Alt+Tab always does. Coming back, it is put
+            // where it is seen. A script's run and a pad's player have their pointer left alone.
+            const bool mouseInUse = Port_ControlsDevice() == 0 && !Port_ScriptActive();
+            const int gameState = status.appState == 1 ? status.gameState : -1;   // (port/boot.h)
+            const bool battle = gameState == 2, playing = battle || gameState == 1 || gameState == 12 || gameState == 14;
+            if (PointerKeepIn(mouseInUse && !capture && !panel && !noteBox && playing && (battle || !wantCursor), capture))
+                lastPos = window->GetMousePos();   // (not the player's move)
+            if (wantCursor && !panelShown && mouseInUse && PointerComeBack(cursorAway)) {
+                lastPos = window->GetMousePos();
+                Port_MousePlaced();
+            }
+            cursorAway = wantCursor ? 0 : cursorAway + 1;
             if (wantCursor != panelShown || capture != wasCaptured || Port_ControlsDevice() != cursorDevice ||
                 ++cursorFrames % 15 == 0) {
-                if (!capture) window->SetCursorVisibility(wantCursor);
-#ifdef _WIN32
-                if (!capture && wantCursor) PointerWinRefresh();   // (U113: drawn now, not at the next move)
-#endif
+                if (!capture) PointerVisible(*window, wantCursor);
                 panelShown = wantCursor;
                 cursorDevice = Port_ControlsDevice();
             }
@@ -1463,6 +1564,7 @@ int main(int argc, char** argv) {
         }
     }
     Port_WatchdogStop();
+    PointerKeepIn(false, false);
 #ifdef _WIN32
     // F11 reports written this run: their folder opens now, so the player sees what to send (Q46b; not after a script,
     // whose `report` lines (M23) are a test's, with nobody there to send them)

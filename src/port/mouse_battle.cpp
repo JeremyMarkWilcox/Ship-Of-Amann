@@ -5,7 +5,9 @@
 // a throw, the marker; the camera stays put, so the fighters don't slide under the pointer), a click on the one chosen
 // confirms it (A) (U78: pointing alone chose it before).
 // While an area spell is aimed (state 11) the whole screen is a target: the marker follows the point of the ground
-// under the pointer, held within the spell's range as the stick holds it, and a click casts.
+// under the pointer, held within the spell's range as the stick holds it, and a click casts. Once the stick or the keys
+// have moved the marker a click casts where they left it, wherever the pointer rests, until the pointer moves again
+// (2026-12-22, as a held menu's click: before, the click took the marker back to the pointer and cast there).
 //
 // Where a fighter is on the screen: the zone engine's camera (handleZoneEngineFrame hands over the view point, the aim
 // and the field of view each frame: Port_MouseBattleCamera) and the camera's own projection (guPerspective's: the
@@ -35,6 +37,10 @@ float sCot = 0.0f, sAspect = 4.0f / 3.0f;
 // The mouse moved the aim: the battle camera holds still (it follows the marker and the attacker's facing: it would
 // slide the fighters away under the pointer) until the choice ends or the pad steps it
 bool sAimHeld = false;
+// (2026-12-22) The stick or the keys moved an area spell's marker last, and where the pointer rested then: a click's
+// small shake doesn't take the marker back
+bool sKeysAim = false, sKeysNew = false;
+float sKeysX = 0.0f, sKeysY = 0.0f;
 u8 AimState() { return gCombatP && gCombatP->current_Ent ? gGlobals.combatBytes[0] : 0; }
 bool Aiming(u8 s) { return s == CombatState_9 || s == CombatState_10 || s == CombatState_11 || s == CombatState_18; }
 
@@ -128,7 +134,21 @@ bool Port_MouseBattleCameraHeld() {
     if (sAimHeld && !Aiming(AimState())) sAimHeld = false;
     return sAimHeld;
 }
-void Port_MouseBattleAimByPad() { sAimHeld = false; }
+void Port_MouseBattleAimByPad() {
+    sAimHeld = false;
+    if (AimState() == CombatState_11) sKeysAim = sKeysNew = true;
+}
+bool Port_MouseBattleKeysAim(float x, float y, bool placed) {
+    if (AimState() != CombatState_11) sKeysAim = false;
+    if (sKeysNew || placed) sKeysX = x, sKeysY = y;   // (placed: B133, the program moved the pointer, not the player)
+    sKeysNew = false;
+    if (x - sKeysX >= 4.0f || sKeysX - x >= 4.0f || y - sKeysY >= 4.0f || sKeysY - y >= 4.0f) sKeysAim = false;
+    return sKeysAim;
+}
+int Port_MouseBattleMarker() {
+    if (gGlobals.gameStateA != GameStateA_Combat || !AimState()) return -1;
+    return (int)(gCombatP->SpellMarkerPos.x + 0.5f) * 100 + (int)(gCombatP->SpellMarkerPos.y + 0.5f);
+}
 
 int Port_MouseBattleCursor() {
     u8 state = 0;
@@ -210,6 +230,11 @@ u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click) {
         CombatEntity* me = gCombatP ? gCombatP->current_Ent : nullptr;
         playerData* mine = me && me->index < 14 ? gGlobals.combatActors[me->index] : nullptr;
         if (!mine || !me->charSheetP) return 0;
+        if (click && sKeysAim) {   // (2026-12-22)
+            Port_Log("battle: the click casts where the keys left the marker, (%.1f, %.1f)", gCombatP->SpellMarkerPos.x,
+                     gCombatP->SpellMarkerPos.y);
+            return kA;
+        }
         float gx, gz;
         float foot = mine->collision.pos.y - mine->collision.radius;
         if (!Port_MouseGroundAt(x, y, foot, &gx, &gz)) return click ? kA : 0;

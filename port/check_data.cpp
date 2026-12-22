@@ -2519,15 +2519,97 @@ static void CheckMouseMenus() {
         olderBox = Port_MouseTestPick(boxed, 3, 125, 115);
     // the window's left button, as port/main.cpp hands it over each frame: one press counted per press (U45's first
     // build read the button's new state before comparing, so no press was ever counted: clicks did nothing on Windows)
+    auto leftButton = [](bool down) {   // the button, then what the controller read gets from it
+        Port_PadSetMouse(down, false, false, 0, 0);
+        return Port_PadMouseButtons();
+    };
+    auto pointer = [](bool up) {   // a frame's end: the pointer up (something to click on the screen) or hidden
+        if (up) Port_MouseTarget(PORT_MOUSE_BUTTON, nullptr, 0x2000, 0.0f, 0.0f, 10.0f, 10.0f);
+        Port_MouseFrameDone();
+    };
+    pointer(true);
     u32 before = Port_MouseLeftPresses();
-    Port_PadSetMouse(false, false, false, 0, 0);
-    Port_PadSetMouse(true, false, false, 0, 0);
-    Port_PadSetMouse(true, false, false, 0, 0);
-    Port_PadSetMouse(false, false, false, 0, 0);
-    Port_PadSetMouse(true, false, false, 0, 0);
-    Port_PadSetMouse(false, false, false, 0, 0);
+    leftButton(false);
+    leftButton(true);
+    leftButton(true);
+    leftButton(false);
+    leftButton(true);
+    leftButton(false);
     u32 counted = Port_MouseLeftPresses() - before;
     Check(counted == 2, "mouse in menus (U45): two presses of the window's left button count as two clicks (%u)", counted);
+    // (2026-12-22) a press is a click with the pointer up and A with it hidden, never both: A brings a menu up while the
+    // button is down (no click there, and A let go), a click closes one while it is down (no A)
+    pointer(false);
+    before = Port_MouseLeftPresses();
+    u16 hiddenPress = leftButton(true);
+    pointer(true);
+    u16 thenUp = leftButton(true);
+    leftButton(false);
+    u32 clicksHidden = Port_MouseLeftPresses() - before;
+    u16 upPress = leftButton(true);
+    pointer(false);
+    u16 thenHidden = leftButton(true);
+    leftButton(false);
+    u32 clicksUp = Port_MouseLeftPresses() - before;
+    Check(hiddenPress == 0x8000 && thenUp == 0 && clicksHidden == 0 && upPress == 0 && thenHidden == 0 && clicksUp == 1,
+          "the left button (2026-12-22): pressed with the pointer hidden it is A (0x%04X), let go as a menu comes up "
+          "(0x%04X) and no click there (%u); pressed with it up a click (%u), and no A when the menu goes (0x%04X, 0x%04X)",
+          hiddenPress, thenUp, clicksHidden, clicksUp, upPress, thenHidden);
+    // (2026-12-22) after picking in a battle's held menu a double click's second press is neither, with the pointer up or
+    // hidden; a third of a second later the button works again
+    before = Port_MouseLeftPresses();
+    Port_PadMouseLeftRest();
+    u16 second = leftButton(true);
+    leftButton(false);
+    pointer(true);
+    leftButton(true);
+    leftButton(false);
+    u32 clicksRest = Port_MouseLeftPresses() - before;
+    for (int i = 0; i < 20; i++) leftButton(false);
+    leftButton(true);
+    leftButton(false);
+    u32 clicksAfter = Port_MouseLeftPresses() - before;
+    pointer(false);
+    u16 later = leftButton(true);
+    leftButton(false);
+    Check(second == 0 && clicksRest == 0 && clicksAfter == 1 && later == 0x8000,
+          "the left button after a pick in a battle's held menu: a double click's second press 0x%04X and %u click(s); a "
+          "third of a second later a click (%u) or A (0x%04X)", second, clicksRest, clicksAfter, later);
+    // (B133) Windows' count of ShowCursor calls: hidden 240 times over (a minute in a battle, as libultraship did it), one
+    // call shows the pointer again; shown or hidden again it never crosses over (no blink) and doesn't pile up; with no
+    // mouse (-1 whatever is asked) it gives up
+    static int count, low, high;
+    count = 0;
+    auto show = [](bool on) -> int {
+        count += on ? 1 : -1;
+        low = count < low ? count : low;
+        high = count > high ? count : high;
+        return count;
+    };
+    for (int i = 0; i < 240; i++) show(false);
+    int under = count, back = Port_CursorCount(show, true);
+    low = high = count;
+    for (int i = 0; i < 100; i++) Port_CursorCount(show, true);
+    int lowShown = low, shownCount = count;
+    Port_CursorCount(show, false);
+    low = high = count;
+    for (int i = 0; i < 240; i++) Port_CursorCount(show, false);
+    int highHidden = high, hiddenCount = count, again = Port_CursorCount(show, true);
+    int noMouse = Port_CursorCount([](bool) -> int { return -1; }, true);
+    Check(under == -240 && back == 0 && lowShown == 0 && shownCount == 0 && highHidden == -1 && hiddenCount == -1 && again == 0 &&
+              noMouse == -1,
+          "the pointer's count (B133): %d after a minute hidden the old way, one call brings it to %d; kept shown it stays at %d "
+          "(never under %d), hidden 240 times over at %d (never over %d), then %d; with no mouse %d", under, back, shownCount,
+          lowShown, hiddenCount, highHidden, again, noMouse);
+    int wx = 0, wy = 0;
+    float rx = 0, ry = 0;
+    Port_MouseGameToWindow(131.0f, 97.5f, 2560, 1369, &wx, &wy);
+    Port_MouseWindowToGame(wx, wy, 2560, 1369, &rx, &ry);
+    int mx = 0, my = 0;
+    Port_MouseGameToWindow(160.0f, 120.0f, 2560, 1369, &mx, &my);
+    Check(mx == 1280 && my == 684 && rx > 130.7f && rx < 131.1f && ry > 97.2f && ry < 97.6f,
+          "the pointer put somewhere (B133): the screen's middle is the window's (%d, %d) of 2560 x 1369; (131, 97.5) and back "
+          "(%.1f, %.1f)", mx, my, rx, ry);
     Check(mapOk && topmost == 1 && none == -1 && behind == -1 && lastBox == 2 && olderBox == -1,
           "mouse in menus (U45): the window's (960, 540) of 1920 x 1080 is the screen's (%.1f, %.1f), its corner (%.1f, %.1f); "
           "the topmost target under the pointer (%d), none on empty space (%d); while a box is up the menu behind it (%d) "

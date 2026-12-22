@@ -420,7 +420,8 @@ static void PortReadLastFrame(void* frame, u16 width, u16 height, u8 depth, u8 b
     Port_GfxLastFrame(pixels.data(), width, height, buffer);
     size_t black = 0;
     for (u16 p : pixels) black += (p >> 1) == 0;
-    Port_Log("read-back: frame buffer %u, %ux%u, %.1f%% black", buffer, width, height,   // (A5 G8: was always black)
+    Port_Log("read-back: frame buffer %d%s, %ux%u, %.1f%% black", Port_GfxLastRead(),   // (A5 G8: was always black)
+             Port_GfxLastRead() == buffer ? "" : " (the other had an older frame)", width, height,   // (B132)
              pixels.empty() ? 0.0 : 100.0 * black / pixels.size());
     if (depth == 32) {
         u32* out = (u32*)frame;

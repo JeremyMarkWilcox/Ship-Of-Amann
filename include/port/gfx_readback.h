@@ -26,7 +26,10 @@ u16 Port_GfxPixelDepth(float x, float y);
 // pause is an empty, black one; the N64 read the one before it, with the map). The program keeps a copy of each.
 // A buffer is read once and kept until the next frame is drawn (the pause background and the save picture are read
 // in the same retrace).
+// (B132) When the program didn't draw the frame asked for (Windows skipped it), the buffer has an older one: the other
+// buffer is read then; and for a menu's picture the one that has the world alone (below).
 bool Port_GfxLastFrame(u16* rgba5551, u32 width, u32 height, int buffer);
+int Port_GfxLastRead();   // the buffer it read last
 
 // PORT (stage U38): the pause snapshot at the render resolution. The game's snapshot (GetSnapshot_) is the last frame
 // read back at 320x240 in 16-bit colour and stretched over the window behind the pause menu, a shop, a trainer and
@@ -57,10 +60,18 @@ void Port_GfxReadbackNewFrame();
 // PORT (Q62, Q64, 2026-11-25): the frames of the world alone drawn before a menu's picture. The game marks the frame
 // it builds as one (Port_GfxWorldFrame), the frame's task notes it for its buffer (Port_GfxTaskBuilt, in
 // Graphics::CreateTask) and the program, when it has drawn the task, keeps it as that buffer's state
-// (Port_GfxBufferDrawn). Port_GfxWorldFramesDrawn: both buffers' last drawn frames were of the world alone, so the
-// picture read next (from either) has no HUD; without the program (the Linux checks) always true. A frame Windows
-// doesn't draw (the window hidden) leaves its buffer's older frame: the game then draws another world frame.
+// (Port_GfxBufferDrawn). A frame the program doesn't draw leaves its buffer's older frame there.
+// (B132, 2026-12-22) Port_GfxWorldFrameDrawn: one of the last `built` frames, all of the world alone, has been drawn,
+// whichever buffer it went to; the picture is then read from that one (Port_GfxLastFrame: the buffer asked for if it
+// has one, else the other). The game draws at least two and goes on until there is one, kPortWorldFramesMax at most
+// (half a second). At first both buffers had to have one, six frames were the most, and the picture was read from the
+// buffer asked for whatever was in it: when Windows skips frames in a row (catching up after a slow one, such as the
+// graphics driver's first use of something) or every other one (a PC that can't draw 60 a second: one buffer then
+// gets them all), the HUD showed round the menu, or an older picture. Without the program (the Linux checks) always
+// true.
+const int kPortWorldFramesMax = 30;
 void Port_GfxWorldFrame();
 void Port_GfxTaskBuilt(int buffer);
 void Port_GfxBufferDrawn(int buffer);
-bool Port_GfxWorldFramesDrawn();
+bool Port_GfxWorldFrameDrawn(int built);
+void Port_GfxWorldResetForCheck();   // (the data check: nothing built or drawn yet)

@@ -39,6 +39,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 #include "port/draw_distance.h"   // PORT (N1): the display list's size
@@ -461,6 +462,73 @@ void CheckReadback() {
     Check(sameFrame == 1 && same, "the last frame is read once per drawn frame, the second read a copy (%d read(s))",
           sameFrame);
     Check(afterNew == 2, "a new frame is read again (%d reads)", afterNew);
+}
+
+// (B132) The frames of the world alone before a menu's picture, with frames Windows doesn't draw. The game's frames go
+// to its two buffers in turn; `drawn` says which of them get drawn; a frame that isn't leaves its buffer's older one.
+struct FrameRun {
+    int buffer = 0;              // the one the game draws next
+    int picture[2] = {-1, -1};   // the frame each buffer shows: the nth of the world alone, or -1 the HUD's
+    void Build(bool world, bool drawn, int number) {
+        if (world) Port_GfxWorldFrame();
+        Port_GfxTaskBuilt(buffer);
+        if (drawn) {
+            picture[buffer] = number;
+            Port_GfxBufferDrawn(buffer);
+        }
+        buffer ^= 1;
+    }
+    int Read() {   // the picture the game gets when it asks for the buffer it draws next
+        u16 px[4];
+        Port_GfxReadbackNewFrame();
+        Port_GfxLastFrame(px, 2, 2, buffer);
+        return picture[sFakeBuffer];
+    }
+    // a menu opens: the frames of the world alone, as the map and the battle draw them, then the picture
+    int Menu(const std::function<bool(int)>& drawn, int* waited) {
+        int n = 0;
+        while (n < 2 || (!Port_GfxWorldFrameDrawn(n) && n < kPortWorldFramesMax)) {
+            n++;
+            Build(true, drawn(n), n);
+        }
+        *waited = n;
+        return Read();
+    }
+};
+void CheckWorldFrames() {
+    Port_GfxSetReadback(nullptr, FakeLastFrame);
+    auto run = [](const std::function<bool(int)>& drawn, int* waited) {
+        Port_GfxWorldResetForCheck();
+        FrameRun r;
+        for (int i = 0; i < 10; i++) r.Build(false, true, -1);   // walking, the HUD on
+        return r.Menu(drawn, waited);
+    };
+    int wAll, wEven, wOdd, wRow, wNone;
+    int all = run([](int) { return true; }, &wAll), even = run([](int n) { return n % 2 == 0; }, &wEven),
+        odd = run([](int n) { return n % 2 == 1; }, &wOdd), row = run([](int n) { return n > 5; }, &wRow),
+        none = run([](int) { return false; }, &wNone);
+    Check(wAll == 2 && all == 1 && wEven == 2 && even == 2 && wOdd == 2 && odd == 1 && wRow == 6 && row == 6,
+          "a menu's picture is of the world alone (B132): every frame drawn, the %dst of %d; only every other one drawn, the "
+          "%dnd of %d or the %dst of %d; the first five skipped, the %dth of %d", all, wAll, even, wEven, odd, wOdd, row, wRow);
+    Check(wNone == kPortWorldFramesMax && none == -1,
+          "with no frame drawn at all the menu still opens, after %d frames (%d: the last picture there was)", wNone, none);
+    // an ordinary picture a second later (an autosave's), only every other frame drawn since: the buffer asked for, with
+    // the HUD; the other one still has the menu's old frame of the world alone, which isn't taken for a new one
+    Port_GfxWorldResetForCheck();
+    FrameRun r;
+    int waited;
+    r.Menu([](int n) { return n % 2 == 0; }, &waited);
+    for (int i = 0; i < 60; i++) r.Build(false, i % 2 == 0, -1);
+    int asked = r.buffer, later = r.Read(), read = sFakeBuffer, old = r.picture[asked ^ 1];
+    r.Build(false, true, -2);   // one more, and the game asks for the buffer that has the old one
+    int asked2 = r.buffer, later2 = r.Read(), read2 = sFakeBuffer;
+    Port_GfxWorldResetForCheck();
+    Port_GfxReadbackNewFrame();
+    Port_GfxSetReadback(nullptr, nullptr);
+    Check(read == asked && later == -1 && old == 2 && read2 == (asked2 ^ 1) && later2 == -2 && Port_GfxWorldFrameDrawn(2),
+          "a picture a second after a menu's is read from the buffer asked for (%d, asked %d: %d), not the menu's old one "
+          "(%d); asked for the buffer that has only that old one, the other is read (%d, asked %d: %d); without a program "
+          "that draws no frame is waited for", read, asked, later, old, read2, asked2, later2);
 }
 
 // draw_radar_blip marks a blip free (it wrote word 3 of the blip, isFree only in the N64 layout), and
@@ -1167,6 +1235,7 @@ void CheckGfx(const std::string& dir) {
     Guarded("the texture cache", CheckTexCache);
     Section("A5 G6 read-backs");
     Guarded("the read-backs", CheckReadback);
+    Guarded("the world-only frames", CheckWorldFrames);
     Section("A5 G7 video modes");
     Guarded("the video modes", CheckVideoModes);
     Section("F2 sharp 2D copies");

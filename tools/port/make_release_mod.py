@@ -5,16 +5,41 @@
 Reads Lettering_mod.o2r, then Titles_test.o2r (the order the game loads them in: a picture in both is taken from the
 later one) and writes out/release/00_Ship_Of_Amann_Art.o2r. The 00 loads it before a player's own mods, so theirs win.
 Only pictures go in (borg/<n>.b8); anything else in a source stops it. The version is CMakeLists.txt's. No packages needed.
+
+The font's capital A loses the empty pixel after it ("Alaron" read "A laron", as the original's font does: Q51, Jeremy
+2026-12-22). Only here: with the mod out, the game's own spacing.
 """
 import json
 import os
 import re
+import struct
 import sys
 import zipfile
 
 SOURCES = ["build/dev44/mods/Lettering_mod.o2r", "build/dev44/mods/Titles_test.o2r"]
 OUT = "out/release/00_Ship_Of_Amann_Art.o2r"
 OWN = {"manifest.json", "amann/mod.json"}
+FONT, FONT_COLS, FONT_ROWS = "borg/28.b8", 3, 46
+CAPITAL_A = 63   # its cell in the font sheet (down the columns; the ROM's character table)
+
+
+def tighten(font, cell):
+    """The font sheet with the letter in `cell` one game pixel narrower, if that pixel is empty. A letter is as wide as its
+    last pixel that isn't all zero (src/ui/Font.cpp, PortMeasureHDSheet): the empty ones are marked white with no alpha,
+    and the last game pixel's marks are cleared."""
+    form, width, height, k, _, start = struct.unpack(">HHHHII", font[:16])
+    if form != 3:   # (IA16: a byte of grey, a byte of alpha)
+        sys.exit(f"{FONT} has format {form}, not 3: stopped")
+    w, h = width // FONT_COLS * k, height // FONT_ROWS * k
+    left, top = cell // FONT_ROWS * w, cell % FONT_ROWS * h
+    rows = [start + ((top + y) * width * k + left) * 2 for y in range(h)]
+    wide = max(x for r in rows for x in range(w) if font[r + x * 2:r + x * 2 + 2] != b"\0\0") // k * k
+    if any(font[r + x * 2 + 1] for r in rows for x in range(wide, wide + k)):
+        return font   # (ink there: nothing to take away)
+    out = bytearray(font)
+    for r in rows:
+        out[r + wide * 2:r + (wide + k) * 2] = bytes(2 * k)
+    return bytes(out)
 
 
 def main():
@@ -36,6 +61,8 @@ def main():
                     sys.exit(f"{path}: {name} is not a listed picture: stopped")
                 pictures[name] = z.read(name)
                 entries[name] = listed[name]
+    if FONT in pictures:
+        pictures[FONT] = tighten(pictures[FONT], CAPITAL_A)
     order = sorted(pictures, key=lambda n: int(n[5:-3]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:

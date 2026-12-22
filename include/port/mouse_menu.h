@@ -7,6 +7,12 @@
 // Controls; on by default): whether the pointer stays in menus while a pad is in use (U85, Jeremy: "simply a setting
 // to show the mouse WHEN the gamepad is on. It shouldn't do anything if there is no gamepad"); off, it hides while the
 // pad is the device in use and comes back when the mouse moves. With the mouse and keyboard the menus always take it.
+// (2026-12-22) A battle's held menus (the right button or K, C-down: the spells and skills; C-up: the items) open while
+// the button is down and letting it go picks the entry highlighted, as shipped. A left click picks at once, the button
+// still down: the entry it is on, or, when the keys or the wheel moved the highlight since the pointer last moved, the
+// one they left it on, wherever the pointer rests.
+// (B133) The pointer coming back after a second or more hidden is put in the middle of the picture, or on the entry
+// highlighted in a battle's held menu (port/main.cpp); that doesn't count as pointing at what is there.
 //
 // How: every list drawn this frame registers its entries' rectangles (WidgetScrollMenu and the battle's
 // WidgetCombatScrollMenu entries, the options page's lines and its page arrows), in the game's screen pixels with the
@@ -71,6 +77,8 @@ void Port_MouseFrameDone();
 // The pointer, from the program (main thread) or a script: the game's screen pixels (-1000: none), the wheel's notches
 // since the last call (+ up), the left button's presses so far
 void Port_MouseSetPointer(float x, float y);
+void Port_MousePlaced();   // (B133) the program just moved the pointer itself: no move of the player's (nothing highlighted by it)
+void Port_MouseHome(float* x, float* y);   // (B133) where the pointer is put when it comes back (the game's screen pixels)
 void Port_MouseAddWheel(float notches);
 void Port_MouseLeftPress();
 // (U46a) the left button held: the program's (the real button) and a script's (`mouse <x> <y> hold` / `release`)
@@ -79,10 +87,12 @@ void Port_MouseScriptLeftHeld(bool held);
 u32 Port_MouseLeftPresses();   // (the data check: the presses counted so far)
 // The window's pixel to the game's screen pixels (the 4:3 centre, the window as high as the screen's 240 lines)
 void Port_MouseWindowToGame(int wx, int wy, int width, int height, float* gx, float* gy);
+void Port_MouseGameToWindow(float gx, float gy, int width, int height, int* wx, int* wy);   // (B133) and back
 
 void Port_MouseScriptUse();      // a script's `mouse` line: the mouse in menus on for the run (scripts start without it)
 bool Port_MouseMenuShown();     // a menu takes the mouse (a menu is on screen, not walking)
 u16 Port_MouseMenuButtons();    // the controller read's queued press (one read pressed, the next released)
+bool Port_MouseBattleMenuPick();   // (2026-12-22) a left click picked in a battle's held menu since the last call: close it
 
 // The setting (MOUSE IN MENUS): the pointer stays in menus while a pad is in use (U85); on unless the CVar says no
 bool Port_MouseMenuEnabled();
@@ -102,6 +112,10 @@ int Port_MouseBattleCursor();
 // The battle camera holds still while the mouse aims (CombatCamera.cpp); the pad stepping the aim lets it go
 bool Port_MouseBattleCameraHeld();
 void Port_MouseBattleAimByPad();   // the script's condition `target`: the fighter being chosen (-1: not choosing)
+// (2026-12-22) Once a frame, with the pointer: the stick or the keys moved an area spell's marker and the pointer has
+// rested since, so it doesn't take the marker and a click casts where they left it
+bool Port_MouseBattleKeysAim(float x, float y, bool placed);
+int Port_MouseBattleMarker();   // the script's condition `marker`: the battle's marker as x * 100 + z (-1: no battle)
 u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click);
 bool Port_MouseProject(float x, float y, float z, float* sx, float* sy);
 bool Port_MouseGroundAt(float sx, float sy, float groundY, float* gx, float* gz);

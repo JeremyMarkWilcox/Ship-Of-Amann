@@ -3,7 +3,10 @@
 # his turns until two rats are beside him. (1) His Short Sword (state 9): no pointer, the fighters aren't the mouse's
 # targets (U113): the D-pad steps to the other rat and A strikes. (2) Lightning at rank 2, one target (state 10): the same. (3)
 # Fireball, an area spell (state 11): the marker follows the ground under the pointer (held within the spell's range),
-# a click casts it. Each fight is then won. About two minutes.
+# a click casts it; then again with the stick moving the marker last: a click casts where the stick left it. Each fight
+# is then won. In (2) and (3) the spell is first picked by a left click in the held menu (2026-12-22: at once, C-down
+# still down; on the entry, or anywhere for the one the keys highlighted), left with B, then picked by letting C-down
+# go, as shipped. About two and a half minutes.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\mouse-battle-2.txt
 
 skip-splash
@@ -53,7 +56,20 @@ wait 60
 expect combat 1
 hold CDown                           # the spells menu: Perform, Fireball, Lightning
 wait 20
-press DDown
+expect combat 22
+mouse 130 132 click                  # a left click on Lightning: picked at once
+wait 5
+expect combat 10
+wait 20
+expect combat 10                     # (the choice waits for a click or A of its own)
+press B
+wait 20
+release CDown
+wait 20
+expect combat 1
+hold CDown                           # again, by letting go (it opens on Lightning, the last pick)
+wait 20
+press DUp
 wait 10
 press DDown
 wait 10
@@ -90,8 +106,25 @@ wait 60
 press B
 wait 60
 expect combat 1
-hold CDown                           # Fireball
+hold CDown
 wait 20
+mouse 130 104                        # the pointer on Perform; the keys go on to Fireball
+wait 10
+expect combat 22
+press DDown
+wait 10
+mouse 131 105 click                  # a click there: the keys' choice, not the one under the pointer
+wait 5
+expect combat 11
+press B
+wait 20
+release CDown
+wait 20
+expect combat 1
+hold CDown                           # Fireball, by letting go (it opens on it, the last pick)
+wait 20
+press DUp
+wait 10
 press DDown
 wait 10
 press A
@@ -99,13 +132,42 @@ wait 10
 release CDown
 wait 300
 expect combat 11
-mouse 200 180                        # the ground: the marker goes there
+mouse 200 185                        # the ground: the marker goes there
 wait 10
 expect pointer 1
 expect combat 11
-mouse 200 180 click                  # cast it
+expect marker 3733
+mouse 200 175 click                  # the pointer further up and a click: cast there
+wait 5
+expect marker 3734
 mouse off
 wait-until combat 1 timeout 3000     # (cast: the rats' turns, then Alaron's again; held at 11 it never comes)
+wait 60
+hold CDown                           # Fireball again (the last pick), by a click in the corner: no BACK there, as B
+wait 20                              # does nothing in a held menu
+mouse -32 227 click
+wait 5
+expect combat 11
+release CDown
+wait 60
+expect combat 11
+mouse 200 180
+wait 10
+expect marker 3733
+stick 0 80 for 5                     # the stick moves the marker on, the pointer resting
+wait 5
+expect marker 3737
+mouse 210 170                        # the pointer moves: the marker follows it again
+wait 10
+expect marker 3634
+stick 0 80 for 5
+wait 5
+expect marker 3538
+mouse 211 171 click                  # a click casts where the stick left the marker, not under the pointer
+wait 5
+expect marker 3538
+mouse off
+wait-until combat 1 timeout 3000
 wait 90
 win-battle
 wait-until game 6 timeout 1200

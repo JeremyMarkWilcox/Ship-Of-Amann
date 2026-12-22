@@ -476,15 +476,15 @@ u8 CombatStateFunc_12(Gfx** gg, u16 delta) {
     static u8 sVictoryStep = 0;
     static u8 sVictoryFade = 0;
     static float sVictoryBright = 1.0f;
-    if (sVictoryStep < 7) {
+    if (sVictoryStep <= kPortWorldFramesMax) {
         if (sVictoryStep == 0) sVictoryFade = gGlobals.screenFadeMode, sVictoryBright = gGlobals.brightness;
         gGlobals.screenFadeMode = ScreenFade_None;   // (held: the frames keep this brightness)
-        if (sVictoryStep < 2 || (!Port_GfxWorldFramesDrawn() && sVictoryStep < 6)) {
+        if (sVictoryStep < 2 || (!Port_GfxWorldFrameDrawn(sVictoryStep) && sVictoryStep < kPortWorldFramesMax)) {   // (B132)
             sVictoryStep++;
             *gg = Port_CombatRenderWorld(*gg, delta);
             return GameStateA_Combat;
         }
-        sVictoryStep = 7;
+        sVictoryStep = kPortWorldFramesMax + 1;
         bool taken = GetSnapshot_();
         gPortSnapshotVictory = taken;
         Port_Log("snapshot: the battlefield at the victory%s", taken ? "" : ": not taken (memory short), black as before");
@@ -548,7 +548,8 @@ u8 CombatStateFunc_13(Gfx** gg, u16 delta) {
 // State 14: open the trainer's menu (after two frames).
 u8 CombatStateFunc_14(Gfx** gg, u16 delta) {
     // PORT (Q62): the two waiting frames draw the battlefield alone (they drew nothing: the picture had the HUD)
-    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 ||
+        (!Port_GfxWorldFrameDrawn(sPortWorldFrames) && sPortWorldFrames < kPortWorldFramesMax)) {   // (B132)
         *gg = Port_CombatRenderWorld(*gg, delta);
         sPortWorldFrames++;
         return GameStateA_Combat;
@@ -643,7 +644,8 @@ void PauseCombat() {
 // State 27: take the paused picture and open the pause menu (after two frames).
 u8 CombatStateFunc_27(Gfx** gg, u16 delta) {
     // PORT (Q62): the two waiting frames draw the battlefield alone (they drew nothing: the picture had the HUD)
-    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 || (!Port_GfxWorldFramesDrawn() && sPortWorldFrames < 6)) {
+    if (gCombatStateTimer < 2 || sPortWorldFrames < 2 ||
+        (!Port_GfxWorldFrameDrawn(sPortWorldFrames) && sPortWorldFrames < kPortWorldFramesMax)) {   // (B132)
         *gg = Port_CombatRenderWorld(*gg, delta);
         sPortWorldFrames++;
         return GameStateA_Combat;
