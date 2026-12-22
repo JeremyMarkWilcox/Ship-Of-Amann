@@ -210,3 +210,42 @@ amann_lus_replace("${fix}" "src/ship/core/Context.cpp"
     [=[    for (const auto& tickable : *mTickableComponents.Get()) {]=]
     [=[    const auto tickables = mTickableComponents.Get(); /* ship-of-amann fix: kept while the loop reads it */
     for (const auto& tickable : *tickables) {]=] 1)
+
+# ---- Fix 8: a sound stream that failed is opened again (2026-12-22) ----
+# WasapiAudioPlayer opens its stream again when Windows' default device changes. A stream can also stop working with the
+# default device staying the same (its format changed in the sound settings, another program taking it for itself, some
+# PCs waking up): every call then failed until the game was closed, in silence. A call that fails now marks the stream
+# as not open, and the next one opens it again. (The game asks a failing output less often: src/port/audio_out.cpp.)
+set(fix "a failed sound stream opened again")
+amann_lus_replace("${fix}" "src/ship/audio/WasapiAudioPlayer.cpp"
+    [=[        SPDLOG_ERROR("WasapiAudioPlayer::Buffered failed: {}", e.what());
+]=]
+    [=[        SPDLOG_ERROR("WasapiAudioPlayer::Buffered failed: {}", e.what());
+        mInitialized = false; /* ship-of-amann fix */
+]=] 1)
+amann_lus_replace("${fix}" "src/ship/audio/WasapiAudioPlayer.cpp"
+    [=[    } catch (const HResultException& e) { SPDLOG_ERROR("WasapiAudioPlayer::DoPlay failed: {}", e.what()); }]=]
+    [=[    } catch (const HResultException& e) {
+        SPDLOG_ERROR("WasapiAudioPlayer::DoPlay failed: {}", e.what());
+        mInitialized = false; /* ship-of-amann fix */
+    }]=] 1)
+
+# ---- Fix 9: a setting that isn't there taken as there (found 2026-12-22: F11 made its report and left full screen too) ----
+# Config::Contains asks Nested(), which passes over the parts of a dotted name it can't find and gives what it had by
+# then: for "Shortcuts.Fullscreen" with no Shortcuts, the whole config, and so "there". With any setting saved, every
+# dotted name was there, and the port's defaults for the keys below were never set (port/main.cpp, SetWindowDefaults and
+# StartLibultraship): F11, the bug report, stayed libultraship's full-screen key, and F2, the test panel, its key for
+# catching the mouse. The name is now looked for as it is kept, flat: "/Shortcuts/Fullscreen".
+set(fix "a setting that isn't there taken as there")
+amann_lus_replace("${fix}" "src/ship/config/Config.cpp"
+    [=[    return !Nested(key).is_null();]=]
+    [=[    const std::string name = FormatNestedKey(key); /* ship-of-amann fix: Nested() finds something for any dotted key */
+    if (!mFlattenedJson.is_object()) {
+        return false;
+    }
+    for (const auto& [at, value] : mFlattenedJson.items()) {
+        if (at == name || at.compare(0, name.size() + 1, name + "/") == 0) {
+            return !value.is_null();
+        }
+    }
+    return false;]=] 1)

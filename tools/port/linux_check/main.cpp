@@ -27,6 +27,7 @@
 #include "port/report.h"
 #include "port/tools.h"
 #include "port/rom.h"
+#include "port/rom_setup.h"
 #include "port/contpak.h"
 #include "port/save_order.h"
 #include "port/script.h"
@@ -65,7 +66,7 @@ static int Boot(int frames, const std::string& exeDir) {
     Port_RecordStepsSetDir(exeDir);   // (M20: logs/recorded-step.txt)
     Port_AudioDumpSetFolder(exeDir + "/audio");   // (M18: as port/main.cpp; the working folder may be another)
     std::string error;
-    if (!Rom::Load("", exeDir, &error) || Port_FillData(&error) < 0) {
+    if (!Port_RomFind("", exeDir, {}, nullptr, &error) || Port_FillData(&error) < 0) {
         Port_Log("%s", error.c_str());
         return 1;
     }

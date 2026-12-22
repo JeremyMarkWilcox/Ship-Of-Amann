@@ -4,9 +4,10 @@
 // player on Windows, set by port/main.cpp; none in the Linux harness) and the queue the game is told about keeps
 // its own feedback loop in balance:
 //   - with an output: what the output has queued beyond a target latency;
-//   - in a scripted run, or with no output (or one that stops answering): a model of the N64's audio interface,
-//     which plays the buffers in turn (exactly 44100 / 60 samples a retrace) and reports what is left of the one
-//     playing now, so a script makes the same samples on every machine.
+//   - in a scripted run, or with no output (or one that has stopped answering, until it answers again: a headset
+//     unplugged and plugged back in): a model of the N64's audio interface, which plays the buffers in turn (exactly
+//     44100 / 60 samples a retrace) and reports what is left of the one playing now, so a script makes the same
+//     samples on every machine.
 
 #pragma once
 

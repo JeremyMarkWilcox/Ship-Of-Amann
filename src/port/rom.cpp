@@ -164,6 +164,18 @@ bool Load(const std::string& explicitPath, const std::string& exeDir, std::strin
     return false;
 }
 
+bool Use(std::vector<uint8_t>&& image, const std::string& path, const char* byteOrder) {
+    if (image.size() != kExpectedSize || Sha1Hex(image.data(), image.size()) != kExpectedSha1) return false;
+    gImage.swap(image);
+    gPath = path;
+    gByteOrder = byteOrder;
+    return true;
+}
+
+const char* PutInOrder(std::vector<uint8_t>& image) {
+    return NormaliseByteOrder(image);
+}
+
 bool IsLoaded() {
     return !gImage.empty();
 }

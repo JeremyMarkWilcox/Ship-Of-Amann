@@ -28,10 +28,16 @@ Port_AudioOutStats sStats;
 int32_t sModelFifo[8];
 int sModelCount = 0;
 uint32_t sModelOverflows = 0;
-// a live output: started once it has held the target; how long it has held nothing
+// a live output: started once it has held the target; how many buffers in a row it hasn't taken (it holds nothing right
+// after one: no sound device). After kDeadBuffers it is given up on: the clock paces the sound, and the output is tried
+// again every 2 seconds, so the sound comes back with the device
+constexpr int kDeadBuffers = 120;
+constexpr uint32_t kTryAgain = 120;   // (retraces)
 bool sStarted = false;
-int sSilentRetraces = 0;
+int sNotTaken = 0;
 bool sDeadOutput = false;
+uint32_t sTryAgainAt = 0;
+bool sRanDry = false;   // it ran dry (a hitch), or was left to (Dropping): it starts again from nothing
 uint32_t sRetrace = 0;
 
 // over the summary window
@@ -59,8 +65,13 @@ std::string sDumpName;
 bool sDumping = false;
 std::vector<int16_t> sDump;
 
+// Several retraces a frame, T1 turbo (port/tools.h) or L9 skipping a conversation: the samples are dropped
+bool Dropping() {
+    return Port_ToolsTurbo() > 1 || Port_DialogSkipRetraces() > 1;
+}
+
 bool FixedClock() {
-    return !sHaveSink || sDeadOutput || Port_ScriptActive();
+    return !sHaveSink || sDeadOutput || Dropping() || Port_ScriptActive();
 }
 
 float Db(double v) {
@@ -73,7 +84,8 @@ void Port_AudioOutSetSink(const Port_AudioSink* sink) {
     if (sHaveSink) sSink = *sink;
     sStarted = false;
     sDeadOutput = false;
-    sSilentRetraces = 0;
+    sRanDry = false;
+    sNotTaken = 0;
 }
 
 void Port_AudioOutSetTarget(int32_t frames) {
@@ -90,17 +102,6 @@ void Port_AudioOutRetrace() {
         if (sModelFifo[0] == 0) {
             for (int i = 1; i < sModelCount; i++) sModelFifo[i - 1] = sModelFifo[i];
             sModelCount--;
-        }
-    }
-
-    // a live output that never holds anything is not playing: pace by the clock instead (logged once)
-    if (sHaveSink && !sDeadOutput && sStats.buffers > 60) {
-        if (sSink.buffered() <= 0) sSilentRetraces++;
-        else sSilentRetraces = 0;
-        if (sSilentRetraces >= 120) {
-            sDeadOutput = true;
-            Port_Log("audio: the output holds nothing after %u buffers; pacing by the clock from now on",
-                     sStats.buffers);
         }
     }
 
@@ -163,12 +164,28 @@ int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
         sModelOverflows++;
     }
     sModelFifo[sModelCount++] = samples;
-    if (sHaveSink && (Port_ToolsTurbo() > 1 || Port_DialogSkipRetraces() > 1)) {   // T1 turbo (port/tools.h), L9 skipping a conversation: the samples are dropped; the output runs dry
-        sStats.buffered = sSink.buffered();
+    if (sHaveSink && Dropping()) {   // (the output runs dry)
+        sStats.buffered = sDeadOutput ? 0 : sSink.buffered();
+        sStarted = false;
+        sRanDry = true;
+    } else if (sHaveSink && sDeadOutput && sRetrace < sTryAgainAt) {
+        sStats.buffered = 0;
     } else if (sHaveSink) {
-        int32_t before = sSink.buffered();
-        if (sStarted && before <= 0) sStats.underruns++;
-        if (before >= sTarget) sStarted = true;
+        if (!sDeadOutput) {
+            int32_t before = sSink.buffered();
+            if (sStarted && before <= 0) {   // a hitch longer than what it held
+                sStats.underruns++;
+                sStarted = false;
+                sRanDry = true;
+            }
+            if (before >= sTarget) sStarted = true;
+            if (sRanDry && before <= 0) {   // its target's worth of silence first, or it would run dry again and again
+                static std::vector<int16_t> sSilence;
+                sSilence.assign((size_t)sTarget * 2, 0);
+                sSink.play((const uint8_t*)sSilence.data(), sSilence.size() * 2);
+            }
+            sRanDry = false;
+        }
         if (gAmannVolMaster < 0.999f) {   // MASTER (port/volume.h): after the levels and the dump, so they stay the game's
             static std::vector<int16_t> sScaled;
             sScaled.assign(s, s + samples * 2);
@@ -176,6 +193,19 @@ int32_t Port_AiSetNextBuffer(void* buf, size_t len) {
             sSink.play((const uint8_t*)sScaled.data(), len);
         } else sSink.play((const uint8_t*)buf, len);
         sStats.buffered = sSink.buffered();
+        // Is it playing? (Asked here, not once a retrace: an output that has run dry, as after a skipped conversation or on
+        // a slow PC, was given up on for good, and the sound crackled or ran late until the game was closed.)
+        if (sStats.buffered > 0) {
+            if (sDeadOutput) Port_Log("audio: the output takes the sound again (retrace %u): pacing by it", sRetrace);
+            sDeadOutput = false;
+            sNotTaken = 0;
+        } else if (sDeadOutput || ++sNotTaken >= kDeadBuffers) {
+            if (!sDeadOutput) Port_Log("audio: the output took none of the last %d buffers (retrace %u): pacing by the clock "
+                                       "until it does", kDeadBuffers, sRetrace);
+            sDeadOutput = true;
+            sStarted = false;
+            sTryAgainAt = sRetrace + kTryAgain;
+        }
         if (sStats.buffered < sMinBuf) sMinBuf = sStats.buffered;
         if (sStats.buffered > sMaxBuf) sMaxBuf = sStats.buffered;
     } else {

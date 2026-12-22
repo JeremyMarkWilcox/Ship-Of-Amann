@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace Rom {
 
@@ -19,6 +20,12 @@ constexpr size_t kExpectedSize = 0x2000000;   // 32 MiB
 // .n64 byte orders (converted to .z64 in memory). Fails, with a message for the player in *error, if
 // no ROM is found or it isn't the US Rev 1 ROM.
 bool Load(const std::string& explicitPath, const std::string& exeDir, std::string* error);
+// The same for an image already read (port/rom_setup.h: a ROM under another name, in a zip or chosen by the player), in
+// .z64 order. False, and nothing taken, if it isn't the US Rev 1 ROM.
+bool Use(std::vector<uint8_t>&& image, const std::string& path, const char* byteOrder);
+// Put an image (or its first bytes) in .z64 order. How it was stored ("z64", "v64" or "n64"), or nullptr if it doesn't
+// start as an N64 ROM does.
+const char* PutInOrder(std::vector<uint8_t>& image);
 
 bool IsLoaded();
 const uint8_t* Data();

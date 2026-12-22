@@ -126,7 +126,7 @@ target_compile_options(aidyn PRIVATE ${AIDYN_UNSIGNED_CHAR})
 target_link_libraries(aidyn PUBLIC libultraship)
 
 # ---- the program ----
-add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/check_audio.cpp port/debug_window.cpp port/gfx_draw.cpp port/pad_bind.cpp)
+add_executable(${PROJECT_NAME} port/main.cpp port/check_data.cpp port/check_borg.cpp port/check_sched.cpp port/check_contpak.cpp port/check_gfx.cpp port/check_audio.cpp port/check_setup.cpp port/debug_window.cpp port/gfx_draw.cpp port/pad_bind.cpp)
 target_compile_options(${PROJECT_NAME} PRIVATE ${AIDYN_UNSIGNED_CHAR})   # the check reads game data as the game does
 # The build's name for the reports (port/report.h): the commit, "-dirty" with uncommitted changes, remade on every
 # build (cmake/BuildStamp.cmake; it was read once at configure time, so a later build kept an old commit's name).
@@ -150,6 +150,7 @@ if(WIN32)
     set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
     if(MSVC)
         target_link_options(${PROJECT_NAME} PRIVATE /ENTRY:mainCRTStartup)
+        target_sources(${PROJECT_NAME} PRIVATE port/ship-of-amann.manifest)   # (the screen's real size, UTF-8 file names)
     endif()
 endif()
 # (aidyn brings libultraship and the F3DEX_GBI_2 / NOMINMAX definitions with it.)
@@ -158,8 +159,8 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,aidyn>")
 
 # Fast3D's shaders (libultraship/src/fast/shaders) as f3d.o2r next to the exe (an .o2r is a zip), as the HarbourMasters
-# ports make it. libultraship loads them through its resource manager, which opens every .o2r in the exe's folder
-# (port/main.cpp: archivePaths); without it the first frame aborts ("missing f3d.o2r?"). Remade when a shader changes.
+# ports make it. libultraship loads them through its resource manager (port/main.cpp: archivePaths); without it the
+# game doesn't start (port/rom_setup.h says so to the player). Remade when a shader changes.
 set(AIDYN_FAST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast)
 file(GLOB_RECURSE AIDYN_SHADERS CONFIGURE_DEPENDS ${AIDYN_FAST_DIR}/shaders/*)
 add_custom_command(

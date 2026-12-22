@@ -57,6 +57,8 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
+#include <commdlg.h>   // (the ROM's file picker)
+#include <objbase.h>
 #include <crtdbg.h>
 #endif
 #if __has_include("amann_build.h")
@@ -71,6 +73,7 @@
 #include "gfx_draw.h"
 #include "ship/window/gui/Gui.h"
 #include "port/rom.h"
+#include "port/rom_setup.h"   // (a first start: the ROM found or chosen)
 #include "port/data_image.h"
 #include "port/boot.h"
 #include "port/port_log.h"
@@ -96,6 +99,7 @@
 #include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/launch.h"   // (the test audit's item 6: the switches' runs, shared with the Linux check)
 #include "port/run_frame.h"   // (item 6: a frame's retraces, shared with the Linux check)
+#include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_mouse.h>     // (U46f: the pointer's pictures)
@@ -528,6 +532,18 @@ void SetWindowDefaults(Ship::Config& config) {
         Port_Log("window: full screen by default (Q46)");
     }
     if (!config.Contains("Shortcuts.Fullscreen")) config.SetInt("Shortcuts.Fullscreen", -1);
+    // the window Alt+Enter makes when there has been none: two thirds of the screen, in its middle (libultraship's: 640x480)
+    if (!config.Contains("Window.Width")) {
+        int w = 1920, h = 1080;
+#ifdef _WIN32
+        w = GetSystemMetrics(SM_CXSCREEN);
+        h = GetSystemMetrics(SM_CYSCREEN);
+#endif
+        config.SetInt("Window.Width", w * 2 / 3);
+        config.SetInt("Window.Height", h * 2 / 3);
+        config.SetInt("Window.PositionX", w / 6);
+        config.SetInt("Window.PositionY", h / 6);
+    }
 }
 
 void CrashMessage(const std::string& folder);
@@ -556,6 +572,40 @@ void OnTerminate() {
     std::abort();
 }
 
+// What Windows is asked for while the game is in front (`in`, each frame; not in front, before a box and at the end all of
+// it is given back):
+//   - the screen stays on (`screen`): a controller isn't "activity" to Windows, so the screen dimmed, went off or locked
+//     in the middle of playing with one;
+//   - Shift pressed five times (it sprints) doesn't put Windows' Sticky Keys box over the game: its shortcut is off
+//     meanwhile, as Microsoft has games do. Someone who uses Sticky Keys keeps them as they are.
+void AskWindows(bool in, bool screen) {
+#ifdef _WIN32
+    static bool screenOn = false, was = false, shortcutOff = false;
+    static STICKYKEYS keys = {};
+    if (screenOn != (in && screen)) {
+        screenOn = !screenOn;
+        SetThreadExecutionState(screenOn ? ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED : ES_CONTINUOUS);
+    }
+    if (in == was) return;
+    was = in;
+    if (in) {
+        keys.cbSize = sizeof keys;
+        shortcutOff = SystemParametersInfoW(SPI_GETSTICKYKEYS, sizeof keys, &keys, 0) &&
+                      (keys.dwFlags & (SKF_STICKYKEYSON | SKF_HOTKEYACTIVE)) == SKF_HOTKEYACTIVE;
+        if (!shortcutOff) return;
+        STICKYKEYS off = keys;
+        off.dwFlags &= ~(DWORD)(SKF_HOTKEYACTIVE | SKF_CONFIRMHOTKEY);
+        SystemParametersInfoW(SPI_SETSTICKYKEYS, sizeof off, &off, 0);   // (until the PC restarts at most: not saved)
+    } else if (shortcutOff) {
+        SystemParametersInfoW(SPI_SETSTICKYKEYS, sizeof keys, &keys, 0);
+        shortcutOff = false;
+    }
+#else
+    (void)in;
+    (void)screen;
+#endif
+}
+
 #ifdef _WIN32
 // (Jeremy, 2026-12-14: "the mouse doesn't show over the crash popup") The game hides Windows' pointer (it draws its
 // own, or none) and may hold it in the window: before a box the player must click, the system's arrow, free
@@ -572,6 +622,7 @@ static void PointerForBox() {
 // second, misleading report while the box sat behind the full-screen window).
 void CrashMessage(const std::string& folder) {
     Port_WatchdogStop();
+    AskWindows(false, false);
     std::string text = folder.empty()
         ? std::string("Ship Of Amann crashed, and the report couldn't be saved.\n\nPlease send the logs folder (next to "
                       "the game) to:\n")
@@ -754,6 +805,9 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     children.Add(cvars);
     SetPictureDefaults(*cvars);
     SetWindowDefaults(*config);
+    // When the sound can't be started, libultraship plays into nothing and saves that as the player's choice: silent from
+    // then on. It is no choice here (no menu has it): the sound is tried again at each start.
+    if (config->GetString("Window.AudioBackend") == "null") config->Erase("Window.AudioBackend");
     // libultraship's own F2 toggles its mouse capture (the cursor locked to the window: the game doesn't use the
     // mouse), which our F2 panel key fought: closing the panel with its X and pressing F2 captured the mouse. The
     // capture shortcut is moved off F2 (Scroll Lock) when the config doesn't say otherwise.
@@ -789,10 +843,10 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     auto bridge = std::make_shared<LUS::UltraBridge>();
     children.Add(bridge);
 
-    // The exe's folder: libultraship opens every .o2r in it. The one there is f3d.o2r, Fast3D's shaders (made by the
-    // build next to the exe, CMakeLists.txt); the game's own assets come from the ROM, not from archives. (Not
-    // libultraship's app directory: that is the folder the program is started from, e.g. the repo root.)
-    std::vector<std::string> archives{ exeDir };
+    // f3d.o2r, Fast3D's shaders (made by the build next to the exe, CMakeLists.txt); the game's own assets come from the
+    // ROM, not from archives. (The file, not its folder: libultraship then opened every .zip there, a player's zipped ROM
+    // or the game's own download. Not libultraship's app directory: that is the folder the program is started from.)
+    std::vector<std::string> archives{ (std::filesystem::path(exeDir) / "f3d.o2r").string() };
     std::string modsFolder;
     std::vector<std::string> modOrder, modMissing;
     if (withMods) {
@@ -870,6 +924,44 @@ void StartupError(const std::string& text, bool box) {
 #endif
 }
 
+#ifdef _WIN32
+// A first start's box and file picker (port/rom_setup.h). The box is SDL's, for its own words on the buttons (it works
+// before SDL starts); the picker is Windows' own.
+bool RomBox(const std::string& text) {
+    static const SDL_MessageBoxButtonData kButtons[] = {{SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Choose the ROM"},
+                                                        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"}};
+    const std::string words = Port_BoxText(text);
+    SDL_MessageBoxData box = {};
+    box.flags = SDL_MESSAGEBOX_INFORMATION | SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT;
+    box.title = "Ship Of Amann";
+    box.message = words.c_str();
+    box.numbuttons = 2;
+    box.buttons = kButtons;
+    int pressed = 0;
+    if (SDL_ShowMessageBox(&box, &pressed)) return pressed == 1;
+    Port_Log("rom: SDL's box failed (%s): Windows' own", SDL_GetError());
+    return MessageBoxA(nullptr, (words + "\n\nPress OK to choose the ROM.").c_str(), "Ship Of Amann",
+                       MB_OKCANCEL | MB_ICONINFORMATION | MB_SETFOREGROUND) == IDOK;
+}
+std::filesystem::path RomPick() {
+    std::wstring file(32768, L'\0');
+    OPENFILENAMEW ask = {};
+    ask.lStructSize = sizeof ask;
+    ask.lpstrTitle = L"Choose your ROM of Aidyn Chronicles: The First Mage";
+    ask.lpstrFilter = L"N64 ROMs\0*.z64;*.n64;*.v64;*.zip;*.7z;*.rar\0All files\0*.*\0";   // (a .7z or .rar is told to be unpacked)
+    ask.lpstrFile = file.data();
+    ask.nMaxFile = (DWORD)file.size();
+    ask.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
+    std::error_code ec;
+    const std::filesystem::path folder = std::filesystem::current_path(ec);
+    const bool ok = GetOpenFileNameW(&ask) != 0;
+    const DWORD error = ok ? 0 : CommDlgExtendedError();   // (0: closed)
+    std::filesystem::current_path(folder, ec);   // (the picker can leave it in the ROM's folder: the settings' place)
+    if (error) Port_Log("rom: the file picker failed (0x%lX)", (unsigned long)error);
+    return ok ? std::filesystem::path(file.c_str()) : std::filesystem::path();
+}
+#endif
+
 // The folder the exe is in (logs and the ROM are looked for there).
 std::string ExeDir(const char* argv0) {
 #ifdef _WIN32
@@ -928,6 +1020,9 @@ std::string ExePath(const char* argv0) {
 int main(int argc, char** argv) {
 #ifdef _WIN32
     AttachToTerminal();
+    // COM for this thread: the sound (libultraship's WASAPI player), the ROM's file picker and opening the reports folder
+    // need it. Nothing asked for it: the sound started only if another part of Windows had COM going by then.
+    (void)CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 #endif
     std::set_terminate(OnTerminate);
     // Command line: --rom <path> (the ROM to use), --check-data (check the game's data, no window),
@@ -945,7 +1040,9 @@ int main(int argc, char** argv) {
     // report, logs/check-everything.txt), --approve-screens <name>... | all (M25: script screenshots become the approved
     // copies they are compared with: port/screenshot.h), --try <file> (a set-up script, its `quit` lines left out,
     // then the player plays on; a throwaway Controller Pak).
+    // A file with no switch: a ROM dropped on the exe (port/rom_setup.h).
     std::string romPath, scriptPath, playHere, loadSave;
+    std::filesystem::path dropped;
     std::string tryPath;                 // --try <file>: a script file run as a lead-in (a throwaway Controller Pak), then the player plays on
     std::string storyRun, storyPoint;    // (M16) --story-run [from <step>] [to <step>] [slow]; --story-point <step> [profile <name>]
     bool storyRunSet = false;
@@ -1007,9 +1104,16 @@ int main(int argc, char** argv) {
             loadSave = argv[++i];
         } else if (a == "--wide-camera" && i + 1 < argc) {
             wideCamera = (float)atof(argv[++i]);
+        } else if (std::error_code none; !a.empty() && a[0] != '-' && dropped.empty() && std::filesystem::is_regular_file(a, none)) {
+            dropped = std::filesystem::absolute(a);
         }
     }
     std::string exeDir = ExeDir(argv[0]);
+    // A player's start (no switches): the settings go beside the exe, wherever it was started from. A pin on the taskbar
+    // or a ROM dropped on the exe can start it in another folder, even one of Windows' own, where libultraship's log
+    // couldn't be made and the game didn't start. A folder that has the settings already stays (a developer's: the repo's).
+    if (std::error_code none; (argc == 1 || !dropped.empty()) && !std::filesystem::exists(kConfigFile, none))
+        std::filesystem::current_path(exeDir, none);
     if (checkData) {
         return RunCheckData(romPath, exeDir);
     }
@@ -1072,9 +1176,18 @@ int main(int argc, char** argv) {
     launch.loadSave = loadSave;
     bool box = Port_LaunchBox(launch);   // a player is there to read a box
     sScriptRun = !scriptPath.empty();
-    if (!Rom::Load(romPath, exeDir, &romError)) {
-        StartupError(romError, box);
+    if (!Port_GameFolderReady(exeDir, &romError)) {   // (started from inside the zip, or a folder it can't write to)
+        StartupError(Port_BoxText(romError), box);
         return 1;
+    }
+    const PortRomAsk* ask = nullptr;   // (no one to ask: a missing ROM is an error)
+#ifdef _WIN32
+    const PortRomAsk player{RomBox, RomPick};
+    if (box) ask = &player;
+#endif
+    if (!Port_RomFind(romPath, exeDir, dropped, ask, &romError)) {
+        if (!romError.empty()) StartupError(Port_BoxText(romError), box);
+        return 1;   // (empty: the player chose to quit)
     }
     if (Port_FillData(&romError) < 0) {   // the game's global tables, from the ROM
         StartupError("The ROM's data couldn't be read: " + romError, box);
@@ -1161,8 +1274,9 @@ int main(int argc, char** argv) {
         Port_AudioOutSetTarget(latency);
         auto audio = context->GetChildren().GetFirst<Ship::Audio>();
         auto player = audio ? audio->GetAudioPlayer() : nullptr;
+        const bool plays = player && player->IsInitialized() && audio->GetCurrentAudioBackend() != Ship::AudioBackend::NUL;
         Port_Log("audio: output %s, %d Hz, latency target %d frames",
-                 player && player->IsInitialized() ? "libultraship's player, ready" : "not ready (paced by the clock)",
+                 plays ? "libultraship's player, ready" : "NONE: the sound couldn't be started (paced by the clock)",
                  player ? player->GetSampleRate() : 0, latency);
     }
     // The 2D texture filter (stage F; port/image2d.h): the setting from the config (0 smooth, 1 sharp, 2 crisp,
@@ -1475,6 +1589,17 @@ int main(int argc, char** argv) {
                 }
             }
             Port_ControlsInput(view, device);
+            // (the screen: kept on for half an hour after a key, a pad or the mouse was last used)
+            static u32 idle = 0;   // (frames)
+            static Ship::Coords idleAt = {0, 0};
+            Ship::Coords mouseAt = window->GetMousePos();
+            idle = device != -1 || mouseAt.x != idleAt.x || mouseAt.y != idleAt.y ? 0 : idle + 1;
+            idleAt = mouseAt;
+            bool inFront = false;
+#ifdef _WIN32
+            inFront = sPointer.hwnd && GetForegroundWindow() == sPointer.hwnd;
+#endif
+            AskWindows(inFront && scriptPath.empty(), idle < 30 * 60 * 60);   // (a test run asks for nothing)
         }
         // The frame (port/run_frame.h, shared with the Linux check): a scripted run's input before each retrace, then its
         // retraces (T1 turbo, L9's conversation skip: n retraces, only the last drawn); the window closes when the script
@@ -1565,6 +1690,7 @@ int main(int argc, char** argv) {
     }
     Port_WatchdogStop();
     PointerKeepIn(false, false);
+    AskWindows(false, false);
 #ifdef _WIN32
     // F11 reports written this run: their folder opens now, so the player sees what to send (Q46b; not after a script,
     // whose `report` lines (M23) are a test's, with nobody there to send them)

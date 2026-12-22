@@ -17,6 +17,7 @@
 #include "check_contpak.h"
 #include "check_gfx.h"
 #include "check_audio.h"
+#include "check_setup.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -41,6 +42,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/crash_handler.h"
 #include "port/game_heap.h"
 #include "port/rom.h"
+#include "port/rom_setup.h"
 #include "port/rom_offsets.h"
 #include "port/data_image.h"
 #include "port/mods.h"
@@ -3034,11 +3036,12 @@ int RunCheckData(const std::string& romPath, const std::string& exeDir) {
     CheckSchedAndThreads();   // A4: doesn't need the ROM
 
     std::string error;
-    if (!Rom::Load(romPath, exeDir, &error)) {
+    if (!Port_RomFind(romPath, exeDir, {}, nullptr, &error)) {
         Section("D1 ROM");
         Check(false, "%s", error.c_str());
     } else {
         CheckRom();
+        CheckSetup(exeDir);
         CheckRomCopy();
         CheckHeap();
         CheckMemoryLayout();

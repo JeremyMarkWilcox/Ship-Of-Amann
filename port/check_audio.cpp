@@ -14,6 +14,7 @@
 #include "port/audio_tables.h"
 #include "port/libaudio.h"
 #include "port/audio_out.h"
+#include "port/tools.h"   // (the turbo)
 #include <algorithm>
 
 #include <cmath>
@@ -345,11 +346,15 @@ void CheckSynth() {
 // ---- S3: pacing ----
 
 int32_t gFakeHeld = 0;
+bool gFakeGone = false;   // no sound device: it takes nothing and holds nothing
+int gFakeCalls = 0;
 int32_t FakeBuffered() {
-    return gFakeHeld;
+    gFakeCalls++;
+    return gFakeGone ? 0 : gFakeHeld;
 }
 void FakePlay(const uint8_t*, size_t len) {
-    gFakeHeld += (int32_t)(len / 4);
+    gFakeCalls++;
+    if (!gFakeGone) gFakeHeld += (int32_t)(len / 4);
 }
 
 // The game's loop (CreateAudioList): hand over the last buffer, ask what's queued, make the next.
@@ -357,17 +362,21 @@ struct PaceResult {
     int minLen, maxLen;
     double avg;
     int32_t minHeld, maxHeld;
+    int dry;   // times the device had less than a retrace's worth
 };
-PaceResult Pace(bool output, int retraces) {
+// Each frame `perFrame` retraces (the turbo, a skipped conversation: more than one; 0: two frames' time for each, a slow
+// PC). The device's clock runs a little fast (a sample in 3 retraces), as real ones do.
+PaceResult Pace(bool output, int retraces, int perFrame = 1) {
     static int16_t buf[816 * 2];
-    PaceResult r = {1 << 30, 0, 0, 1 << 30, -1};
+    PaceResult r = {1 << 30, 0, 0, 1 << 30, -1, 0};
     long long sum = 0;
     int counted = 0;
     int length = -1;
     for (int i = 0; i < retraces; i++) {
-        if (output) {   // the device plays a retrace's worth
-            gFakeHeld -= 735;
-            if (gFakeHeld < 0) gFakeHeld = 0;
+        if (output && (perFrame <= 1 || i % perFrame == 0)) {   // the device plays a retrace's worth
+            int32_t use = (perFrame == 0 ? 2 : 1) * 735 + (i % 3 == 0);
+            if (gFakeHeld < use) r.dry++;
+            gFakeHeld = gFakeHeld < use ? 0 : gFakeHeld - use;
         }
         Port_AudioOutRetrace();
         if (length > 0) Port_AiSetNextBuffer(buf, (size_t)length * 4);
@@ -414,6 +423,42 @@ void CheckPacing() {
     uint32_t told = Port_AiGetLength() / 4;
     Check(told == (uint32_t)kAudioOutMaxQueued, "an output holding 9000 frames: the game is told %u (at most %d, or "
           "its next length wraps)", told, kAudioOutMaxQueued);
+    gFakeHeld = kAudioOutTarget;
+
+    // a conversation skipped (8 retraces a frame, the samples dropped) for 4 seconds: the output, run dry, is still there
+    // (it was given up on for good here: the sound crackled or ran late until the game was closed)
+    Pace(true, 240);
+    Port_ToolsSetTurbo(8);
+    PaceResult skip = Pace(true, 240 * 8, 8);
+    Port_ToolsSetTurbo(1);
+    Pace(true, 4);
+    PaceResult after = Pace(true, 7200);
+    Check(skip.dry > 200 && after.dry == 0 && !Port_AudioOutGetStats()->fixedClock && after.minHeld > kAudioOutTarget - 800 &&
+              after.maxHeld < kAudioOutTarget + 900,
+          "after a skipped conversation: paced by the output, which ran dry %d times in 2 minutes and holds %d-%d frames",
+          after.dry, after.minHeld, after.maxHeld);
+    // half speed (a slow PC): the output is empty at each retrace, but it plays
+    Pace(true, 600, 0);
+    bool slow = !Port_AudioOutGetStats()->fixedClock;
+    Pace(true, 240);
+    Check(slow && !Port_AudioOutGetStats()->fixedClock, "a slow PC's 30 frames a second: the output isn't given up on");
+
+    // the sound device gone for 5 seconds (a headset unplugged, with no other), then back
+    gFakeGone = true;
+    gFakeHeld = 0;
+    Pace(false, 150);
+    bool given = Port_AudioOutGetStats()->fixedClock;
+    gFakeCalls = 0;
+    PaceResult gone = Pace(false, 600);
+    int calls = gFakeCalls;
+    gFakeGone = false;
+    Pace(true, 180);
+    bool again = !Port_AudioOutGetStats()->fixedClock;
+    PaceResult back = Pace(true, 7200);
+    Check(given && gone.avg > 734.5 && gone.avg < 735.5 && calls <= 12 && again && back.dry == 0 &&
+              back.minHeld > kAudioOutTarget - 800 && back.maxHeld < kAudioOutTarget + 900,
+          "the sound device gone: paced by the clock (%.2f), asked %d times in 10 seconds; back: paced by it again within 3 "
+          "seconds, dry %d times, %d-%d frames", gone.avg, calls, back.dry, back.minHeld, back.maxHeld);
     Port_AudioOutSetSink(nullptr);
 
     // the levels `expect audio` reads (A6 S4): 60 buffers of a square wave at +-1000, then 60 of silence
