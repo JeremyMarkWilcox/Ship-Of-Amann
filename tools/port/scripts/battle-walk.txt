@@ -1,0 +1,16 @@
+# The computer's fighters walk as far as the rules let them: a boar at the other side of the field stands beside Alaron
+# and attacks him within four rounds. (At one tick a frame the pauses between the steps of a walk counted as standing
+# still: the boar gave up its way after a cell of the five, turn after turn. src/world/ActorMove.cpp, Actor::MoveTo)
+skip-splash
+start-game
+god on
+battles off
+press-until popup 0 B every 20 timeout 300
+encounter Boar
+wait-until game 2 timeout 600
+wait 90
+turns 4
+expect text boar attacks alaron timeout 3600
+win-battle
+wait-until game 6 timeout 3000
+quit

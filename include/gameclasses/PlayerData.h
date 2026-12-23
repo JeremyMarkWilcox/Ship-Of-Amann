@@ -139,7 +139,8 @@ struct playerData {
     u16 moveQueueIndex2;
     float aiDestDist;
     s16 aiTravelTime;
-    u8 unk25e[2]; //align bytes(?)
+    u8 aiTicks;  // PORT: ticks in the three that Actor::MoveTo is counting (two unused bytes on the N64)
+    u8 aiCloser; // PORT: it got closer in one of them
     vec2f aiDest;
     float wanderRadius;
     vec2f faceTarget; // turns until it faces this direction

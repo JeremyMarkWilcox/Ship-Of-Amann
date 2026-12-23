@@ -403,10 +403,18 @@ u8 CombatStateFunc_5(Gfx** gg, u16 delta) {
     CombatBlock* combat = COMBAT_BLOCK;
     playerData* actor = combat->combatActors[fighter->index];
     Vec3Copy(&actor->collision.pos, &gCombatPosNow);
-    u8 moved = Vec3Dist(&gCombatPosNow, &gCombatPosOld) * 100.0f;
     if (actor->borg7P == NULL) return CombatStateFunc_1(gg, delta);
     // hardly moving (or the walk animation ended): count down to giving up
-    if (moved < 3 || actor->borg7P->moved.z < NORMALIZE_MIN) gCombatP->waitTimer -= delta;
+    // PORT FIX: looked at every three ticks, a frame of the N64 (as Actor::MoveTo counts): at one tick a frame nearly every
+    // step was "hardly", and four seconds ended the way of all who had far to go
+    static u16 sTicks = 0;
+    sTicks += delta;
+    if (sTicks >= 3) {
+        u8 moved = Vec3Dist(&gCombatPosNow, &gCombatPosOld) * 100.0f;
+        if (moved < 3 || actor->borg7P->moved.z < NORMALIZE_MIN) gCombatP->waitTimer -= sTicks;
+        Vec3Copy(&gCombatPosNow, &gCombatPosOld);
+        sTicks = 0;
+    }
     if ((actor->flags & ACTOR_CANMOVE) == 0) {
         combat->combatBytes[0] = combat->combatBytes[1];
         if (combat->combatBytes[1] == CombatState_8) {
@@ -418,7 +426,6 @@ u8 CombatStateFunc_5(Gfx** gg, u16 delta) {
         if (fighter->aiP) StuckAllyTurn(fighter->aiP);
         else fighter->EndTurn();
     }
-    Vec3Copy(&gCombatPosNow, &gCombatPosOld);
     *gg = Combat_Render(*gg, delta);
     return GameStateA_Combat;
 }

@@ -8,6 +8,11 @@ data
 # the cart, the portals, the Controls page's last lines, the ranger's harvest, another game's enhancements
 script gravity-archer
 script gravity-held
+script battle-walk
+script aim-info
+script mouse-battle
+script mouse-battle-2
+script fight                         # (its battle goes another way since the walks: its recorded sound, see everything.txt)
 script sixteen-load
 script autosave-between
 script hollow-pillar

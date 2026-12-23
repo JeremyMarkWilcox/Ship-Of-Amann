@@ -237,6 +237,8 @@ void Actor::SetAiDest(playerData *p, float x, float y, float rad, u16 walk) {
     p->aiDest.y = y;
     p->wanderRadius = rad;
     p->aiTravelTime = 0;
+    p->aiTicks = 0;   // PORT: a new three ticks (Actor::MoveTo)
+    p->aiCloser = 0;
     p->aiDestDist = 1000.0f;
 }
 
@@ -306,27 +308,39 @@ void Actor::MoveTo(playerData *p) {
         toDest.y = -(p->aiDest.y - p->collision.pos.z);
         float dist = Vec2Length(&toDest);
         busy = 1;
+        // PORT FIX: the time in which it doesn't get closer is counted three ticks at a time, a frame of the N64: three
+        // ticks count only if it got closer in none of them. At one tick a frame the walk animations' pauses between two
+        // steps (three ticks) and a slow walker's steps under 0.01 were counted tick by tick and added up to the second
+        // below: many of the computer's fighters gave up their way after a cell or two (boars, wights, a Chaos Major), and
+        // an actor in a scene was put at the end of its way. The steering is as it was, every tick.
         if (0.01 < p->aiDestDist - dist) {
             // still getting closer
             p->aiDestDist = dist;
+            p->aiCloser = 1;
             if (p->flags & ACTOR_WALKONLY)
                 SetControllerWalk(&p->controller, &toDest);
             else
                 SetControllerRun(&p->controller, &toDest);
-        } else if (gGlobals.playerCharStruct.gameStateB != GameStateB_3) {
-            // not getting closer: after 1 second (10 in dialogue) give up
-            int limit = 30;
-            if (dialoug_active) limit = 300;
-            p->aiTravelTime += (s32)gGlobals.delta;
-            if (p->aiTravelTime >= limit) {
-                if (gCombatP) {
-                    gCombatP->waitTimer = 0;
-                    ResetMoveQueue(p);
-                } else {
-                    FinishOrders(p);
-                    dist = 0.0f;
+        }
+        p->aiTicks += (u8)gGlobals.delta;
+        if (p->aiTicks >= 3) {
+            if (!p->aiCloser && gGlobals.playerCharStruct.gameStateB != GameStateB_3) {
+                // not getting closer: after 1 second (10 in dialogue) give up
+                int limit = 30;
+                if (dialoug_active) limit = 300;
+                p->aiTravelTime += p->aiTicks;
+                if (p->aiTravelTime >= limit) {
+                    if (gCombatP) {
+                        gCombatP->waitTimer = 0;
+                        ResetMoveQueue(p);
+                    } else {
+                        FinishOrders(p);
+                        dist = 0.0f;
+                    }
                 }
             }
+            p->aiTicks = 0;
+            p->aiCloser = 0;
         }
         if (dist < p->wanderRadius) {
             // arrived

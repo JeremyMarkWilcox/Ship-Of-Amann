@@ -27,6 +27,7 @@ script gameover
 script new-game-again
 script gravity-archer
 script gravity-held
+script battle-walk
 script hollow-pillar
 script fall-again
 script slope-not-stuck

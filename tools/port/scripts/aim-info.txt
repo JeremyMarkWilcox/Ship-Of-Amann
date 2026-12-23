@@ -23,7 +23,7 @@ wait 10
 expect text Aiming at Giant Rat:
 press DRight                         # the other rat (U113: not the mouse, for a melee attack)
 wait 10
-expect target 3
+expect target 2
 expect text Aiming at Giant Rat:
 enhance aim-info full
 wait 10
@@ -103,12 +103,12 @@ wait 10
 release CDown
 wait 300
 expect combat 11
-mouse 200 180                        # the ground: the marker goes there
+mouse 50 148                         # the ground: the marker goes there
 wait 10
 expect text Fireball would hit
 screenshot aim-info-01-area
 roll 50                              # (the dice held: the same cast every run; it ends the battle)
-mouse 200 180 click                  # cast it
+mouse 50 148 click                   # cast it
 mouse off
 wait-until game 6 timeout 3000
 roll off

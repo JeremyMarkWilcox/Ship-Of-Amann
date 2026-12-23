@@ -11,7 +11,8 @@ god on
 stat 0 STR 30                        # (the bow wants more Strength than Alaron starts with)
 give 0718                            # a Great Bow
 equip 0 0718
-wait 60
+stat 0 DEX 40                        # (three turns a round, so the first turn is his: the rats stand where the
+wait 60                              # battle put them, and the script doesn't depend on how far they walk)
 encounter GiantRat GiantRat GiantRat
 wait-until game 2 timeout 600
 wait 240
@@ -20,21 +21,21 @@ press A                              # attack: with a bow, the aim (state 18)
 wait-until combat 18 timeout 60
 wait 180                             # (the camera pulls back to the aim's distance first)
 expect target 1
-mouse 234 134                        # pointing at the rat on the right: nothing (U78)
+mouse 225 143                        # pointing at the rat on the right: nothing (U78)
 wait 10
 expect pointer 1
 expect target 1
-mouse 234 134 click                  # a click chooses it
+mouse 225 143 click                  # a click chooses it
 wait 10
 expect target 3
 screenshot mouse-battle-01-aim
-mouse 190 178 click                  # the one in front
+mouse 199 166 click                  # the one in front
 wait 10
 expect target 2
 mouse 40 40                          # the sky: nothing changes
 wait 10
 expect target 2
-mouse 190 178 click                  # shoot it
+mouse 199 166 click                  # shoot it
 wait 30
 expect target -1                     # (no longer choosing)
 mouse off
