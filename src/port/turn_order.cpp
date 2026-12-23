@@ -202,7 +202,9 @@ Gfx* Port_TurnOrderDraw(Gfx* g) {
         return g;
     }
     std::vector<u8> row;
-    Port_TurnOrderList(t->order, t->count, t->current, standing, want, &row, sHaveNext ? &sNext : nullptr);
+    // (a next round kept while the row was off at this round's start was drawn for this very round: not the next one)
+    bool nextIsNext = sHaveNext && sNextOdd == (t->oddRound ^ 1);
+    Port_TurnOrderList(t->order, t->count, t->current, standing, want, &row, nextIsNext ? &sNext : nullptr);
     if (row.empty()) return g;
     if ((int)row.size() > want) row.resize(want);
     sLeft = (width - (kBig + (float)(row.size() - 1) * (kSmall + kGap))) * 0.5f;

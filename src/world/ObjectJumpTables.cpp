@@ -35,6 +35,7 @@
 #include "port/portal.h"   // PORT (U77)
 #include "port/record_steps.h"   // PORT (M20, from Eternal Chaos)
 #include "port/cart_travel.h"   // PORT (U33, Q36)
+#include "port/enhance.h"   // PORT: RANGER HARVEST
 #include "port/port_log.h"
 
 // Event flag read after every flag change; its value is never used.
@@ -175,6 +176,9 @@ void teleporter_func(voxelObject *v, u16 A, u16 B) {
 // Herb patches, spice plants and gem veins give reagents instead of loot
 // (more with a better Ranger).
 void get_loot_reagent(voxelObject *v, container_Dat *cont) {
+    // PORT: the harvest is worked out as the cell loads; with RANGER HARVEST: SCALED (or switched off since: only then is
+    // it above 1) it is worked out again here, so a switch in the pause menu counts from the next plant on
+    if (Port_Enhanced(PORT_ENH_RANGER_HARVEST) || RangerIngredientFloat > 1.0f) set_ranger_float();
     u32 amount = cont->Gold * RangerIngredientFloat;
     if ((u8)amount == 0) amount = 1;  // always at least one
     u8 count = amount;

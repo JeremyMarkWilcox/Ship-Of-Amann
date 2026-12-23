@@ -120,8 +120,10 @@ static bool gPortRescued;   // PORT (K11b): a rescue was done this fall (cleared
 // stick only turned him, running in place, until a save was loaded. A random player walking the Overworld was caught so
 // about once an hour, at a different place each time. Now, after a quarter of a second of pushing the stick without
 // getting anywhere, he walks as if he stood there, level or down but not up (steep ground stays the barrier it is); and if
-// three seconds of that don't bring him out, he is put back on the last level ground he stood on, as the rescue does after a
-// bad fall.
+// three seconds of that don't bring him out, whichever way he pushes, he is put back on the last level ground he stood on, as
+// the rescue does after a bad fall. (Whichever way: someone who runs up against a hillside and keeps the stick there isn't
+// stuck, he only has to turn round; he was moved all the same, once in some sixty times of holding the stick eight seconds.
+// One who only ever pushes one way is put back after fifteen seconds.)
 namespace {
 struct PortFirmPlace {
     vec3f pos;
@@ -129,15 +131,20 @@ struct PortFirmPlace {
     bool known;
 };
 PortFirmPlace sFirm[2];        // the last two level places he stood on, more than a unit apart: [0] the later one
+bool sFirmOtherGame;           // they are another game's (Port_FirmPlacesForget)
 vec3f sWedgeAt;                // where he is held (he shakes a little there), then where he was caught
 s16 sWedgeRest, sWedgePull;    // frames of pushing the stick there, and how many of them with the pull on
 s16 sWedgeTried;               // frames of trying to walk out
+s16 sWedgeWay[8];              // and of those, the frames facing each of eight ways
 s16 sWedgeStood;               // frames in a row without the pull
 bool sWedged;
 vec3f sWedgeLast;              // the last place he was caught at, and the lowest of that row of them (a few steps apart)
 f32 sWedgeLow;
 vec3f sRescuedFrom;            // the last rescue, and how many there were around it
 int sRescues;
+vec3f sFallSpot;               // where the last fall's rescue put him, and how many in a row put him about there without a
+int sFalls;                    // second of not falling in between
+s16 sFallStood;
 
 // Put him on level ground he stood on (not where he is caught). Without any known, or caught around here a third time: on the
 // nearest place he walked before (the game notes one every ten units, the last 15), eight units off at least; and without
@@ -166,6 +173,7 @@ void Port_WedgeRescue(playerData *p) {
             at.z += cell.y * (m.MapShort2 - y);
             const f32 dist = Vec3Dist(&at, &p->collision.pos);
             if (dist < 8.0f || (to && dist >= best)) continue;
+            if (m.MapShort1 == x && m.MapShort2 == y && !Port_GroundBelow(p, at.x, at.y, at.z)) continue;   // (they are noted in a fall too)
             best = dist;
             walked = {m.playerVec3, map, m.MapShort1, m.MapShort2, true};
             to = &walked;
@@ -186,11 +194,28 @@ void Port_WedgeRescue(playerData *p) {
     else p->collision.pos = spot;
 }
 
+// He falls, and the rescue is due: is it the third in a row that would put him on about the same place?
+bool Port_FallsAgain() {
+    sFalls = Vec3Dist(&sFallSpot, &player_coords[1]) < 3.0f ? sFalls + 1 : 1;
+    sFallSpot = player_coords[1];
+    return sFalls >= 3;
+}
+
+// Has he tried to get out on every side? A third of a second each way (a run gets clear of the place in a quarter), and no
+// three of the eight ways next to each other left out: pushing up, left and right only leaves the way back.
+bool Port_WedgeTriedAround() {
+    for (int i = 0; i < 8; i++)
+        if (sWedgeWay[i] < 20 && sWedgeWay[(i + 1) % 8] < 20 && sWedgeWay[(i + 2) % 8] < 20) return false;
+    return true;
+}
+
 // Each frame for Alaron, once his sphere has moved: true while he may walk although the pull is on.
 bool Port_WedgeWalk(playerData *p, s16 delta, bool world) {
     vec3f *pos = &p->collision.pos;
     const bool steep = (u16)(p->Ground_type - 1) < 2, touching = p->collision.hits != 0;
     const bool pull = p->collision.vel.y <= -0.048f;
+    sFallStood = pull ? 0 : sFallStood + delta;
+    if (sFallStood > 60) sFalls = sFallStood = 0;
     const bool pushed = p->ani_type == AniType_Walk || p->ani_type == AniType_Run || p->ani_type == AniType_Sneak;
     if (world && touching && !steep && p->collision.vel.y > -0.01f &&
         (!sFirm[0].known || sFirm[0].map != gGlobals.gameVars.mapDatA || sFirm[0].x != gGlobals.gameVars.mapShort1 ||
@@ -214,15 +239,21 @@ bool Port_WedgeWalk(playerData *p, s16 delta, bool world) {
         }
         sWedged = true;
         sWedgeTried = sWedgeStood = 0;
+        for (s16 &way : sWedgeWay) way = 0;
         if (Vec3Dist(&sWedgeLast, pos) > 6.0f || pos->y < sWedgeLow) sWedgeLow = pos->y;
         sWedgeLast = *pos;
         Port_Log("stuck at (%.2f, %.2f, %.2f) of cell (%d, %d), falling %.3f at rest: he may walk", pos->x, pos->y, pos->z,
                  gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2, p->collision.vel.y);
     }
     sWedgeStood = pull ? 0 : sWedgeStood + delta;
-    if (pushed) sWedgeTried += delta;
+    if (pushed && sWedgeTried < 30000) {
+        sWedgeTried += delta;
+        const f32 x = p->facing.x, z = p->facing.y, ax = x < 0.0f ? -x : x, az = z < 0.0f ? -z : z;
+        // (the eight ways: along an axis when that one is more than 2.4 times the other, else between two)
+        sWedgeWay[az > 2.4f * ax ? (z > 0.0f ? 0 : 4) : ax > 2.4f * az ? (x > 0.0f ? 2 : 6) : x > 0.0f ? (z > 0.0f ? 1 : 3) : z > 0.0f ? 7 : 5] += delta;
+    }
     const bool out = Vec3Dist(&sWedgeAt, pos) > 1.5f || sWedgeStood > 20;
-    if (out || sWedgeTried >= 180) {
+    if (out || (sWedgeTried >= 180 && Port_WedgeTriedAround()) || sWedgeTried >= 900) {   // (one way only: after fifteen seconds)
         if (!out && world) Port_WedgeRescue(p);
         sWedged = false;
         sWedgeRest = sWedgePull = 0;
@@ -231,6 +262,12 @@ bool Port_WedgeWalk(playerData *p, s16 delta, bool world) {
     return pos->y < sWedgeLow + 0.5f;
 }
 } // namespace
+
+// PORT FIX: a save was loaded, or a new game begins: the level places are the game's before it. (A save made while he was
+// stuck, loaded after playing on elsewhere: he was put where the other game had been.) They go as he is made for its map.
+void Port_FirmPlacesForget() {
+    sFirmOtherGame = true;
+}
 
 u8 Actor::CheckCollision(playerData *p, float height, s16 nearHeight, u16 attempt) {
     vec3f from;
@@ -757,7 +794,14 @@ void ProcessPlayers(PlayerHandler *handler, s16 delta) {
                     // can be in the air: his spawn point; at the world's edge that never ended); a spot in
                     // another cell through the load-game teleport (the ROM only changed the cell numbers); a
                     // spot with nothing below: the map's nearest reference point that has ground.
-                    if (p->collision.vel.y < -0.3 && !gPortRescued) {
+                    // PORT FIX: a third fall in a row from about the same spot (the rim of a hollow pillar in the room under the
+                    // trapdoor of Ehud's Tower: he touched it, slid in and was put on it again, for good): level ground instead,
+                    // as for one stuck
+                    if (p->collision.vel.y < -0.3 && !gPortRescued && (p->flags & ACTOR_ISPLAYER) && gGlobals.gameVars.gamemodeType != GameMode_Combat &&
+                        Port_FallsAgain()) {
+                        gPortRescued = true;
+                        Port_WedgeRescue(p);
+                    } else if (p->collision.vel.y < -0.3 && !gPortRescued) {
                         gPortRescued = true;
                         Vec3Set(&p->collision.vel, 0.0f, 0.0f, 0.0f);
                         vec3f spot = player_coords[1];
@@ -1033,6 +1077,7 @@ playerData *Actor::AllocPlayer(float radius, float x, float y, float z, u32 borg
     p->borg7 = borg7;
     p->scaleRad = radius * p->scale;
     if (borg7 == BORG7_Alaron) {
+        if (sFirmOtherGame) sFirm[0].known = sFirm[1].known = sFirmOtherGame = false;   // PORT FIX: (above)
         // Alaron's start is his first safe spot
         player_coords[0] = player_coords[1] = p->collision.pos;
         map_shorts[1][0] = gGlobals.gameVars.mapShort1;

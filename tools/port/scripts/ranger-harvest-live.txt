@@ -1,0 +1,123 @@
+# RANGER HARVEST switched in the pause menu beside a plant: the next plant picked goes by the new setting. The game
+# rolls the party's harvest once, as the cell loads, so a switch did nothing until the next cell. Alaron with Ranger 10
+# in Overworld (6, 8): a patch of 15 herbs (object 46) and a plant of 10 spices (object 42). The cell loaded with
+# ORIGINAL, switched to SCALED: 15 x 2 = 30 herbs; loaded with SCALED, switched to ORIGINAL: 10 spices. About half a
+# minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\ranger-harvest-live.txt
+
+skip-splash
+start-game
+battles off
+skill 0 Ranger 10
+wait 60
+warp 0 6 8 49 10 -9.5
+wait 200
+expect item 0112 0
+press Start                          # Options, RULES, RANGER HARVEST: SCALED
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DRight
+wait 6
+expect enhance ranger-harvest scaled
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30
+use 46                               # the 15 herbs
+wait-until game 7 timeout 300
+wait 60
+press A
+wait 60
+press A
+wait 60
+press B
+wait-until game 1 timeout 300
+wait 60
+expect item 0112 30
+warp 0 6 8 49 10 -9.5                # (loaded again, SCALED)
+wait 200
+press Start                          # Options, RULES, RANGER HARVEST: ORIGINAL
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DLeft
+wait 6
+expect enhance ranger-harvest original
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30
+use 42                               # the 10 spices
+wait-until game 7 timeout 300
+wait 60
+press A
+wait 60
+press A
+wait 60
+press B
+wait-until game 1 timeout 300
+wait 60
+expect item 0111 10

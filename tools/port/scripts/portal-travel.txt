@@ -1,0 +1,27 @@
+# Travelling by a stone portal's question: on the other side it must not still be up. Chosen "Travel", the screen faded, and in
+# the moment between the fade and the arrival the gate asked again: the party arrived with "Travel through the portal?" on
+# screen, about a door of the map they had left (nothing happens on "Travel", and the party can't move until it is closed).
+# Here: Gwernia Castle's gate and Erromon's found, then through Erromon's. Under a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\portal-travel.txt
+
+skip-splash
+start-game
+warp 4 17 3 30.8 19.1                 # Gwernia Castle's portal
+expect popup-text find its twin timeout 300
+wait 60
+press A
+wait 60
+expect widgets 0
+warp 7 3 12 0.2 11.0                  # Erromon's portal
+expect popup-text its twin is found too timeout 300
+wait 60
+press A
+wait 60
+expect widgets 0
+walk-to 7.6 6.9                       # into the gate: the question
+wait-until widgets 1 timeout 300
+press A                               # "Travel"
+wait-until region 4 timeout 900
+wait 90
+expect widgets 0                      # there, and nothing on screen
+quit

@@ -1,0 +1,45 @@
+# The ten minutes' autosave and what must not be cut in two. It was made at the first step on the map after they ran out: during
+# a conversation that ends in a fight that is the moment between the two (loaded, the fight never came), and at a chest the
+# second its lid takes to open (loaded, the chest was open and empty). Now it waits until the party has walked for most of a
+# second, as a door's and a battle's do, and never falls while the map does something else. Here: the Marquis's talk and his
+# fight, and a chest. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\autosave-between.txt
+
+skip-splash
+start-game
+wait 60
+god on
+warp 0 5 23 50 58
+wait 120
+press-until popup 0 B every 20 timeout 300
+talk 0221
+autosave due                         # the ten minutes run out during the talk
+press-until answers 3 A every 40 timeout 1200
+answer 2
+wait-until answer 0 timeout 900
+press-until line 17 A every 40 timeout 1200
+press-until answers 2 A every 40 timeout 1200
+answer 0
+wait-until answer 0 timeout 900
+press-until game 2 A every 40 timeout 1200
+expect autosaves 0                   # not between the talk and the fight
+wait 120
+win-battle
+wait-until game 6 timeout 3000
+skip on
+wait-until game 1 timeout 3000
+press-until line -1 A every 20 timeout 6000
+wait-until game 1 timeout 3000
+skip off
+wait 240
+expect autosaves 1                   # but after it
+
+warp 0 10 8 25 72
+wait 240
+press-until popup 0 B every 20 timeout 300
+expect flag 1945 off
+use 53                               # a chest
+autosave due
+wait-until game 7 timeout 300
+expect autosaves 1                   # not between its opening and its list
+quit

@@ -328,7 +328,10 @@ void CombatAI::ScoreTargetsWhereTheyStand(CombatAIInfo* info) {
 void CombatAI::ScoreWeaponCells(CombatAIInfo* info) {
     s8 cx, cy;   // (declared up here, x first, as in the original: it decides their stack slots)
     u8 range = info->combatEnt->moveRange;
-    CombatAIScore::Reset(range * 4 * range);
+    // PORT FIX: room for the fighter's own cell when it can't move at all (Stellar Gravity takes the whole range since
+    // U7). A list of no entries was never allocated, and the game stopped reading its first one: at the turn of an
+    // archer or a knife thrower under the spell with an enemy beside it.
+    CombatAIScore::Reset(range ? range * 4 * range : 1);
     float x = info->combatEnt->GetCoordX();
     float y = info->combatEnt->GetCoordY();
     u8 myX = info->combatEnt->GetCoordXU8();
@@ -376,7 +379,7 @@ void CombatAI::ScoreNearestCellPerTarget(CombatAIInfo* info) {
     lastX = 0;
     targetY = 0;
     targetX = 0;
-    CombatAIScore::Reset(range * 4 * range);
+    CombatAIScore::Reset(range ? range * 4 * range : 1);   // PORT FIX: as in ScoreWeaponCells
     float x = info->combatEnt->GetCoordX();
     float y = info->combatEnt->GetCoordY();
     myX = info->combatEnt->GetCoordXU8();

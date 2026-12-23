@@ -1,0 +1,21 @@
+# Not stuck: a player who runs up against a hillside and keeps the stick there stays where he is. The rescue for one caught in
+# a hole of steep ground (stuck-hole.txt) took him for stuck after three seconds, and put him back on the last level ground he
+# had stood on, though he only pushed one way and could turn round and walk off at any time. (A few steps, or as here, with no
+# level ground since the last cell, into that cell.) Now it waits until he has tried every side. Overworld (4, 9), 30 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\slope-not-stuck.txt
+
+skip-splash
+start-game
+wait 60
+battles off
+
+warp 0 4 9 7.3 57.8                  # a hillside
+wait 150
+stick 74 -31 for 20                  # (he turns, and the camera with him)
+warp 0 4 9 7.3 57.8
+wait 150
+stick 0 -80 for 420                  # up against the steep part, seven seconds
+expect cell 409                      # he is still there
+walk-to 14 66 within 3 timeout 600   # and walks off when he likes
+expect cell 409
+quit

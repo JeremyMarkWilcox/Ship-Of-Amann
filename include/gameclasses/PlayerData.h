@@ -349,6 +349,7 @@ extern u32 some_borg5;
 // and the map cell numbers (mapShort1/2) that go with them.
 extern vec3f player_coords[2];
 extern s16 map_shorts[2][2];
+void Port_FirmPlacesForget();   // PORT FIX: a save loaded or a new game: the rescue's level places (Actor.cpp) are the last game's
 
 //shorthand for player actor object
 #define gPlayer gGlobals.playerCharStruct.playerDat 

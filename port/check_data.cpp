@@ -2158,6 +2158,250 @@ void CheckSpellEnds() {
     });
 }
 
+// The sweep of December 22, 2026 (B157): whatever a member goes through, his greatest hit points are his own again once
+// everything is off him. An Endurance (or an Endurance ring) that ended on a wounded member left part of itself in his
+// maximum, and an Exhaustion of more Stamina than he has gave him a maximum of 90 for its time, which healing filled.
+// 2,000 made-up members, 40 things each (gear, armor, spells and potions put on or taken off, blows, poison, healing), the
+// maximum of Endurance and Stamina counted along beside the game after each: what he trained, and the pieces and spells on
+// him. At the end all of it off and healed: every stat and skill as before.
+void CheckMaximums() {
+    Guarded("maximum hit points", [] {
+        load_gamestateFunnel();
+        const u32 before = get_memUsed();
+        u32 seed = 20261222;
+        auto roll = [&](u32 n) {   // 0 to n - 1 (its own numbers: the same every time)
+            seed = seed * 1664525u + 1013904223u;
+            return (seed >> 8) % n;
+        };
+        std::vector<ItemID> gear, plates, shields, weapons;   // what changes a stat or keeps a spell on (the rest does nothing here)
+        for (u32 i = 0; i < gItemDBp->total; i++)
+            if (gItemDBp->Gear[i].stat != -1 || gItemDBp->Gear[i].magic != -1) gear.push_back(gItemDBp->Gear[i].ID);
+        for (u32 i = 0; i < gArmorDBp->total; i++) (i < gArmorDBp->armors ? plates : shields).push_back(gArmorDBp->Armor[i].ID);
+        for (u32 i = 0; i < gWeaponsDB->Total; i++)
+            if (gWeaponsDB->weapons[i].stat != -1) weapons.push_back(gWeaponsDB->weapons[i].ID);
+        const u8 spells[] = {SpellInd_Endurance, SpellInd_Weakness, SpellInd_Exhaustion, SpellInd_Stamina, SpellInd_tapStamina, SpellInd_Strength,
+                             SpellInd_debilitation, SpellInd_Dexterity, SpellInd_Clumsiness, SpellInd_Brilliance, SpellInd_Stupidity,
+                             SpellInd_AirShield, SpellInd_Stealth, SpellInd_WraithTouch};
+        const u8 potions[] = {POTION_STRENGTH, POTION_DEXTERITY, POTION_CLARITY, POTION_CHARISMA, POTION_STEALTH};
+        const char* const stats[STATCOUNT] = {"INT", "WIL", "DEX", "END", "STR", "STA", "LEV"};
+        u32 during = 0, after = 0, steps = 0;
+        char first[2][120] = {"", ""};
+        for (u32 run = 0; run < 2000; run++) {
+            CharSheet* c;
+            ALLOC(c, __LINE__);
+            Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+            Entity::UnequipAll(c);
+            if (!c->potionEffects) {   // (kind 3 makes none)
+                ALLOCS(c->potionEffects, sizeof(PotionEffect*) * POTION_FXMAX, __LINE__);
+                N64memset(c->potionEffects, 0, sizeof(PotionEffect*) * POTION_FXMAX);
+            }
+            const u8 trained[STATCOUNT] = {30, (u8)(5 + roll(26)), (u8)(5 + roll(26)), (u8)(3 + roll(38)), 30, (u8)(3 + roll(88)), (u8)(1 + roll(40))};
+            for (u32 s = 0; s < STATCOUNT; s++) c->Stats->Base[s] = c->Stats->health[s] = c->Stats->magicMod[s] = c->Stats->Modded[s] = trained[s];
+            for (u32 s = 0; s < 12; s++) c->Skills->SkillBase[s] = c->Skills->SkillModded[s] = 5;
+            c->Skills->ShieldBase = c->Skills->ShieldModded = 5;
+            for (u32 s = 0; s < 11; s++) c->Skills->WeaponBase[s] = c->Skills->WeaponModded[s] = 5;
+            const u8 protection = c->EXP->protection, damage = c->EXP->damage;
+            for (u32 step = 0; step < 40; step++, steps++) {
+                const u32 what = roll(16), hp = Entity::getHPCurrent(c);
+                if (what < 3) Entity::EquipGear(c, gear[roll((u32)gear.size())], NULL);
+                else if (what == 3) Entity::UnequipGear(c, (u8)roll(GEARTOTAL));
+                else if (what == 4) {
+                    const u32 slot = roll(2);
+                    if (c->armor[slot]) Entity::RemoveArmorOrShield(c, (int)slot);
+                    else if (slot) Entity::EquipSheild(c, shields[roll((u32)shields.size())], NULL);
+                    else Entity::EquipArmor(c, plates[roll((u32)plates.size())], NULL);
+                } else if (what == 5) {
+                    if (c->weapons) Entity::UnequipWeapons(c);
+                    else Entity::EquipWeapon(c, weapons[roll((u32)weapons.size())], NULL);
+                } else if (what < 9) Entity::ApplySpellEffect(c, spells[roll(sizeof spells)], (u8)(1 + roll(10)), 30 * 60, 5, NULL);
+                else if (what == 9) Entity::ClearSpellEffect(c, (u8)roll(MAGIC_FXMAX), NULL);
+                else if (what == 10) {
+                    const u8 pot = potions[roll(sizeof potions)];
+                    if (!Entity::HasPotionEffect(c, pot)) Entity::ApplyPotionEffect(c, pot, 0, HOURS(3));
+                } else if (what == 11) {
+                    if (roll(3)) Entity::RemovePotion(c, (u8)roll(POTION_FXMAX));
+                    else Entity::StaminaPotion(c);
+                } else if (what == 12) {   // a poison's bite: Endurance alone, down to nothing (if he lives)
+                    s32 bite = CharStats::getModded(c->Stats, STAT_END);
+                    if (bite > 5) bite = 5;
+                    if (bite < (s32)hp) CharStats::addModdedHealth(c->Stats, STAT_END, -bite);
+                } else if (what == 13) {
+                    if (hp > 1) Entity::DamageToLevel(c, (u16)(1 + roll(hp - 1)), NULL);
+                } else Entity::addHP(c, (u16)(1 + roll(what == 14 ? 10 : 200)));
+                // what his maximum should be now
+                s32 end = trained[STAT_END], stam = trained[STAT_STAM];
+                auto worn = [&](ItemInstance* item) { if (item && item->statMod && item->statMod->stat == STAT_END) end += item->statMod->mod; };
+                worn((ItemInstance*)c->weapons);
+                for (u32 i = 0; i < 2; i++) worn((ItemInstance*)c->armor[i]);
+                for (u32 i = 0; i < c->pItemList->maxItems; i++) worn((ItemInstance*)c->pItemList->pItem[i]);
+                for (u32 i = 0; i < MAGIC_FXMAX; i++) {
+                    const Temp_enchant* e = c->effects[i];
+                    if (!e) continue;
+                    if (e->index == SpellInd_Endurance) end += e->lv * 2;
+                    if (e->index == SpellInd_Weakness) end += (s8)e->unkc;   // (what it took: Endurance stops at 1)
+                    if (e->index == SpellInd_Stamina) stam += e->lv * 2;
+                    if (e->index == SpellInd_Exhaustion) stam -= e->lv * 2;
+                }
+                end = end < 0 ? 0 : end > base_stat_cap[STAT_END] ? base_stat_cap[STAT_END] : end;
+                stam = stam < 0 ? 0 : stam > base_stat_cap[STAT_STAM] ? base_stat_cap[STAT_STAM] : stam;
+                const s32 isEnd = CharStats::getBase(c->Stats, STAT_END), isStam = CharStats::getBase(c->Stats, STAT_STAM);
+                if ((isEnd != end || isStam != stam) && during++ == 0)
+                    snprintf(first[0], sizeof first[0], "; the first: END %d of %d, Stamina %d of %d (member %u, step %u, %u)", isEnd, end, isStam, stam, run, step, what);
+            }
+            Entity::UnequipAll(c);
+            Entity::ClearAllPotionEffects(c);
+            for (u32 i = 0; i < MAGIC_FXMAX; i++) Entity::ClearSpellEffect(c, (u8)i, NULL);
+            // (healed over and over: a Stamina spell that ends on one who has spent it leaves his Stamina below 0, and each healing gives no more than his whole)
+            for (int i = 0; i < 100 && Entity::getHPCurrent(c) < Entity::getHPMax(c); i++) Entity::addHP(c, 500);
+            bool same = c->EXP->protection == protection && c->EXP->damage == damage;
+            u32 off = STATCOUNT;
+            for (u32 s = 0; s < STATCOUNT; s++)
+                if (c->Stats->Base[s] != trained[s] || c->Stats->health[s] != trained[s] || c->Stats->magicMod[s] != trained[s] || c->Stats->Modded[s] != trained[s])
+                    same = false, off = s;
+            for (u32 s = 0; s < 12; s++) same = same && c->Skills->SkillModded[s] == 5;
+            if (!same && after++ == 0)
+                snprintf(first[1], sizeof first[1], "; the first: %s (member %u: %d, saved %d, most %d of %u)", off < STATCOUNT ? stats[off] : "a skill or his protection",
+                         run, off < STATCOUNT ? c->Stats->Modded[off] : 0, off < STATCOUNT ? c->Stats->health[off] : 0, off < STATCOUNT ? c->Stats->magicMod[off] : 0,
+                         off < STATCOUNT ? trained[off] : 0);
+            Entity::Free(c);
+            HFREE(c, __LINE__);
+        }
+        Check(during == 0, "maximum hit points: right after each of %u things that befall 2,000 made-up members (wrong %u times%s)", steps, during, first[0]);
+        Check(after == 0 && get_memUsed() == before, "with everything off again each member is as he was (%u are not%s); freed again", after, first[1]);
+        clear_gamestatefunnel();
+    });
+}
+
+// The sweep of December 22, 2026: the game's fixed lists with no room left. Random play filled three of them; the fourth, the
+// wandering parties, never was (37 of 39 seen): here each is full on purpose. The original wrote past its list, or stopped.
+void CheckFullLists() {
+    // B150: 16 one-shot sounds and 82 sounds in all. A map's music is handed to a one-shot as the map goes (a door, a load):
+    // with all 16 busy there was none, and it was written to anyway. More sound spots than there is room for: past the list.
+    Guarded("B150: every sound in use", [] {
+        const u32 before = get_memUsed();
+        SFX_Struct sfx;
+        init_sfx_struct(&sfx);
+        static voxelObject spots[SoundObjCount + 8];
+        memset(spots, 0, sizeof spots);
+        for (voxelObject& v : spots) {
+            v.header.type = VOXEL_Audio;
+            v.header.size = 10.0f;
+            v.audio.borg12Index = 7;
+            v.audio.soundFlag = VoxAudio_BGM;
+        }
+        Borg9Data map;
+        memset(&map, 0, sizeof map);
+        map.voxelObjs = spots;
+        map.voxelObjCount = 1;
+        audio_ref_objs(&sfx, &map, 5, 0x11);                                          // one map with one song
+        int shots = 0;
+        for (int i = 0; i < 20; i++) shots += PlayAudioSound(&sfx, 8, 0, 0.5f, 60, 0) != NULL;
+        clear_sfx_on_map(&sfx, 5);                                                    // that map goes, 16 one-shots busy
+        const int left = sfx.pointerAIndex;
+        map.voxelObjCount = SoundObjCount + 8;
+        audio_ref_objs(&sfx, &map, 6, 0x11);                                          // a map with more spots than there is room for
+        const int most = sfx.pointerAIndex;
+        FreeAudioSound(&sfx, &sfx.pointerB[0]);                                       // one one-shot free, and its room taken again
+        audio_ref_objs(&sfx, &map, 6, 0x11);
+        const bool none = PlayAudioSound(&sfx, 8, 0, 0.5f, 60, 0) == NULL;            // no room for its sound: none
+        clear_sfx_substruct_2(&sfx, 0);
+        for (int i = 0; i < SoundObjCount; i++) {
+            sfx.pointerA[i].mapTally = 0;                                             // (freed without a one-shot to carry the song)
+            SoundStructA_remove(&sfx, &sfx.pointerA[i]);
+        }
+        const int end = sfx.pointerAIndex;
+        sfx_struct_free(&sfx);
+        Check(shots == 16 && left == 16 && most == SoundObjCount && none && end == 0 && get_memUsed() == before,
+              "B150: %d one-shot sounds at once, and a map's song that finds none free ends with it (%d sounds left); a map with %d "
+              "sound spots gets %d; no one-shot without room for its sound; all given back", shots, left, SoundObjCount + 8, most);
+    });
+    // B151: what a door, a load or a rescue leaves to be freed at the next frame: with DRAW DISTANCE on over the ROM's 256
+    Guarded("B151: thousands of things to free at once", [] {
+        const u32 before = get_memUsed();
+        static QueueStructA queue;
+        queue.items = 0;
+        bool taken = true;
+        for (int i = 0; i < 8000; i++) {
+            void* p = HALLOC(8, __LINE__);
+            AllocFreeQueueItem(&queue, &p, QueueType_Other, (u16)(i % 3));
+            taken = taken && p == NULL;
+        }
+        const int most = queue.items;
+        int frames = 0;
+        while (queue.items && frames < 10) ProcessFreeQueue(&queue), frames++;
+        Check(taken && most == 8000 && frames == 3 && get_memUsed() == before,
+              "B151: %d things waiting to be freed at once, all freed in %d frames (the ROM had room for 256, and stopped)", most, frames);
+    });
+    // B155: a map cell's monster parties with no room left for one more: in the wanderers' list (39), then among the actors.
+    // (The rooms: made-up lists, both full; the actors' list is empty here, so its count is as large as its room.)
+    Guarded("B155: one wandering party too many", [] {
+        const u32 before = get_memUsed();
+        static voxelObject party[2];
+        memset(party, 0, sizeof party);
+        for (voxelObject& v : party) {
+            v.header.type = VOXEL_MonsterParty;
+            v.header.Bitfeild = VOXEL_Active;
+            v.monster.entityID = IDEnt(entityList[EntInd_Wolf]);
+        }
+        Borg9Data map;
+        memset(&map, 0, sizeof map);
+        map.voxelObjs = party;
+        map.voxelObjCount = 2;
+        WanderManager wander;
+        memset(&wander, 0, sizeof wander);
+        WanderHead(&wander, 2);
+        const s16 actors = PHANDLE.max_player;
+        look_for_monsterparties(&wander, &map, 3, 0x11);   // room for two wanderers, none for an actor
+        const int noActor = wander.wanderers;
+        wander.wanderers = 2;
+        PHANDLE.max_player = PHANDLE.playerCount + 1;
+        look_for_monsterparties(&wander, &map, 3, 0x11);   // and room for an actor, none for a wanderer
+        PHANDLE.max_player = actors;
+        const int noWanderer = wander.wanderers;
+        wander.wanderers = 0;
+        FreeWanderHead(&wander);
+        Check(noActor == 0 && noWanderer == 2 && get_memUsed() == before,
+              "B155: a monster party there is no room for doesn't appear (no actor left: %d of 2; the list full: %d of 2)", noActor, noWanderer);
+    });
+}
+
+// B154: what a member wore when the game was saved he wears when it is loaded, even if he could no longer put it on: his Strength
+// below the sword's and no Shield skill (the original went on with the sword and the shield he then didn't have, and crashed).
+void CheckWornStaysWorn() {
+    Guarded("B154: gear he could no longer put on", [] {
+        load_gamestateFunnel();   // (Entity::Init reads event flags)
+        const u32 before = get_memUsed();
+        ItemID sword = 0, shield = 0;
+        for (u32 i = 0; i < gWeaponsDB->Total && !sword; i++)
+            if (gWeaponsDB->weapons[i].wepClass == WEAPON_Sword && gWeaponsDB->weapons[i].ReqSTR > 5) sword = gWeaponsDB->weapons[i].ID;
+        shield = gArmorDBp->Armor[gArmorDBp->armors].ID;
+        CharSheet* c;
+        ALLOC(c, __LINE__);
+        Entity::Init(c, IDEnt(entityList[EntInd_Alaron]), 3);
+        Entity::UnequipAll(c);
+        c->Stats->Base[STAT_STR] = c->Stats->health[STAT_STR] = c->Stats->magicMod[STAT_STR] = c->Stats->Modded[STAT_STR] = 30;
+        const bool on = sword && !Entity::EquipWeapon(c, sword, NULL) && !Entity::EquipSheild(c, shield, NULL);
+        c->Stats->Base[STAT_STR] = c->Stats->health[STAT_STR] = c->Stats->magicMod[STAT_STR] = c->Stats->Modded[STAT_STR] = 1;
+        c->Skills->ShieldBase = c->Skills->ShieldModded = 0;
+        static u8 buf[4096];
+        memset(buf, 0, sizeof buf);
+        SaveFile sav;
+        SaveParty::Init(&sav, buf);
+        SaveParty::SaveCharSheet(&sav, c);
+        SaveParty::Init(&sav, buf);
+        CharSheet* l = SaveParty::LoadCharSheet(&sav);
+        const ItemID swordNow = l->weapons ? l->weapons->base.id : 0, shieldNow = l->armor[1] ? l->armor[1]->base.id : 0;
+        Entity::Free(l);
+        HFREE(l, __LINE__);
+        Entity::Free(c);
+        HFREE(c, __LINE__);
+        Check(on && swordNow == sword && shieldNow == shield && get_memUsed() == before,
+              "B154: a sword (%04X) and a shield (%04X) he could no longer put on are worn again after a save and a load (%04X, %04X)", sword, shield,
+              swordNow, shieldNow);
+        clear_gamestatefunnel();
+    });
+}
+
 void CheckCampAmbushes() {
     Guarded("camp ambushes", [] {
         // read as load_camp_ambush does: per terrain 80 bytes, per level tier 2 entries
@@ -2285,6 +2529,9 @@ void CheckTables() {
     if (gEntityDB) CheckEntityLeak();                       // K11c (B24)
     if (gEntityDB) CheckCheatDeath();                       // K11i (B28)
     if (gEntityDB) CheckSpellEnds();                        // K11n (B29, B32)
+    if (gEntityDB && gItemDBp && gArmorDBp && gWeaponsDB) CheckMaximums();   // the sweep of December 22 (B157)
+    if (gEntityDB) CheckFullLists();                        // the same (B150, B151, B155)
+    if (gEntityDB && gArmorDBp && gWeaponsDB) CheckWornStaysWorn();   // the same (B154)
     if (gEntityDB) CheckAuditFixes();                       // the test audit (B39, B56)
     CheckJournal();
 }

@@ -89,7 +89,9 @@
 //                                            `calendar`: CAMP 0, HUNT 1, JOURNAL 2, U46d; `target`: the fighter
 //                                            chosen while a battle target is chosen, -1 not, U46e;
 //                                            `marker`: the battle's marker, where an area spell is aimed, as
-//                                            x * 100 + z, -1 outside a battle, 2026-12-22)
+//                                            x * 100 + z, -1 outside a battle, 2026-12-22;
+//                                            `stage`: the reference point a conversation's shots and walks count from,
+//                                            0 the map's first one, -1 outside one, B143)
 //   use <object>                             (K11k) use the cell's map object <object> as A beside it does
 //   talk <hex entity>                        (K11j) start that talking NPC's conversation, as A beside it does
 //   gold <n>                                 (K11j) the party's gold set to n; `expect gold <n>`

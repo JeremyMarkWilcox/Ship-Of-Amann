@@ -997,6 +997,7 @@ void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z, floa
     sWarpZ = z;
     sWarpY = y;
 }
+bool Port_ToolsWarpPending() { return sWarp; }
 void Port_ToolsWarpTick() {
     if (!sWarp) return;
     sWarp = false;
@@ -1907,6 +1908,10 @@ int Port_ToolsDialogueLine() {   // K11f: `wait-until line <n>`, `press-until li
     if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
     u8 line = dialougemode_pointer->inst.diags[0].next;
     return line == 0xFF ? -1 : line;
+}
+int Port_ToolsDialogueStage() {   // B143: `expect stage <n>`
+    if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;
+    return dialougemode_pointer->RefPointID;
 }
 int Port_ToolsDialogueAnswers() {   // the dialogue tour: `answers` (-1 no conversation, 0 at a line, else the node's options)
     if (!Port_GameBooted() || !dialougemode_pointer || !isDialougeMode()) return -1;

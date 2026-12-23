@@ -1,0 +1,38 @@
+# Stellar Gravity on an archer with a fighter beside it: a movement rate of 0 (the spell can take it all since U7) and an
+# enemy next to it left the computer's list of choices empty, and the game stopped at the archer's turn. Here: Sholeh, as
+# she joins (Stellar Gravity 8), holds a Bandit Woodsman, Alaron stands beside him, and his turns pass. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\gravity-archer.txt
+
+skip-splash
+start-game                           # New Game to walking on the first map, fast
+god on                               # the party can't die
+battles off
+recruit Sholeh
+give 0111 9                          # the ingredients
+give 0112 9
+give 0113 9
+stat 0 DEX 60                        # Alaron acts first, and often
+encounter HumanWoodsman
+wait-until game 2 timeout 600
+wait 240
+roll 1                               # every die shows 1: the spell works
+cast 56 2                            # Stellar Gravity on the Woodsman (another's turn is passed until Sholeh's)
+expect text Stellar Gravity cast on Bandit Woodsman timeout 2400
+wait-until action 0 timeout 2400
+roll off
+wait-until combat 1 timeout 3000
+walk 2
+wait-until action 0 timeout 1800
+where beside him
+turns 3                              # his turns come (the game stopped here)
+wait-until turns 0 timeout 9000
+where after
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit

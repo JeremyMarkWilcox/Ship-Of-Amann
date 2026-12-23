@@ -24,6 +24,20 @@ script menus
 # the bug fixes (docs/BUGS.md)
 script ending
 script gameover
+script gravity-archer
+script gravity-held
+script hollow-pillar
+script fall-again
+script slope-not-stuck
+script rescue-other-game
+script portal-travel
+script controls-all-lines
+script controls-last-lines
+script ranger-harvest-live
+script enhance-all-other-game
+script sixteen-load
+script autosave-between
+script cart-off-on
 script bug-b01
 script bug-b03
 script bug-b04

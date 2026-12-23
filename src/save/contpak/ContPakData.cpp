@@ -552,15 +552,15 @@ void WidgetContPakData::State2_ReadPrompt() {
 void WidgetContPakData::ReadSaveFile() {
     fileState_aidyn file;
     STACK_PAD(file);
-    u8 index = saveSlot++;
-    if (Port_ContPakSelected() == PORT_PAK_AUTO) index = Port_AutosaveReadOrder(index);   // PORT (O2): newest first
-    if (saveSlot >= SaveFileMax) {
+    if (saveSlot >= SaveFileMax) {   // PORT FIX: asked before the step (the original stopped one short: the 16th save never showed)
         // all files read
         showingSaveFiles = true;
         ShowSaveFiles();
         OtherState = 4;
         return;
     }
+    u8 index = saveSlot++;
+    if (Port_ContPakSelected() == PORT_PAK_AUTO) index = Port_AutosaveReadOrder(index);   // PORT (O2): newest first
     pfsErr = Controller::GetPakSaveState(&file, index, 0);
     if (pfsErr == PFS_ERR_BAD_DATA) {
         pfsErr = Controller::GetPakSaveState(&file, index, 0);

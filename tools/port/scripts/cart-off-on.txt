@@ -1,0 +1,105 @@
+# CART TRAVEL switched off and on again in the pause menu while a town with its cart is loaded (Gwernia's bluff, the carter's
+# object 104): off, the carter is sent away at once (B128); on again, the cart stands there without him until the cell is loaded
+# again: `use 104` finds nothing to use, no trip can be bought. A walk out of the cell and back brings him. About half a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\cart-off-on.txt
+
+skip-splash
+start-game
+god on
+battles off
+enhance cart-travel on
+flag 122 on
+gold 1000
+time 9:00
+warp 0 13 8 58.2 19.8 -25.3
+wait 180
+press-until popup 0 B every 30 timeout 600
+use 104                              # the carter: his box
+wait 30
+expect widgets 1
+press B
+wait 30
+expect widgets 0
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DLeft
+wait 6
+expect enhance cart-travel 0
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30
+wait 30
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DRight
+wait 6
+expect enhance cart-travel 1
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30
+wait 60
+use 104                              # the carter again: he should be back with the row
+wait 30
+expect widgets 1
+press B
+wait 30

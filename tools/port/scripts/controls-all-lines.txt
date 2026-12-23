@@ -1,0 +1,94 @@
+# The Controls page's last two lines, OLD CONTROLLERS and INVENTORY, can be reached and switched (the page showed only
+# its first 20 of 22 lines: DEFAULTS was the last one). INVENTORY, the very last, is switched here with D-pad Right;
+# the party page of the menu opened next has the tabs of its sections (`inv-section` -1: none, as a script starts).
+# Screenshot controls-all-lines-01-last: the page with its last line chosen (build/dev44/screens/). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\controls-all-lines.txt
+
+skip-splash
+start-game
+wait 60
+press Start                          # the pause menu
+wait-until game 8 timeout 300
+wait 90
+press R                              # the party page: no tabs yet
+wait 120
+expect pause 1
+expect inv-section -1
+press L                              # back to the options list
+wait 120
+expect pause 0
+press DDown                          # Load Game, Save Game, Autosaves, Options
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait-until options 1 timeout 120
+wait 60
+press CRight                         # Audio, Graphics, Controls
+wait 20
+press CRight
+wait 20
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DRight                         # line 22: INVENTORY: SECTIONS
+wait 30
+screenshot controls-all-lines-01-last
+press B                              # out (the pages are made when the menu opens)
+wait-until options 0 timeout 120
+wait 20
+press B
+wait-until pause -1 timeout 300
+wait-until game 1 timeout 300
+wait 60
+press Start
+wait-until game 8 timeout 300
+wait 90
+press R
+wait 120
+expect pause 1
+expect inv-section 0                 # the tabs, ALL shown
+press L
+wait 120
+expect pause 0

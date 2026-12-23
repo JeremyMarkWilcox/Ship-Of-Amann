@@ -101,6 +101,20 @@ void WriteState(std::ofstream& out) {
         out << "\n";
     }
 }
+// The same, when what is read may be what broke (a crash's report): a second crash in here would end the program with the
+// report empty and no box.
+bool WriteStateGuarded(std::ofstream& out) {
+#ifdef _MSC_VER
+    __try {
+        WriteState(out);
+    } __except (1) {   // (EXCEPTION_EXECUTE_HANDLER)
+        return false;
+    }
+#else
+    WriteState(out);
+#endif
+    return true;
+}
 } // namespace
 
 void Port_ReportSetPaths(const std::string& base, const std::string& portLog, const std::string& lusLog,
@@ -131,10 +145,11 @@ std::string Port_ReportWrite(const char* kind, const char* what, const char* sta
     out << "Ship Of Amann " << (std::string(kind) == "report" ? "bug" : kind) << " report\n";
     out << "build " << (sBuild.empty() ? "?" : sBuild) << ", " << TimeName() << "\n\n";
     out << "== what ==\n" << (what ? what : "?") << "\n\n";
-    out << "== the game ==\n";
-    WriteState(out);
-    out << "\n";
     if (stack && *stack) out << "== the stack ==\n" << stack << "\n\n";
+    out << "== the game ==\n";
+    out.flush();   // (on the disk before the game's state is read)
+    if (!WriteStateGuarded(out)) out << "\n(reading the rest crashed: what the game keeps there is broken)\n";
+    out << "\n";
     out << "== the port log, last " << sRingCount << " lines ==\n";
     for (int i = 0; i < sRingCount; i++) out << sRing[(sRingNext - sRingCount + i + kRing) % kRing] << "\n";
     out << "\n== libultraship's log, tail ==\n";

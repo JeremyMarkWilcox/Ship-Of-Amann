@@ -1,0 +1,71 @@
+# The Controls page's last lines: DEFAULTS, OLD CONTROLLERS and the inventory's sections, reached with D-pad Down.
+skip-splash
+start-game
+press Start
+wait-until game 8 timeout 300
+wait-until pause 0 timeout 120
+wait 60
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait-until options 1 timeout 120
+wait 60
+press CRight
+wait 20
+press CRight
+wait 20
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 6
+press DRight
+wait 30
+quit

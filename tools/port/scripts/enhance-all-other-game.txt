@@ -1,0 +1,94 @@
+# The ALL switch (C-UP on BATTLE, RULES or HELPERS) gives back "your choices" of this game only: a mix it left in one
+# game was offered in the next one loaded (or begun) in the same run. A game with every row ORIGINAL saved; then TURN
+# ORDER on, C-UP twice (all ORIGINAL, all ON; the mix kept); the saved game loaded: C-UP twice there is all ON, then all
+# ORIGINAL again. About half a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\enhance-all-other-game.txt
+
+skip-splash
+start-game
+wait 60
+save-as mixa                         # every row ORIGINAL
+wait 30
+enhance turn-order 1
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CUp                            # the mix kept; every row ORIGINAL
+wait 10
+expect enhance turn-order 0
+press CUp                            # all ON
+wait 10
+expect enhance turn-order 1
+expect enhance battle-info 1
+press CUp                            # this game: the mix again
+wait 10
+expect enhance turn-order 1
+expect enhance battle-info 0
+press CUp
+wait 10
+press CUp                            # all ON
+wait 10
+expect enhance battle-info 1
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30
+load mixa                            # the other game
+wait 90
+wait-until game 1 timeout 600
+wait 60
+expect enhance turn-order 0
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 0 L every 60 timeout 600
+wait 50
+press DDown
+wait 6
+press DDown
+wait 6
+press DDown
+wait 8
+press A
+wait-until options 1 timeout 300
+wait 12
+press CRight
+wait 6
+press CRight
+wait 6
+press CRight
+wait 6
+press CUp                            # all ON
+wait 10
+expect enhance turn-order 1
+press CUp                            # no mix in this game: all ORIGINAL
+wait 10
+expect enhance turn-order 0
+expect enhance battle-info 0
+press B
+wait-until options 0 timeout 300
+wait 12
+press B
+wait-until pause -1 timeout 400
+wait-until game 1 timeout 200
+wait 30

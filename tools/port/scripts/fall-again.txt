@@ -1,0 +1,26 @@
+# The sweep of December 22, 2026 (B153): one who falls on after his rescue. A bad fall puts the hero back on the last place he
+# touched, once a fall; when that place doesn't hold him (here: the edge of the stairs at the top of Ehud's Tower, reached again
+# by a load from another room of it) he fell on for good, and only loading a save helped. Now he is put on the last level ground
+# he stood on. Here: he stands on the edge, then on level ground, and falls in another room, where there is no floor. About half
+# a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\fall-again.txt
+
+skip-splash
+start-game
+wait 60
+battles off
+warp 12 7 17 65.2 61.2               # the tower's top
+wait 120
+press-until popup 0 B every 20 timeout 300
+place 68.2 2.4 70.2                  # the edge: the place he is put back on
+wait 60
+place 66.0 2.4 67.5                  # level ground
+wait 60
+expect-standing
+warp 12 17 9 500 500                 # another room, far outside its walls: he falls
+wait 200
+expect cell 717                      # put back on the edge, and through it
+wait 600
+where after the falls
+expect cell 717
+expect-standing                      # (he fell on for good here before the fix)

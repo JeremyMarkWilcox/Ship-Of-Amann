@@ -56,7 +56,7 @@ enum class Op {
     HeapPoison,   // (the test audit, B83)
     Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection, ShopSwitches, Marker, LastBattleSave };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection, ShopSwitches, Marker, LastBattleSave, Stage };
 
 struct Command {
     Op op;
@@ -155,6 +155,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "sell-section") *w = What::SellSection;   // (U101) a shop's party list's tab (members, then the pack)
     else if (s == "shop-section") *w = What::ShopSection;   // (U100) a shop's section shown (0 ALL .. 3 ITEMS; -1)
     else if (s == "inv-section") *w = What::InvSection;   // (U98d) the inventory's section shown (0 ALL .. 4 KEY; -1)
+    else if (s == "stage") *w = What::Stage;   // (B143) the reference point the conversation's shots and walks count from (0 the map's first; -1 none)
     else if (s == "shop-equips") *w = What::ShopEquips;   // (U99) gear put on in a shop this run (port/shop_equip.h)
     else if (s == "marker") *w = What::Marker;   // (2026-12-22) the battle's marker as x * 100 + z (-1: no battle)
     else if (s == "target") *w = What::Target;   // (U46e) the fighter chosen as a target (-1: not choosing)
@@ -193,6 +194,7 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Quit: return Port_QuitCount();
     case What::Continue: return Port_ContinueScriptValue();
     case What::LastBattleSave: return Port_AutosaveKeptFile() + 1;
+    case What::Stage: return Port_ToolsDialogueStage();
     case What::Controls: return Port_ControlsOpenPage();
     case What::Aura: return Port_ToolsSenseAuraOpen();
     case What::Guide: return Port_GuideFirstMain();
@@ -225,7 +227,7 @@ int StateOf(What w, const Port_GameStatus& st) {
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section", "shop-switches", "marker", "last-battle-save"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section", "shop-switches", "marker", "last-battle-save", "stage"};
     return kNames[(int)w];
 }
 

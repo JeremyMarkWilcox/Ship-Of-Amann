@@ -45,6 +45,7 @@ void Port_ToolsBattleTick(u16* buttons);   // (Controller.cpp, after the skip to
 constexpr float kPortWarpNoY = -1e30f;
 void Port_ToolsRequestWarp(int map, int cellX, int cellY, float x, float z, float y = kPortWarpNoY);
 void Port_ToolsWarpTick();                 // (Controller.cpp)
+bool Port_ToolsWarpPending();              // a warp asked for and not yet done (the autosave waits)
 // The current map's cells (its table, gLoadedMapIndecies: 21 x 29, from 1): does the cell exist? (The panel's grid;
 // a warp on the current map to a missing cell is refused: the game crashes on one.)
 bool Port_ToolsCellExists(int cellX, int cellY);
@@ -248,6 +249,9 @@ bool Port_ToolsStanding();
 int Port_ToolsNpc(int entity);
 // K11f: the line of the conversation shown now (its number in the dialogue file; -1: none). `line` in scripts' waits.
 int Port_ToolsDialogueLine();
+// The stage a conversation plays on: the reference point its shots, walks and people count from (0 the map's first one; -1: none).
+// `stage` in scripts' waits (B143).
+int Port_ToolsDialogueStage();
 // U19 (the story tour): what holds the map's game paused, as the game's isPaused() sees it: 0 nothing (also off the
 // map: a battle, a scene), 1 a text popup (TrekTextPopup: "A new journal entry has been added.", a lock's or a secret
 // door's message; A or B closes it), 2 another popup widget, 3 a conversation's menu, 4 a debug menu; -1 no game.

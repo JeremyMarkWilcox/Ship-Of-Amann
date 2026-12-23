@@ -1,0 +1,44 @@
+# The rescue for one stuck in steep ground (stuck-hole.txt) remembers the last level places he stood on. Those belong to the
+# game being played: after loading another one (a save made while he was stuck) he was put where the game before it had been,
+# anywhere on the Overworld. Here: a save in the hole of Overworld (4, 9), then a walk far off, then that save loaded and
+# every side tried. About 40 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\rescue-other-game.txt
+
+skip-splash
+start-game
+wait 60
+battles off
+
+warp 0 4 9 16.3 57.7                 # level ground near the hole
+wait 120
+place 16.61 13.6 29.82               # into the hole, and saved there
+wait 60
+save-as rescue-in-the-hole
+wait 60
+
+warp 0 16 24 50 50                   # (another, later game: far off)
+wait 150
+expect-standing
+stick 0 80 for 60
+wait 60
+expect cell 1624
+
+load rescue-in-the-hole
+wait 240
+expect cell 409
+stick 80 0 for 60                    # every side tried
+stick 0 80 for 60
+stick -80 0 for 60
+stick 0 -80 for 60
+stick 80 0 for 60
+stick 0 80 for 60
+stick -80 0 for 60
+stick 0 -80 for 60
+stick 80 0 for 60
+stick 0 80 for 60
+stick -80 0 for 60
+stick 0 -80 for 60
+wait 240
+where after
+expect cell 409                      # still in this part of the map
+quit

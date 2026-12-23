@@ -76,7 +76,7 @@ BaseWidget* WidgetOptions_StartButton(BaseWidget* w0,BaseWidget* w1);
 // the header outline's purple, lighter (K3 follow-up, Jeremy: the gold looked wrong there). One place to tune.
 #define OPTIONS_ACCENT 175, 130, 240
 #define OPTIONS_ACCENT_DARK 110, 60, 170   // the same purple, darker, for text on the parchment (the save pages, N10d)
-#define OPTIONS_MAX_LINES 20       // the lines a group may have (the Controls group: Sprint, 15 actions, Defaults)
+#define OPTIONS_MAX_LINES 24       // the lines a group may have (the Controls group has 22; OptionsConfig.cpp checks it)
 #define OPTIONS_ROWS 11            // the lines shown at once; the rest scroll (stage I4; 8 until Jeremy, 2026-10-30)
 #define OPTIONS_LEFT 48            // the page's left edge (the lines 16 further in; the header centred); was 72 / 88
 #define OPTIONS_HELP_X (OPTIONS_LEFT - 8)      // the help line's left (at the page's foot)

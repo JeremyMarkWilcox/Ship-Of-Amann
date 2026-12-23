@@ -1,0 +1,37 @@
+# The scripts of the fixes from test sweep 7 (2026-12-23; docs/CHECK_EVERYTHING.md): `check-everything.bat sweep7`,
+# `ship-of-amann --check-everything sweep7`. The data check and each script written or changed for one of those fixes,
+# the newest fixes first: about 45 minutes on Windows, for a look after a change to them (everything.txt, the full list,
+# before a build goes out). The format is everything.txt's; every script here is on it too.
+data
+
+# a battle's crash (an enemy's own cells, no range), the 16th save, the rescues and the falls, the autosave's timing,
+# the cart, the portals, the Controls page's last lines, the ranger's harvest, another game's enhancements
+script gravity-archer
+script gravity-held
+script sixteen-load
+script autosave-between
+script hollow-pillar
+script fall-again
+script slope-not-stuck
+script rescue-other-game
+script portal-travel
+script cart-off-on
+script controls-all-lines
+script controls-last-lines
+script ranger-harvest-live
+script enhance-all-other-game
+script talk-stage
+
+# the saves: a save cut short, the backup, the autosaves
+script autosave
+script save-slots
+script continue
+script no-return
+
+# the ending, Game Over and the save kept from before the last battle
+script last-battle
+script ending
+script gameover
+script hold-spell
+script spell-escape
+script first-turn-self

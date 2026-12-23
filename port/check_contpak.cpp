@@ -388,6 +388,15 @@ void CheckContPak(const std::string& dir) {
         fs::remove(base / "held", ec);
         Check(failed && same, "a write that fails: an error, and no save that isn't on the disk is listed");
 
+        // the sweep of December 22: a four-bank pak cut to its first 32 KB (a copy that stopped), no backup: the image always has
+        // the four banks' room (the calls read all four: they read past its end), and the note that is whole stays
+        fs::path cut = base / "cut-pak.mpk";
+        WriteFile(cut, std::vector<u8>(first.begin(), first.begin() + 32768));
+        u8 inCut = 0xFF;
+        bool cutPak = Port_ContPakOpen(cut.string(), &why) && Controller::GetPFSERR(0) == 0 && Controller::GetPakSaveState(&noteState, 0, 0) == 0 &&
+                      FreePages() == 464 && NewSave("B", kSave, &inCut) == 0;
+        Check(cutPak, "a four-bank pak cut to its first 32 KB: note A is still there, 464 pages free, and a second save fits");
+
         // ---- O2: the autosaves' own pak, selected apart from the player's ----
         fs::path normal = base / "two-normal.mpk", autoPak = base / "two-auto.mpk";
         u8 n1 = 0, a1 = 0;

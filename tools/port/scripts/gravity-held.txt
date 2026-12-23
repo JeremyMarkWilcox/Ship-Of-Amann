@@ -1,0 +1,68 @@
+# Stellar Gravity can take a fighter's whole movement range ("reduced to zero, then he cannot move"). An archer with
+# his wits about him (or a bandit boss) who had none left and someone right next to him stopped the game on his turn:
+# he looks for a cell to strike from, had no room to note one down, and read the first of the empty list. Alaron holds
+# a lizard man sergeant, then a bandit boss (the other of the two ways to choose), walks up to him and lets his turn
+# pass: he strikes from where he stands. The dice are forced (`roll 1`) so the spells work. Under two minutes.
+# Windows: start "" /wait build\dev44\ship-of-amann.exe --script tools\port\scripts\gravity-held.txt
+
+skip-splash
+start-game
+god on                               # the party can't die
+spell 0 56 10                        # Stellar Gravity, rank 10
+give 0111 9                          # the ingredients
+give 0112 9
+give 0113 9
+skill 0 Wizard 10
+encounter LizardManSgt
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800     # Alaron's turn
+roll 1
+walk 1
+wait-until action 0 timeout 1200
+cast 56 1
+wait-until action 0 timeout 2400
+press-until combat 1 A every 30 timeout 2400   # his first turn without a step: Alaron is some way off
+walk 1                               # right up to him
+wait-until action 0 timeout 1200
+press Z                              # (the turn passed)
+wait 90
+press-until combat 1 A every 30 timeout 2400   # his turn with Alaron beside him
+press Z
+wait 90
+press-until combat 1 A every 30 timeout 2400
+roll off
+win-battle
+wait-until game 6 timeout 1200
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+hp 0 255                             # stamina back
+encounter BanditBoss
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1800
+roll 1
+walk 1
+wait-until action 0 timeout 1200
+cast 56 1
+wait-until action 0 timeout 2400
+press-until combat 1 A every 30 timeout 2400
+walk 1
+wait-until action 0 timeout 1200
+press Z
+wait 90
+press-until combat 1 A every 30 timeout 2400
+walk 1
+wait-until action 0 timeout 1200
+press Z
+wait 90
+press-until combat 1 A every 30 timeout 2400
+press Z
+wait 90
+press-until combat 1 A every 30 timeout 2400
+roll off
+win-battle
+wait-until game 6 timeout 1200
+quit

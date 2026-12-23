@@ -85,6 +85,8 @@ static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Toggle, Port_OldPadsOptionText, Port_OldPadsOptionFlip, NULL, 0, "OLD USB AND N64 PADS. TAKES A RESTART" },   // (U87, Q84)
     { OptionsLine_Toggle, Port_InvSectionsOptionText, Port_InvSectionsOptionFlip, NULL, 0, "WEAPONS, ARMOR, ITEMS, KEY ITEMS" },   // (U98, Q89)
 };
+// (a line past the page's limit would never be shown: the last two, OLD CONTROLLERS and INVENTORY, once weren't)
+static_assert(sizeof(kControlsLines) / sizeof(kControlsLines[0]) <= OPTIONS_MAX_LINES, "the Controls page has more lines than a page shows");
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).
 static const char* const kBindHelp[PORT_PAD_ACTIONS] = {
     "CONFIRM. TALK. ATTACK",            "BACK. CANCEL",                     "SNEAK (HOLD). IN COMBAT: END TURN",

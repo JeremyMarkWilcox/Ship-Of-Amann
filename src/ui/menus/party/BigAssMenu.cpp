@@ -76,6 +76,7 @@ u32 PauseWidget::BigAssMenu(WidgetHandler* handler, u8 section) {
     sub->optionsMenu = NULL;
     sub->dollmenu = NULL;
     sub->calendar = NULL;
+    for (u8 i = 0; i < 3; i++) sub->pauseMenuSections[i] = NULL;   // PORT: in a battle only the options page is made, and Render looks at all three
     sub->isScrolling = false;
 
     // the 3D scene behind the pages

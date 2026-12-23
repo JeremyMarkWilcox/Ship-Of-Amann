@@ -80,7 +80,9 @@ u8 RomCopy::Copy(void *dest, void *source, u32 len, u32 type, const char* cpp, u
     // PORT: on PC the copy happens here and now, from the ROM image, whatever the type: there is no DMA to
     // wait for. `source` is a ROM offset (port/rom_offsets.h); a cartridge address (0xB0000000 + offset, as
     // the N64 used) is accepted too. Type 0 returns slot 0, and Cancel then finds the copy done.
-    if (((uintptr_t)dest & 7) || ((uintptr_t)source & 1) || (len & 1)) {
+    // `dest` may be anywhere (the N64's DMA wanted a multiple of 8, and a buffer on the stack is only that when the
+    // compiler happens to put it there: a game built by another compiler stopped here at its start).
+    if (((uintptr_t)source & 1) || (len & 1)) {
         CRASH("u32 RomCopy( u32 pDest,u32 pSrc,u32 len,u32 type)", "not aligned");
     }
     else if (type > 1) {

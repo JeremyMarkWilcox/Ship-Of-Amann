@@ -191,6 +191,7 @@ void Port_EnhanceNewGame() {
         sLevel[i] = sTemplate[i];
         if (sLevel[i] && strlen(list) < 200) snprintf(list + strlen(list), sizeof list - strlen(list), " %s=%s", kRows[i].name, kRows[i].settingNames[sLevel[i]]);
     }
+    sMixKept[0] = false;   // (Q65: the mix the ALL switch kept was the last game's)
     Port_Log("enhancements: new game: from the title's choices:%s", list[0] ? list : " all ORIGINAL");
 }
 
@@ -213,11 +214,13 @@ void Port_EnhanceLoadBits(SaveFile* sav) {
         if (sLevel[i] && strlen(list) < 200) snprintf(list + strlen(list), sizeof list - strlen(list), " %s=%s", kRows[i].name, kRows[i].settingNames[sLevel[i]]);
     }
     for (u32 i = count; i < PORT_ENH_FIRST_GRAPHICS; i++) sLevel[i] = sTemplate[i];   // (a row this build added since the save: the new-game choice)
+    sMixKept[0] = false;
     Port_Log("enhancements: from the save (%u rows):%s", count, list[0] ? list : " all ORIGINAL");
 }
 
 void Port_EnhanceLoadDefaults() {
     for (u8 i = 0; i < PORT_ENH_FIRST_GRAPHICS; i++) sLevel[i] = sTemplate[i];
+    sMixKept[0] = false;
     Port_Log("enhancements: a save from before N10 (no settings in it): the title's new-game choices");
 }
 

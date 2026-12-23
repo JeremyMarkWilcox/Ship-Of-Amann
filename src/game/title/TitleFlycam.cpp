@@ -219,6 +219,7 @@ void TitleScreenInput() {
         switch (sub->menuState) {
             case IntroM_NewGame:
                 Port_EnhanceNewGame();   // PORT (N10): this game's settings from the title's new-game choices
+                Port_FirmPlacesForget();   // PORT FIX: (PlayerData.h)
                 gGlobals.screenFadeMode = ScreenFade_Out;
                 title->gameStartOption = 1;
                 gGlobals.screenFadeSpeed = 0.05f;

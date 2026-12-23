@@ -76,8 +76,9 @@ void QuestData::Save(u8* data) {
     float bgm = gGlobals.VolBGM;
     sfx *= 1000.0f;
     bgm *= 1000.0f;
-    SaveParty::SaveBits(&sav, (u32)sfx, SaveBits_Float);
-    SaveParty::SaveBits(&sav, (u32)bgm, SaveBits_Float);
+    // PORT: to the nearest thousandth (cut off, 0.72 was saved as 0.719, and each save and load took another thousandth)
+    SaveParty::SaveBits(&sav, (u32)(sfx + 0.5f), SaveBits_Float);
+    SaveParty::SaveBits(&sav, (u32)(bgm + 0.5f), SaveBits_Float);
     SaveParty::SaveBits(&sav, gGlobals.scene.ResolutionSelect, SaveBits_Bool);
     Port_EnhanceSaveBits(&sav);   // PORT (N10, Q20): this game's enhancement settings (layout version 2)
     Port_SaveExtraBits(&sav);     // PORT (U29, SV-01 / SV-03): the wind, the spell orders (layout version 3)
@@ -275,6 +276,7 @@ void QuestData::LoadFile(SaveDatPointers* p, u32 teleport) {
     LoadVoxelChart(p->voxelChart);
     TerrainPointer->PlayTime = p->savePartyHead->time;
     if (teleport) {
+        Port_FirmPlacesForget();   // PORT FIX: (PlayerData.h)
         engineZone_flag = 0;
         gGlobals.playerCharStruct.mapLoadBool = 1;
         p->mapdata->mapDatB = -1;

@@ -1,0 +1,19 @@
+# The room under the trapdoor of Ehud's Tower: one of its pillars is hollow. Whoever gets onto its rim slides into it and falls;
+# the rescue put him back on the last place he had touched, the rim, so he slid in again, for good: only loading a save
+# helped. Now a third fall in a row puts him on the last level ground he stood on (src/world/Actor.cpp). About half a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\hollow-pillar.txt
+
+skip-splash
+start-game
+wait 60
+battles off
+warp 12 15 1 8.9 8.9
+wait 120
+press-until popup 0 B every 20 timeout 300
+walk-to 6.4 7.7 within 1 timeout 300
+wait 30
+expect-standing
+place 10.2 5.0 3.4                   # the rim
+wait 900
+where after the falls
+expect-standing

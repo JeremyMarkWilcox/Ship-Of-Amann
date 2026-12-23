@@ -64,6 +64,8 @@ BaseWidget* Travel(BaseWidget*, BaseWidget*) {
     if (!sAsking) return NULL;
     voxelObject* v = sAsking;
     sAsking = NULL;
+    sHeld = v;   // (answered: he stands in the gate until the fade is over, and it asked again just before he left: the
+                 // question was still up on the other side)
     Port_Log("portal: travel (%.16s)", v->teleport.name);
     Borg9Data* map = gGlobals.gameVars.borg9DatPointer;
     u16 index = 0x7FFF;

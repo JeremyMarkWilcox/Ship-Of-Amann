@@ -314,6 +314,7 @@ void OpenBox(int town) {
 // (U107, S5-A2) The row turned off while a town with a cart is loaded: its carter goes at once (his wanderer and actor
 // freed, his object made inactive; some_monster_check keeps him hidden at any later activation). The cart itself isn't
 // drawn with the row off, and the next load adds neither.
+static bool sCartersSent = false;   // a carter was sent away this session (BringCartersBack looks only then)
 static void SendCartersAway() {
     GlobalsSub* vars = &gGlobals.gameVars;
     WanderManager* wander = &gGlobals.wander;
@@ -332,14 +333,42 @@ static void SendCartersAway() {
                 if (who->isActive && who->VoxelIndex == index && (u32)who->MapTally == cell->MapTally) {
                     FreeWanderer(wander, who);
                     Port_Log("cart travel: the row is off: the carter of map %u sent away", (unsigned)cell->borg9_id);
+                    sCartersSent = true;
                 }
             }
             SetVoxelActive(carter, false);
         }
 }
 
+// The row turned on again while such a town is still loaded: the carter comes back (his object active again and a wanderer
+// made for it, as the cell's load does), so the cart doesn't stand there without him until the next load.
+static void BringCartersBack() {
+    if (!sCartersSent) return;
+    GlobalsSub* vars = &gGlobals.gameVars;
+    WanderManager* wander = &gGlobals.wander;
+    if (!wander->wanderSubstructs) return;
+    bool left = false;
+    for (int row = 0; row < 3; row++)
+        for (int column = 0; column < 3; column++) {
+            ZoneDat* cell = &vars->ZoneDatMtx[row][column];
+            if (!cell->mapPointer) continue;
+            Borg9Data* map = &cell->mapPointer->dat;
+            int cart = CartIndex(map);
+            if (cart < 0) continue;
+            u16 index = (u16)(cart + 2);
+            voxelObject* carter = &map->voxelObjs[index];
+            if ((carter->header.Bitfeild & VOXEL_Active) || !IsObjectShown(carter->header.flagA, carter->header.Bitfeild)) continue;
+            if (wander->wanderers >= wander->wanderersmax || PHANDLE.playerCount >= PHANDLE.max_player) { left = true; continue; }
+            SetVoxelActive(carter, true);
+            AllocWanderer(wander, index, cell->MapTally, cell->index);
+            Port_Log("cart travel: the row is on again: the carter of map %u is back", (unsigned)cell->borg9_id);
+        }
+    sCartersSent = left;
+}
+
 void Port_CartFrame() {
     if (!Port_Enhanced(PORT_ENH_CART_TRAVEL)) SendCartersAway();   // (U107, S5-A2)
+    else BringCartersBack();
     if (sAskingTown >= 0 && !WHANDLE->GetTail()) {   // the box closed with B
         Port_Log("cart travel: the box closed (B)");
         sAskingTown = -1;

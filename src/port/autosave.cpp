@@ -5,6 +5,7 @@
 #include "port/boot.h"
 #include "port/port_log.h"
 #include "port/save_order.h"
+#include "port/tools.h"   // Port_ToolsWarpPending
 #include "port/picture.h"   // O3b: the note at the window's right edge when wide
 #include "port/shadow_plate.h"   // U69
 #include "port/save_picture.h"   // U107 (S5-E2)
@@ -15,8 +16,10 @@
 #include "save/QuestData.h"
 #include "save/savefiles.h"
 #include "ui/font.h"
+#include "ui/widgets/handler.h"   // WHANDLE
 #include "world/ZoneEngine.h"
 #include "gameclasses/party.h"
+#include "game/game.h"   // gTrekStateAfterFade
 #include "gameclasses/PlayerData.h"
 #include <chrono>
 #include <cstdio>
@@ -39,8 +42,13 @@ const int kLabelMark = 0, kLabelNext = 1;
 
 bool Walking() {
     // (O4: not during a talk on the map either: it runs in the walking state, and the game never saves mid-talk)
+    // (nor while the trek does something else or is about to: a chest's lid takes a second to open, and its flag is set
+    // already but nothing given yet: a save made then held an open, empty chest; nor with a question box up, nor in the one
+    // read between a cart's fare and the ride)
     return Port_GameBooted() && gGlobals.appstate == 1 && gGlobals.gameStateA == GameStateA_1 && PARTY && gPlayer &&
-           TerrainPointer && gGlobals.screenFadeMode == ScreenFade_None && !dialougemode_pointer;
+           TerrainPointer && gGlobals.screenFadeMode == ScreenFade_None && !dialougemode_pointer &&
+           gGlobals.playerCharStruct.gameStateB == GameStateB_3 && gTrekStateAfterFade == -1 &&
+           !Port_ToolsWarpPending() && !WHANDLE->GetTail();   // (a cart ride asked for: its fare is paid and the party still here)
 }
 
 const int kFiles = PORT_AUTOSAVE_RING + 1;   // the ring's and the one kept apart
@@ -147,20 +155,18 @@ void Port_AutosaveTick(u16 buttons) {
         return;
     }
     if (!Walking()) {
-        if (sPending) sSettle = 0;   // (a door's pending save waits for the fade-in; a battle's for the map)
+        sSettle = 0;   // (a door's pending save waits for the fade-in; a battle's for the map)
         return;
     }
     if (sKeptNow && (sAway = Port_LastBattleHere() ? 0 : sAway + 1) > 120) sKeptNow = false;   // (gone elsewhere since)
     auto now = std::chrono::steady_clock::now();
     if (!sLastSet) { sLast = now; sLastSet = true; }
-    const char* why = nullptr;
-    if (sPending) {
-        if (++sSettle < PORT_AUTOSAVE_SETTLE) return;
-        why = sPending;
-    } else if (std::chrono::duration_cast<std::chrono::minutes>(now - sLast).count() >= PORT_AUTOSAVE_FLOOR_MIN) {
-        why = "ten minutes";
-    }
-    if (!why) return;
+    if (sSettle < PORT_AUTOSAVE_SETTLE) sSettle++;
+    const char* why = sPending;
+    if (!why && std::chrono::duration_cast<std::chrono::minutes>(now - sLast).count() >= PORT_AUTOSAVE_FLOOR_MIN) why = "ten minutes";
+    // Not at once, the ten minutes' either: when they ran out during a conversation that ends in a fight, the save fell in
+    // the moment between the two: loaded, the fight never came.
+    if (!why || sSettle < PORT_AUTOSAVE_SETTLE) return;
     sPending = nullptr;
     sSettle = 0;
     sLast = now;
