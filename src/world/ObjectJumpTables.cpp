@@ -34,6 +34,7 @@
 #include "port/portal.h"   // PORT (U77)
 #include "port/record_steps.h"   // PORT (M20, from Eternal Chaos)
 #include "port/cart_travel.h"   // PORT (U33, Q36)
+#include "port/port_log.h"
 
 // Event flag read after every flag change; its value is never used.
 #define UnkVoxelFlagCheck getEventFlag(FLAG_VoxelCheckUNK)
@@ -277,14 +278,38 @@ void loot_func(voxelObject *v, u16 A, u16 B) {
     }
 }
 
+// PORT FIX: where the conversation of someone talked to is played: the reference point its shots, walks and people are counted
+// from. Their dialogue spot (the circle that starts it when the hero walks up) has it; talking to them passed 0, the map's
+// first stage: often another scene's, far away (Godric by the road: 37 units), or without some of the points the talk needs, a
+// crash (Captain Amann after the storm, Keelin in Terminor, Edur in the forest). The spot nearly always comes first, but not
+// from every side, and not once the story has turned it off. So the talk takes the nearest such spot's stage.
+static u16 Port_TalkStage(voxelObject *npc) {
+    Borg9Data *map = gGlobals.gameVars.borg9DatPointer;
+    u16 stage = 0;
+    f32 nearest = 0.0f;
+    for (u16 i = 0; i < map->voxelObjCount; i++) {
+        voxelObject *v = &map->voxelObjs[i];
+        if (v->header.type != VOXEL_Dialouge || v->dialoug.borg_13 != npc->monster.borg_13 || !v->dialoug.RefPointID) continue;
+        if (v->dialoug.MapDatA != gGlobals.gameVars.mapDatA || v->dialoug.MapShortA != gGlobals.gameVars.mapShort1 ||
+            v->dialoug.MapShortB != gGlobals.gameVars.mapShort2)
+            continue;   // (that one plays on another map)
+        f32 dist = Vec3Dist(&npc->header.pos, &v->header.pos);
+        if (stage && dist >= nearest) continue;
+        stage = v->dialoug.RefPointID;
+        nearest = dist;
+    }
+    if (stage) Port_Log("dialogue %u: played where its spot has it (points from %u)", npc->monster.borg_13, stage);
+    return stage;
+}
+
 // Touch a monster party: talk to it, or start a battle.
 void monsterpary_func(voxelObject *v, u16 A, u16 B) {
     if (Port_CartTalk(v)) return;   // PORT (U33, Q36): CART TRAVEL's carter opens his choice box instead
     if (v->monster.borg_13) {
         // a dialogue is attached
         if (!(v->monster.flags & 4)) {
-            dialoug_func(v->monster.borg_13, 0, gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1,
-                         gGlobals.gameVars.mapShort2, B);
+            dialoug_func(v->monster.borg_13, Port_TalkStage(v), gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1,
+                         gGlobals.gameVars.mapShort2, B);   // (PORT FIX: the original passed 0)
             // PORT (U26, the dialogue tour DL-01): a conversation that ends on its first step (a flag check straight to
             // End: Erromon's shopkeeper before flag 131) has stopped and freed itself by now: nothing to hold the NPC in
             if (dialougemode_pointer)

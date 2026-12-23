@@ -1,0 +1,20 @@
+# The sweep of December 22, 2026: stuck for good, running in place. Steep ground pulls the hero down, and in a corner or a
+# hole of it he came to rest with that pull still on: too fast to walk, too slow for the rescue from a fall. Only loading a
+# save helped. (A random player walking the Overworld was caught about once an hour, at another place each time.) Now he may
+# walk out, level or down; and after three seconds without getting anywhere he is put back on the last level ground he stood
+# on. Here: a hole in the hills of Overworld (4, 9). Before the fix he never got out of it. About 40 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\stuck-hole.txt
+
+skip-splash
+start-game
+wait 60
+battles off
+
+warp 0 4 9 16.3 57.7                 # level ground near the hole
+wait 120
+expect-standing
+place 16.61 13.6 29.82               # into the hole
+wait 60
+walk-to 16 57 within 4 timeout 1800  # he is put back on the level ground
+wait 30
+expect-standing

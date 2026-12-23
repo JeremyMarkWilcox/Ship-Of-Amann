@@ -39,13 +39,15 @@ void SaveParty::SavePotionEffect(SaveFile* sav, PotionEffect* pot) {
 // Load a potion effect and put it on `chara`.
 u8 SaveParty::LoadPotionEffect(SaveFile* sav, CharSheet* chara) {
     u8 id = LoadBits(sav, SaveBits_PotionID);
-    if (!id) {
-        Advance(sav, SaveBits_PotionPower + SaveBits_Timer);
-        return 0;
-    }
     // U13: read in the save's order (the arguments' order is unspecified in C++: g++ read the timer first)
     u8 power = LoadBits(sav, SaveBits_PotionPower);
     s32 timer = LoadTimer(sav);
+    if (!id) {
+        // PORT FIX: the Stealth potion is number 16, which four bits save as 0, an empty slot: a load ended it. Its time is
+        // in the save, though (an empty slot's is 0).
+        if (!timer) return 0;
+        id = POTION_STEALTH;
+    }
     Entity::ApplyPotionEffect(chara, id, power, timer);
     return 0;
 }
@@ -371,7 +373,10 @@ void SaveParty::LoadShield(SaveFile* sav, CharSheet* chara) {
     if (!id) Advance(sav, SaveBits_ItemInstance - SaveBits_ItemID);
     else {
         u8 charges = LoadBits(sav, SaveBits_SpellCharge);
-        Entity::EquipSheild(chara, (s16)id, LoadStatMod(sav));
+        StatMod* mod = LoadStatMod(sav);
+        // PORT FIX: what he wore when the game was saved he wears when it is loaded, even if he could no longer put it on
+        // (his skill lowered in the F2 panel, say): the original went on with a shield he then didn't have, and crashed
+        if (Entity::EquipSheild(chara, (s16)id, mod)) Entity::EquipArmorOrShield(chara, id, mod, true);
         if (chara->armor[1]->base.spellCharge) chara->armor[1]->base.spellCharge->Charges = charges;
     }
 }
@@ -383,7 +388,12 @@ void SaveParty::LoadWeapon(SaveFile* sav, CharSheet* chara) {
     if (!id) Advance(sav, SaveBits_ItemInstance - SaveBits_ItemID);
     else {
         u8 charges = LoadBits(sav, SaveBits_SpellCharge);
-        Entity::EquipWeapon(chara, id, LoadStatMod(sav));
+        StatMod* mod = LoadStatMod(sav);
+        if (Entity::EquipWeapon(chara, id, mod)) {   // PORT FIX: the same (his strength lowered: EquipWeapon's own lines, unasked)
+            ALLOC(chara->weapons, 887);
+            createTempWeapon(chara->weapons, id);
+            Entity::ApplyEquipment(chara, chara->weapons, mod, 0);
+        }
         if (chara->weapons->base.spellCharge) chara->weapons->base.spellCharge->Charges = charges;
     }
 }

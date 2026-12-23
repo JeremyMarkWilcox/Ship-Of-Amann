@@ -413,6 +413,22 @@ bool WidgetInvShop::NewItem(ItemInstance* item, u8 quantity, u8 owner) {
     return true;
 }
 
+// PORT FIX: the gear slot of a piece `id` that `member` wears and no row of the list shows yet, or -1. Two of the same ring
+// (or three of a scroll) can be worn, and the new one's row was looked up by its ID: every row showed the first of them, and
+// with that one taken off the other rows held freed memory (a crash when the list was sorted next).
+static s32 PortUnlistedGear(WSMSub* sub, CharSheet* member, u16 id) {
+    CharGear* gear = member->pItemList;
+    for (u32 slot = 0; gear && slot < gear->maxItems; slot++) {
+        GearInstance* piece = gear->pItem[slot];
+        if (!piece || piece->base.id != id) continue;
+        bool listed = false;
+        for (s32 i = 0; i < sub->numChoices && !listed; i++)
+            listed = sub->items[i]->AFunc() && (ItemInstance*)sub->items[i]->ZFunc() == &piece->base;
+        if (!listed) return slot;
+    }
+    return -1;
+}
+
 // An item was added (owner 0xFF: to the inventory, else equipped by that
 // member): update its count or add an entry.
 bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u16 line) {
@@ -452,8 +468,12 @@ bool WidgetInvShop::AddItem(u16 id, u8 quantity, u8 owner, const char* script, u
         return any;
     } else {
         item = Entity::HasItemEquipped(PARTY->Members[owner], id);
+        s32 slot = PortUnlistedGear(sub, PARTY->Members[owner], id), rows = sub->numChoices;
+        if (slot != -1) item = &PARTY->Members[owner]->pItemList->pItem[slot]->base;
+        NewItem(item, quantity, owner);
+        if (slot != -1 && sub->numChoices > rows) sub->items[rows]->varU8 = (u8)slot;   // (its own slot, for taking it off)
+        return true;
     }
-    NewItem(item, quantity, owner);
     return true;
 }
 

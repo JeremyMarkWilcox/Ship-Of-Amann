@@ -12,6 +12,7 @@
 #include <map>
 #include <algorithm>
 #include <cctype>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -1134,6 +1135,27 @@ void Sweep(const TypeSweep& s) {
     });
 }
 
+// The sweep of December 22, 2026: a file's users are counted, and the last one's free releases it. The count was a signed byte (as
+// in the ROM): with DRAW DISTANCE's far cells loaded a texture shared by the rocks had more than 127 users, the count went round,
+// and the file was freed while in use: a crash some time later. 300 users of that texture (2906), all but one of them freed.
+void CheckManyUsers() {
+    Guarded("many users", [&] {
+        const s32 file = 2906;
+        const u32 used0 = get_memUsed();
+        clearBorgFlag();
+        std::vector<borgHeader*> users;
+        for (int i = 0; i < 300; i++) users.push_back(getBorgItem(file));
+        const int most = get_borg_index_count(file);
+        borgHeader* const data = getLoadedBorg(file);
+        for (int i = 1; i < 300; i++) borg1_free((Borg1Header*)users[i]);
+        const bool kept = get_borg_index_count(file) == 1 && getLoadedBorg(file) == data && data != nullptr;
+        borg1_free((Borg1Header*)users[0]);
+        Check(most == 300 && kept && getLoadedBorg(file) == nullptr && get_memUsed() == used0,
+              "a file with 300 users (DRAW DISTANCE's cells) stays until the last one frees it: counted %d; heap used %u (was %u)", most,
+              get_memUsed(), used0);
+    });
+}
+
 // Moving textures (flag 0x200): the game's moveBitmap16/32 scroll the shown bitmap into the other one, one pixel
 // sideways, then SwapMovingTexture shows it. On PC every row (odd ones too) must be the source row rotated.
 void CheckMovingTextures() {
@@ -1490,6 +1512,76 @@ void CheckDialoguePatches() {
               "dialogue fixes: Lugash's scene (1233): in the ROM each member check's branches skip the next check (Dougal, "
               "Sholeh, Baird, Donovan always placed); loaded by the game each branch goes on to the next check, the last "
               "the flag 548 one; a second patch changes nothing; freed again");
+    });
+}
+
+// The sweep of December 22, 2026: every way through every conversation leads to a line that ends it (or to a question with
+// answers left to give): no line without a next one, no question without its text or its "yes" or "no" line. One did:
+// Keelin's first talk (1040) with Dougal in the party (dialogue_patch.cpp). Follows the lines as DialogNode.cpp does,
+// taking both ways at each check; `raw`: the ROM's lines, without the fixes.
+u32 DialogueDeadEnds(Borg13Data* d, u32 file, std::string* where) {
+    const borg13command* L = d->commands_pointer;
+    std::set<std::pair<u8, u8>> seen;                  // (a line to run, the question it goes back to)
+    std::vector<std::pair<u8, u8>> todo;
+    u32 bad = 0;
+    auto wrong = [&](u8 line, const char* what) {
+        if (++bad <= 5) *where += " " + std::to_string(file) + ":" + std::to_string(line) + " " + what;
+    };
+    auto ends = [&](u8 line) {
+        for (const Borg13Op& op : L[line].ops) {
+            if (!op.com) return false;
+            if (op.com == B13Com_EndDialoug || op.com == B13Com_Shop || op.com == B13Com_Battle || op.com == B13Com_Train || op.com == B13Com_CampHeal) return true;
+            if (op.com >= B13Com_SetFlag && op.com <= B13Com_58 && op.com != B13Com_55) return false;   // (only a line's first action runs)
+        }
+        return false;
+    };
+    auto go = [&](u8 from, u8 line, u8 back) {
+        if (line >= d->CmdCount) return wrong(from, "leads nowhere");
+        todo.push_back({line, back});
+    };
+    auto ask = [&](u8 line) {                          // a question put on the screen: each of its answers
+        if (!d->text[L[line].text_marker]) wrong(line, "is a question without text");
+        if (ends(line)) return;
+        if (L[line].children[0] == 0xFF) wrong(line, "is a question without answers");
+        for (int i = 0; i < 8 && L[line].children[i] != 0xFF; i++) go(line, L[line].children[i], line);
+    };
+    if (check_command_bitmask(d, 0) >= 2) ask(0);
+    else todo.push_back({0, 0xFF});
+    while (!todo.empty()) {
+        auto [line, back] = todo.back();
+        todo.pop_back();
+        if (!seen.insert({line, back}).second || ends(line)) continue;
+        const u8 type = check_command_bitmask(d, line);
+        if (type == 0) {
+            const u8 next = L[line].children[0] != 0xFF ? L[line].children[0] : back;
+            if (next < d->CmdCount && check_command_bitmask(d, next) >= 2) ask(next);
+            else go(line, next, back);
+        } else if (type == 1) {
+            go(line, L[line].children[0], back);
+            go(line, L[line].children[1], back);
+        } else wrong(line, "is a question run as a line");
+    }
+    return bad;
+}
+
+void CheckDialogueEnds() {
+    Guarded("dialogue ends", [] {
+        u32 used0 = get_memUsed(), n = 0, bad = 0;
+        std::string where, romWhere;
+        clearBorgFlag();
+        Borg13Header* raw = (Borg13Header*)getBorgItem(1040);
+        const u32 rom = raw ? DialogueDeadEnds(raw->dat, 1040, &romWhere) : 0;
+        passto_borg13_free(raw);
+        for (u32 i = 1; i < Ofunc_getBorgTotal(); i++) {
+            if (get_borg_listing_type(i) != 13) continue;
+            Borg13Header* h = loadBorg13(i);
+            n++;
+            bad += DialogueDeadEnds(h->dat, i, &where);
+            passto_borg13_free(h);
+        }
+        Check(n > 800 && bad == 0 && rom == 1 && get_memUsed() == used0,
+              "every way through the %u conversations ends (dead ends:%s); in the ROM Keelin's first talk doesn't, with Dougal in the party (%s )",
+              n, bad ? where.c_str() : " none", romWhere.c_str());
     });
 }
 
@@ -2269,6 +2361,7 @@ void CheckPipeline() {
               "(objects per kind:%s)", gMapTriangles, gMapObjects, gMapRefs, kinds);
     }
     CheckModelScenes();
+    CheckManyUsers();
     CheckMovingTextures();
     Check(gSampleBe > 0 && gSampleLe == 0,
           "samples: the 16-bit ones are big-endian (smooth read that way) in %u, little-endian in %u, unclear in %u; "
@@ -2292,6 +2385,7 @@ void CheckPipeline() {
     CheckPartySizes();                                 // U15 (sweep 4, C4-01, C4-02)
     CheckGuideWay();     // V2 (Q34)
     CheckDialoguePatches();
+    CheckDialogueEnds();
     CheckDialogueGoldChecks();                         // U15 (sweep 4, B4-07)
     ListFlagRefs();
     ListPlacements();

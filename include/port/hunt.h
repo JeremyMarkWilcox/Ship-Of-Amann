@@ -44,5 +44,10 @@ bool Port_HuntRestDue();
 // (U106) A turn's first message (combat_start_turn_, "X begins action" in `text`): a hunt's Ranger line put before it,
 // on the battle's first turn.
 void Port_HuntOpeningText(char* text, size_t size);
+// PORT FIX (2026-12-22): the camp ambush table's row for a terrain, for CAMP's ambushes too (load_camp_ambush). The table has 27
+// rows, but the land where the desert begins (terrain 27: Overworld (14, 25), (15, 24) to (15, 26), (16, 24), (16, 25), on the
+// way to Ugarit) can be camped in, with an ambush up to one night in five: the game read past the table's end, a battle against
+// nobody, and stopped (HUNT there every time). It takes the desert's row (terrain 3, whose battlefields it already has).
+u32 Port_CampTableRow(u32 terrain);
 // For the data check and tests: the tier a hunt at average level `level` takes, with `twin` (the second set).
 int Port_HuntTier(u32 level, bool twin);

@@ -1,0 +1,30 @@
+# The sweep of December 22, 2026: a battle's first turn kept a mark of the battle before it (what the last fighter was
+# doing). When that battle ended while the computer moved someone, and the first turn of the next one was yours, a spell
+# cast on oneself (or healing oneself) stopped the game. Here: a goblin walks up, the battle is lost at the end of its
+# turn, and in the next battle Alaron, first, casts Strength on himself. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\first-turn-self.txt
+
+skip-splash
+start-game                           # New Game to walking in the forest, fast
+battles off
+stat 0 DEX 1                         # the goblins go first
+encounter Goblin Goblin
+wait-until game 2 timeout 600
+wait-until combat 24 timeout 6000    # a goblin walked up, couldn't reach him, and ends its turn
+lose-battle
+press-until game 1 A every 60 timeout 9000   # the defeat's scene, then the map again
+wait 60
+hp 0 255
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 60                        # Alaron goes first
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 10 10                        # Strength
+encounter Goblin Goblin
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 3000
+roll 1
+cast 10                              # (crashed here before the fix)
+expect text Strength cast on Alaron timeout 600

@@ -115,6 +115,9 @@ void Port_PortalFrame(playerData* player) {
             continue;
         }
         if (sHeld == door) continue;
+        // (not while the map is about to be left: a conversation that ends in a battle fades out first; a box opened then
+        // stayed up into the battle, and the battle's pause menu crashed)
+        if (check_some_toggle() || gGlobals.screenFadeMode != ScreenFade_None) return;
         sAsking = door;
         Port_Log("portal: asking (%.16s)", door->teleport.name);
         Color32 color = { 0xE1, 0xFF, 0xE1, 0xFF };   // (the one-way question's: the trap menu's light green)

@@ -521,6 +521,7 @@ u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16
                 u32 px = pixels[base + sizes[i] - 1];
                 while (px == key) {
                     sizes[i]--;
+                    if (sizes[i] == 0xFFFF) break;   // PORT: (as for 8-bit pixels below)
                     px = pixels[base + sizes[i] - 1];
                 }
             }
@@ -536,6 +537,7 @@ u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16
                 u16 px = pixels[base + sizes[i] - 1];
                 while (px == key) {
                     sizes[i]--;
+                    if (sizes[i] == 0xFFFF) break;   // PORT: (as for 8-bit pixels below)
                     px = pixels[base + sizes[i] - 1];
                 }
             }
@@ -552,6 +554,9 @@ u8 Font::SetupBorg8(FontStruct* font, Borg8Header* b8, u16* sizes, u16 rows, u16
                 u8 px = pixels[base + sizes[i] - 1];
                 while (px == key) {
                     sizes[i]--;
+                    // PORT: a cell with nothing in it, nor to its left: stop past 0 (65535, as on the N64), don't read
+                    // 64 KB further on, past the picture
+                    if (sizes[i] == 0xFFFF) break;
                     px = pixels[base + sizes[i] - 1];
                 }
             }

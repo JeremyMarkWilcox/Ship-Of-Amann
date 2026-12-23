@@ -289,7 +289,7 @@ bool DialougeClass::Setup() {
             sub->scrollMenu->boundX0 = sub->scrollMenu->posX = sub->text->boundX0 + 10;
             bool portShop = false, portOut = false;
             int i = 1;
-            for (; inst->diags[i].next != 0xFF && i < 9; i++) {
+            for (; i < 9 && inst->diags[i].next != 0xFF; i++) {
                 BaseWidget* answer = WText(inst->diags[i].txt);
                 answer->varU16 = inst->diags[i].next;
                 answer->varU8 = i;
@@ -479,7 +479,7 @@ void DialougeClass::FillBigBox() {
     bool hasAnswers = false;   // (written this way to match the original: set in its own if)
     if (inst->diags[1].next != 0xFF) hasAnswers = true;
     if (hasAnswers) {
-        for (int i = 1; inst->diags[i].next != 0xFF && i < 9; i++) {
+        for (int i = 1; i < 9 && inst->diags[i].next != 0xFF; i++) {
             if (sub->text) {
                 BaseWidget* answer = WText(inst->diags[i].txt);
                 answer->varU16 = inst->diags[i].next;

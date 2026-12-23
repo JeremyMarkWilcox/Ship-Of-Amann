@@ -71,13 +71,22 @@ u8 command_bitmask_7(Borg13Data* dat, u8 line) {
     return dat->commands_pointer[line].bitmask >> 7;
 }
 
+// PORT FIX: run a line's action command; true if the conversation must stop here: the command waits (nextNode), or it ended
+// the conversation. Ending one (a shop, a fight, a goodbye) frees the dialogue mode, and `inst` with it: the original then
+// read the freed instance, which only still held its marks because nothing had taken the memory yet.
+static bool ActionStops(dialougeInstance* inst, Borg13Data* dat, u8 line) {
+    dialougemode_struct* mode = dialougemode_pointer;
+    dialoug_func_c_check(inst, dat, line);
+    if (mode && dialougemode_pointer != mode) return true;   // ended, and freed
+    return inst->nextNode != 0xFF;
+}
+
 // Run a line's action commands if no action is waiting (else clear the
 // waiting one). True if the conversation must stop here: an action is now
 // waiting, or the conversation ended.
 bool DialogRunLineActions(dialougeInstance* inst, Borg13Data* dat, u8 line) {
     if (inst->nextNode == 0xFF) {
-        dialoug_func_c_check(inst, dat, line);
-        if (inst->nextNode != 0xFF) return true;
+        if (ActionStops(inst, dat, line)) return true;
     }
     else inst->nextNode = 0xFF;
     return inst->borg13End == 1;
@@ -132,8 +141,7 @@ u8 dialogNode_func_2(dialougeInstance* inst, Borg13Data* dat, u8 line) {
                 return 0;
             }
             Dialoug_commands(inst, dat, line);
-            dialoug_func_c_check(inst, dat, line);
-            if (inst->nextNode != 0xFF) return 0;
+            if (ActionStops(inst, dat, line)) return 0;   // PORT FIX: (was the check, then nextNode)
             DialogAddLine(inst, dat, line, text);
             child = dat->commands_pointer[line].children[0];
             i = 0;
@@ -159,8 +167,7 @@ u8 dialogNode_func_2(dialougeInstance* inst, Borg13Data* dat, u8 line) {
                 return 0;
             }
             Dialoug_commands(inst, dat, line);
-            dialoug_func_c_check(inst, dat, line);
-            if (inst->nextNode != 0xFF) return 0;
+            if (ActionStops(inst, dat, line)) return 0;   // PORT FIX: (was the check, then nextNode)
             DialogAddLine(inst, dat, line, text);
             int value = dialoug_func_b_check(inst, dat, line);
             int fits = 0;
@@ -240,8 +247,7 @@ u8 DialogNode_func(dialougeInstance* inst, Borg13Data* dat) {
         inst->treeLine = 0;
         text = get_borg_13_text(dat, line);
         if (*text == '\0') CRASH("./src/dialog.cpp", "Need text in top node of Case");
-        dialoug_func_c_check(inst, dat, line);
-        if (inst->nextNode != 0xFF) return 0;
+        if (ActionStops(inst, dat, line)) return 0;   // PORT FIX: (was the check, then nextNode)
         DialogAddLine(inst, dat, line, text);
         child = dat->commands_pointer[line].children[0];
         i = 0;
@@ -270,8 +276,7 @@ u8 DialogNode_func(dialougeInstance* inst, Borg13Data* dat) {
         inst->treeLine = 0;
         text = get_borg_13_text(dat, line);
         if (*text == '\0') CRASH("./src/dialog.cpp", "Need text in top node of Case");
-        dialoug_func_c_check(inst, dat, line);
-        if (inst->nextNode != 0xFF) return 0;
+        if (ActionStops(inst, dat, line)) return 0;   // PORT FIX: (was the check, then nextNode)
         DialogAddLine(inst, dat, line, text);
         int value = dialoug_func_b_check(inst, dat, line);
         int fits = 0;
@@ -547,8 +552,10 @@ void NextDialogStep(dialougeInstance* inst, Borg13Data* dat, u8 line) {
     DialogClearLines(inst);
     if (inst->actorsLoaded) dialogNode_func_2(inst, dat, line);
     else {
+        dialougemode_struct* mode = dialougemode_pointer;
         get_dialouge_actors(inst, dat);
         DialogNode_func(inst, dat);
+        if (mode && dialougemode_pointer != mode) return;   // PORT FIX: it ended at once, `inst` is freed (ActionStops)
         inst->actorsLoaded = true;
     }
 }

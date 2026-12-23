@@ -32,10 +32,12 @@ ORIGINAL setting. [CHANGES.md](CHANGES.md) has the full list.
 
 **The game itself isn't included.** The download has redrawn and cleaned-up menu art, but you need your own ROM to play.
 
+You need 64-bit Windows 10 or 11.
+
 1. Download the latest zip from [Releases](../../releases) and unzip it somewhere you can write
    to, such as Documents.
-2. Put your US ROM (Rev 1) in that folder and name it `baserom.us.z64`.
-3. Run `ship-of-amann.exe`.
+2. Run `ship-of-amann.exe` and choose your ROM when it asks: the US version 1.1, often labelled
+   "Rev 1" (`.z64`, `.n64`, `.v64` or `.zip`). The game keeps a copy, so it only asks once.
 
 After you name Alaron, you choose how to play. Everything starts as the original 2001 game:
 press C-up to turn every improvement on, or pick them one by one.
@@ -60,7 +62,7 @@ folder when you quit. Zip the report and send it to me:
 
 An RPG this size is too big to replay by hand after every change, so the game tests itself:
 
-- **466 data checks** cover saves, items, maps, dialogue, graphics and audio.
+- **Nearly 500 data checks** cover saves, items, maps, dialogue, graphics and audio.
 - **More than 120 scripts** play the game with real button presses. Many reproduce a bug that was
   fixed, so it can't come back unnoticed.
 - **A story run** plays the main quest through to the ending and checks 66 steps on the way.
@@ -85,7 +87,7 @@ cmake --build build/release --target ship-of-amann
 ```
 
 The first build downloads its libraries and can take half an hour. Put your ROM in the main folder
-and run `build\release\ship-of-amann.exe` from there.
+as `baserom.us.z64` and run `build\release\ship-of-amann.exe` from there.
 
 ## Credits
 

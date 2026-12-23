@@ -493,6 +493,7 @@ void UpdateEnemyParty(CombatStruct* combat) {
          i++) {
         ItemID id;
         CombatEntity* ent = combat->combatEnts[i];
+        CombatEntity* fallen = NULL;   // PORT FIX: see below
         // written this way to match the original (last resort, no code): this keeps `cell` live
         // around the loop, so it gets its own saved register like in the ROM
         if (ent) {
@@ -509,13 +510,16 @@ void UpdateEnemyParty(CombatStruct* combat) {
             Entity::Free(ent->charSheetP);
             HFREE(ent->charSheetP, 1262);
             ent->FreeAi();
-            HFREE(ent, 1266);
+            // PORT FIX: freed once the new fighter has its place. Combat_FindStartPlace goes through every fighter,
+            // this one too (its place in the list isn't cleared): the original read the memory it had just freed.
+            fallen = ent;
         }
         id = combat->encounter_dat->enemy_entities[combat->enemy_index];
         u16 size;
         GET_CELL_SIZE(id, size);
         cell = size;
         Combat_FindStartPlace(combat, &x, &z, &rand, cell, 0, 0, 1, i - combat->partyCount, id);
+        if (fallen) HFREE(fallen, 1266);
         ent = combat->combatEnts[i] = (CombatEntity*)HALLOC(sizeof(CombatEntity), 1281);
         ent->charSheetP = (CharSheet*)HALLOC(sizeof(CharSheet), 1284);
         Entity::Init(ent->charSheetP, id, 1);

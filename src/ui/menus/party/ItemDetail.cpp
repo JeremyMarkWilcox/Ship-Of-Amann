@@ -115,12 +115,15 @@ WidgetItemDetail::WidgetItemDetail(ItemInstance* item) : WidgetMenu() {
             {Potion_Charisma, 12}, {Potion_Defence, 13},   {Potion_Steath, 14},
             {0}};
         i = 0;
-        while (potionText[i][0] != item->id) i++;
-        char** text = RomString::Load(potiondetails_ROM_START, potiondetails_ROM_END - potiondetails_ROM_START);
-        WidgetClipText* w = AddLeftText(text[potionText[i][1]]);
-        Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
-        this->bottom += w->GetHeight();
-        RomString::Free(text);
+        // PORT FIX: one without a line of its own (no shop or chest has one): its name alone (the original looked on forever)
+        while (potionText[i][0] && potionText[i][0] != item->id) i++;
+        if (potionText[i][0]) {
+            char** text = RomString::Load(potiondetails_ROM_START, potiondetails_ROM_END - potiondetails_ROM_START);
+            WidgetClipText* w = AddLeftText(text[potionText[i][1]]);
+            Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
+            this->bottom += w->GetHeight();
+            RomString::Free(text);
+        }
     } else {
         // item -> its line in the item descriptions
         u16 itemText[][2] = {
@@ -153,12 +156,14 @@ WidgetItemDetail::WidgetItemDetail(ItemInstance* item) : WidgetMenu() {
             {Amulet_Haste, 0x4e},          {Amulet_Shield, 0x4f},         {Amulet_Mirror, 0x50},
             {Amulet_Marquis, 0x51},        {0}};
         i = 0;
-        while (itemText[i][0] != item->id) i++;
-        char** text = RomString::Load(itemdetails_ROM_START, itemdetails_ROM_END - itemdetails_ROM_START);
-        WidgetClipText* w = AddLeftText(text[itemText[i][1]]);
-        Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
-        this->bottom += w->GetHeight();
-        RomString::Free(text);
+        while (itemText[i][0] && itemText[i][0] != item->id) i++;   // PORT FIX: as above (Sulphur, the scroll of Opening)
+        if (itemText[i][0]) {
+            char** text = RomString::Load(itemdetails_ROM_START, itemdetails_ROM_END - itemdetails_ROM_START);
+            WidgetClipText* w = AddLeftText(text[itemText[i][1]]);
+            Utilities::SetTextWidgetBoundsX(w, this->posX, DETAIL_RIGHT);
+            this->bottom += w->GetHeight();
+            RomString::Free(text);
+        }
         if (ITEMIDTYPE(item->id) == DB_SCROLL) {
             Gear_RAM* gear = &gItemDBp->Gear[search_item_array(item->id)];
             s8 spell = gear->spell;
@@ -208,14 +213,16 @@ WidgetItemDetail::WidgetItemDetail(SpellInstance* spell) : WidgetMenu() {
         {0}};
     char buff[128];
     i = 0;
-    while (spellText[i][0] != spell->base.id) i++;
+    while (spellText[i][0] && spellText[i][0] != spell->base.id) i++;   // PORT FIX: as above (the two Detect spells, Opening)
     // (last resort, no code: the text widget is read eight times only to raise its
     // allocation priority, so it gets $s4 ahead of the picture widget and this, as in the ROM)
-    char** text = RomString::Load(spelldetails_ROM_START, spelldetails_ROM_END - spelldetails_ROM_START);
-    textW = AddLeftText(text[spellText[i][1]]);
-    Utilities::SetTextWidgetBoundsX(textW, this->posX, DETAIL_RIGHT);
-    this->bottom += textW->GetHeight();
-    RomString::Free(text);
+    if (spellText[i][0]) {
+        char** text = RomString::Load(spelldetails_ROM_START, spelldetails_ROM_END - spelldetails_ROM_START);
+        textW = AddLeftText(text[spellText[i][1]]);
+        Utilities::SetTextWidgetBoundsX(textW, this->posX, DETAIL_RIGHT);
+        this->bottom += textW->GetHeight();
+        RomString::Free(text);
+    }
     if (spell->wizard) {
         this->bottom = DETAIL_FOOTER;
         sprintf(buff, Cstring(WinWizard), spell->wizard);

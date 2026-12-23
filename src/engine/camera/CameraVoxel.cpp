@@ -147,8 +147,15 @@ void processVoxelCamera(vec3f* target, voxelObject* vox, Camera_struct* cam, flo
             if (camVox->timestamp < gGlobals.ticker) {
                 Camera::CopyPosAim(cam, camVox->CameraFlags, &v);
                 Vec3Copy(&v, &camVox->vec3_b);
-                if (camVox->refpoint_ID) {
-                    Vec3Copy(&FindReferncePoint(gGlobals.gameVars.borg9DatPointer, camVox->refpoint_ID)->header.pos, &camVox->vec3_C);
+                // PORT FIX: a point the map doesn't have: the camera stays where it is (the original read its place at NULL:
+                // a crash here)
+                voxelObject* point = camVox->refpoint_ID ? FindReferncePoint(gGlobals.gameVars.borg9DatPointer, camVox->refpoint_ID) : NULL;
+                if (camVox->refpoint_ID && !point) {
+                    Port_Log("camera: reference point %u isn't on this map (region %d, cell (%d, %d)): the camera stays",
+                             camVox->refpoint_ID, gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1, gGlobals.gameVars.mapShort2);
+                    Vec3Copy(&v, &camVox->vec3_C);
+                } else if (point) {
+                    Vec3Copy(&point->header.pos, &camVox->vec3_C);
                 } else {
                     Vec3Copy(target, &camVox->vec3_C);
                     if (gPlayer) camVox->vec3_C.y -= gPlayer->scaleRad;

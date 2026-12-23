@@ -99,7 +99,8 @@ u32 WidgetCalendar::Init() {
     this->dayofMonth += 3;   // (updated in place: the ROM divides twice)
     this->weekofMonth = this->dayofMonth / 7;
     this->dayofMonth = this->dayofMonth % 7;
-    this->monthTitle = new WidgetClipText(monthNames.names[this->monthVal], strlen(monthNames.names[this->monthVal]));
+    // PORT FIX: + 1 for the text's end (the original's buffer was a byte short: the end was written past it)
+    this->monthTitle = new WidgetClipText(monthNames.names[this->monthVal], strlen(monthNames.names[this->monthVal]) + 1);
     this->DayMarker = WidgetB8(BORG8_CurrDayMarker);
     this->monthTitle->SetCoords(SCREEN_CENTERW, 40);
     Utilities::SetTextWidgetBoundsX(this->monthTitle, SCREEN_CENTERW, 260);

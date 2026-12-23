@@ -137,6 +137,7 @@ void DialoguePreCallback(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 r
             STACK_PAD(to);
             vec2f dir;
             STACK_PAD(dir);
+            if (!player || !refpoint) break;   // PORT FIX: a point the map doesn't have: he keeps facing as he does
             Vec2Set(&from, player->collision.pos.x, player->collision.pos.z);
             Vec2Set(&to, refpoint->header.pos.x, refpoint->header.pos.z);
             Vec2Sub(&dir, &from, &to);
@@ -146,8 +147,9 @@ void DialoguePreCallback(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 r
         }
         case B13Com_CreateActor: {
             u16 borg7 = gEntityDB->GetBorg7(actor->id);
-            player = Actor::AllocPlayer(gEntityDB->GetCollideRadius(actor->id), refpoint->header.pos.x,
-                                        refpoint->header.pos.y, refpoint->header.pos.z, borg7);
+            // PORT FIX: a point the map doesn't have: beside the hero
+            const vec3f place = refpoint ? refpoint->header.pos : gPlayer ? gPlayer->collision.pos : vec3f{};
+            player = Actor::AllocPlayer(gEntityDB->GetCollideRadius(actor->id), place.x, place.y, place.z, borg7);
             actor->pPlayer = player;
             Actor::CheckCollision(player, 0.0f, 0, 0);
             float scale = gEntityDB->GetScale(actor->id);
@@ -367,13 +369,15 @@ void DialogCallbackC(dialougeInstance *inst, Borg13Data *dat, u16 cmd, u16 val) 
                   "./src/dialogue.cpp");
             break;
         case B13Com_ActorWalk:
-            Actor::SetAiDest(player, refpoint->header.pos.x, refpoint->header.pos.z, 1.0f, 1);
+        case B13Com_ActorRun: {
+            // PORT FIX: a point the map doesn't have: he is where he goes, so the talk goes on (the original read the
+            // point's place at NULL)
+            if (!player) break;
+            const vec3f& to = refpoint ? refpoint->header.pos : player->collision.pos;
+            Actor::SetAiDest(player, to.x, to.z, 1.0f, cmd == B13Com_ActorWalk);
             DialogHideMenuWhileMoving();
             break;
-        case B13Com_ActorRun:
-            Actor::SetAiDest(player, refpoint->header.pos.x, refpoint->header.pos.z, 1.0f, 0);
-            DialogHideMenuWhileMoving();
-            break;
+        }
         case B13Com_58:
             set_some_borg13_flag();
             break;

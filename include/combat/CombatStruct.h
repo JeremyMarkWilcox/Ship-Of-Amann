@@ -47,8 +47,7 @@ struct CombatStruct { /* combat structure. needs more study */
     u32 AniTimer;
     CombatEntity *combatEnts[18]; //the fighters: the party first, then the enemies
     vec2f entity_XY;
-    u8 aiPath[12][2]; // the cells of the path an AI fighter walks (unk12 to unk13 in its CombatAIInfo)
-    u8 unk5338[260]; /* unused? */
+    u8 aiPath[142][2]; // the cells of the path an AI fighter walks (pathPos to pathEnd in its CombatAIInfo): as many as the grid's diagonal
     s32 reinforcmentsWillFlee;
     u32 hasFleeRefpoints;
     u8 potionPos[4];

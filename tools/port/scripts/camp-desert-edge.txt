@@ -1,0 +1,66 @@
+# The sweep of December 22, 2026: camping where the desert begins (six cells of the Overworld on the way to Ugarit: (14, 25),
+# (15, 24) to (15, 26), (16, 24), (16, 25)). The game's table of camp ambushes ends one row before that land, so an ambush there
+# (up to one night in five) and every HUNT was a battle against nobody, and the game stopped. Now it has the desert's
+# monsters. Here: a HUNT there, won, then a CAMP with an ambush (every die 1), won. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\camp-desert-edge.txt
+
+skip-splash
+start-game
+god on
+battles off
+recruit Godric
+recruit Rheda
+flag 5004 on                         # two companions chosen at Gwernia: the camp ambushes have begun
+warp 0 16 25 52 52
+wait 180
+press-until popup 0 B every 30 timeout 600
+expect-standing
+
+# HUNT
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600   # the calendar page
+wait 60
+press DDown                          # "camp" -> "hunt"
+wait 20
+roll 1
+press A
+wait-until game 2 timeout 900
+roll off
+wait 240
+wait-until combat 1 timeout 3000
+where the hunt
+win-battle
+wait-until game 6 timeout 3000
+wait 240
+skip on
+wait-until game 1 timeout 3000
+wait 600                             # the camp scene
+wait-until game 1 timeout 3000
+skip off
+wait 120
+
+# CAMP, and an ambush
+press-until popup 0 B every 30 timeout 600
+press Start
+wait-until game 8 timeout 300
+wait 60
+press-until pause 2 R every 90 timeout 600
+wait 60
+roll 1                               # the camp's roll: trouble
+press A                              # "camp"
+wait-until game 2 timeout 900
+roll off
+wait 240
+wait-until combat 1 timeout 3000
+where the ambush
+win-battle
+wait-until game 6 timeout 3000
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 60
+expect game 1
+quit

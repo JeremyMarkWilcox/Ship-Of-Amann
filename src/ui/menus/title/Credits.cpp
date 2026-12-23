@@ -65,7 +65,8 @@ WidgetCredits::WidgetCredits() : WidgetMenu() {
         group++;
         u16 y = title->posY + title->GetHeight();
         // the group's other lines: white, below the title
-        while (count != lineBreaks[group] && count < CREDIT_LINES) {
+        // PORT FIX: the last group has no line after it in the list (the original read the byte past it)
+        while (count < CREDIT_LINES && (group >= sizeof(lineBreaks) || count != lineBreaks[group])) {
             WidgetClipText* line = WClipTXT(lines[count]);
             line->SetColor(225, 225, 225, 255);
             line->SetCoords((SCREEN_WIDTH - line->GetWidth()) / 2, y);

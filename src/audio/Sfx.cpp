@@ -120,7 +120,7 @@ SoundStructA *soundStructA_set(SFX_Struct *sfx, voxelObject *vox, int mapTally, 
 // Play a one-shot sound effect (a Borg12 song). Returns NULL if all 16 are busy.
 SoundStructB *PlayAudioSound(SFX_Struct *sfx, u32 borg12, float pan, float vol, s16 timer, s16 delay) {
     SoundStructB *sound;
-    if (sfx->pointerBIndex >= 16) return NULL;
+    if (sfx->pointerBIndex >= 16 || sfx->pointerAIndex >= SoundObjCount) return NULL;   // PORT FIX: or no bubble left (Overworld (8, 14) has 70 sounds)
     {
         sound = &sfx->pointerB[sfx->shortArrayB[sfx->pointerBIndex++]];
         bzero(&sound->voxel, sizeof(voxelObject));
@@ -172,6 +172,7 @@ void play_sfx_before_delete(SFX_Struct *sfx, SoundStructA *bubble) {
     audio_obj_dat *dat = bubble->voxelDat;
     if (dat && (dat->soundFlag & VoxAudio_BGM) && bubble->mapTally) {
         SoundStructB *sound = PlayAudioSound(sfx, dat->borg12Index, dat->pan, dat->volumeFade, 1, 0);
+        if (!sound) return;   // PORT FIX: all 16 one-shot sounds busy: the song ends with the map (the original wrote to NULL)
         sound->timer = 2;
         sound->soundStruct->mapTally = -2;
         sound->voxel = *bubble->voxel;
@@ -217,6 +218,7 @@ void audio_ref_objs(SFX_Struct *sfx, Borg9Data *map, u32 mapTally, u8 zone) {
         }
         if ((!(vox->header.Bitfeild & VOXEL_EXPPak) || gExpPakFlag) &&
             (!(vox->header.Bitfeild & VOXEL_JumperPak) || !gExpPakFlag)) {
+            if (sfx->pointerAIndex >= SoundObjCount) return;   // PORT FIX: no bubble left: these sounds stay silent (the original wrote past the pool)
             SoundStructA *bubble = soundStructA_set(sfx, vox, mapTally, zone);
             SoundStructB *old = get_audio_substruct_2_by_index(sfx, map->voxelObjs[i].audio.borg12Index);
             if (old) {

@@ -1,0 +1,39 @@
+# The sweep of December 22, 2026: two of the same ring worn (or two or three of a scroll). In the party page's list both
+# rows showed the first of the two, so once that one was taken off the other row held freed memory: a crash at the list's
+# next sort. Now each row has its own. Here: two Rings of Healing put on from the pack with A, then both taken off again.
+# Before the fix the game stopped at the first one off (freed memory is filled, so that a use of it shows). A few seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\two-rings.txt
+
+skip-splash
+start-game
+heap-poison on
+give 0C1F 2                          # two Rings of Healing
+wait 60
+press Start
+press-until pause 1 R every 90 timeout 600   # the party page: the inventory list
+wait 60
+press DUp                            # round to the last row: the rings in the pack
+wait 20
+press A                              # the first one on (the list stays on the pack's)
+wait 30
+expect item 0C1F 1
+press A                              # the second one on
+wait 30
+expect item 0C1F 0
+press DUp                            # (what he wears comes first: his sword, the two rings, his armor, his shield; then the pack)
+wait 20
+press DUp
+wait 20
+press DUp
+wait 20
+press A                              # the second one off again
+wait 30
+expect item 0C1F 1
+press DUp                            # the row above: the first one
+wait 20
+press A                              # off too
+wait 30
+expect item 0C1F 2
+press Start                          # closed
+wait-until game 1 timeout 300
+quit

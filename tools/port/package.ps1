@@ -1,15 +1,15 @@
 # The players' zip from the release build:
 #   powershell -ExecutionPolicy Bypass -File tools\port\package.ps1 [-Build build\release]
 # Makes build\package\ShipOfAmann-v<version>-<build name>.zip: the exe, its .pdb (named stacks in crash reports),
-# f3d.o2r, CHANGES.md, README.txt, the licences, the art mod (tools\port\make_release_mod.py makes it) in mods\ and
-# Jeremy's pointer pictures if there are any. Only those: it stops if anything else (a ROM, a save,
-# a log, settings, another mod) would go in.
+# f3d.o2r, the list of controllers, CHANGES.md, README.txt, the licences, the art mod
+# (tools\port\make_release_mod.py makes it) in mods\ and Jeremy's pointer pictures if there are any. Only those: it
+# stops if anything else (a ROM, a save, a log, settings, another mod) would go in.
 param([string]$Build = "build\release")
 $ErrorActionPreference = "Stop"
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $buildDir = Join-Path $repo $Build
-$fromBuild = @("ship-of-amann.exe", "ship-of-amann.pdb", "f3d.o2r")
+$fromBuild = @("ship-of-amann.exe", "ship-of-amann.pdb", "f3d.o2r", "gamecontrollerdb.txt")
 $fromRepo = @("CHANGES.md", "LICENSE", "THIRD_PARTY.md", "THIRD_PARTY_LICENSES.txt", "tools\port\README.txt")
 $allowed = $fromBuild + ($fromRepo | ForEach-Object { Split-Path $_ -Leaf })
 

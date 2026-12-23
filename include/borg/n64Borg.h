@@ -166,7 +166,9 @@ extern u8 AnimCache;
 extern unsigned int borg_mem[15]; // int-sized, not u32 (long): takeBranch reads it past a u32 store
 extern u32 borg_count[15];
 extern borgHeader** gBorgpointers;
-extern s8* gBorgBytes; // users of each loaded file (the ROM uses lb and blez: signed)
+// Users of each loaded file. PORT FIX: 16 bits (the ROM's are signed bytes: lb and blez). A texture every cell's rocks share has
+// more than 127 users with DRAW DISTANCE's cells loaded: the count went round, and the file was freed while in use: a crash.
+extern s16* gBorgBytes;
 extern void* BorgListingPointer;
 extern void* borgFilesPointer;
 extern u32 borgTotal;

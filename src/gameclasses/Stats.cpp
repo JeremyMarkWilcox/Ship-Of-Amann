@@ -126,7 +126,9 @@ void CharStats::SubModded(CharStats_s* stats, u8 type, s32 mod) {
 
 // Stat `type` with magic, capped at its base maximum.
 s32 CharStats::getBase(CharStats_s* stats, u8 type) {
-    return capStatMax(stats, type, stats->magicMod[type], base_stat_cap);
+    // PORT FIX: read as signed. A drain of more than there is (Exhaustion 10 takes 20 Stamina) wrapped it to 250 or so: a
+    // maximum of 90, which healing then filled
+    return capStatMax(stats, type, (s8)stats->magicMod[type], base_stat_cap);
 }
 
 // PORT (K6, E07): the trained value of stat `type` alone, capped at its maximum: what gear requirements are

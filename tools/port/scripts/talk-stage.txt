@@ -1,0 +1,38 @@
+# The sweep of December 22, 2026: a talk started with A beside someone, and not by his spot (the circle that starts it
+# when you walk up). The spot says which of the map's stages the talk plays on; the A talk always took the first one:
+# another scene's, far away (Godric by the road), or without some of the points the talk needs: the game stopped.
+# Three talks of that kind, each to its end: Edur in the forest (it stopped at once, for a player who comes back to him
+# after his spot is off), Keelin at the Staggering Ogre (it stopped at her last line, when she walks off) and Captain
+# Amann after the storm, from the ship's side of him (it stopped at once). About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\talk-stage.txt
+
+skip-splash
+start-game                           # New Game to walking in the forest, fast
+wait 60
+battles off
+
+talk 0201                            # Edur (from here, out of his spot's reach)
+wait 60
+expect game 12
+press-until game 1 A every 20 timeout 9000
+wait 60
+expect-standing
+
+flag 363 on                          # Keelin is at the inn
+flag 263 on
+warp 8 3 5 7.4 3 1
+wait 120
+talk 0249
+wait 60
+expect game 12
+press-until game 1 A every 20 timeout 9000
+wait 60
+expect-standing
+
+flag 278 on                          # Captain Amann stands on his dock
+warp 0 3 15 87 83.5 -30              # the ship's side: out of his spot's reach
+wait 120
+talk 1400
+wait 60
+expect game 12
+press-until game 1 A every 20 timeout 6000

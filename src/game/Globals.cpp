@@ -27,6 +27,7 @@
 #include "port/rom_offsets.h"   // PORT: ROM positions as offsets
 #include "port/rom_records.h"   // PORT: the camp ambush table is big-endian (A3 D5)
 #include "port/tools.h"   // PORT (N5): the `roll` test tool
+#include "port/hunt.h"    // PORT: the camp ambush table's row
 
 #define FILENAME "./src/globals.cpp"
 
@@ -367,7 +368,7 @@ void load_camp_ambush() {
     // (one variable holds the terrain, then the level tier, then the tier's byte
     // offset: written this way to match the original)
     u32 index = World::getTerrain(TerrainPointer);
-    u16 terrainOffset = index * 80;
+    u16 terrainOffset = Port_CampTableRow(index) * 80;   // PORT FIX (port/hunt.h): was index * 80
     u32 level = PARTY->GetAvgLevel();
     if (level > 20) index = 4;
     else if (level > 15) index = 3;

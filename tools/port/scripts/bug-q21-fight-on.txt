@@ -1,7 +1,8 @@
 # Q21 with the enhancement (`enhance alaron-fall fight-on`): a new game, Brenna recruited, a battle; Alaron falls on
 # the first turn (`fall`: his figure goes, crossbones in its place) and the battle goes on; Brenna wins it
-# (`win-battle`): after it Alaron is back with 1 HP and the party is still two. Then a second battle where both fall:
-# the game over, as before. About two minutes. (bug-q21.txt is the same fall with the setting ORIGINAL.)
+# (`win-battle`): after it Alaron is back with 1 HP and the party is still two. The same with a flight, the row turned
+# back to ORIGINAL in between. Then a battle where both fall: the game over, as before. About three minutes.
+# (bug-q21.txt is the same fall with the setting ORIGINAL.)
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-q21-fight-on.txt
 
 skip-splash
@@ -30,6 +31,30 @@ where after the battle
 expect game 1
 expect party 2
 expect hp 0 1                        # Alaron got up with 1 HP
+# he falls again, the row is turned back while he lies there, and Brenna flees: he is in the party still, with 1 HP
+# (before 2026-12-22 he was erased from it, and the game crashed on the map)
+encounter GiantRat
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 1200
+fall 0
+wait 30
+wait 900
+wait-until combat 1 timeout 3000     # Brenna's turn
+enhance alaron-fall original
+press Start                          # the battle's pause menu
+wait 120
+press-until pause 0 L every 90 timeout 600   # its options section: Options, Flee, Quit Game
+wait 60
+press DDown                          # "Flee"
+wait 20
+press A
+wait-until game 1 timeout 3000
+wait 120
+where after fleeing
+expect party 2
+expect hp 0 1
+enhance alaron-fall fight-on
 # both fall: the game over, as before
 encounter GiantRat
 wait-until game 2 timeout 600

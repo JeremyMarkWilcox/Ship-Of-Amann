@@ -40,6 +40,9 @@ DollMenuLists::DollMenuLists(DollEquipmentMenu* menu, u8 sel) : WidgetMenu(), sl
 
 // Unlinks the shown lists (the party menu frees them).
 DollMenuLists::~DollMenuLists() {
+    // PORT FIX: a slide still going puts its list in its place when it ends, and `slides` was freed after this body, when
+    // the lists were gone: leaving the menu just after changing lists wrote to freed memory
+    this->slides.Clear();
     if (this->oldList) {
         this->Unlink(this->oldList);
         this->oldList = NULL;
@@ -136,11 +139,11 @@ lists_made:
         }
         if (leveled) PLAYSFX(BORG12_LevelUp, 0, gGlobals.VolSFX, 300, 60);
         NormalFont;
-        this->expCost = new WidgetClipText(NULL, 20);
+        this->expCost = new WidgetClipText(NULL, 32);
         this->expCost->SetColor(COLOR_RED1);
         this->expCost->SetCoords(20, 197 - this->expCost->GetHeight());
         this->Link(this->expCost);
-        this->expRemain = new WidgetClipText(NULL, 20);
+        this->expRemain = new WidgetClipText(NULL, 32);   // PORT FIX: 32 (was 20), as in MenuSpells.cpp
         this->expRemain->SetColor(COLOR_RED1);
         this->expRemain->SetCoords(20, this->expCost->posY + this->expCost->GetHeight());
         this->Link(this->expRemain);

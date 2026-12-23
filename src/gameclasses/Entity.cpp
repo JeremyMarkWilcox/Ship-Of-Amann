@@ -365,6 +365,13 @@ u32 Entity::EquipGear(CharSheet* chara, ItemID id, StatMod* mod) {
     return 0;
 }
 
+// PORT FIX: the current Endurance not above its maximum (but 1 at least): a drain that ends after another change was
+// held at 1 gives back more than there is room for.
+static void HoldEndurance(CharStats_s* stats) {
+    s32 most = (s8)stats->magicMod[STAT_END] > 1 ? (s8)stats->magicMod[STAT_END] : 1;
+    if (stats->Modded[STAT_END] > most) CharStats::addModdedHealth(stats, STAT_END, most - stats->Modded[STAT_END]);
+}
+
 // Apply the skill and stat changes of an item being equipped (and its spell, if `withEffect`).
 void Entity::ApplyEquipment(CharSheet* chara, WeaponInstance* item, StatMod* mod, int withEffect) {
     StatMod* skill = item->SkillMod;
@@ -382,6 +389,7 @@ void Entity::ApplyEquipment(CharSheet* chara, WeaponInstance* item, StatMod* mod
             // at 1 or more. The ROM limited both, so on and off didn't cancel while wounded (max HP crept up).
             CharStats::AddModdedMagic(chara->Stats, STAT_END, amount);
             chara->Stats->magicMod[STAT_END] += mod->mod - amount;
+            chara->Stats->health[STAT_END] += amount - mod->mod;   // PORT FIX: what 1 or more let him keep, the save keeps too
         }
     }
     chara->spellSwitch = 0;
@@ -434,6 +442,18 @@ void Entity::UnequipGear(CharSheet* chara, u8 slot) {
     }
 }
 
+// PORT FIX: does another piece he wears keep the lasting spell of `item` on him (two Rings of Healing)? Taking one off
+// ended the other's too, until the next battle or load.
+static bool WearsSpellTwice(CharSheet* chara, WeaponInstance* item) {
+    auto same = [&](void* worn) {
+        WeaponInstance* w = (WeaponInstance*)worn;
+        return w && w != item && w->enchantment && w->enchantment->index == item->enchantment->index && w->enchantment->timer == -1;
+    };
+    for (u32 i = 0; i < 2; i++) if (same(chara->armor[i])) return true;
+    for (u32 i = 0; i < chara->pItemList->maxItems; i++) if (same(chara->pItemList->pItem[i])) return true;
+    return false;
+}
+
 // Undo the skill and stat changes of an item being taken off (and end its
 // spell, if `withEffect`).
 void Entity::RemoveEquipment(CharSheet* chara, WeaponInstance* item, u32 withEffect) {
@@ -450,13 +470,15 @@ void Entity::RemoveEquipment(CharSheet* chara, WeaponInstance* item, u32 withEff
                 // PORT (U13, B-04): the maximum gives back the item's whole amount (see ApplyEquipment)
                 CharStats::SubModdedMagic(chara->Stats, STAT_END, amount);
                 chara->Stats->magicMod[STAT_END] -= mod->mod - amount;
+                chara->Stats->health[STAT_END] += mod->mod - amount;   // PORT FIX: as above
+                HoldEndurance(chara->Stats);
             }
         }
     }
     chara->spellSwitch = 0;
     if (withEffect) {
         Temp_enchant* ench = item->enchantment;
-        if (ench) {
+        if (ench && !WearsSpellTwice(chara, item)) {
             for (u32 i = 0; i < MAGIC_FXMAX; i++) {
                 Temp_enchant* effect = chara->effects[i];
                 if (effect && effect->index == ench->index && effect->timer == -1) {
@@ -1481,8 +1503,15 @@ void Entity::EffectModStats(CharSheet* chara, u8 stat, s8 amount) {
 // character at 0 HP), and the ROM skipped the stat part for the dead: the change stayed. As shipped the fallen were
 // erased (and only Alaron came back, after the goblin ambush); the port's REVIVAL and FIGHT ON brought them back with
 // the buff or drain still on (measured: a Strength spell, STR 15 -> 25, still 25 after getting up).
+// PORT FIX (the Endurance spell; for gear: B-04): the maximum gives back the whole amount, and only the current value is
+// held at 1 or more. The original limited both: every Endurance that ended on a wounded member left part of itself in his
+// maximum until the game was loaded (END 20, the spell +12, wounded to 5 when it ended: 28).
 void Entity::RemoveStatBuff(CharSheet* chara, u8 stat, s8 amount) {
-    CharStats::SubModdedMagic(chara->Stats, stat, LimitStatSub(chara, stat, amount));
+    s8 taken = LimitStatSub(chara, stat, amount);
+    CharStats::SubModdedMagic(chara->Stats, stat, taken);
+    chara->Stats->magicMod[stat] -= amount - taken;
+    chara->Stats->health[stat] += amount - taken;
+    if (stat == STAT_END) HoldEndurance(chara->Stats);
 }
 
 // End spell effect `slot`.

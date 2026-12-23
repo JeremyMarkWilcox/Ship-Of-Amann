@@ -82,7 +82,7 @@ static const OptionsLineDef kControlsLines[] = {
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 12, NULL }, { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 13, NULL },
     { OptionsLine_Bind, OptionsText_Bind, NULL, NULL, 14, NULL },
     { OptionsLine_Action, OptionsText_Defaults, NULL, NULL, Options_DefaultsAction, "THE PAD AND THE KEYS AS SHIPPED" },
-    { OptionsLine_Toggle, Port_OldPadsOptionText, Port_OldPadsOptionFlip, NULL, 0, "FOR OLD USB PADS. TAKES A RESTART" },   // (U87, Q84)
+    { OptionsLine_Toggle, Port_OldPadsOptionText, Port_OldPadsOptionFlip, NULL, 0, "OLD USB AND N64 PADS. TAKES A RESTART" },   // (U87, Q84)
     { OptionsLine_Toggle, Port_InvSectionsOptionText, Port_InvSectionsOptionFlip, NULL, 0, "WEAPONS, ARMOR, ITEMS, KEY ITEMS" },   // (U98, Q89)
 };
 // What each action does (the bind lines' help), by pad action (port/pad.h's order).

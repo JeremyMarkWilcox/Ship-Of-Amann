@@ -1,0 +1,31 @@
+# The sweep of December 22, 2026: a wandering monster's battle starts with a second of fade, the map still running. Who
+# stood in a stone portal's gate by then got its question ("Travel through the portal?") too; the box stayed up into the
+# battle, and closing the battle's pause menu crashed (src/port/portal.cpp). Here: the monster beside the gate at the
+# foot of Ehud's Tower, Alaron in the gate as the screen fades, the battle's pause menu opened and closed. About half a
+# minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\portal-battle.txt
+
+skip-splash
+start-game                           # New Game to walking in the forest, fast
+god on
+flag 438 on                          # (the place's scenes are over)
+flag 422 on
+flag 423 on
+flag 424 on
+flag 463 on
+flag 458 on                          # the tower is done: the portal is open
+warp 0 16 17 70.0 53.0               # beside the gate
+wait 60
+press-until popup 0 B every 20 timeout 600
+fight 13                             # the monster at the gate, as its touch
+wait 5
+place 77.1 -32.9 49.3                # into the gate, the screen fading to the battle
+wait-until game 2 timeout 600
+wait-until combat 1 timeout 6000     # Alaron's turn
+press Start                          # the battle's pause menu
+wait-until game 3 timeout 300
+wait 120
+press B                              # (crashed here before the fix)
+wait-until game 2 timeout 600
+wait 60
+expect game 2

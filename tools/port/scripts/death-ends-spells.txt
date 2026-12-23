@@ -1,0 +1,37 @@
+# The sweep of December 22, 2026: dead with a Weakness (or an Exhaustion) on. The spells of a fallen fighter end, and the end
+# of those two gives points back: one who died of poison (or by the F7 key) had hit points again, without a figure on the
+# field, and the game stopped at his next turn. Now dead is dead. Here: Alaron weakens a Troll, then the battle is won with
+# F7's tool. Before the fix the game stopped a turn or two later. About 20 seconds.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\death-ends-spells.txt
+
+skip-splash
+start-game                           # (K11g) New Game to walking on the first map, fast
+god on                               # the party can't die
+battles off
+skill 0 Wizard 10
+stat 0 INT 30
+stat 0 DEX 40
+give 0111 20                         # the ingredients
+give 0112 20
+give 0113 20
+spell 0 22 10                        # Weakness
+roll 1                               # every die 1: the spell works
+encounter Troll Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000
+walk 1
+wait-until action 0 timeout 1200
+cast 22 1                            # on the first Troll
+expect text Weakness cast on Troll timeout 600
+wait-until action 0 timeout 1200
+wait-until combat 1 timeout 3000
+win-battle
+wait-until game 6 timeout 3000       # the results
+wait 60
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 30
+expect game 1
+quit

@@ -10,7 +10,10 @@ struct QueueStructAItem {
     u16 BorgSwitch; // u16 in the ROM (lhu)
     u16 pri;        // frames to wait before freeing; u16 in the ROM (lhu)
 };
-#define FREEQUEUE_QUEUESIZE 0x100
+// PORT FIX: 0x2000 (0x100 in the ROM). A door, a load or a rescue drops the models of all nine cells at once, and DRAW
+// DISTANCE keeps more of them loaded (scenery from two or three times as far, a ring or two of far cells): in the thick of
+// a forest that was over 256, and the game stopped with "Too Many Items! Increase FREEQUEUE_QUEUESIZE".
+#define FREEQUEUE_QUEUESIZE 0x2000
 struct QueueStructA {
     QueueStructAItem array[FREEQUEUE_QUEUESIZE];
     u16 items;

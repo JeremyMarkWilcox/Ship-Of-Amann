@@ -333,8 +333,9 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
                  path.c_str(), FreePages() - 3 * (kPages - kFirstData), BackupPath(path).c_str(),
                  fourPaks ? " (it held four paks: only the first is kept)" : "");
         Save();
-    } else if (banks == 0 && gPak.bytes.size() == kContPakBytes) {
-        gPak.bytes.resize(kContPakFileBytes, 0);   // room for the repair's four banks
+    } else if (gPak.bytes.size() == kContPakBytes) {   // (the image always has four banks' room: the calls below read all four)
+        if (banks == kBanks) GrowToBanks();   // a four-bank pak cut to its first 32 KB: the notes that are whole stay
+        else gPak.bytes.resize(kContPakFileBytes, 0);   // room for the repair's four banks
     }
     return true;
     }();

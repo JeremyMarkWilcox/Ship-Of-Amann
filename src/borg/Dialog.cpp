@@ -50,12 +50,13 @@ void borg13_func_a(Borg13Data* dialog) {
 // Free a dialogue file (and its actor table), and update the Borg memory counters.
 void borg13_free(Borg13Header* header) {
     s32 memBefore = get_memUsed();
+    u8 actors = header->dat->ActorCount;   // PORT FIX: read before the data is freed (the original: after)
     if (header->head.index == -1) {
         HFREE(header->dat, 149);
     } else {
         dec_borg_count(header->head.index);
     }
-    if (header->dat->ActorCount) {
+    if (actors) {
         HFREE(header->actorTable, 158);
     }
     HFREE(header, 161);

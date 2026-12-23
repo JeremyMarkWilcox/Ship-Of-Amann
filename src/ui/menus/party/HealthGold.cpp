@@ -119,7 +119,7 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->LevelText->SetColor(COLOR_RED1);
     this->Link(this->LevelText);
     sprintf(buff, "%d", PARTY->Gold);
-    this->GoldText = new WidgetClipText(buff, 10);
+    this->GoldText = new WidgetClipText(buff, 12);   // PORT FIX: 12 (was 10): room for any number
     this->GoldText->SetCoords(223, 69);
     PortPartyNumber(this->GoldText);
     this->GoldText->SetColor(COLOR_RED1);

@@ -365,6 +365,11 @@ void Zonedat_clear(ZoneDat *dat, u16 freeScenes, u16 keepMap) {
             }
         }
         if (keepMap) return;
+        // PORT FIX: a camera voxel steers the camera for a second after it was last touched (set_camera_voxel_pointer).
+        // Leaving the map in that second (from the pause menu: camp, a scene) left the pointer to the freed map's object,
+        // and back on a map the camera read it and wrote its times and places into whatever had the memory by then.
+        if (cameraVoxelPointer && cameraVoxelPointer >= map->voxelObjs && cameraVoxelPointer < map->voxelObjs + map->voxelObjCount)
+            clear_camera_voxel_pointer();
         remove_borg_9(dat->mapPointer);
         dat->mapPointer = NULL;
     }
@@ -719,6 +724,7 @@ void TeleportPlayer(playerData *player, voxelObject *tp, vec3f *offset) {
     GlobalsSub *vars = &gGlobals.gameVars;
     u16 posPoint = tp->teleport.refPoint_Pos;
     u16 camRef = tp->teleport.refPoint_Cam;
+    const vec3f doorPlace = tp->header.pos;   // PORT: read here (the door's map is freed below)
     s32 oldSky = gGlobals.sky.Type;
     teleport_dat *door = &tp->teleport;
     memset_voxelChart_entries();
@@ -747,7 +753,8 @@ void TeleportPlayer(playerData *player, voxelObject *tp, vec3f *offset) {
         if (gGlobals.sky.Type == SkyTypeOutdoor) Camera::SetMode(&gCamera, 0);
         if (posPoint != 0x7FF8) {
             refPoint = FindReferncePoint(&vars->ZoneDatMtx[1][1].mapPointer->dat, posPoint);
-            move = refPoint->header.pos;
+            // PORT FIX: a point the map doesn't have (one door's, out of a patio nothing leads to): the door's own place
+            move = refPoint ? refPoint->header.pos : doorPlace;
         }
         else move = tp->header.pos;
         if (camRef) camPoint = FindReferncePoint(&vars->ZoneDatMtx[1][1].mapPointer->dat, camRef);
@@ -1630,6 +1637,7 @@ void FreeZoneEngine(u16 keepMusic) {
     Particle::FreeEmmiters(&gGlobals.gameVars.particleHead);
     Weather::Free(&gGlobals.gameVars.weather);
     zonedat_clear_all();
+    clear_camera_voxel_pointer();   // PORT FIX: (its target too, an actor's place: the actors go below)
     FreeScriptCameras(&gGlobals.scene.scriptcamera);
     ClearPlayerCamFocus();
     FreePlayerHandler();
@@ -1698,7 +1706,15 @@ void handleZoneEngineFrame(Gfx **GG, s16 delta, playerData *player) {
         }
     }
     if (vars->gamemodeType != GameMode_Title) ProcessScriptCamera(&gGlobals.scene.scriptcamera, (float)delta);
-    if (Vec3Dist(&vars->camera.pos, &vars->camera.aim) < 0.05) CRASH("SceneSetCameraLookAt", "Focus, and Camera at same Spot!");
+    if (Vec3Dist(&vars->camera.pos, &vars->camera.aim) < 0.05) {
+        // PORT FIX: the camera a little back from what it looks at, for this frame's picture (the original stopped the game:
+        // "SceneSetCameraLookAt: Focus, and Camera at same Spot!"). Seen when a talk's shots miss their points.
+        static u32 told = 0;
+        if (told++ < 5) Port_Log("camera: on the spot it looks at (%.2f, %.2f, %.2f): a step back", vars->camera.aim.x, vars->camera.aim.y, vars->camera.aim.z);
+        vars->camera.pos.x = vars->camera.aim.x + 0.5f;
+        vars->camera.pos.y = vars->camera.aim.y + 0.25f;
+        vars->camera.pos.z = vars->camera.aim.z + 0.5f;
+    }
     vec3f view;   // PORT (U35f, B89): indoors the view short of the walls, over the head when close
     Port_CameraViewPos(&vars->camera, (float)delta, &view);
     SceneSetCameraLookAt(center->sceneDat0x4, view.x, view.y, view.z, vars->camera.aim.x, vars->camera.aim.y,

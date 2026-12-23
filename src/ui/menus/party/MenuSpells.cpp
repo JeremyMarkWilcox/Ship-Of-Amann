@@ -91,11 +91,11 @@ void WidgetMenuSpells::InitMenu(DollMenuLists* list, u8 sel) {
     this->expCost->SetColor(COLOR_RED1);
     this->expCost->SetCoords(30, 169);
     this->Link(this->expCost);
-    this->expRemain = new WidgetClipText(NULL, 20);
+    this->expRemain = new WidgetClipText(NULL, 32);   // PORT FIX: 32 (was 20): "XP Remaining: 100000" and its end wrote past it
     this->expRemain->SetColor(COLOR_RED1);
     this->expRemain->SetCoords(30, this->expCost->posY + this->expCost->GetHeight());
     this->Link(this->expRemain);
-    this->goldCost = new WidgetClipText(NULL, 20);
+    this->goldCost = new WidgetClipText(NULL, 32);
     this->goldCost->SetColor(COLOR_RED1);
     this->goldCost->SetCoords(30, this->expRemain->posY + this->expRemain->GetHeight());
     this->Link(this->goldCost);

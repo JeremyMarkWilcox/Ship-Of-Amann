@@ -1,0 +1,20 @@
+# The sweep of December 22, 2026: Keelin's first talk (dialogue 1040, the inn of Port Saiid) with Dougal in the party. In
+# the ROM the line that places Dougal in the scene leads nowhere: the talk stopped there for good, before its first
+# word (src/port/dialogue_patch.cpp). To her first question, and out by its first answer. About half a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\keelin-dougal.txt
+
+skip-splash
+start-game                           # New Game to walking in the forest, fast
+wait 60
+battles off
+recruit Dougal
+flag 250 on                          # Keelin sits at the inn
+warp 2 1 7 10.3 9.7 0.0
+wait 60
+press-until popup 0 B every 20 timeout 300
+dialogue 1040 at 5
+press-until answers 2 A every 60 timeout 2400   # "Care to join me?"
+answer 0                             # "Maybe another time."
+press-until game 1 A every 20 timeout 3000
+wait 60
+expect-standing

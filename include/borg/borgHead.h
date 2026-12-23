@@ -36,7 +36,7 @@ s16 GetBorgItemInfo(BorgListing *itemInfo, s32 index);
 borgHeader* getLoadedBorg(s32 index);
 borgHeader * getBorgItem(s32 index);
 void PrintBorgMemory(void);
-s8 get_borg_index_count(s32 index); // (the ROM loads the count with lb: signed)
+s16 get_borg_index_count(s32 index); // PORT FIX: 16 bits (the ROM's count is a signed byte; see gBorgBytes)
 u8 dec_borg_count(s32 index); // true when the data was freed (the ROM returns 1/0)
 void borg0_func_a(void** data);
 u8 borg0_func_b(void** header, void* data);

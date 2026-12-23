@@ -80,6 +80,10 @@ bool HuntRangerRoll() {
 
 } // namespace
 
+u32 Port_CampTableRow(u32 terrain) {
+    return terrain < 27 ? terrain : 3;
+}
+
 int Port_HuntTier(u32 level, bool twin) {
     int tier = level > 20 ? 4 : level > 15 ? 3 : level > 10 ? 2 : level > 5 ? 1 : 0;   // (load_camp_ambush's bands)
     return twin ? tier + 5 : tier;
@@ -90,7 +94,7 @@ void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* 
     // a mod's HUNT title (a picture only a mod has: port/mods.h) matches CAMP and JOURNAL; without one, the text
     bool picture = Port_ModHasPicture(PORT_PICTURE_HUNT);
     if (picture) sLabel = WidgetB8(PORT_PICTURE_HUNT);
-    else sLabel = new WidgetClipText(kText, strlen(kText));
+    else sLabel = new WidgetClipText(kText, sizeof kText);
     // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
     // beside CAMP the scroll's rolled edge covered it)
     s16 step = journalLabel->posY - campLabel->posY;   // (the shipped 19)
@@ -147,7 +151,7 @@ bool Port_HuntStart() {
     bool twin = RollD(1, 2) == 2;
     int tier = Port_HuntTier(PARTY->GetAvgLevel(), twin);
     monsterpartyEntry fromRom[2];
-    uintptr_t romAddr = (uintptr_t)ROM_PTR(u8, campAmbushTable_OFFSET) + terrain * 80 + tier * sizeof(fromRom);   // (a ROM offset)
+    uintptr_t romAddr = (uintptr_t)ROM_PTR(u8, campAmbushTable_OFFSET) + Port_CampTableRow(terrain) * 80 + tier * sizeof(fromRom);   // (a ROM offset)
     RomCopy::Copy(fromRom, (void*)romAddr, sizeof(fromRom), 1, __FILE__, __LINE__);
     for (int i = 0; i < 2; i++) fromRom[i].enemyID = Port_Swap16(fromRom[i].enemyID);
     monsterparty_dat party;

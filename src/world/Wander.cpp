@@ -94,6 +94,8 @@ void look_for_monsterparties(WanderManager *wander, Borg9Data *map, s32 mapTally
                 if (map->voxelObjs[i].header.Bitfeild & VOXEL_Active) {
                     if (!some_monsterparty_checker(i, gGlobals.gameVars.mapDatA, gGlobals.gameVars.mapShort1,
                                                    gGlobals.gameVars.mapShort2, zone, VOXEL_MonsterParty)) {
+                        // PORT FIX: no room for one more (the original wrote past its list and stopped; up to 37 of 39 seen)
+                        if (wander->wanderers >= wander->wanderersmax || PHANDLE.playerCount >= PHANDLE.max_player) return;
                         AllocWanderer(wander, i, mapTally, zone);
                     }
                 }

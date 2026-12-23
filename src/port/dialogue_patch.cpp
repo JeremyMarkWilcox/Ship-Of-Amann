@@ -16,6 +16,12 @@
 // last check (23, flag 548) never ran. The fix points each jump (its note command 2 and its next line) one line back.
 
 //
+// The sweep of December 22, 2026: dialogue 1040 (Keelin at the Port Saiid inn, where she can join). Lines 5-26 ask in
+// turn who is in the party; each "yes" line places that member in the scene and goes on to the next question. Dougal's
+// (line 24) goes nowhere in the ROM: with Dougal in the party the talk stopped there for good, before its first word.
+// The fix: on to line 25 (Niesen's question), as the others do. (Every other path of the 892 conversations ends: the
+// data check follows them all.)
+//
 // U15 (sweep 4, B4-07; Jeremy 2026-11-03: "fix it and write that line"), two 1-gold payments that went through with
 // no gold: B13Com_TakeGold does nothing when the party has less, and neither conversation checks first.
 //   dialogue 1054 (the sailor's legend, Port Saiid): "Tell the legend. I'll give the coin." -> "Pay the money and
@@ -68,6 +74,7 @@ const OpPatch kPatches[] = {
     {1233, 18, 0, kB13Jump, 20, kB13Jump, 19, 19, 20},
     {1233, 21, 0, kB13Jump, 24, kB13Jump, 23, 23, 24}, // U1: the flag 548 check
     {1233, 22, 0, kB13Jump, 24, kB13Jump, 23, 23, 24},
+    {1040, 24, 3, 0, 0, kB13Jump, 25, 25, 0xFF},       // Keelin's first talk: after Dougal is placed, Niesen's check
 };
 
 // U15 (B4-07): lines added to a file, and the links and ranges of its own lines that lead to them.

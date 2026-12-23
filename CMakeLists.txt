@@ -172,6 +172,17 @@ add_custom_command(
 add_custom_target(f3d_o2r DEPENDS ${CMAKE_BINARY_DIR}/f3d.o2r)
 add_dependencies(${PROJECT_NAME} f3d_o2r)
 
+# The community's list of game controllers, next to the exe: libultraship reads it there when the controllers start.
+add_custom_command(
+    OUTPUT ${CMAKE_BINARY_DIR}/gamecontrollerdb.txt
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/assets/gamecontrollerdb.txt
+            ${CMAKE_BINARY_DIR}/gamecontrollerdb.txt
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/gamecontrollerdb.txt
+    COMMENT "The list of game controllers beside the exe"
+    VERBATIM)
+add_custom_target(controller_list DEPENDS ${CMAKE_BINARY_DIR}/gamecontrollerdb.txt)
+add_dependencies(${PROJECT_NAME} controller_list)
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_link_libraries(${PROJECT_NAME} PRIVATE libultraship)
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT ${PROJECT_NAME})

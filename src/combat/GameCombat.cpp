@@ -321,6 +321,9 @@ void Combat_ActorDeath(playerData* actor, u8 index, CombatEntity* fighter) {
     if (actor) {
         fighter->ClearSpellEffects();
         Entity::ClearAllPotionEffects(fighter->charSheetP);
+        // PORT FIX: the end of a Weakness or an Exhaustion gives its points back, to one who dies of poison too: he stood
+        // again without a figure, and the game stopped at his next turn. Dead is dead (as DamageToLevel does it).
+        if (!Entity::isDead(fighter->charSheetP)) Entity::DoubleTap(fighter->charSheetP);
         StopFollowingActor(actor);
         PotionVisualsStopFollowing(actor);
         Actor::DeathFlag(actor);
@@ -690,6 +693,9 @@ u8 CombatStateFunc_31(Gfx** gg, u16 delta) {
     u32 firstState[2] = {CombatState_1, CombatState_8}; // player's turn, AI's turn
     STACK_PAD(firstState);
     gGlobals.combatBytes[0] = firstState[gCombatP->current_Ent->aiP != NULL];
+    // PORT FIX: as at the start of every other turn (CombatTurn::StartTurn). The original left the last battle's here:
+    // after one that ended while the computer moved someone (a flight, say), a first turn cast on oneself crashed
+    gGlobals.combatBytes[1] = gGlobals.combatBytes[0];
     return ret;
 }
 

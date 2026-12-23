@@ -63,6 +63,7 @@ extern ContManageStruct gContManager;    // Controller.cpp
 #include "port/enhance.h"
 #include "port/pad.h"
 extern u16 potion_prices[24];   // src/gameclasses/ItemInstance.cpp (L0: E01)
+extern float camp_float_array[30];   // src/gameclasses/Party.cpp: each kind of land's camp risk
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
 #include "data/weapondb.h"
@@ -886,6 +887,34 @@ void CheckSweep3Fixes() {
         u32 exp = c->EXP->total;
         u32 level = CharStats::getBase(c->Stats, STAT_LV);
         drop(c);
+        // the sweep of December 22: a Stealth potion (number 16) through the save; one of two Rings of Healing taken off
+        c = make();
+        c->Skills->SkillBase[SKILL_Stealth] = c->Skills->SkillModded[SKILL_Stealth] = 2;
+        Entity::ApplyPotionEffect(c, POTION_STEALTH, 0, HOURS(2));
+        s32 stealth0 = c->Skills->getModdedSkill(SKILL_Stealth);
+        memset(buf, 0, sizeof buf);
+        SaveParty::Init(&sav, buf);
+        Port_SaveSheetEffects(&sav, c, c);
+        SaveParty::Init(&sav, buf);
+        b = SaveParty::LoadCharSheet(&sav);
+        if (b->potionEffects) FREE(b->potionEffects, __LINE__);
+        Port_LoadSheetEffects(&sav, b);
+        s32 stealth1 = b->Skills->getModdedSkill(SKILL_Stealth);
+        int stealths = 0, potions1 = 0;
+        for (int i = 0; i < POTION_FXMAX; i++)
+            if (b->potionEffects[i]) {
+                potions1++;
+                stealths += b->potionEffects[i]->ID == POTION_STEALTH && b->potionEffects[i]->timer == HOURS(2);
+            }
+        drop(b);
+        drop(c);
+        c = make();
+        for (int i = 0; i < 2; i++) Entity::EquipGear(c, 0x0C1F, NULL);
+        unequip(c, 0x0C1F);
+        bool ringStays = Entity::HasSpellEffect(c, SpellInd_Photosynthesis);
+        unequip(c, 0x0C1F);
+        bool ringEnds = !Entity::HasSpellEffect(c, SpellInd_Photosynthesis);
+        drop(c);
         u32 usedEnd = get_memUsed();   // (before the flag table goes)
         clear_gamestatefunnel();
         // A-04: the Acid Flask's text
@@ -909,6 +938,10 @@ void CheckSweep3Fixes() {
         Check(hpLoaded <= hpSaved + 5 && hpLoaded < hpMax,
               "sweep 3 B-05: saved wounded with the Ring of Healing on at %u HP, loaded at %u of %u (the ROM: full)", hpSaved,
               hpLoaded, hpMax);
+        Check(stealths == 1 && potions1 == 1 && stealth1 == stealth0 && ringStays && ringEnds,
+              "sweep of December 22: a Stealth potion lasts through a save (%d of %d effects, Stealth %d, saved %d); one of two "
+              "Rings of Healing taken off leaves the other's spell (%d), the second ends it (%d)",
+              stealths, potions1, stealth1, stealth0, ringStays, ringEnds);
         Check(exp == 0xFFFFFF && level == 40, "sweep 3 B-06: experience held at %u (24 bits), level %u", exp, level);
         Check(acid && usedEnd == used0, "sweep 3 A-04: the Acid Flask's text says it lowers Protection (\"%s...\"); freed again (%d bytes left)", acidText, (int)(usedEnd - used0));
     });
@@ -1505,6 +1538,22 @@ void CheckEnhancements() {
                      Port_HuntTier(11, true) == 7 && Port_HuntTier(20, false) == 3 && Port_HuntTier(21, true) == 9 &&
                      Port_HuntTier(40, false) == 4;
         Check(tiers, "Q37: HUNT's tiers: level 1-5 tier 0 (or 5), 6-10 1 (6), 11-15 2 (7), 16-20 3 (8), above 20 4 (9)");
+        // The sweep of December 22: wherever the party can camp, the camp ambush table has monsters (terrain 27, where the
+        // desert begins, lies past its end)
+        int lands = 0, past = 0;
+        std::string empty;
+        for (u32 t = 0; t < 30; t++) {
+            if (!(camp_float_array[t] > 0.0f)) continue;
+            lands++;
+            past += t >= 27;
+            monsterpartyEntry rows[20];
+            RomCopy::Copy(rows, (void*)((uintptr_t)ROM_PTR(u8, campAmbushTable_OFFSET) + Port_CampTableRow(t) * 80), sizeof rows, 1, __FILE__, __LINE__);
+            for (int i = 0; i < 20; i++)
+                if (EntityCannotFight(Port_Swap16(rows[i].enemyID)) || rows[i].min < 1 || rows[i].max < rows[i].min || rows[i].max > 6)
+                    empty += " " + std::to_string(t) + ":" + std::to_string(i / 2);
+        }
+        Check(lands == 14 && past == 1 && empty.empty(), "the camp ambush table has monsters for each of the %d kinds of land the party can camp in (%d past the "
+              "table's end, the desert's edge); without:%s", lands, past, empty.empty() ? " none" : empty.c_str());
         Check(ok1 && ok2 && ok3 && !bad && Port_CartTownCount() == 6,
               "Q36: fares: Gwernia-Erromon 100 gold 3 hours; Erromon-Ugarit at Merchant 3 153 gold (15 off) 5 hours; "
               "Gwernia-Talewok at Merchant 9 35 gold (30 off, the limit); no fare to the same town or a seventh");

@@ -63,8 +63,8 @@ void SetBorgListing(void* listing, void* files) {
     borgTotal = header[0];
     ALLOCS(gBorgpointers, header[0] * sizeof(borgHeader*), 266);
     N64memset(gBorgpointers, 0, header[0] * sizeof(borgHeader*));
-    ALLOCS(gBorgBytes, header[0], 269);
-    N64memset(gBorgBytes, 0, header[0]);
+    ALLOCS(gBorgBytes, header[0] * sizeof(*gBorgBytes), 269);
+    N64memset(gBorgBytes, 0, header[0] * sizeof(*gBorgBytes));
     N64memset(borg_mem, 0, sizeof(borg_mem));
     N64memset(borg_count, 0, sizeof(borg_count));
 }
@@ -231,7 +231,7 @@ void PrintBorgMemory() {
 }
 
 // Return how many users file `index` has.
-s8 get_borg_index_count(s32 index) {
+s16 get_borg_index_count(s32 index) {
     return gBorgBytes[index];
 }
 
@@ -318,8 +318,12 @@ u8 InitBorgTexture(Borg1Header* header, Borg1Data* texture) {
         memcpy(header->bitmapB, header->dat->bmp, size);
         header->dat->bmp = header->bitmapA8;
         // a private copy from now on
-        gBorgpointers[header->head.index] = NULL;
-        gBorgBytes[header->head.index] = 0;
+        // PORT FIX: a copy loaded as a private one has the index -1 already: the original then cleared the entry before
+        // the first of both tables (the heap's own marks around them)
+        if (header->head.index != -1) {
+            gBorgpointers[header->head.index] = NULL;
+            gBorgBytes[header->head.index] = 0;
+        }
         header->head.index = -1;
         header->head.unk = 0;
     } else {
