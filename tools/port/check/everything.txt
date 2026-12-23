@@ -24,6 +24,7 @@ script menus
 # the bug fixes (docs/BUGS.md)
 script ending
 script gameover
+script new-game-again
 script gravity-archer
 script gravity-held
 script hollow-pillar

@@ -1,6 +1,6 @@
 # The scripts of the fixes from test sweep 7 (2026-12-23; docs/CHECK_EVERYTHING.md): `check-everything.bat sweep7`,
 # `ship-of-amann --check-everything sweep7`. The data check and each script written or changed for one of those fixes,
-# the newest fixes first: about 45 minutes on Windows, for a look after a change to them (everything.txt, the full list,
+# the newest fixes first: about half an hour on Windows, for a look after a change to them (everything.txt, the full list,
 # before a build goes out). The format is everything.txt's; every script here is on it too.
 data
 
@@ -32,6 +32,7 @@ script no-return
 script last-battle
 script ending
 script gameover
+script new-game-again
 script hold-spell
 script spell-escape
 script first-turn-self

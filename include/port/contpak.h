@@ -53,4 +53,5 @@ bool Port_ContPakPresent();           // a pak is plugged into port 1
 const u8* Port_ContPakImage();        // its 32 KB (check mode)
 u8* Port_ContPakImageForCheck();      // the same, writable (check mode: to damage it on purpose)
 int Port_ContPakWrites();             // how many times the file has been written (check mode)
+void Port_ContPakHeldForCheck(bool held);   // the pak's file can't be opened, as when another program holds it (check mode)
 int Port_ContPakFreePages();          // N10: the free pages (up to 492; the game's u8 counters stop at 255)

@@ -343,6 +343,9 @@ static std::string KeepBad(const std::string& path) {
     return kept;
 }
 
+static bool sHeldForCheck = false;   // (check mode) the file can't be opened, as when another program holds it
+void Port_ContPakHeldForCheck(bool held) { sHeldForCheck = held; }
+
 static bool OpenPak(int which, const std::string& path, std::string* why) {
     int before = gSelected;
     gSelected = which;
@@ -356,7 +359,7 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
         // (a virus scanner or a sync program may hold the file for a moment: up to a second is waited; one that stays closed to
         // us is left as it is, and the game sees no Controller Pak, rather than taken for a new, empty pak)
         bool opened = false;
-        for (int tries = 0; tries < 20 && !opened; tries++) {
+        for (int tries = 0; tries < 20 && !opened && !sHeldForCheck; tries++) {
             std::ifstream in(path, std::ios::binary);   // (closed before the file may be renamed below: Windows refuses to rename an open file)
             if (in) {
                 bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
@@ -433,6 +436,7 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
     for (size_t i = 0; i < kContPakBytes && blank; i++) blank = Img()[i] == 0;
     if (blank) {
         Format();
+        gPak.disk = gPak.bytes;   // (what a failed write goes back to: the new pak, not the file's zeros, which no save fits in)
         return true;
     }
     // N10: a one-bank pak (the port's own before N10, or an emulator's 32 KB pak, or an emulator's 128 KB
@@ -491,7 +495,14 @@ void Port_ContPakRefresh() {
     int writes = gPak.writes;
     std::string path = gPak.path, why;
     Port_Log("Controller Pak: %s was changed by another program: read again", path.c_str());
-    if (!OpenPak(gSelected, path, &why)) Port_Log("Controller Pak: %s", why.c_str());
+    PakFile was = gPak;
+    if (!OpenPak(gSelected, path, &why)) {
+        // the program that changed it still holds it (a sync or backup program, a virus scanner): the pak in memory stays, and
+        // the next look reads the file again. (Without it the pak was gone until the game was started again: no autosave, and
+        // no Controller Pak on the save pages.)
+        Port_Log("Controller Pak: %s can't be read now (another program is using it?): the pak in memory is kept, and the file is read again at the next look", path.c_str());
+        gPak = was;
+    }
     gPak.writes = writes;
 }
 

@@ -6,6 +6,7 @@
 #include "check_report.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -396,6 +397,38 @@ void CheckContPak(const std::string& dir) {
         bool cutPak = Port_ContPakOpen(cut.string(), &why) && Controller::GetPFSERR(0) == 0 && Controller::GetPakSaveState(&noteState, 0, 0) == 0 &&
                       FreePages() == 464 && NewSave("B", kSave, &inCut) == 0;
         Check(cutPak, "a four-bank pak cut to its first 32 KB: note A is still there, 464 pages free, and a second save fits");
+
+        // the sweep of December 23: an all-zero pak (a new pak in memory) whose first write fails: the pak goes back to the new
+        // pak, not to the file's zeros, which no save fits in (no save could be made for the rest of the session)
+        fs::path zf = base / "zerofail" / "pak.mpk";
+        fs::create_directories(zf.parent_path(), ec);
+        WriteFile(zf, std::vector<u8>(131072, 0));
+        u8 z1 = 0xFF;
+        bool zOpen = Port_ContPakOpen(zf.string(), &why) && Controller::GetPFSERR(0) == 0 && FreePages() == 492;
+        fs::create_directories(zf.string() + ".tmp", ec);   // (a folder where the write's temporary file goes: the write fails)
+        bool zFailed = NewSave("A", kSave, &z1) != 0;
+        fs::remove(zf.string() + ".tmp", ec);
+        bool zAgain = Controller::GetPFSERR(0) == 0 && NewSave("A", kSave, &z1) == 0 && FreePages() == 464 && fs::file_size(zf) == 131072;
+        Check(zOpen && zFailed && zAgain, "an all-zero pak whose first write fails: the next save fits (the pak in memory is the new pak, not the file's zeros)");
+
+        // the file changed by another program that still holds it when the game reads it again (a sync or backup program putting
+        // an older copy back): the pak in memory stays (it was gone until the game was started again: no autosave, no Controller
+        // Pak on the save pages), and the next look reads the file
+        fs::path rf = base / "refresh" / "pak.mpk";
+        u8 r1 = 0xFF, r2 = 0xFF;
+        bool rOpen = Port_ContPakOpen(rf.string(), &why) && Controller::GetPFSERR(0) == 0 && NewSave("A", kSave, &r1) == 0;
+        std::vector<u8> older = ReadFile(rf);   // (note A alone)
+        rOpen = rOpen && NewSave("B", kSave, &r2) == 0;
+        WriteFile(rf, older);
+        fs::last_write_time(rf, fs::last_write_time(rf, ec) + std::chrono::seconds(5), ec);
+        Port_ContPakHeldForCheck(true);
+        Port_ContPakRefresh();
+        bool rKept = Port_ContPakPresent() && Controller::GetPakSaveState(&noteState, r2, 0) == 0;
+        Port_ContPakHeldForCheck(false);
+        Port_ContPakRefresh();
+        bool rRead = Port_ContPakPresent() && Controller::GetPakSaveState(&noteState, r1, 0) == 0 &&
+                     Controller::GetPakSaveState(&noteState, r2, 0) == PFS_ERR_INVALID && NewSave("C", kSave, &r2) == 0;
+        Check(rOpen && rKept && rRead, "the file changed and still held by another program when it is read again: the pak in memory stays, and the next look reads the file");
 
         // ---- O2: the autosaves' own pak, selected apart from the player's ----
         fs::path normal = base / "two-normal.mpk", autoPak = base / "two-auto.mpk";

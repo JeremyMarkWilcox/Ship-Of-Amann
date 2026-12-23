@@ -1,0 +1,32 @@
+# A new game begun after another one in the same run starts clean. The title can be reached from a game since the ending and
+# the Game Over play (the credits, a lost battle): the maps' explored rooms were still the last game's, and the new game's
+# saves kept them. Here: a new game's state noted, a room of Ehud's Tower seen (marked on the tower's map), a battle lost,
+# New Game from the title: the state is a new game's again (the wind is rolled anew). About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\new-game-again.txt
+
+skip-splash
+start-game
+battles off
+press-until popup 0 B every 20 timeout 300
+wait 120
+state-dump new-game-again            # a new game, the program's first
+warp 12 15 1 8.9 8.9                 # Ehud's Tower, the room under the trapdoor
+wait 120
+press-until popup 0 B every 20 timeout 300
+walk-to 6.4 7.7 within 1 timeout 300
+wait 60
+encounter GiantRat                   # a battle lost: the death scene, the title
+wait-until game 2 timeout 600
+wait 120
+lose-battle
+wait-until game 12 timeout 3000
+press-until game 15 A every 30 timeout 9000
+wait 60
+start-game                           # New Game
+battles off
+press-until popup 0 B every 20 timeout 300
+wait 120
+state-compare new-game-again ignore weather.
+expect party 1
+expect-standing
+quit

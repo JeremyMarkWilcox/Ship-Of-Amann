@@ -21,6 +21,7 @@
 #include "audio/SFX.h"
 #include "world/world.h"
 #include "port/enhance.h"   // PORT (N10)
+#include "world/MiniMap.h"   // PORT FIX: a new game's maps (set_title_screen)
 
 // PORT: declared before use (defined below)
 void start_intermediate_game();
@@ -75,7 +76,17 @@ void flycam_func() {
 }
 
 // Open the title screen: the title menu and the first flycam scene.
+// PORT FIX: the maps' explored rooms live in the game's own tables, which only a load sets: a new game begun after another
+// one (the title reached from a game: the credits, a lost battle) started with the last game's rooms explored. The tables as
+// the program's start left them are kept the first time the title opens, and put back for a new game.
+static u8 sPortFreshMinimap[64];
+static bool sPortFreshMinimapKept = false;
+
 void set_title_screen() {
+    if (!sPortFreshMinimapKept) {
+        MiniMap_Save(sPortFreshMinimap);
+        sPortFreshMinimapKept = true;
+    }
     Controller::GetDelay(0);
     flycam_flag = false;
     gGlobals.delta = 0.0;
@@ -220,6 +231,7 @@ void TitleScreenInput() {
             case IntroM_NewGame:
                 Port_EnhanceNewGame();   // PORT (N10): this game's settings from the title's new-game choices
                 Port_FirmPlacesForget();   // PORT FIX: (PlayerData.h)
+                if (sPortFreshMinimapKept) MiniMap_Load(sPortFreshMinimap);   // PORT FIX: no rooms of the last game (above)
                 gGlobals.screenFadeMode = ScreenFade_Out;
                 title->gameStartOption = 1;
                 gGlobals.screenFadeSpeed = 0.05f;
