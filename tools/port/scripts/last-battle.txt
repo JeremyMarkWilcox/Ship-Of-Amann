@@ -1,0 +1,131 @@
+# The save before the last battle (port/last_battle.h): in the courtyard of Gwernia Castle, while Sheridan waits, each
+# autosave is also kept in a sixth file outside the ring of five. Then the ring goes round and the kept one stays; with
+# ONE-WAY WARNING the last battles ask first (Stay: the party walks away); the guard room's door, which leads right into
+# Sheridan's scene, saves before it opens; the two battles, the ending, the credits, the title; Continue is back at the
+# guard room's door, the battle not fought, and the castle's gate lets the party out into the world; the Autosaves page
+# lists the kept one last and loads it. Screenshots last-battle-01-question, -02-autosaves (build/dev44/screens/).
+# About five and a half minutes, two of them the credits.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\last-battle.txt
+
+skip-splash
+start-game
+battles off
+god on
+press-until popup 0 B every 20 timeout 300
+expect last-battle-save 0
+flag 98 on                               # the King has let them go: the castle's gate opens
+flag 595 on                              # the last chapter: the party is back at the castle, Sheridan waits
+warp 4 9 7 22.8 51                       # the hall, by the stairs' door to the courtyard
+wait 120
+press-until popup 0 B every 20 timeout 300
+use 12
+wait-until cell 101 timeout 900
+wait 240
+expect autosaves 1                       # coming in: an autosave, in the ring and kept
+expect last-battle-save 2
+where in the courtyard
+use 6                                    # back out to the hall
+wait-until cell 907 timeout 900
+wait 240
+expect autosaves 2
+autosave due                             # five more in the hall: the ring has gone round, the courtyard's own is gone
+wait 60
+autosave due
+wait 60
+autosave due
+wait 60
+autosave due
+wait 60
+autosave due
+wait 60
+expect autosaves 7
+expect last-battle-save 2                # the kept one is where it was
+
+enhance no-return warn                   # ONE-WAY WARNING: Sheridan's scene asks first
+warp 4 1 1 46 47
+wait 120
+place 52 0.5 46.5                        # a step into his spot
+wait-until popup 2 timeout 300
+screenshot last-battle-01-question
+press DDown                              # Stay
+wait 30
+press A
+wait 60
+expect game 1
+press-until popup 0 B every 20 timeout 300
+walk-to 46 47 within 1 timeout 900       # and away
+wait 60
+expect game 1
+expect flag 597 off
+enhance no-return original
+
+warp 4 3 9 4.5 4.0                       # the guard room
+wait 120
+use 0                                    # its door: saved, then right into the scene
+wait-until game 12 timeout 900
+expect last-battle-save 2
+press-until game 2 A every 20 timeout 9000
+wait 120
+skip on
+win-battle
+wait-until game 12 timeout 9000
+skip off
+press-until game 2 A every 20 timeout 12000
+wait 120
+skip on
+win-battle
+wait-until game 12 timeout 9000
+skip off
+press-until game 14 A every 20 timeout 15000    # the King's last words, the ending
+skip on
+wait-until game 19 timeout 30000                # the credits
+skip off
+wait-until game 15 timeout 30000                # the title
+press-until title 1 Start every 90 timeout 3000
+wait 120
+expect continue 102                      # Continue: the one kept (the autosaves' second file)
+press A
+wait-until game 1 timeout 6000
+wait 240
+where continued
+expect region 4
+expect cell 309                          # the guard room, before the door
+expect flag 595 on
+expect flag 597 off
+warp 4 9 7 33 21                         # the castle's gate: open
+wait 120
+use 11
+wait-until region 0 timeout 900
+wait 240
+expect-standing
+where outside
+
+press Start                              # the Autosaves page
+wait-until game 8 timeout 300
+press-until pause 0 L every 90 timeout 600
+wait 60
+press DDown                              # Load Game, Save Game, Autosaves
+wait 30
+press DDown
+wait 30
+press A
+wait-until options 3 timeout 300
+wait 120
+press DRight for 5                       # past the ring's five
+wait 60
+press DRight for 5
+wait 60
+press DRight for 5
+wait 60
+press DRight for 5
+wait 60
+press DRight for 5
+wait 60
+screenshot last-battle-02-autosaves
+press A
+wait-until game 1 timeout 900
+wait 240
+expect region 4
+expect cell 309
+expect flag 597 off
+quit

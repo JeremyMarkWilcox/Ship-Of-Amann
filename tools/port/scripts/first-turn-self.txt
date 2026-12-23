@@ -12,8 +12,10 @@ encounter Goblin Goblin
 wait-until game 2 timeout 600
 wait-until combat 24 timeout 6000    # a goblin walked up, couldn't reach him, and ends its turn
 lose-battle
-press-until game 1 A every 60 timeout 9000   # the defeat's scene, then the map again
+press-until game 15 A every 60 timeout 9000   # the defeat's scene, then the title
 wait 60
+start-game
+battles off
 hp 0 255
 skill 0 Wizard 10
 stat 0 INT 30

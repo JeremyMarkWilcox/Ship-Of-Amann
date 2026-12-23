@@ -58,6 +58,8 @@ class ControllerPakSliders: public WidgetSaveFile {
     Color32 childCol;
     WidgetBorg8 *arrows;
     WidgetClipText* moreFiles;   // PORT (N10c): the "More Files" label left of the arrow, above the picture
+    bool kept;                   // PORT: the autosave from before the last battle (port/last_battle.h): says so
+    WidgetClipText* keptLabel;   // PORT: "Before the last battle", above the name
     ControllerPakSliders(SaveDatPointers *dat,s16 *bounds,Color32 *color);
     ~ControllerPakSliders();
     void Free();

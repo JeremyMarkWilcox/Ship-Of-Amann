@@ -1,5 +1,6 @@
 // PORT (stage N2, Q18): ONE-WAY WARNING. See include/port/no_return.h.
 #include "port/no_return.h"
+#include "port/last_battle.h"
 #include "port/enhance.h"
 #include "port/port_log.h"
 #include "globals.h"
@@ -33,6 +34,7 @@ const OneWay kOneWays[] = {
     { VOXEL_Teleporter, 0, 5, 22, "beacha", 0, 5031, kChaos },   // the later trips
     { VOXEL_Dialouge, 0, 0, 0, NULL, 1057, 5088, kNamer },   // the voyage to the Namer's Isle (scene 1057)
     { VOXEL_Teleporter, 0, 1, 22, "beach", 0, 5088, kNamer },
+    { VOXEL_Dialouge, 0, 0, 0, NULL, PORT_LAST_BATTLE_SCENE, 0, NULL },   // Sheridan: the last battles, the ending (its text: port/last_battle.h)
 };
 
 voxelObject* sAsking = NULL;    // the teleporter the box is about
@@ -112,7 +114,7 @@ bool Port_NoReturnHold(voxelObject* v) {
     char name[32];
     Port_Log("one-way warning: asking (%s)", NameOf(v, name));
     Color32 color = { 0xE1, 0xFF, 0xE1, 0xFF };   // the trap menu's light green
-    WidgetChoiceDia* menu = new WidgetChoiceDia(2, w->text, 180, &color, &color, 0, 10, 0);   // (no B: an answer is needed)
+    WidgetChoiceDia* menu = new WidgetChoiceDia(2, w->text ? w->text : Port_LastBattleText(), 180, &color, &color, 0, 10, 0);   // (no B: an answer is needed)
     BaseWidget* goOn = WTextSafe("Go on");
     goOn->AButtonFunc = GoOn;
     menu->AppendScrollMenu(goOn);

@@ -22,6 +22,7 @@ The biggest changes. Each is described in full further down.
 **New on the menus:**
 - **HUNT** under CAMP: a camp that always finds a battle, without an ambush's disadvantage. Win it and you rest. If your best Ranger's roll works (it costs them Stamina, as in an ambush), you creep up on the monsters and they start the fight facing away.
 - **Continue** on the title loads your newest save; **Quit Game** is on the title and in the pause menu.
+- **Play on after the ending:** after the credits, Continue puts you back just before the last battle, with everything you had. Turn round, travel, train, and come back stronger.
 - **The controls panel:** View on the pad or Tab on the keyboard shows the current screen's controls, with your bindings.
 
 **Controls and camera:**
@@ -161,7 +162,7 @@ Twenty-three settings change how the game plays or what it shows; each starts at
 | ENEMY TURNS | ORIGINAL, FAST, FASTER | Enemies' turns and the pauses between turns at 1.5x or 2x |
 | BATTLE FADES | ORIGINAL, SHORT | The fades into and out of battle at 3x |
 | CUTSCENE SPEED | ORIGINAL, FAST, FASTER | A scene's camera pans, gestures and walks at 1.5x or 2x; reading time unchanged |
-| ONE-WAY WARNING | ORIGINAL, WARN | Asks before Shamsuk's Tower and the voyages from Port Saiid, places you can't come back from |
+| ONE-WAY WARNING | ORIGINAL, WARN | Asks before Shamsuk's Tower and the voyages from Port Saiid, places you can't come back from, and before the last battle, which ends the story |
 | PRICE DETAILS | ORIGINAL, SHOWN | A line under a shop's price says what your Merchant skill did (or that you're too tired to haggle) |
 | SKILL DETAILS | ORIGINAL, WITH NUMBERS | Each skill's description shows what it actually does, with the numbers |
 | THIEF HIT BONUS | ORIGINAL, FROM BEHIND | A bug fix: the bonus applies only when striking from behind, as its description says |
@@ -188,6 +189,7 @@ You get 16 save slots instead of 4, autosaves that never touch your own saves, a
 - **16 save slots.** The Controller Pak is a file next to the game (`saves/controller-pak-1.mpk`) with room for 16 saves. The Save page shows how many are free ("Create New Save: 12 of 16 free"), and "More Files" arrows page through them. An older or emulator pak is enlarged the first time it opens, and the original file is kept as `.bak`.
 - **A backup on every write.** The previous pak is kept as `controller-pak-1.mpk.bak`. If the pak is damaged at start-up, the backup is used and the damaged file is kept as `.bad` for a bug report.
 - **Autosaves.** After every battle, through every door, and at least every 10 minutes of play, the game saves to its own file, `saves/autosave-pak.mpk`. It keeps the last 5. They are never written into your own saves, so a bad autosave can't cost you a game. Load them from **Autosaves**, on the title screen after Load Game and in the pause menu after Save Game, newest first. AUTOSAVING shows in the top-right corner while it saves. It never saves mid-battle or mid-conversation, which the game can't do either. There is no setting: if you don't want them, don't load them.
+- **Before the last battle.** The autosave made in the castle courtyard, just before the last battle, is also kept apart from the five, until a party stands there again. The castle gate is open, so you can travel on and come back later. The Autosaves page lists it last.
 - **A sharp picture of each save.** The Load and Save pages show the whole screen as it was when you saved, sharp, instead of the N64's tiny blurred picture of its middle. The pictures are kept in `saves/pictures/`; the save files themselves are unchanged, and saves made before this version show their old picture.
 - **Each game keeps its own settings**, as in Enhancements above.
 - **Continue** starts the title's menu when you have a save: it loads your newest save, yours or an autosave. Saves made with this version record when they were made; older saves count as older than those.

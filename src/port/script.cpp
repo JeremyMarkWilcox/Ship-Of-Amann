@@ -56,7 +56,7 @@ enum class Op {
     HeapPoison,   // (the test audit, B83)
     Mouse   // (U45, Q48)
 };
-enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection, ShopSwitches, Marker };
+enum class What { App, Game, Title, Pause, Options, Widgets, Combat, Music, Effects, Filter2D, Picture, Party, Line, Gold, Region, Cell, Quit, Continue, Controls, Aura, Guide, Popup, Turns, Action, Answers, AnswerState, Box, Shop, Trainer, MenuJob, Pointer, Master, MenuPick, MenuFresh, MenuList, Member, Weapon, Calendar, Target, ShopEquips, InvSection, ShopSection, SellSection, SkillSection, ShopSwitches, Marker, LastBattleSave };
 
 struct Command {
     Op op;
@@ -138,6 +138,7 @@ bool ParseWhat(const std::string& s, What* w) {
     else if (s == "region") *w = What::Region;   // N2: the map region (mapDatA; -1: no game)
     else if (s == "quit") *w = What::Quit;
     else if (s == "continue") *w = What::Continue;
+    else if (s == "last-battle-save") *w = What::LastBattleSave;   // the autosave kept from before the last battle: its note + 1 (0: none)
     else if (s == "guide") *w = What::Guide;   // V1: the first current main step (1-46; 0: none or the guide off)
     else if (s == "popup") *w = What::Popup;   // the story tour: what holds the map paused (0 nothing, 1 a text popup; port/tools.h)
     else if (s == "turns") *w = What::Turns;   // the battle tour: rounds `turns` has left (0 done or none)
@@ -191,6 +192,7 @@ int StateOf(What w, const Port_GameStatus& st) {
     case What::Cell: return Port_ToolsCell();
     case What::Quit: return Port_QuitCount();
     case What::Continue: return Port_ContinueScriptValue();
+    case What::LastBattleSave: return Port_AutosaveKeptFile() + 1;
     case What::Controls: return Port_ControlsOpenPage();
     case What::Aura: return Port_ToolsSenseAuraOpen();
     case What::Guide: return Port_GuideFirstMain();
@@ -223,7 +225,7 @@ int StateOf(What w, const Port_GameStatus& st) {
     return -1;
 }
 const char* WhatName(What w) {
-    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section", "shop-switches", "marker"};
+    static const char* const kNames[] = {"app", "game", "title", "pause", "options", "widgets", "combat", "music", "effects", "filter2d", "picture", "party", "line", "gold", "region", "cell", "quit", "continue", "controls", "aura", "guide", "popup", "turns", "action", "answers", "answer", "box", "shop", "trainer", "menujob", "pointer", "master", "menu-pick", "menu-fresh", "menu-list", "member", "weapon", "calendar", "target", "shop-equips", "inv-section", "shop-section", "sell-section", "skill-section", "shop-switches", "marker", "last-battle-save"};
     return kNames[(int)w];
 }
 

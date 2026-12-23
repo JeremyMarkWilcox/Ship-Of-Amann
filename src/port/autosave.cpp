@@ -1,5 +1,6 @@
 // PORT (stage O, O2): the autosave. See include/port/autosave.h.
 #include "port/autosave.h"
+#include "port/last_battle.h"
 #include "port/contpak.h"
 #include "port/boot.h"
 #include "port/port_log.h"
@@ -28,6 +29,9 @@ const char* sPending = nullptr;   // the trigger waiting for the player to be wa
 int sSettle = 0;                  // walking reads since the trigger
 int sShow = 0;                    // reads the indicator stays up
 int sCount = 0;
+int sKeep = 0;                    // reads left for the save asked for at the last battle's door to be made (0: none asked)
+bool sKeptNow = false;            // the save before the last battle is this visit's
+int sAway = 0;                    // walking reads outside the courtyard since it was made
 std::chrono::steady_clock::time_point sLast;   // the last autosave (or the run's start)
 bool sLastSet = false;
 // The autosave pak's label (page 0's first 32 bytes): [0] 'A' once the ring has been written, [1] the next slot 0..4.
@@ -39,9 +43,11 @@ bool Walking() {
            TerrainPointer && gGlobals.screenFadeMode == ScreenFade_None && !dialougemode_pointer;
 }
 
-// Our files on the selected pak: `slots[i]` = the pak index holding ring slot i ("1".."5"), or -1.
-void FindSlots(int slots[PORT_AUTOSAVE_RING]) {
-    for (int i = 0; i < PORT_AUTOSAVE_RING; i++) slots[i] = -1;
+const int kFiles = PORT_AUTOSAVE_RING + 1;   // the ring's and the one kept apart
+
+// Our files on the selected pak: `slots[i]` = the pak index holding slot i ("1".."5" the ring, "6" the kept one), or -1.
+void FindSlots(int slots[kFiles]) {
+    for (int i = 0; i < kFiles; i++) slots[i] = -1;
     for (u8 i = 0; i < 16; i++) {
         fileState_aidyn f;
         memset(&f, 0, sizeof f);
@@ -49,46 +55,60 @@ void FindSlots(int slots[PORT_AUTOSAVE_RING]) {
         Pfs2xCheck(err, Controller::GetPakSaveState(&f, i, 0));
         if (err || f.comp_code != THQCompCode || f.game_code != AidynGameCode) continue;
         int d = f.ext_name[0] - '1';
-        if (d >= 0 && d < PORT_AUTOSAVE_RING && f.ext_name[1] == 0) slots[d] = i;
+        if (d >= 0 && d < kFiles && f.ext_name[1] == 0) slots[d] = i;
     }
 }
 
-bool Write(const char* why) {
+// The record `n64` (the N64's order) as slot `slot`'s file on the selected pak, over the one there; `thumb`: its picture.
+bool WriteSlot(int slot, SaveDatStruct* n64, const void* thumb) {
+    int slots[kFiles];
+    FindSlots(slots);
+    u8 err = 0;
+    if (slots[slot] >= 0) {   // the ring's oldest (or the last kept one): written over
+        Port_SavePictureForgetFile((u8)slots[slot], thumb);   // (U107, S5-E2) its picture goes with it
+        Pfs2xCheck(err, Controller::ErasePakSave((u8)slots[slot], 0));
+        if (err) { Port_Log("autosave: erase of slot %d failed (pfs %d)", slot + 1, err); return false; }
+    }
+    char ext[4] = { (char)('1' + slot), 0, 0, 0 };
+    u8 file = 0;
+    err = Controller::NewPakSave(&file, "AUTOSAVE", ext, THQCompCode, AidynGameCode, sizeof(SaveDatStruct), 0);
+    if (err) { Port_Log("autosave: new file for slot %d failed (pfs %d)", slot + 1, err); return false; }
+    Pfs2xCheck(err, Controller::WritePakSave((u8*)n64, file, 0, sizeof(SaveDatStruct), 0));
+    if (err) { Port_Log("autosave: write of slot %d failed (pfs %d)", slot + 1, err); return false; }
+    return true;
+}
+
+// `ring`: the ring's next file; `keep`: the one kept apart as well.
+bool Write(const char* why, bool ring, bool keep) {
     int before = Port_ContPakSelected();
     Port_ContPakSelect(PORT_PAK_AUTO);
     bool ok = false;
     do {
         if (!Port_ContPakPresent()) { Port_Log("autosave: no autosave pak"); break; }
-        int next = Port_ContPakLabelByte(kLabelMark) == 'A' ? Port_ContPakLabelByte(kLabelNext) % PORT_AUTOSAVE_RING : 0;
-        int slots[PORT_AUTOSAVE_RING];
-        FindSlots(slots);
-        u8 err = 0;
-        if (slots[next] >= 0) {   // the ring's oldest: written over
-            Port_SavePictureForgetFile((u8)slots[next], nullptr);   // (U107, S5-E2) its picture goes with it
-            Pfs2xCheck(err, Controller::ErasePakSave((u8)slots[next], 0));
-            if (err) { Port_Log("autosave: erase of slot %d failed (pfs %d)", next + 1, err); break; }
-        }
         // the record, as the Save page makes it (the picture: the frame just drawn)
         QuestData::TakeSnapshot();
         CRCTable::Init();
         static SaveDatStruct save;
         QuestData::InitSaveFile(&save);
         QuestData::FreeSnapshot();   // (else the pause menu's own picture would be skipped: TakeSnapshot is once)
-        char ext[4] = { (char)('1' + next), 0, 0, 0 };
-        u8 file = 0;
-        err = Controller::NewPakSave(&file, "AUTOSAVE", ext, THQCompCode, AidynGameCode, sizeof(SaveDatStruct), 0);
-        if (err) { Port_Log("autosave: new file for slot %d failed (pfs %d)", next + 1, err); break; }
         static SaveDatStruct n64;
         n64 = save;
         Port_SaveSwapOrder(&n64);
-        Pfs2xCheck(err, Controller::WritePakSave((u8*)&n64, file, 0, sizeof(SaveDatStruct), 0));
-        if (err) { Port_Log("autosave: write of slot %d failed (pfs %d)", next + 1, err); break; }
-        Port_ContPakSetLabelByte(kLabelMark, 'A');
-        Port_ContPakSetLabelByte(kLabelNext, (u8)((next + 1) % PORT_AUTOSAVE_RING));
-        sCount++;
-        Port_Log("autosave: %s: slot %d of %d (%s, play time %d, at (%.1f, %.1f))", why, next + 1, PORT_AUTOSAVE_RING,
-                 save.headerDat.name, save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
-        ok = true;
+        if (ring) {
+            int next = Port_ContPakLabelByte(kLabelMark) == 'A' ? Port_ContPakLabelByte(kLabelNext) % PORT_AUTOSAVE_RING : 0;
+            if (!WriteSlot(next, &n64, save.screenshot)) break;
+            Port_ContPakSetLabelByte(kLabelMark, 'A');
+            Port_ContPakSetLabelByte(kLabelNext, (u8)((next + 1) % PORT_AUTOSAVE_RING));
+            sCount++;
+            Port_Log("autosave: %s: slot %d of %d (%s, play time %d, at (%.1f, %.1f))", why, next + 1, PORT_AUTOSAVE_RING,
+                     save.headerDat.name, save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
+            ok = true;
+        }
+        if (keep && WriteSlot(PORT_AUTOSAVE_KEPT, &n64, save.screenshot)) {
+            sKeptNow = ok = true;
+            Port_Log("autosave: before the last battle: kept apart (%s, play time %d, at (%.1f, %.1f))", save.headerDat.name,
+                     save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
+        }
     } while (false);
     Port_ContPakSelect(before);
     return ok;
@@ -103,10 +123,20 @@ void Port_AutosaveRequest(const char* why) {
 void Port_AutosaveTick(u16 buttons) {
     if (sShow > 0) sShow--;
     if (buttons & 0x1000) sShow = 0;   // Start: the pause menu shows the last frame drawn; the note must not be in it
+    if (sKeep > 0) {   // the last battle's door waits for its save (not for long: a pak that can't be written never holds it)
+        sKeep--;
+        if (Walking()) {
+            sKeep = 0;
+            sAway = 0;
+            if (Write("the last battle", false, true)) sShow = 120;
+        }
+        return;
+    }
     if (!Walking()) {
         if (sPending) sSettle = 0;   // (a door's pending save waits for the fade-in; a battle's for the map)
         return;
     }
+    if (sKeptNow && (sAway = Port_LastBattleHere() ? 0 : sAway + 1) > 120) sKeptNow = false;   // (gone elsewhere since)
     auto now = std::chrono::steady_clock::now();
     if (!sLastSet) { sLast = now; sLastSet = true; }
     const char* why = nullptr;
@@ -120,7 +150,26 @@ void Port_AutosaveTick(u16 buttons) {
     sPending = nullptr;
     sSettle = 0;
     sLast = now;
-    if (Write(why)) sShow = 120;   // (two seconds)
+    if (Write(why, true, Port_LastBattleKeeps())) sShow = 120;   // (two seconds)
+}
+
+void Port_AutosaveKeep() { sKeep = 60; }
+bool Port_AutosaveKeeping() { return sKeep > 0; }
+bool Port_AutosaveKeptNow() { return sKeptNow; }
+int Port_AutosaveKeptFile() {
+    int before = Port_ContPakSelected();
+    Port_ContPakSelect(PORT_PAK_AUTO);
+    int slots[kFiles];
+    for (int& s : slots) s = -1;
+    if (Port_ContPakPresent()) FindSlots(slots);
+    Port_ContPakSelect(before);
+    return slots[PORT_AUTOSAVE_KEPT];
+}
+
+void Port_AutosaveForget() {
+    sPending = nullptr;
+    sSettle = sKeep = 0;
+    sKeptNow = false;
 }
 
 void Port_AutosaveDue() {
@@ -160,10 +209,10 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
 u8 Port_AutosaveReadOrder(u8 step) {
     static u8 order[16];
     if (step == 0) {   // (the page reads step 0 first: the order is worked out then, on the selected pak)
-        int slots[PORT_AUTOSAVE_RING];
+        int slots[kFiles];
         FindSlots(slots);
         int next = Port_ContPakLabelByte(kLabelMark) == 'A' ? Port_ContPakLabelByte(kLabelNext) % PORT_AUTOSAVE_RING : 0;
-        bool used[16] = {};
+        bool used[16] = {};   // (the one kept apart comes after the ring's, with the rest)
         int n = 0;
         for (int age = 0; age < PORT_AUTOSAVE_RING; age++) {   // newest (the slot before `next`) first
             int slot = (next - 1 - age + PORT_AUTOSAVE_RING * 2) % PORT_AUTOSAVE_RING;

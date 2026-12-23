@@ -24,11 +24,10 @@ wait-until combat 1 timeout 1500
 where spawns
 turns 2                              # Z for Alaron's turns: the Gorgon casts
 wait-until turns 0 timeout 12000     # (hung here before the fix)
-skip on                              # through the lost battle's scene
-wait-until game 1 timeout 6000
+skip on                              # through the lost battle's scene, to the title
+wait-until game 15 timeout 6000
 skip off
-wait 120
-expect game 1
-where after
+wait 60
+expect game 15
 god off
 quit

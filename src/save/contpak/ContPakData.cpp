@@ -831,6 +831,7 @@ ControllerPakSliders* WidgetContPakData::LoadSliders(SaveDatPointers* save, u8 f
     STACK_PAD(bounds);
     ControllerPakSliders* slider =
         new ControllerPakSliders(save, SetBounds16(bounds, menuX, menuY, menuX + 219, menuY + 192), &col0);
+    slider->kept = Port_ContPakSelected() == PORT_PAK_AUTO && file == Port_AutosaveKeptFile();   // PORT: the last battle's
     s32 index = sliders->AddFileWidget(slider);
     slider->varU16 = file;
     Utilities::SetAlpha(this, col.A);

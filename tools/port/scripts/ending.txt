@@ -1,0 +1,31 @@
+# The two scenes with something after them. The dragon's (dialogue 1268, his second answer): his cinematic. The King's last
+# words (dialogue 1278): the ending's cinematic, the credits and the title. (The list of these scenes was read wrong on PC:
+# the player was back on the map after each, and the game had no ending. A death scene is the third: gameover.txt.) About a
+# minute here; at the game's own pace the credits take two.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\ending.txt
+
+skip-splash
+start-game
+battles off
+press-until popup 0 B every 20 timeout 300
+dialogue 1268
+press-until answers 2 A every 20 timeout 9000    # is he a dragon's child?
+answer 1                                         # a man's and a woman's
+wait-until answer 0 timeout 2400
+press-until game 14 A every 30 timeout 9000      # his cinematic
+skip on
+wait-until game 1 timeout 20000
+skip off
+wait 60
+expect flag 590 on
+expect flag 3442 on
+dialogue 1278
+wait 60
+press-until game 14 A every 30 timeout 15000     # the ending
+skip on
+wait-until game 19 timeout 20000                 # the credits
+skip off
+wait-until game 15 timeout 20000                 # the title
+wait 120
+expect game 15
+quit

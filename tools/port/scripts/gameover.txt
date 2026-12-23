@@ -1,0 +1,42 @@
+# A lost battle: the death scene, then the title (it was back on the map: the list of the scenes with a special ending was
+# read wrong on PC), and there Continue loads the autosave of the battle before. Twice, the second time by a new game.
+# About two minutes. Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\gameover.txt
+
+skip-splash
+start-game
+battles off
+press-until popup 0 B every 20 timeout 300
+encounter GiantRat                   # a battle won: its autosave
+wait-until game 2 timeout 600
+wait 120
+win-battle
+wait-until game 6 timeout 3000
+skip on
+wait-until game 1 timeout 3000
+skip off
+wait 240
+expect autosaves 1
+encounter GiantRat                   # a battle lost
+wait-until game 2 timeout 600
+wait 120
+lose-battle
+wait-until game 12 timeout 3000      # the death scene
+press-until game 15 A every 30 timeout 9000
+press-until title 1 Start every 90 timeout 3000   # the title's menu
+wait 120
+expect continue 101                  # Continue: the autosave
+press A
+wait-until game 1 timeout 6000
+wait 120
+expect party 1
+expect-standing
+encounter GiantRat                   # and lost again
+wait-until game 2 timeout 600
+wait 120
+lose-battle
+wait-until game 12 timeout 3000
+press-until game 15 A every 30 timeout 9000
+press-until title 1 Start every 90 timeout 3000
+wait 60
+expect title 1
+quit

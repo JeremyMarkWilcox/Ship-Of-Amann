@@ -109,7 +109,8 @@
 // quit (S9: how many times Quit Game's Quit was chosen; a script never closes on it); continue (S10: the save the
 // title's Continue would load: 0 none, else pak * 100 + note + 1, the autosaves' pak 1; use with expect only);
 // controls (S11: the controls pop-up's page, -1 closed: 0 title, 1 map, 2 battle, 3 menu, 4 shop, 5 trainer,
-// 6 conversation, 7 cinematic);
+// 6 conversation, 7 cinematic); last-battle-save (the autosave kept from before the last battle, port/last_battle.h: its
+// note + 1 in the autosaves' pak, 0 none);
 // see port/boot.h.
 // <buttons>: A B Z Start L R CUp CDown CLeft CRight DUp DDown DLeft DRight RStick (P1: the right stick pressed in),
 // joined with '+' (A+B).

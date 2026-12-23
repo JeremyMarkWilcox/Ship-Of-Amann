@@ -81,12 +81,14 @@ void dialoug_func(u32 BorgID, u16 RefPointID, s16 MapDatA, s16 MapShortA, s16 Ma
         some_string_func(get_borg_13_text(borg_13_pointer->dat, i));
     }
     dialougemode_pointer->funcs0[dialougemode_pointer->func_index]();
-    // which party member died in this scene: {conversation, member} pairs
+    // what follows this scene (load_one_of_two_cinematics): 1 the ending and the credits, 2 the title (Alaron died),
+    // 3 the dragon's true name
+    // PORT FIX: the list's own fields. The original read it as 32-bit numbers, which on PC gave the padding (0): the
+    // ending never came, and after the death scene the player was back on the map
     whoDied_short = 0;
-    for (i = 0; ((u32 *)borg_short_list)[i] != (u32)-1; i += 2) {
-        if (BorgID == ((u32 *)borg_short_list)[i]) {
-            u32 next = i + 1;
-            whoDied_short = ((u32 *)borg_short_list)[next];
+    for (i = 0; borg_short_list[i].borg_13 != (u32)-1; i++) {
+        if (BorgID == borg_short_list[i].borg_13) {
+            whoDied_short = borg_short_list[i].some_num;
             break;
         }
     }

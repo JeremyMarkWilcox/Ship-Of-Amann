@@ -51,6 +51,8 @@ ControllerPakSliders::ControllerPakSliders(SaveDatPointers* dat, s16* bounds, Co
     screenshotBorg8 = NULL;
     PlayerName = NULL;
     TimePlayed = NULL;
+    kept = false;       // PORT
+    keptLabel = NULL;   // PORT
     isEntrySet = false;
     PartyPortraits[0] = NULL;
     PartyPortraits[1] = NULL;
@@ -235,6 +237,11 @@ void ControllerPakSliders::SetEntry() {
     PlayerName = Utilities::AddClipTextWidget(this, saveDat->savePartyHead->name, boundX0 + 116,
                                               boundY0 + 87, boundX1, boundY1, 256);
     PlayerName->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
+    if (kept) {   // PORT: which autosave this is (two lines above the name)
+        keptLabel = Utilities::AddClipTextWidget(this, "Before the last battle", boundX0 + 116, boundY0 + 60, boundX1,
+                                                 boundY1, 32);
+        keptLabel->SetColor(childCol.R, childCol.G, childCol.B, childCol.A);
+    }
     // the time played, as hours:minutes:seconds
     u32 time = saveDat->savePartyHead->time;
     u16 hours = time / HOURS(1);
@@ -270,6 +277,11 @@ void ControllerPakSliders::Free() {
     Unlink(TimePlayed);
     delete TimePlayed;
     TimePlayed = NULL;
+    if (keptLabel) {   // PORT
+        Unlink(keptLabel);
+        delete keptLabel;
+        keptLabel = NULL;
+    }
     if (PartyPortraits[0]) {
         Unlink(PartyPortraits[0]);
         FREEQB8(PartyPortraits[0]->borg8);

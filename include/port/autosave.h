@@ -9,6 +9,7 @@
 #include "typedefs.h"
 
 #define PORT_AUTOSAVE_RING 5          // files kept
+#define PORT_AUTOSAVE_KEPT 5          // the sixth file ("6"), outside the ring: before the last battle (port/last_battle.h)
 #define PORT_AUTOSAVE_FLOOR_MIN 10    // minutes of play between autosaves when nothing else triggers one
 #define PORT_AUTOSAVE_SETTLE 45       // controller reads a trigger waits while walking (the map's fade-in has run)
 
@@ -21,6 +22,14 @@ void Port_AutosaveTick(u16 buttons);   // (port 1's buttons: Start hides the not
 Gfx* Port_AutosaveDraw(Gfx* g);
 // The Autosaves page lists newest first: the pak index to read at `step` (0..15), from the ring's order.
 u8 Port_AutosaveReadOrder(u8 step);
+// The save before the last battle (port/last_battle.h): asked for at a door, made at the next read; Keeping while it
+// waits; KeptNow: one was made since the courtyard was entered (or at its door); KeptFile: its pak index, -1 none.
+void Port_AutosaveKeep();
+bool Port_AutosaveKeeping();
+bool Port_AutosaveKeptNow();
+int Port_AutosaveKeptFile();
+// Back at the title: a save still waiting belongs to the game that has ended.
+void Port_AutosaveForget();
 // Saves made this run (a script's `expect autosaves N`); the last one's log line is "autosave: ...".
 int Port_AutosaveCount();
 // U28 (the save tour; a script's `autosave due`): the ten minutes counted as gone. The next tick saves only where the

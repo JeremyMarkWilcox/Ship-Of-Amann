@@ -14,6 +14,7 @@
 
 #include "globals.h"
 #include "game/title/titlesplash.h"
+#include "port/autosave.h"   // PORT
 
 // Load the intro music and start playing it.
 void load_intro_music() {
@@ -35,7 +36,12 @@ void load_intro_music() {
 // One frame of game state 0. Returns true when the splash screens are done.
 s32 appState_0(Gfx** gfx) {
     s32 done = false;
+    Port_AutosaveForget();   // PORT: an autosave still waiting is the ended game's, not the next one's
     // let all open widgets finish first
+    // PORT FIX: one that waits for a button is told to close, or this never ended: a message box still up when a battle was
+    // lost stood in the way of the title (only the test tools have managed that so far)
+    for (BaseWidget* w = gGlobals.scene.widgetHandler->GetTail(); w; w = w->siblingL)
+        if (w->state < WidgetS_Closing) w->SetState(WidgetS_Closing);
     while (gGlobals.scene.widgetHandler->GetTail()) {
         gGlobals.scene.widgetHandler->Tick(1);
     }

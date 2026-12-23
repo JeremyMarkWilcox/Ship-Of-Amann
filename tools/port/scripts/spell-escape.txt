@@ -50,11 +50,11 @@ wait 240
 wait-until combat 1 timeout 3000
 cast 1 self                          # alone: the party is left incapacitated
 wait-until action 0 timeout 1200
-wait-until game 12 timeout 3000      # the lost scene (dialogue 1298)
+wait-until game 12 timeout 3000      # the lost scene (dialogue 1298), then the title
 skip on
-wait-until game 1 timeout 6000
+wait-until game 15 timeout 6000
 skip off
-wait 120
-expect game 1
+wait 60
+expect game 15
 god off
 quit

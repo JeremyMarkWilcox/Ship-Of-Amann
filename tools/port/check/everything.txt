@@ -22,6 +22,8 @@ script fight
 script menus
 
 # the bug fixes (docs/BUGS.md)
+script ending
+script gameover
 script bug-b01
 script bug-b03
 script bug-b04
@@ -96,6 +98,7 @@ script hunt
 script hunt-ranger
 script item-details
 script lugash-scene
+script last-battle
 script mouse-menus
 script mouse-name
 script mouse-back

@@ -31,6 +31,7 @@
 #include "dialogue/dialoug.h"
 #include "borg/freeQueue.h"
 #include "port/no_return.h"   // PORT (N2)
+#include "port/last_battle.h"   // PORT
 #include "port/portal.h"   // PORT (U77)
 #include "port/record_steps.h"   // PORT (M20, from Eternal Chaos)
 #include "port/cart_travel.h"   // PORT (U33, Q36)
@@ -144,6 +145,7 @@ u8 teleport_trap(voxelObject *v) {
 void teleporter_func(voxelObject *v, u16 A, u16 B) {
     if (!vobject_pause_check()) return;
     if (Port_NoReturnHold(v)) return;   // PORT (N2, Q18): a one-way trip asks first (nothing as shipped)
+    if (Port_LastBattleHold(v)) return;   // PORT: the guard room's door into the last battle: saved first
     teleport_dat *door = &v->teleport;
     if (v->header.Bitfeild & VOXEL_Tangible) {
         // touching it is enough
