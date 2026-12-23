@@ -10,6 +10,7 @@
 #include "ship/controller/controldevice/controller/Controller.h"
 #include "ship/controller/controldevice/controller/ControllerButton.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cctype>
 #include <set>
@@ -87,10 +88,12 @@ int Port_PadBindListen(u16 bit) {
             Port_Log("pad: a stick can't be bound to a button (axis %d): still listening", axis);
             return 0;
         }
-    // the pad's View (Back) button and the keyboard's Escape cancel, and are never bound
+    // the pad's View (Back) button and the keyboard's Escape cancel, and are never bound (Escape by its place, scancode 1:
+    // its name is Windows' own, "Esc" or what the keyboard's language calls it, and with "Escape" it was bound)
     if (added) {
         std::string name = added->GetPhysicalInputName();
-        if (name == "View" || name == "Back" || name == "Escape") {
+        const size_t key = sAddedId.rfind("-KB");
+        if (name == "View" || name == "Back" || (key != std::string::npos && sAddedId.compare(key, std::string::npos, "-KB1") == 0)) {
             Port_PadBindUndo(bit);
             return 2;
         }
@@ -113,6 +116,19 @@ static std::string PlainName(std::string name) {
         if (c < 0x80) out += (char)toupper(c);
     while (!out.empty() && out.back() == ' ') out.pop_back();
     return out;
+}
+// The key at that place on an English keyboard, for one whose name has nothing the font can show (Windows names a letter key
+// by the layout in use: Cyrillic, Greek...); such keyboards have the English letters printed beside their own. `id` is
+// libultraship's, "P<port>-B<bit>-KB<scancode>".
+static std::string NameByPlace(const std::string& id) {
+    static const struct { int first; const char* keys; } kRows[] = {
+        { 0x02, "1234567890-=" }, { 0x10, "QWERTYUIOP[]" }, { 0x1E, "ASDFGHJKL;'`" }, { 0x2B, "\\ZXCVBNM,./" } };
+    const size_t at = id.rfind("-KB");
+    if (at == std::string::npos) return "";
+    const int code = atoi(id.c_str() + at + 3);
+    for (auto& row : kRows)
+        if (code >= row.first && code < row.first + (int)strlen(row.keys)) return std::string(1, row.keys[code - row.first]);
+    return "KEY " + std::to_string(code);
 }
 void Port_PadBindKeep(u16 bit) {
     auto controller = PadController();
@@ -165,6 +181,7 @@ void Port_PadBindingText(u16 bit, char* out, int size) {
         if (button) {
             for (auto& [id, mapping] : button->GetAllButtonMappings()) {
                 std::string name = PlainName(mapping->GetPhysicalInputName());
+                if (name.empty()) name = NameByPlace(id);
                 std::string* into = mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::SDLGamepad ? &pad
                                     : mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::Keyboard  ? &key
                                                                                                                 : nullptr;

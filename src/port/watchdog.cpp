@@ -36,6 +36,16 @@ HANDLE sMain = nullptr;
 
 bool DebuggerAttached() { return IsDebuggerPresent() != FALSE; }
 
+// The window's title bar held with the mouse, its edge dragged or its menu open: Windows keeps the main thread until the
+// player lets go. No freeze.
+bool HeldByWindows() {
+    GUITHREADINFO info;
+    memset(&info, 0, sizeof info);
+    info.cbSize = sizeof info;
+    return sMain && GetGUIThreadInfo(GetThreadId(sMain), &info) &&
+           (info.flags & (GUI_INMOVESIZE | GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_SYSTEMMENUMODE)) != 0;
+}
+
 // The main thread's stack: paused only to copy its registers (paused while it holds the heap's lock, anything that
 // allocates here would wait for ever), then walked from the copy while it runs on (a stuck loop stays where it is).
 std::string MainStack() {
@@ -89,7 +99,9 @@ void Tell(const std::string& folder, int seconds) {
     std::string text = "Ship Of Amann has not answered for " + std::to_string(seconds) +
                        " seconds.\n\nA report was written to\n" + folder +
                        "\n\nYou can close the game, or wait: if it comes back it carries on.";
-    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+    ClipCursor(nullptr);   // (a battle keeps the pointer inside the window)
+    // (topmost: a full-screen window hid the crash's box, port/main.cpp; this one can't be minimised, it doesn't answer)
+    MessageBoxA(nullptr, text.c_str(), "Ship Of Amann", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST);
 }
 #else
 pthread_t sMain;
@@ -112,6 +124,7 @@ bool DebuggerAttached() {
     }
     return false;
 }
+bool HeldByWindows() { return false; }
 
 std::string MainStack() {
     sDepth = -1;
@@ -155,7 +168,7 @@ void Watch() {
         int limit = sSeconds;
         double quiet = std::chrono::duration<double>(Clock::now() - since).count();
         if (reported || quiet < limit) continue;
-        if (DebuggerAttached()) {   // (stopped at a breakpoint: not a freeze)
+        if (DebuggerAttached() || HeldByWindows()) {   // (stopped at a breakpoint: not a freeze)
             since = Clock::now();
             continue;
         }

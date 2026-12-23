@@ -250,3 +250,19 @@ amann_lus_replace("${fix}" "src/ship/config/Config.cpp"
         }
     }
     return false;]=] 1)
+
+# ---- Fix 10: Alt pressed alone stopped the game (its window only, not full screen) ----
+# Alt (or F10) pressed and let go opens a window's menu in Windows, which then waits for a choice inside the window's own
+# message: the picture and the sound stood still until a key or a click, and after ten seconds the freeze watchdog
+# reported a freeze. The game has no menu there: the message is dropped, as SDL and GLFW do.
+set(fix "Alt pressed alone stopped the game")
+amann_lus_replace("${fix}" "src/fast/backends/gfx_dxgi.cpp"
+    [=[        default:
+            return DefWindowProcW(h_wnd, message, w_param, l_param);]=]
+    [=[        case WM_SYSCOMMAND: /* ship-of-amann fix: no menu for Alt or F10 */
+            if ((w_param & 0xFFF0) == SC_KEYMENU) {
+                return 0;
+            }
+            return DefWindowProcW(h_wnd, message, w_param, l_param);
+        default: /* (ship-of-amann) */
+            return DefWindowProcW(h_wnd, message, w_param, l_param);]=] 1)

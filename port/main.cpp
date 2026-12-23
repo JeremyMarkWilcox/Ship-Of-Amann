@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstdint>
 #include <exception>
@@ -48,6 +49,7 @@
 #include "check_data.h"
 #include "debug_window.h"
 #include "pad_bind.h"
+#include "port/crash_handler.h"
 #include "port/report.h"
 #include "port/tools.h"
 #include "port/mods.h"
@@ -99,6 +101,7 @@
 #include "port/record_steps.h"   // (M20, from Eternal Chaos)
 #include "port/launch.h"   // (the test audit's item 6: the switches' runs, shared with the Linux check)
 #include "port/run_frame.h"   // (item 6: a frame's retraces, shared with the Linux check)
+#include <SDL3/SDL_events.h>     // (the pads' events nobody reads: the main loop)
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_process.h>
 #include <SDL3/SDL_timer.h>
@@ -532,8 +535,9 @@ void SetWindowDefaults(Ship::Config& config) {
         Port_Log("window: full screen by default (Q46)");
     }
     if (!config.Contains("Shortcuts.Fullscreen")) config.SetInt("Shortcuts.Fullscreen", -1);
-    // the window Alt+Enter makes when there has been none: two thirds of the screen, in its middle (libultraship's: 640x480)
-    if (!config.Contains("Window.Width")) {
+    // the window Alt+Enter makes when there has been none: two thirds of the screen, in its middle (libultraship's: 640x480);
+    // the same when the size kept is no window's: closed while minimised, it was kept as 0 x 0 and the next start's was a speck
+    if (config.GetInt("Window.Width", 0) < 320 || config.GetInt("Window.Height", 0) < 240) {
         int w = 1920, h = 1080;
 #ifdef _WIN32
         w = GetSystemMetrics(SM_CXSCREEN);
@@ -548,6 +552,9 @@ void SetWindowDefaults(Ship::Config& config) {
 
 void CrashMessage(const std::string& folder);
 bool sScriptRun = false;   // a --script run (check everything's runs too): no box after a crash, nobody may close it
+bool sCrashTold = false;   // the box was shown (CrashMessage): the abort() that ends the program says nothing more
+bool sLusHandler = false;  // libultraship's crash handler is there
+std::string sStopped;      // what the game's own CRASH said (OnGameCrash), for the report OnLusCrash writes
 
 // An exception nothing caught ends the program with "abort() has been called" and nothing in the logs: libultraship's
 // DirectX code throws on a failed call or a shader that doesn't compile. Log it first, with what was going on.
@@ -570,6 +577,23 @@ void OnTerminate() {
     std::string folder = Port_ReportWrite("crash", ("an uncaught exception: " + what).c_str(), nullptr);
     CrashMessage(folder);
     std::abort();
+}
+
+// The game's own CRASH: a state it can't go on from (a block freed twice, no memory left, a file it can't use). It ended in
+// abort(), which only a Debug build says anything about: the release closed without a word. A breakpoint instead goes the
+// way of every other crash: libultraship's handler takes the stack, OnLusCrash writes the report and shows the box.
+void OnGameCrash(const char* pos, const char* cause) {
+    sStopped = std::string("the game's CRASH at ") + (pos ? pos : "?") + ": " + (cause ? cause : "?");
+    Port_Log("the game stopped: %s: %s", pos ? pos : "?", cause ? cause : "?");
+#ifdef _WIN32
+    if (sLusHandler) __debugbreak();
+#endif
+    CrashMessage(Port_ReportWrite("crash", sStopped.c_str(), nullptr));   // (while libultraship starts or ends: no stack)
+    std::abort();
+}
+// abort() from anywhere else (libultraship's, when it can't read its shaders): the same.
+void OnAbort(int) {
+    if (!sCrashTold && sStopped.empty()) OnGameCrash("abort()", "called by one of the program's libraries (libultraship's log may say why)");
 }
 
 // What Windows is asked for while the game is in front (`in`, each frame; not in front, before a box and at the end all of
@@ -621,6 +645,7 @@ static void PointerForBox() {
 // the console otherwise). The freeze watchdog is stopped first: a box waiting for OK is not a freeze (it wrote a
 // second, misleading report while the box sat behind the full-screen window).
 void CrashMessage(const std::string& folder) {
+    sCrashTold = true;
     Port_WatchdogStop();
     AskWindows(false, false);
     std::string text = folder.empty()
@@ -647,7 +672,8 @@ void CrashMessage(const std::string& folder) {
 // libultraship's crash handler (an access violation): its buffer holds the stack it printed; our report takes it
 // and the handler's log gets our state too.
 void OnLusCrash(char* buffer, size_t* size) {
-    std::string folder = Port_ReportWrite("crash", "an access violation (libultraship's handler: the stack below)", buffer);
+    std::string folder = Port_ReportWrite("crash", sStopped.empty() ? "an access violation (libultraship's handler: the stack below)"
+                                                                    : (sStopped + " (the stack below)").c_str(), buffer);
     std::string note = "\n[amann] the report: " + (folder.empty() ? std::string("(none)") : folder) + "\n";
     size_t have = strlen(buffer);
     if (have + note.size() + 1 < *size) {
@@ -787,6 +813,26 @@ void LogMods(Ship::ResourceManager& resources, const std::string& folder, const 
         Port_Log("mods: %s names %s: no such .o2r in the folder (skipped)", kPortModOrderFile, name.c_str());
 }
 
+// libultraship writes the settings over the old ones: the power going or the disk full in the middle left a file it can't
+// read, and every setting and key was the default again. The settings a start could read are kept beside them (.bak), and
+// used when the file is there but unreadable. (No file at all is a player's reset: the defaults, as before.)
+void KeepSettings(const std::string& path) {
+    namespace fs = std::filesystem;
+    auto readable = [](const std::string& p) {
+        std::ifstream in(p);
+        return in && nlohmann::json::accept(in);
+    };
+    std::error_code ec;
+    const std::string kept = path + ".bak";
+    if (!fs::exists(path, ec)) return;
+    if (readable(path)) {
+        fs::copy_file(path, kept, fs::copy_options::overwrite_existing, ec);
+    } else if (readable(kept)) {
+        fs::copy_file(kept, path, fs::copy_options::overwrite_existing, ec);
+        Port_Log("settings: %s couldn't be read; the last start's are used", path.c_str());
+    }
+}
+
 std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool withMods) {
     auto context = Ship::Context::CreateInstance(kAppName, kAppName);
     // Neither CreateInstance nor CreateDefaultInstance marks the Context initialized, but the GUI
@@ -799,6 +845,7 @@ std::shared_ptr<Ship::Context> StartLibultraship(const std::string& exeDir, bool
     children.Add(logger);
     logger->Init();
 
+    KeepSettings(Ship::Context::GetPathRelativeToAppDirectory(kConfigFile));
     auto config = std::make_shared<Ship::Config>(Ship::Context::GetPathRelativeToAppDirectory(kConfigFile));
     children.Add(config);
     auto cvars = std::make_shared<Ship::ConsoleVariable>(config);
@@ -1148,6 +1195,8 @@ int main(int argc, char** argv) {
                         Ship::Context::GetPathRelativeToAppDirectory("logs/" + kAppName + ".log"),
                         Ship::Context::GetPathRelativeToAppDirectory(kConfigFile),
                         "v" AMANN_VERSION " (" AMANN_BUILD ")");
+    Port_SetCrashHandler(OnGameCrash);
+    std::signal(SIGABRT, OnAbort);
 #ifdef _WIN32
     _CrtSetReportHook(OnCrtReport);
 #endif
@@ -1216,6 +1265,7 @@ int main(int argc, char** argv) {
         StartupError(std::string("The game's window and sound (libultraship) failed to start: ") + e.what(), box);
         return 1;
     }
+    sLusHandler = true;
     auto window = std::dynamic_pointer_cast<Fast::Fast3dWindow>(context->GetChildren().GetFirst<Ship::Window>());
 
     // One game retrace per frame drawn, and libultraship's frame limiter holds the frames to 60 a second: the
@@ -1450,6 +1500,12 @@ int main(int argc, char** argv) {
         Port_SetPhase("libultraship's events");
         window->HandleEvents();
         context->Tick();
+        // With the DirectX window libultraship takes only a pad's coming and going from SDL's queue; every move of a stick
+        // and every button stayed in it. It holds 65,535: a few minutes of play filled it, SDL dropped whatever came
+        // next, and a pad that went to sleep or was unplugged after that was never heard of again until the next start.
+        SDL_FlushEvents(SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_JOYSTICK_UPDATE_COMPLETE);
+        SDL_FlushEvents(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_BUTTON_UP);
+        SDL_FlushEvents(SDL_EVENT_GAMEPAD_REMAPPED, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED);
         {   // The mouse (layout 3, port/pad.h): walking free its movement turns the camera, captured (the cursor
             // hidden); with the F2 panel showing it is not captured (the panel stays usable) and turns the camera
             // unless the cursor is over the panel (first try: no mouse look at all with the panel, Jeremy: "the mouse
@@ -1716,6 +1772,7 @@ int main(int argc, char** argv) {
     Port_CloseLog();
 
     // Destroying the Context saves the window and config and shuts every component down.
+    sLusHandler = false;
     window.reset();
     context.reset();
     return exitCode;

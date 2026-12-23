@@ -27,6 +27,7 @@
 #include "port/controls_help.h"   // (U83) the pad's connection note
 #include <sstream>
 #include "ship/config/ConsoleVariable.h"
+#include "engine/crash.h"
 #include "engine/graphics.h"
 #include "globals.h"
 
@@ -120,7 +121,10 @@ class DebugWindow : public Ship::GuiWindow {
         float width = io.DisplaySize.x * 0.5f;
         if (width < 460.0f * scale) width = 460.0f * scale;
         if (width > io.DisplaySize.x * 0.9f) width = io.DisplaySize.x * 0.9f;
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        // (ImGui counts from the desktop's corner here, not the game window's: its windows may leave the game's)
+        const ImGuiViewport* game = ImGui::GetMainViewport();
+        ImGui::SetNextWindowViewport(game->ID);
+        ImGui::SetNextWindowPos(ImVec2(game->Pos.x + io.DisplaySize.x * 0.5f, game->Pos.y + io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
         ImGui::SetNextWindowSize(ImVec2(width, 0.0f), ImGuiCond_Always);
         ImGui::SetNextWindowFocus();
         bool done = false, skip = false;
@@ -206,8 +210,9 @@ class DebugWindow : public Ship::GuiWindow {
             if (size < 14.0f) size = 14.0f;
             ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, notice);
             float pad = size * 0.6f;
-            ImVec2 pos((io.DisplaySize.x - text.x) * 0.5f, io.DisplaySize.y * 0.06f);
-            ImDrawList* dl = ImGui::GetForegroundDrawList();
+            const ImVec2 at = ImGui::GetMainViewport()->Pos;   // (the game window's corner on the desktop)
+            ImVec2 pos(at.x + (io.DisplaySize.x - text.x) * 0.5f, at.y + io.DisplaySize.y * 0.06f);
+            ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
             dl->AddRectFilled(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
                               IM_COL32(16, 16, 16, 230), size * 0.3f);   // (U63: grey and white, was purple)
             dl->AddRect(ImVec2(pos.x - pad, pos.y - pad), ImVec2(pos.x + text.x + pad, pos.y + text.y + pad),
@@ -222,8 +227,9 @@ class DebugWindow : public Ship::GuiWindow {
             if (size < 13.0f) size = 13.0f;
             ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, pad);
             float padX = size * 0.6f;
-            ImVec2 pos((io.DisplaySize.x - text.x) * 0.5f, io.DisplaySize.y * 0.86f);
-            ImDrawList* dl = ImGui::GetForegroundDrawList();
+            const ImVec2 at = ImGui::GetMainViewport()->Pos;
+            ImVec2 pos(at.x + (io.DisplaySize.x - text.x) * 0.5f, at.y + io.DisplaySize.y * 0.86f);
+            ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
             dl->AddRectFilled(ImVec2(pos.x - padX, pos.y - padX), ImVec2(pos.x + text.x + padX, pos.y + text.y + padX),
                               IM_COL32(16, 16, 16, 220), size * 0.3f);
             dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), pad);
@@ -622,6 +628,9 @@ class DebugWindow : public Ship::GuiWindow {
             volatile int* nowhere = nullptr;
             *nowhere = 1;
         }
+        ImGui::SameLine();   // (and the game's own CRASH, which goes another way there)
+        if (ImGui::Button("Test the game's own stop (hold Ctrl)") && ImGui::GetIO().KeyCtrl)
+            Port_GameCrash("debug window", "a test of the game's own stop");
         // (M23, from Eternal Chaos) a bug report with a note (port/report.h): F11 takes the note typed here too
         {
             static char note[160] = "";
