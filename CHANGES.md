@@ -34,7 +34,7 @@ The biggest changes. Each is described in full further down.
 
 **The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
 
-**95 bug fixes**, most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script: battles that froze (Escape, Wraith Touch, hold spells), the Chaos Isle tower's ladder, conversations that crashed, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+**95 bug fixes**, most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script, and by a program that played it at random for over 1,200 hours: battles that froze (Escape, Wraith Touch, hold spells), getting stuck for good in the hills, the Chaos Isle tower's ladder, conversations that crashed or never ended, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes
 
@@ -47,7 +47,7 @@ The biggest changes. Each is described in full further down.
 | B06 | The ending cinematic never unlocks in the Theatre | Each cinematic is unlocked the moment you see it |
 | B10 | Sholeh can't be recruited if the party was full when you first met her | Her "Will you join me?" works later |
 | B11 | The gate cutscene plays after you have already passed the gate | It no longer plays once you are through |
-| B13 | Falling through the ground resets you to the start, sometimes forever | One rescue per fall, to the nearest solid ground |
+| B13 | Falling through the ground resets you to the start, sometimes forever | You are put back on the nearest solid ground, or, if you fall on from there, on the last level ground you stood on |
 | B14 | A palm tree floats above the sand | It stands on the ground |
 | B17 | Wands show 0, 5 or 10 charges; a Wall of Bones wand equipped before first use has 0 | Each wand keeps its own charges, equipped or in the pack |
 | B20 | The Lighthouse Scroll asks for Wizard 11 (unreachable) or shows 0 | Scrolls without a spell no longer show a requirement |
@@ -68,7 +68,6 @@ The biggest changes. Each is described in full further down.
 | Q29 | Thin sky-coloured lines along ground edges and up cliffs | The map's pieces are joined, so the lines are gone |
 | port | Lugash's scene in the Barrow shows Dougal, Sholeh, Baird and Donovan even when they aren't in the party | Only the members with you appear |
 | port | An enemy whose way is blocked steps onto the blocked square, on top of another fighter | It stops on the last free square |
-| port | A spell or potion still on a member when they fall stays on them if they get up again | It ends with the fall: they get up as they were |
 | port | Merging with the Shadow never raises Alaron's Shield skill | It rises like his other skills |
 | port | A Weakness that takes Endurance down to 1 gives back more than it took when it ends | It gives back what it took |
 | port | Cradawgh's Body reveals the Eastern Beach on the pause map | Map 13 does, as the other maps reveal theirs |
@@ -103,7 +102,6 @@ The biggest changes. Each is described in full further down.
 | port | Loading a save reorders each character's spell list | The list keeps the order you learned the spells in |
 | port | Merging with the Shadow gives Alaron +5 protection that is gone after the next load | A load keeps it |
 | port | A companion who leaves while a Strength or Dexterity Potion is on him comes back with its +10 for good (until a load) | His potions end as he leaves |
-| port | A stick pushed on the Controls page could be bound to a button, which it then pressed while walking or turning the camera (in battle the spells menu opened) | A stick can't be bound to a button; one bound before is removed and the button's default comes back |
 | port | Using a disarmed trapped door crashes the game | Doors work through every path |
 | port | Climbing the ladder to the third floor of the Chaos Isle tower stops the game (the camera ends up inside Alaron) | The camera goes behind him |
 | port | Four doors leave the camera inside a wall, a pillar or a house when you come through, so Alaron can't be seen: the two doors out of the farmhouse near Talewok, the weapon trainer's door in Ugarit and the Apprentice's Quarters door in Jundar's school | Alaron arrives where the camera can see him |
@@ -125,18 +123,20 @@ The biggest changes. Each is described in full further down.
 | port | Unequipping gear with a spell leaks memory every time | Freed properly |
 | port | Swapping party members leaks a little memory | Freed properly |
 | port | Some animations read random memory when loaded twice | Each loads cleanly |
-| port | Closing a trainer's page crashes the game (B34) | Fixed |
-| port | In battle the right stick turns the camera and opens the spells menu at once (B35) | The camera; press the stick in for the C buttons |
 | port | A song started with 1 or 2 Stamina takes the rest of its cost from Endurance, then stops at the round's end | A song needs its 3 Stamina to start |
 | port | In battle Lay On Hands is only offered with 11 - Healer Stamina (10 at Healer 1), though it costs 3 | It is offered at 3, as in the Healer menu |
 | port | A trap goes off when nobody has the Stamina to try disarming it, as if the try had failed | "Too tired to disarm the trap", and it stays |
 | port | A locked chest or door, or a trap, stays shut when the best Thief or Mechanic is too tired, though another member could do it | The best one tries; if they're too tired, you pick another who can |
 | port | Haggling stops when the best Merchant is too tired, though another member could haggle | The next best Merchant who can haggles instead |
-| port | Selling or dropping one of two wands or scrolls of a kind (one used, one fresh) took the first one, whichever you picked; equipping in a shop could put on the other one too | Each row sells, drops or equips its own |
-| port | The saves' pictures piled up: every save left one behind, the autosave's after every door and battle too | A save's picture goes when the save is written over or deleted |
-| port | Switching CART TRAVEL off in a town left its carter selling trips until you left | The cart and carter go at once |
-| port | A cart ride's hours didn't wear off potions and spells: one drunk before a 3-hour ride still had most of its time left | They wear off on the way, as on foot; the first time it matters, a message says so |
-| port | F11 pressed while the "What happened?" box was open made a second report, and your note went to that one | F11 waits until the box is closed |
+| port | Pressing A to talk to Captain Amann, Edur, or Keelin in Terminor can crash the game; Godric's talk can play somewhere far away | The talk plays where they stand |
+| port | Keelin's first talk, at Port Saiid's inn, stops for good if Dougal is in the party | It goes on, and she can join |
+| port | Casting a spell on yourself in a battle's first turn can crash the game | Fixed |
+| port | With two of the same ring or scroll equipped, taking one off can crash the game | Each has its own row in the list |
+| port | Loading a save can crash the game when too many sounds play at once | The sounds there is no room for stay silent |
+| port | You can get stuck for good in a corner of steep ground, running in place | You can walk out, or are put back on the last level ground you stood on |
+| port | An Endurance spell that ends on a wounded member leaves extra maximum hit points until the next load; Exhaustion on someone with little Stamina raises their maximum to 90 | Both end where they began |
+| port | Taking off one of two Rings of Healing stops the other one's healing too | The other goes on healing |
+| port | Camping where the desert begins, on the way to Ugarit, can crash the game | You meet the desert's monsters there |
 | port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
 | port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
 | port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |
@@ -236,7 +236,7 @@ Keyboard, mouse and any modern controller work out of the box (a note at the bot
 - **The right stick in battle** turns the camera. To use it as the C buttons there (C-down the spells and skills, C-up the items), press the stick in and push it; Y and X stay C-up and C-down.
 - **The mouse in menus:** whenever a menu is open (the title, the pause menu, the options, shops, trainers, crafting, the save list, question boxes, a battle's spell, item and skill menus, a conversation's answers) the pointer shows: point at an entry to highlight it, click it to choose it, roll the wheel to move through the list; a click on empty space does nothing. In a battle's spell and item menus, letting go picks the highlighted entry, and a left click picks it at once. The pointer comes back in the middle of the screen (in those menus, beside the highlighted entry) and stays inside the window during battles and conversations. Walking, during a conversation and in battle outside its menus the pointer hides and a click is A as before; it also hides while you play with a controller, and comes back when you move the mouse or the controller is turned off. Options, Controls, **MOUSE IN MENUS** decides whether the pointer stays in menus while you play with a controller (off: it hides until the mouse moves); with the mouse and keyboard it always works.
 - **More of the game with the mouse:** the party pages' lists (items, spells, skills, stats), a shop's and a trainer's lists (a click on the other side of a shop goes there), the party page's portraits (a click goes straight to that member), its equipment figure (point at a slot to find the item in the list, click to take it off), the list's title (the next list), the page arrows (they light up), the calendar's CAMP, HUNT and JOURNAL, the name entry's keys (point at a letter, click to type it); drag a volume slider; in battle click an enemy to aim a spell or a shot at it, and click it again to confirm (the camera holds still while you aim; a sword or other close attack picks its target with the keys or the stick, and a click strikes), or point at the ground to place an area spell.
-- **OLD CONTROLLERS** (Options, Controls; off by default): turn it on if an old or generic USB pad, or an N64-to-USB adapter, isn't recognised (it starts Windows' old DirectInput controller support; takes a restart). Off, connecting or turning off a controller no longer makes the game stand still for a quarter of a second while every input device is scanned.
+- **OLD CONTROLLERS** (Options, Controls; off by default): turn it on if an old or generic USB pad, or an N64-to-USB adapter, isn't recognised (it starts Windows' old DirectInput controller support; takes a restart). The game then knows the buttons of 874 older controllers, from the community's list, `gamecontrollerdb.txt` next to the game. Off, connecting or turning off a controller no longer makes the game stand still for a quarter of a second while every input device is scanned.
 - **BUTTON ICONS** (Options, Controls; ORIGINAL by default): YOURS shows, wherever the game's text has an N64 button icon ("DETAILS" with the yellow C-down triangle), the button you press for it instead: the pad's (X, LT, MENU...) when you last used a pad or one has just been connected, or the key bound to it when you last used the keyboard. Simple letters for now, in the space of the original icon; proper icons will come with the UI repaint.
 - **INVENTORY** (Options, Controls; SECTIONS by default): the party page's inventory has tabs over its title (with the C-up button's icon), ALL, WEAPONS, ARMOR (and shields, helmets, cloaks, gloves, belts, boots, rings, amulets), ITEMS (potions, scrolls, wands, herbs and the other materials) and KEY (keys, letters, maps). C-up (or a click on a tab) shows the next; Left and Right still go to the spells, skills and stats. Every list is grouped in that order, and a shop's sell list leaves out the key items it won't buy (a map it buys stays). ORIGINAL keeps the N64's single list.
 - **Trainers say why:** a lesson you can't buy says so on the cost lines ("Can't learn this", "Can't train you further", "Already mastered", or for spells what's missing) instead of "XP Cost: 0", and the trainer's lessons you can't buy are faded.

@@ -63,7 +63,7 @@ folder when you quit. Zip the report and send it to me:
 An RPG this size is too big to replay by hand after every change, so the game tests itself:
 
 - **Nearly 500 data checks** cover saves, items, maps, dialogue, graphics and audio.
-- **More than 120 scripts** play the game with real button presses. Many reproduce a bug that was
+- **More than 130 scripts** play the game with real button presses. Many reproduce a bug that was
   fixed, so it can't come back unnoticed.
 - **A story run** plays the main quest through to the ending and checks 66 steps on the way.
 - **Crash and bug reports** record where the player was and what the code was doing.

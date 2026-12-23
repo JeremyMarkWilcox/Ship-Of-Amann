@@ -3,12 +3,12 @@
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
 `1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it. **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "test" (the script or data check that would catch a fixed row coming
-back; a dash and the reason where there is nothing to test; "none found" where a fixed row has no test yet: none left
-since 2026-11-24, when B57, B74, B83 and B84 got theirs),
+back; a dash and the reason where there is nothing to test; "none yet" where a fixed row has no test of its own),
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-12-22: B131-B135, Q51 and Q60 (sheet rows 132-136, 202 and 211, green). Before that 2026-12-09: B126-B130 (U107 `9fb400c` and U108 `1d74420`, bug sweep 5's port bugs; sheet rows 127-131, green). Before that 2026-11-24: B94 (U43: BATTLE TEXT's damage and numbers kept on one row; sheet row 95), B93 (U41), and B91, B92 and Q49 (U42 `eba3a7f`: the art audit's picks 1 and 4; sheet rows 92, 93 and 159, green). Before that 2026-11-23: B91-B92 and Q49-Q64 from the art audit (sheet rows 92-93 and 157-172), and the audit's notes added to Q44 and Q47. Before that 2026-11-06: 135 rows; B85-B87 from the save tour (2026-11-06, U29 `fa0c547`: sheet rows 86-88, green); B88 (U30 `3df85ca`: sheet row 89, green); E13 (U31 `15a20fe`: sheet row 103, green) (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored
+2026-12-22, up to B159 and Q99.
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -33,7 +33,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 - Found on the way: B32 (the shields' protection that stayed), libultraship fixes 1-5 (fix 5: modify-vertex colours,
   K11o). A crash met in play from here gets its own row with its crash report (`crash-*.txt`).
 
-## Bugs (92)
+## Bugs (159)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Test |
 |---|---|---|---|---|---|---|---|---|---|
@@ -171,9 +171,33 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B133 | The mouse pointer takes seconds to come back after a while hidden, and can leave the window in a battle | bug | port | Low | Battles, conversations and scenes (mouse) | (none) | Fixed (2026-12-22; Jeremy checked it) | it shows at once, in the middle of the picture (or beside the chosen entry in a battle's menu), and stays in the window in battles and while hidden (`PointerComeBack`, `PointerKeepIn` in `port/main.cpp`; `Port_CursorCount`). A left click also picks at once in a held spell or item menu | data checks: the pointer's count and place; `mouse-battle-2` |
 | B134 | A left click casts an area spell at the mouse pointer after the keys moved its marker | bug | port | Medium | Battles: Fireball and the other area spells (mouse and keys) | (none) | Fixed (2026-12-22; Jeremy checked it) | the click casts where the keys left the marker, until the pointer moves again (`Port_MouseBattleKeysAim` in `src/port/mouse_battle.cpp`) | `mouse-battle-2` |
 | B135 | A rare crash on any screen (watch list W08) | bug | port | High | Anywhere | (none) | Fixed (2026-12-22) | a loop that runs three times a frame read a list that had just been freed (libultraship's `Context::Tick`); the list is now kept until the loop is done (`cmake/patch-libultraship.cmake`, fix 7). The same bug is in libultraship itself | — (Windows only; not on demand) |
+| B136 | The sound crackles or runs late after a skipped conversation, until the game is closed | bug | port | Medium | Anywhere, once a long conversation has been skipped | (none) | Fixed (84b3322) | an output that ran dry for two seconds was given up on for good. It is judged after every buffer now, tried again every 2 seconds, and starts again with a short silence (`Port_AudioOutRetrace`, `src/port/audio_out.cpp`) | data checks: the sound output |
+| B137 | The sound stops for good when Windows' sound device fails | bug | port | Medium | Anywhere: the device's format changed, another program taking it, some PCs waking up | (none) | Fixed (84b3322) | a stream that fails is opened again (libultraship's `WasapiAudioPlayer`; `cmake/patch-libultraship.cmake`, fix 8) | by hand (Windows) |
+| B138 | F11 also leaves full screen as it makes its report, and F2 catches the mouse | bug | port | Low | Anywhere, once any setting has been saved | (none) | Fixed (84b3322) | libultraship's `Config::Contains` said yes to every setting, so its own F11 and F2 keys stayed on beside the game's (`cmake/patch-libultraship.cmake`, fix 9) | by hand (Windows) |
+| B139 | The picture is blurred when Windows' display scale is 125% or 150% | bug | port | Medium | The whole game, on a scaled display | (none) | Fixed (84b3322) | the exe says that it draws at the screen's real size (`port/ship-of-amann.manifest`) | by hand (Windows) |
+| B140 | The game doesn't start from a folder with an accent in its name | bug | port | High | The first start | (none) | Fixed (84b3322) | file names are UTF-8 (`port/ship-of-amann.manifest`) | by hand (Windows) |
+| B141 | Playing with a controller, the screen turns off; pressing Shift five times opens Windows' Sticky Keys box over the game | bug | port | Low | Long sessions with a controller; sprinting with Shift | (none) | Fixed (84b3322) | the screen stays on while the game is in front and was played in the last half hour; the Shift shortcut is off while it is in front (`AskWindows`, `port/main.cpp`) | by hand (Windows) |
+| B142 | With DRAW DISTANCE on, the game crashes after walking for a while | bug | port | High | Any map with DRAW DISTANCE on | (none) | Fixed (aa60fa2) | a file's users are counted in 16 bits (`gBorgBytes`): the ROM's signed byte went round at 127, and a file was freed while in use. Sweep 6 S6-01 | data check: one file with 300 users (`CheckManyUsers`) |
+| B143 | Talking with A to Captain Amann, Keelin or Edur stops the game; Godric's talk plays far away | bug | fixes | High | Captain Amann after the storm, Keelin in Terminor's inn, Edur in the forest, Godric by the road | (none) | Fixed (aa60fa2) | a talk takes the stage of the nearest spot that starts it (`Port_TalkStage`, `ObjectJumpTables.cpp`); the original always took the map's first. S6-02 | talk-stage |
+| B144 | Keelin's first talk never ends when Dougal is in the party | bug | fixes | High | Port Saiid's inn (dialogue 1040) | (none) | Fixed (aa60fa2) | the missing link after Dougal's line is in (`dialogue_patch.cpp`, line 24). S6-03 | keelin-dougal; data check: all 892 conversations followed to their ends (`CheckDialogueEnds`) |
+| B145 | A battle's first turn cast on oneself crashes | bug | fixes | High | Battles, after one that ended while the computer was moving someone | (none) | Fixed (aa60fa2) | what the last battle's turn left behind is cleared first (`CombatStateFunc_31`, `GameCombat.cpp`). S6-04 | first-turn-self |
+| B146 | FIGHT ON turned back to ORIGINAL while Alaron lies there, then a flight: he is erased, and the autosave crashes | bug | port | Medium | A battle with FIGHT ON, in its pause menu | (none) | Fixed (aa60fa2) | Alaron gets up after a battle whatever the setting says by then (`BringOutYourDead`, `Party.cpp`). S6-05 | bug-q21-fight-on |
+| B147 | An open portal's question stays up into a battle, and closing the battle's pause menu crashes | bug | port | Medium | Beside an open portal, when a wandering monster catches the party | (none) | Fixed (aa60fa2) | the question isn't asked while the screen fades (`portal.cpp`). S6-06 | portal-battle |
+| B148 | One who dies of poison with a Weakness or an Exhaustion on stands again without a figure, and the game crashes at that turn | bug | port | High | Battles | (none) | Fixed (aa60fa2) | the dead stay dead when their spells end (`Combat_ActorDeath`, `GameCombat.cpp`). S6-07 | death-ends-spells |
+| B149 | Two of the same ring worn (or two or three of a scroll): taking one off crashes the game or garbles the list | bug | fixes | High | The party page's gear | (none) | Fixed (aa60fa2) | each row has its own piece (`PortUnlistedGear`, `InvShop.cpp`); the original looked it up by the item's ID. S6-08 | two-rings |
+| B150 | Loading a save crashes when all 16 one-shot sounds are in use, or on a map with more than 82 sound spots | bug | fixes | Medium | Loading a save | (none) | Fixed (aa60fa2) | a sound there is no room for stays silent (`Sfx.cpp`). S6-09 | none yet (found by random play) |
+| B151 | A door, a load or a rescue with DRAW DISTANCE on can stop the game ("Too Many Items! Increase FREEQUEUE_QUEUESIZE") | bug | port | Medium | Thick forest with DRAW DISTANCE on | (none) | Fixed (aa60fa2) | room for 8,192 things to free (`freeQueue.h`; the ROM has 256). S6-10 | none yet (found by random play) |
+| B152 | Stuck for good in a corner or hole of steep ground, running in place | bug | fixes | High | The Overworld's steep ground | (none) | Fixed (aa60fa2) | he can walk out, level or downhill, and after three seconds without getting out he is put back on the last level ground he stood on (`Port_WedgeWalk`, `Port_WedgeRescue`, `Actor.cpp`). S6-11 | stuck-hole |
+| B153 | Falling for good in the room under the trapdoor of Ehud's Tower | bug | fixes | High | Ehud's Tower | (none) | Fixed (aa60fa2) | one who falls on after his rescue is put on the last level ground he stood on (`Actor.cpp`). S6-12 | none yet (found by random play) |
+| B154 | Loading a save crashes when someone's strength or shield skill was lowered below what their gear needs | bug | fixes | Low | Only after the developers' F2 panel | (none) | Fixed (aa60fa2) | what was worn when the game was saved is worn when it is loaded (`SaveParty.cpp`). S6-13 | none yet (found by random play) |
+| B155 | More than 39 wandering parties around one spot would stop the game | bug | fixes | Low | Overworld (8, 14), where up to 37 were seen | (none) | Fixed (aa60fa2) | one there is no room for doesn't appear (`Wander.cpp`). S6-14 | none yet (never seen) |
+| B156 | Camping or hunting where the desert begins, on the way to Ugarit, stops the game | bug | fixes | High | Overworld (14, 25), (15, 24) to (15, 26), (16, 24), (16, 25) | (none) | Fixed (aa60fa2) | that land is past the end of the table of camp monsters; it takes the desert's (`Port_CampTableRow`, `hunt.cpp`; `load_camp_ambush`, `Globals.cpp`). S6-18 | camp-desert-edge; data check: every land the party can camp in |
+| B157 | An Endurance or an Exhaustion that ends on a wounded member leaves a wrong maximum until the game is loaded | bug | fixes | Medium | Battles and the map | (none) | Fixed (aa60fa2) | the maximum gives back the whole amount, and only the current value is held at 1 (`Entity.cpp`, `Stats.cpp`). S6-15 | none yet (160,000 random runs, none off) |
+| B158 | A Stealth potion's effect ends when the game is loaded | bug | fixes | Low | Saving and loading | (none) | Fixed (aa60fa2) | potion 16 doesn't fit the save's four bits and was saved as 0; it is known by its time now (`LoadPotionEffect`, `SaveParty.cpp`). S6-16 | data check: a Stealth potion through a save |
+| B159 | Two Rings of Healing: taking one off ends the healing of both until the next battle or load | bug | fixes | Low | The party page's gear | (none) | Fixed (aa60fa2) | the ring still worn keeps its spell on him (`WearsSpellTwice`, `Entity.cpp`). S6-17 | data check: one of two taken off |
 | B87 | Loading a save reorders each character's spell list | bug | fixes | Low | Any member who learned spells out of their school's order (Lightning then Fireball shows Fireball first after a load) | — | Fixed (port, U29 `fa0c547`) | fixed (`src/port/save_extra.cpp`: save layout 3 keeps the party's order; benched characters still load in the save's order) | save-fixes |
 
-## Exploits (12)
+## Exploits (13)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Test |
 |---|---|---|---|---|---|---|---|---|---|
@@ -191,7 +215,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | E12 | Oriana's Letter sells for 100; every other story item is worth 0 | exploit | fixes | Low | Shops | — | Left as shipped (Jeremy) | left (B4-06: "they probably gave it so that you could get money early on") | — (left as shipped) |
 | E13 | A companion who leaves under a potion keeps its bonus for good when he rejoins | exploit | fixes | Low | Abrecan, Arturo, Becan, Godric, Keelin (the five with a bench slot): a Strength or Dexterity Potion (Clarity, Charisma, Stealth: their skill bonus), then leave and rejoin | — | Fixed (port, U31 `15a20fe`; passed on Windows) | fixed (`src/gameclasses/Party.cpp` `RemoveAliveMember`: his potions end as he leaves, before `SaveEntity::BenchParty` copies him; the copy took the stats with the bonus but not the potion, so nothing took it off: until the next load. Found by the save tour, B6/B7) | dismiss-potion |
 
-## Quality of life (64)
+## Quality of life (99)
 
 | ID | Title | Type | Preset | Severity | Where | Flag | Sheet status | Ours | Test |
 |---|---|---|---|---|---|---|---|---|---|
@@ -291,6 +315,9 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q94 | Show the hidden Stamina costs: STAMINA COSTS, and every skill that costs Stamina says so | QoL | port | Low | Shops, locks, traps, the Healer menu, armour crafting, the battle menu; the skills' descriptions | `QOL_STAMINA_COSTS` | Fixed (U103/U104, 1302b32) | STAMINA COSTS: ORIGINAL / SHOWN: "-N Stamina" / "needs N Stamina" outside battle (shop value line, lock, trap menu and success, Healer menu, armour crafting); BATTLE INFO does it in battle and refuses what can't be paid; the seven skills that cost Stamina say so in their descriptions whatever the setting; the Stamina stat's says what spends it. Facebook group feedback, 2026-12-08. Audit: docs/SKILLS.md | `stamina-costs`, the skill descriptions check |
 | Q95 | A trainer says why a lesson can't be bought | QoL | port | Low | Any trainer: skills and spells | (none) | Built (U113): the cost lines show the game's own reason ("Can't learn this", "Can't train you further", "Already mastered"; spells: "Needs the Wizard skill", "Needs Wizard N", "Not of your school") in place of "XP Cost: 0", and the trainer's rows the member can't buy are faded | `PortWhyNot` (`SkillTrain.cpp`, `SpellTrain.cpp`: Confirm's refusals in its order); `WidgetMenuSpells::GetPrices`, `PortFadeLessons` (`MenuSpells.cpp`). F11 report 2026-12-03-200823. Script `trainer-reasons` | menus |
 | Q96 | Leaving a shop offers the same person's lessons, and back | QoL | port | Low | Anyone who both sells and trains (Becan) | (none) | Built (U114): B in a shop asks "Train with <name>?" (Train / Leave), B in the lessons "Shop with <name>?" (Shop / Leave); the other screen opens from the map with no talk again. Only for someone whose talk has both a shop and a lesson command; B on the question stays in the screen | `src/port/shop_switch.cpp` (`Port_ShopSwitchNote` from `B13Com_Shop` / `B13Com_Train`, `Port_ShopSwitchAsk` in `Barter::BFunc` / `DollMenuControl::BFunc`, `Port_ShopSwitchTrek` in `GameTrek`); `Port_InitShopFor` / `Port_InitTrainerFor` (`DialogueMode.cpp`). F11 report 2026-12-03-201028. Script `shop-switch` | menus |
+| Q97 | The first start: getting the ROM in | QoL | port | Medium | The first start | (none) | Built (84b3322) | the ROM is found beside the exe under any name or in a zip; if there is none, a box asks for it and a copy is kept; a wrong file is named for what it is (`rom_setup.cpp`) | data checks: a first start (`CheckSetup`) |
+| Q98 | Controllers the game doesn't know | QoL | port | Low | Any controller that isn't an Xbox, PlayStation or Switch pad | (none) | Built (aa60fa2) | the community's list of 874 Windows controllers ships with the game (`assets/gamecontrollerdb.txt`), for older pads with OLD CONTROLLERS on | by hand |
+| Q99 | Players keep F11 and F12; the developer keys are off | QoL | port | Medium | The whole game | (none) | Built (a5998fd) | F2, F4 to F7, F9 and F10 do nothing in a release build unless it is started with `--dev` (`DevKeys`, `port/debug_window.cpp`; `Port_LaunchDevKeys`) | data check: the developer's keys |
 
 ## Details
 
@@ -656,6 +683,18 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 An audit of the UI and battles, from the kept screenshots, the code and Jeremy's art-battle run. Each row says what was
 seen, measured or read in code, and its status whether it was built.
+
+### B136-B141. Found while making the first start easy (2026-12-22)
+
+- From reading the Windows side of the program and Jeremy's logs: the sound, the window, the file names and libultraship's
+  own keys. Fixed in `84b3322`.
+
+### B142-B159. Found by sweep 6 (2026-12-22)
+
+- By the sweep's own numbers: B142-B155 = S6-01 to S6-14, B156 = S6-18, B157-B159 = S6-15 to S6-17. Fixed in `aa60fa2`.
+- Found by a program that plays at random (about 1,250 hours of play, from 119 starting points: saves, reports and story
+  points), by a memory checker over the data check and every script, and by reading every conversation, map object, chest
+  and shop as data. Each new script fails or crashes on the build from before its fix.
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 
