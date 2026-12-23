@@ -50,7 +50,8 @@ function(amann_lus_replace fix file old new count)
         file(SHA256 "${path}" written)
         if(NOT written STREQUAL after)
             message(FATAL_ERROR "libultraship fix \"${fix}\": ${file} wasn't written as expected (its line endings?). "
-                                "Restore it with `git -C libultraship checkout -- ${file}` and tell Claude.")
+                                "Restore it with `git -C libultraship checkout -- ${file}` and build again. "
+                                "If it happens again, please report it.")
         endif()
     endif()
 endfunction()

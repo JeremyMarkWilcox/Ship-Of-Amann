@@ -1,5 +1,5 @@
-// PORT (M16): the story run and story points: a testing net for the story (claude/STORY_RUN_PLAN.md in the claude.ai
-// project; docs/STORY_RUN.md). Built in Eternal Chaos; brought over 2026-11-23 (the same code in both games).
+// PORT (M16): the story run and story points: a testing net for the story
+// (docs/STORY_RUN.md). Built in Eternal Chaos; brought over 2026-11-23 (the same code in both games).
 //
 // The story path (tools/port/story/main.txt) is the story as steps, each a few script lines (how to do it) and what
 // must be true after. `story-run` plays the steps in order from a new game (or from the point before `from`); after

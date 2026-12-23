@@ -33,7 +33,7 @@ rm -f $O ${O%.o}.s   # never compare or link a stale object after a failed compi
 INC="-I$T/include -I$T/ultra/include/2.0I -I$T/ultra/include/2.0I/PR -DGAME_VERSION=VER_01_02_16 -DF3DEX_GBI_2 -DF3DEX_GBI_2x -D_FINALROM -DTARGET_N64 -D_MIPS_SZINT=32 -D_MIPS_SZLONG=32 -D_MIPS_SZPTR=32"
 # -DF3DEX_GBI_2x: gbi.h only uses the F3DEX2 command layouts (gSPSegment, SetOtherMode, G_MTX
 # flags) with it; the ROM's display lists are F3DEX2.
-# The game's flags (see CLAUDE.md "THE COMPILER"); -meb: the N64 is big-endian.
+# The game's flags; -meb: the N64 is big-endian.
 BASE="-meb -G 0 -fno-PIC -mno-abicalls -mgp32 -mfp32 -mcpu=4300 -mips2 -O2 -msplit-addresses -fno-exceptions -funsigned-char -fstrict-aliasing -fno-rtti -fno-weak"
 # -funsigned-char: "char" is 0..255 in this game (lbu, not lb; also in the original makefile).
 # -fstrict-aliasing: GCC 2.95/2.95.1 had it on at -O2 (2.95.2 turned it off). Needed by

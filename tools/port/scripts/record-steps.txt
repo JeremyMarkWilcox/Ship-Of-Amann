@@ -2,7 +2,7 @@
 # (the stick, A): a few steps on the first map into the first talk, through it; the recorder writes it as a step's lines
 # (logs/recorded-step.txt beside the exe: a warp to the start, the walk as walk-to points, the talk's waits and
 # presses, `expect flag 45 on`). The check here is that recording runs and writes; a recorded step played back as a
-# story path gives the same flags (checked by hand: docs/port/compile-log.md, M20).
+# story path gives the same flags (checked by hand).
 # (From Eternal Chaos, brought over 2026-11-23.)
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\record-steps.txt
 skip-splash

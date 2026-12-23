@@ -1,8 +1,8 @@
 // PORT: the N64 audio library's interface as the game uses it (libultraship has none), served on PC by the native
 // synthesizer (src/port/audio_synth.cpp, stage A6). Written from how the game uses it (src/audio/Audio.cpp,
-// src/audio/DCM.cpp, include/audio/SFX.h) and from the ROM's own synthesizer (docs/PORT_PLAN.md, "The ROM's
-// synthesizer"), not from Nintendo's or libreultra's headers: only the types, fields, constants and calls the game
-// touches, plus what the synthesizer keeps in them.
+// src/audio/DCM.cpp, include/audio/SFX.h) and from the ROM's own synthesizer
+// code, not from Nintendo's or libreultra's headers: only the types, fields, constants and calls the game touches, plus
+// what the synthesizer keeps in them.
 
 #pragma once
 

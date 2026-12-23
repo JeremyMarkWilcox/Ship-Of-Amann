@@ -3,7 +3,7 @@
 // A mod is a libultraship archive (.o2r, a zip file) in the mods folder next to the exe (port/main.cpp). It holds
 // files named borg/<index>.b<type>: Borg file <index> in the game's N64 layout, unpacked (what decompressBorg gives).
 // Port_LoadBorgFile (borg_convert.cpp) uses one instead of the ROM's file and converts it the same way. Mods are
-// made with the N64 Editor (its plan: claude/EDITOR_PLAN.md in the claude.ai project; the change: E4_PORT_CHANGE.md).
+// made with the N64 Editor.
 //
 // Off in the data check and in scripts (port/main.cpp sets no source): their results must not depend on the mods.
 

@@ -1,4 +1,4 @@
-// Linux test program (Claude's g++ check on the Linux side; not part of the Windows build), without libultraship.
+// Linux test program (for build.sh's g++ check; not part of the Windows build), without libultraship.
 //   check <exeDir> [rom]               the same RunCheckData as `ship-of-amann --check-data`
 //   check --check-everything <exeDir> [<list>]  (M18) as ship-of-amann --check-everything [quick] (logs/check-everything.txt)
 //   check --boot <frames> <exeDir>     boot the game as main.cpp does and run <frames> retraces (no window: each

@@ -134,11 +134,11 @@ not the buttons pressed, but the words a step is written in.
   - **The quest guide showed no main step** between the goblin chief and leaving his camp (M10 needed 156), and after
     sailing back from Cradawgh it showed M30 (Niesen at the inn) before M28 (M28 needed 327 and 335, set on leaving
     Port Saiid and reaching Talewok; M30 needs only 320). Seen with the `guide` script line at those moments. **Fixed
-    the same day** (`src/port/guide.cpp`, `docs/PORT_PLAN.md` V4): M10 needs Kitarak's death (154), M28 the voyage
+    the same day** (`src/port/guide.cpp`): M10 needs Kitarak's death (154), M28 the voyage
     back (323). M09 and M27 still go on to the camp's exit and to Talewok: Txomin's talk wants 156, Ardra's scene 327
     and 335.
-  - **The other two gaps, filled the same day** (Jeremy: "I rather have too many than annoying gaps"; V5 in
-    `docs/PORT_PLAN.md`): between Niesen's talk and the trigger on the way to the tower (M31 needs 403) two new main
+  - **The other two gaps, filled the same day** (Jeremy: "I rather have too many than annoying
+    gaps"): between Niesen's talk and the trigger on the way to the tower (M31 needs 403) two new main
     steps, M30a (Tamberlain's scene in Terminor, 413) and M30b (the road south to the trigger, 403); between Shamsuk
     and the desert gate (M34 needs 477) M33a. Their hints are drafts for Jeremy to write. A throwaway build that logged
     every moment the player walks with no main step current found these two gaps on the whole path, and none after.

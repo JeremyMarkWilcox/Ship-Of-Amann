@@ -25,7 +25,7 @@ DATA_START, DATA_END, DATA_ROM = 0x800CCEB0, 0x800E6660, 0xCDAB0
 ROM = open(os.path.join(REPO, 'baserom.us.z64'), 'rb').read()
 DRY = '--dry-run' in sys.argv
 
-# Globals the symbol file has no Rev 1 address for, found in the ROM (A3 D4; see compile-log.md).
+# Globals the symbol file has no Rev 1 address for, found in the ROM (A3 D4).
 EXTRA_ADDR = {
     'gWhiteLight': 0x800E4778,      # its colour 0xFFFFFF; just before gDefaultRenderModeDL
     'gBlackLight': 0x800E4788,

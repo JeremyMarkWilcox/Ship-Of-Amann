@@ -3,7 +3,7 @@
 // of five ("AUTOSAVE" files "1".."5", the oldest written over). Always on, no setting: the player's own saves
 // (controller-pak-1.mpk) are never written by it, so an autosave can't cost anything. The "Autosaves" entry of the
 // title's start menu and of the pause menu opens the Load page over the autosaves' pak, newest first.
-// Code: src/port/autosave.cpp. Decisions: docs/PORT_PLAN.md (Stage O).
+// Code: src/port/autosave.cpp.
 #pragma once
 
 #include "typedefs.h"

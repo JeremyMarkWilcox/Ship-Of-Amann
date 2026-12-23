@@ -2,7 +2,7 @@
 // flags. Neutral texts (no story of its own, Jeremy 2026-11-02), off by default (ORIGINAL); per game, like every
 // enhancement row. V1: NEXT STEP (a "Next:" line in the journal; a short line on the map when the step changes and
 // on D-pad Up). Later: + COMPASS (a mark on the compass ring), + MAPS (markers on the world map).
-// The steps: 68 from the new game to the end (48 main with M30a, M30b, M33a since 2026-11-24; 20 optional: M16 Pandara is optional; research in claude/GUIDE_PLAN.md). A step is
+// The steps: 68 from the new game to the end (48 main with M30a, M30b, M33a since 2026-11-24; 20 optional: M16 Pandara is optional). A step is
 // current while every flag it needs is set and none of its "clear" flags (its done flag among them) is. Main steps are
 // gold, optional ones blue. Code: src/port/guide.cpp.
 #pragma once

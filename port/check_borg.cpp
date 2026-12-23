@@ -2397,7 +2397,7 @@ void CheckPipeline() {
     CheckRejection();
 }
 
-// The cell tour (sweep idea 1, claude/CELL_TOUR_PLAN.md): a standing spot in every cell of the 16 playable regions,
+// The cell tour: a standing spot in every cell of the 16 playable regions,
 // written as a table to the file AMANN_CELL_SPOTS names (the full run only, like the other research lists). First
 // choice: where a door or teleporter of any map drops the player in that cell (its arrival reference point, in the
 // cell's own frame, as TeleportPlayer places him); otherwise the middle of the solid, upward-facing floor triangle
@@ -2610,7 +2610,7 @@ void ListCellSpots(const char* path) {
          "teleporters read); table in %s", cells, byDoor, byFloor, none, arrivals.size(), path);
 }
 
-// The door tour (claude/DOOR_TOUR_PLAN.md): every teleporter of the 16 playable regions with what opening it needs and
+// The door tour: every teleporter of the 16 playable regions with what opening it needs and
 // where it leads, written as a table to the file AMANN_DOORS names (the full run only). Columns: region, cellX, cellY,
 // object, name, tangible, secret flag and skill value (a secret door only with both), lock level, lock flag, trap (its
 // level when armed: teleport_trap springs while trapBool16 is set and TrapFlag isn't, at any level but 0xFF; else -),
@@ -2701,7 +2701,7 @@ void ListDoors(const char* path) {
          trapped, noCell, noPoint, overEdge, noFloor, noCam, path);
 }
 
-// The story tour (sweep idea 3, claude/STORY_TOUR_PLAN.md): every map object of the 16 playable regions whose showing
+// The story tour: every map object of the 16 playable regions whose showing
 // or use depends on an event flag the story sets, written as a table to the file AMANN_STORY_OBJECTS names (the full
 // run only). An object is shown when its bit 7 (VOXEL_CheckFlagC) xor its flag C holds (VoxelObjectIsVisible; flag 0:
 // the bit alone, 1: flipped) and its kind's own test passes: doors, triggers and scenes read flag C again, monster

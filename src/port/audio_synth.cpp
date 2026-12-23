@@ -1,9 +1,8 @@
 // PORT (A6 S2): the native synthesizer. It does what the ROM's libultra synthesizer (the CPU side: players, events,
 // the loader, the resampler's and envelope's set-up) and the RSP's audio microcode (the 4-tap resampler, the
-// envelope mixer, the saturating mix) did, for the calls the game makes (include/port/libaudio.h). The behaviour is
-// written up in docs/PORT_PLAN.md, stage A6, "The ROM's synthesizer"; the CPU-side numbers (_getRate, _getVol, the
-// time conversions, the loader's loop and end rules) follow the ROM's code, the microcode side its documented
-// behaviour. Its two tables come from the ROM (include/port/audio_tables.h).
+// envelope mixer, the saturating mix) did, for the calls the game makes (include/port/libaudio.h). The CPU-side
+// numbers (_getRate, _getVol, the time conversions, the loader's loop and end rules) follow the ROM's code, the
+// microcode side its documented behaviour. Its two tables come from the ROM (include/port/audio_tables.h).
 //
 // One synthesizer (as libultra): alInit sets it up, alAudioFrame makes each frame's samples straight into the
 // game's output buffer. Its own records live here, not in the game's audio heap (on PC they are bigger).

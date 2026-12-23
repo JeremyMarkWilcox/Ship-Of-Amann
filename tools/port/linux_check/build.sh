@@ -1,5 +1,5 @@
 #!/bin/bash
-# Linux g++ check of the whole game, then the data check (Claude's test setup on Jeremy's PC; see HANDOFF.md).
+# Linux g++ check of the whole game, then the data check (for testing without a Windows build).
 #   tools/port/linux_check/build.sh [files.txt]   compile what is out of date (all of src/, or the listed files)
 #   tools/port/linux_check/build.sh --link        link and run the check (needs baserom.us.z64 in the repo root)
 #   tools/port/linux_check/build.sh --syntax      syntax-check the Windows-only program files (main, debug window, draw)

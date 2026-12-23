@@ -29,7 +29,7 @@
 Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 blue, u8 alpha);
 
 namespace {
-// The steps (research: claude/GUIDE_PLAN.md, from the journal's flags, the dialogues, map objects and code). Changes
+// The steps (from the journal's flags, the dialogues, map objects and code). Changes
 // from the draft (Jeremy, 2026-11-02): M16 Pandara optional (the desert gate's riddle can be answered without her:
 // dialogue 1187 only offers "consult a friend" with her amulet, flag 234); the Shadow (M41, M42) gets one place in V2.
 // The hints say only what the game has told the player when the step appears (Jeremy, 2026-11-03: no spoilers): 18

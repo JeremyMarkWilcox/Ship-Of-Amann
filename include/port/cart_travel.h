@@ -1,7 +1,7 @@
 // PORT (stage U33, Q36): CART TRAVEL. Code: src/port/cart_travel.cpp.
 //
 // A carter and his cart stand by the road into each of the six towns (Overworld cells, found in the map data and
-// chosen by Claude, 2026-11-06; Jeremy approves them on screenshots):
+// checked on screenshots, 2026-11-06):
 //   Gwernia (13, 7)   flag 63      Erromon (3, 9)     flag 122     Talewok (9, 13)   flag 204
 //   Port Saiid (3, 15) flag 250    Terminor (9, 19)   flag 372     Ugarit (19, 27)   flag 518
 // (the flag: the story's arrival there, as the quest guide reads it; a town's cart shows once it is set, and only

@@ -1,5 +1,5 @@
-// PORT (stage U6): fixes to the game's data tables (include/port/data_patch.h), from the bug sweep (2026-11-02;
-// the findings: claude/SWEEP_FINDINGS.md in the claude.ai project).
+// PORT (stage U6): fixes to the game's data tables (include/port/data_patch.h), from the bug sweep
+// (2026-11-02).
 //
 // S-01, the map items' regions (key_item_flags_2, ROM 0xE3A70): a key item that is a map reveals its region of the
 // pause map (an event flag 788-805) when picked up (PartyInventory::AddKeyItem2). The table gave the Eastern Beach

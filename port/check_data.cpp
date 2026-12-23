@@ -100,7 +100,7 @@ void EquipGearWithCharges(Party* p, CharSheet* chara, ItemID id, StatMod* mod, s
 #include "ui/menus/crafting/potion.h"
 #include "gameclasses/potion.h"
 #include "data/itemDB.h"
-extern u16 key_item_flags_2[31];   // src/gameclasses/PartyInventory.cpp (U6; at file scope: see the handoff)
+extern u16 key_item_flags_2[31];   // src/gameclasses/PartyInventory.cpp (U6; at file scope, not in the namespace below)
 
 #define FILENAME "port/check_data.cpp"
 
@@ -1874,7 +1874,7 @@ void CheckCheatDeath() {
     });
 }
 
-// The test audit (2026-11-23, claude/SOA_TEST_AUDIT.md): fixes that had no test of their own, each run on made-up
+// The test audit (2026-11-23): fixes that had no test of their own, each run on made-up
 // characters and fights (only what the fixed function reads is filled in).
 void CheckAuditFixes() {
     // B39 (U4, sweep S-07): the Shadow merge raises Alaron's Shield skill to the Shadow's (8), at least +2; the ROM's

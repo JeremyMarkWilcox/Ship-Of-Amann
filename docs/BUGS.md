@@ -1,14 +1,14 @@
 # Bugs: the tracker mirrored
 
 A copy of Jeremy's bug tracker (the Google Sheet "Aidyn_B1_Bug_Tracker", Tracker tab, id
-`1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it by stage K (`docs/PORT_PLAN.md`). **The sheet
+`1UmPNhhDVWMvw-_3gwXA6cQQXSD-BynuCRE-GOS0fQMA`), kept in step with it. **The sheet
 is the source**: its columns are copied here as they stand; the port adds the two columns "ours" and "test" (the script or data check that would catch a fixed row coming
 back; a dash and the reason where there is nothing to test; "none found" where a fixed row has no test yet: none left
 since 2026-11-24, when B57, B74, B83 and B84 got theirs),
 and writes the sheet's Status column back after each fix.
 
 **Testers, collision:** if you get stuck, blocked by something you can't see, or fall through the ground, take a
-screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-12-22: B131-B135, Q51 and Q60 (sheet rows 132-136, 202 and 211, green). Before that 2026-12-09: B126-B130 (U107 `9fb400c` and U108 `1d74420`, bug sweep 5's port bugs; sheet rows 127-131, green). Before that 2026-11-24: B94 (U43: BATTLE TEXT's damage and numbers kept on one row; sheet row 95), B93 (U41), and B91, B92 and Q49 (U42 `eba3a7f`: the art audit's picks 1 and 4; sheet rows 92, 93 and 159, green). Before that 2026-11-23: B91-B92 and Q49-Q64 from the art audit (project doc `claude/SOA_ART_AUDIT.md`; sheet rows 92-93 and 157-172), and the audit's notes added to Q44 and Q47. Before that 2026-11-06: 135 rows; B85-B87 from the save tour (2026-11-06, U29 `fa0c547`: sheet rows 86-88, green); B88 (U30 `3df85ca`: sheet row 89, green); E13 (U31 `15a20fe`: sheet row 103, green) (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
+screenshot and note where you were (B12, B31). The N64 Editor's Play here then goes straight to the spot. Last mirrored 2026-12-22: B131-B135, Q51 and Q60 (sheet rows 132-136, 202 and 211, green). Before that 2026-12-09: B126-B130 (U107 `9fb400c` and U108 `1d74420`, bug sweep 5's port bugs; sheet rows 127-131, green). Before that 2026-11-24: B94 (U43: BATTLE TEXT's damage and numbers kept on one row; sheet row 95), B93 (U41), and B91, B92 and Q49 (U42 `eba3a7f`: the art audit's picks 1 and 4; sheet rows 92, 93 and 159, green). Before that 2026-11-23: B91-B92 and Q49-Q64 from the art audit (sheet rows 92-93 and 157-172), and the audit's notes added to Q44 and Q47. Before that 2026-11-06: 135 rows; B85-B87 from the save tour (2026-11-06, U29 `fa0c547`: sheet rows 86-88, green); B88 (U30 `3df85ca`: sheet row 89, green); E13 (U31 `15a20fe`: sheet row 103, green) (B63-B70 and E12 from sweep 4, 2026-11-03; B71 and B72 from the door tour, B73-B77 from the battle tour, 2026-11-04; B78-B80 from the spell tour and B81-B84 from the dialogue tour, 2026-11-05).
 
 **The rule (stage K):** the Preset column decides the shape. `fixes` rows are fixed outright (a bug is a bug);
 `enhanced` rows become toggles with vanilla the default (an options line and a CVar, as Sprint), each with a script
@@ -52,7 +52,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B13 | Falling through the ground, reset to start point | bug | fixes | Medium | Various | — | Fixed (port, K11b) | fixed K11b (the fall rescue looped from a spot in the air; one rescue per fall, a grounded reference point when the spot has nothing below, another cell through the load-game teleport, saves keep the last safe spot) | `bug-b13.txt` |
 | B14 | Floating palm tree | bug | fixes | Low | Where the bog meets the beach to its east, facing the ocean | `FIX_FLOATING_TREE` | Fixed (port, K11o) | fixed K11o (a tree at Overworld (17,18) stood 2.6 above the sand, the only one of its model's 263 uses; set on the ground by a map fix) | `bug-b14.txt` |
 | B15 | Shamsuk's Tower 'destroyed' after using its portal | bug | fixes | Low | Shamsuk's Tower | — | Needs repro | not a bug (K11m: destroying the tower is the party's plan) | — (not a bug) |
-| B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Not a bug (cut content; moved to Reimagined R01) | not a bug (cut content: the staff, Ehud's Staff 0739, is never given; left as shipped; R01 in `docs/REIMAGINE.md`) | — (not a bug) |
+| B16 | Farris agrees to hand over the Necromancy staff, but it can't be obtained | bug | enhanced | Low | Eastern Beaches north of Ugarit | `FIX_NEC_STAFF` | Not a bug (cut content; moved to Reimagined R01) | not a bug (cut content: the staff, Ehud's Staff 0739, is never given; left as shipped; Reimagined R01) | — (not a bug) |
 | B17 | Wand and scroll charges go wrong (unused wands show 0, 5 or 10; Wall of Bones wand equipped before first use has 0) | bug | fixes | High | Inventory / spell items | `FIX_WAND_CHARGES` | Fixed (port, K10) | fixed K10 (`LoadGear` put every piece's charges on gear slot 0; `EquipGearWithCharges` by ID; checks 342-345; K10a: a used wand keeps its own inventory slot, check 346; played through in P4) | `bug-b17.txt` |
 | B18 | NPCs who hold key items stop appearing (e.g. Terminor shop) | QoL | enhanced | Low | Terminor and elsewhere | — | Not a bug (day/night shop hours; Reimagined R03) | not a bug (L: Terminor's shops keep a day/night schedule, flag 5284; the Helm of Defense is always sold at STTE06); R03 | — (not a bug) |
 | B19 | Banner of Gwernia (Ramsay's Banner) doesn't appear in the inventory | bug | fixes | Low | Gwernia quest item | `FIX_BANNER_INVENTORY` | Researching | not a bug (K11n: the banner is a story event; nothing gives the Banner of Gwernia item, which has no effect: cut content) | — (not a bug) |
@@ -160,7 +160,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | B122 | In battle Lay On Hands is only offered with 11 - Healer Stamina, though it costs 3 | bug | port | Low | Any battle: a Healer's C-down menu | (none) | Fixed (U105, 44b0d22) | offered at 3, as the Healer menu (`Entity::HealHandsCheck`). Finding 4 | data check |
 | B123 | A trap goes off when nobody has the Stamina to try disarming it | bug | port | Low | Trapped chests and doors | (none) | Fixed (U105, 44b0d22) | "X is too tired to disarm the trap." and it stays (`TrapMenu.cpp` `Port_DisarmTired`); no Mechanic at all: it still goes off. Finding 1 | `stamina-costs` |
 | B124 | A lock or a trap fails when the best Thief or Mechanic is too tired, though another member could do it | bug | port | Low | Locked or trapped chests and doors | (none) | Fixed (U105, 44b0d22) | the best tries; too tired: a box lists the others who can, and Cancel (`Lockpick.cpp`, `TrapMenu.cpp`, `Port_StaminaOthers`). Finding 5 | `stamina-costs`, `stamina-pick` |
-| B125 | Haggling stops when the best Merchant is too tired, though another member could haggle | bug | port | Low | Any shop | (none) | Fixed (U105, 44b0d22) | the next best Merchant who can pay haggles (`Party::Barter`). Finding 5 | a price-details copy (compile-log) |
+| B125 | Haggling stops when the best Merchant is too tired, though another member could haggle | bug | port | Low | Any shop | (none) | Fixed (U105, 44b0d22) | the next best Merchant who can pay haggles (`Party::Barter`). Finding 5 | a changed copy of `price-details`, run by hand |
 | B126 | Selling, dropping or equipping one of two wands or scrolls of a kind (one used, one fresh) in a shop takes the first one, whichever row is picked | bug | port | Low | Any shop: selling, Z and "Equip it now?"; a chest's drop | (none) | Fixed (U107, 9fb400c) | each row sells, drops or equips its own slot (`DollBarterConfirm`: `PortRowSlot`, `PortTakeRowOfSlot`; `shop_equip.cpp`; `PartyInventory::SlotAsNew` for the one just bought), as U14 (B66) did for using and equipping. Sweep 5 S5-B1 | `bug-b126-two-stacks-sell`, `bug-b126-two-stacks-equip` |
 | B127 | The saves' pictures pile up: every save leaves a 381 KB picture in saves/pictures, the autosave's after every door and battle too | bug | port | Medium | Saving: the autosave, the Save page | (none) | Fixed (U107, 9fb400c) | a save's picture goes when the save is written over or deleted unless another save shows it; the Save page closed unsaved takes its own (`Port_SavePictureForgetFile`, `Port_SavePictureForgetUnsaved`). Pictures piled up before stay. Sweep 5 S5-E2 (Jeremy: option 2) | data checks: the rule; real saves on both paks (Controller Pak section) |
 | B128 | Switching CART TRAVEL off in a town leaves its carter selling trips until the party leaves | bug | port | Low | A town with a cart (CART TRAVEL on when it loaded) | (none) | Fixed (U107, 9fb400c) | sent away at once (`SendCartersAway`: his wanderer freed, his object inactive), hidden (`Port_CartHidden` in `some_monster_check`), silent (`Port_CartTalk`). Sweep 5 S5-A2 | `bug-b128-cart-off` |
@@ -232,7 +232,7 @@ Every `fixes` row has an answer; what is left is the `enhanced` rows, which stag
 | Q35 | Equipment doesn't show what you gain or lose, or who can equip it (was Reimagined R29) | QoL | enhanced | Low | The equipment screens; the shops | `QOL_GEAR_COMPARE` | Done (port, U32 `1301e36`; 19 Windows shots reviewed) | done: the GEAR COMPARE setting (ORIGINAL / SHOWN; `src/port/gear_compare.cpp`, the item panel in `ItemDetail.cpp`): the chosen member's numbers now (with the item) for weapons (damage, base hit, weapon skill), armour and shields (Dexterity, Stealth, beside the shipped two lines), gear (its damage and protection), every stat and skill the item changes, green better, red worse, in the party menu and the shops alike (a member is always chosen there); whether he can equip it by the game's own checks, or why not; who else can; lines that don't fit the panel left out, the equip line last | gear-compare |
 | Q36 | No fast travel: long walks back to towns already visited (was Reimagined R30) | QoL | enhanced | Medium | The Overworld; a cart driver in each town | `QOL_CART_TRAVEL` | Done (port, U33 `c2ae99f`) | done: the CART TRAVEL setting (ORIGINAL / ON; `src/port/cart_travel.cpp`): a carter (avatar 0204, the Male Commoner) and a cart (model 3246, the one by Gwernia's statue) by the road into each of the six towns, shown once the town is reached (its arrival flag); his choice box lists the other towns reached, 10 gold a cell (the longer distance), 5 percent off per Merchant point (30 at most), an hour per 4 cells; the clock moves as at camp. Jeremy's choices: fares by distance less Merchant, no free setting; only reached towns, so no story list | cart-travel |
 | Q37 | Camping for battles: a camp that always fights, with no ambush disadvantage (was Reimagined R31) | QoL | port | Medium | The calendar page's camp; the camp ambush table | (none: HUNT under CAMP, no setting) | Done (port, U34 `f7a8e98`, U34b `0bb32e1`) | done: HUNT on the calendar page (under CAMP, JOURNAL a line lower; `src/port/hunt.cpp`): where the party can camp and once ambushes have begun (flag 5004); a battle for sure from the camp ambush table (ROM CampEncounters: the terrain's row, the shipped level bands, that tier or its unused twin 5 further on: tiers 5-9 are a second set at the same levels, 1-22, read from the ROM 2026-11-06), met as a normal battle (no Ranger placement roll, flight allowed); won: the camp's rest and scene; fled or lost: no rest. Jeremy's choices: no setting (CAMP as shipped), nothing past level 20 (no harder groups in the data; the balance is R32's), no rest after fleeing | hunt |
-| Q38 | Battle messages never say why an attack missed or did little (Ken's idea; research 2026-11-03, `claude/BATTLE_TEXT_PLAN.md`) | QoL | enhanced | Low | Every battle: weapon and flask attacks, the party's and the enemies' | `QOL_BATTLE_TEXT` | Done (port, U36 `c40c44d`; tracker row 144, green. Jeremy: "it looks good"; to come: more lines, and where the text displays may change) | done: the BATTLE TEXT setting (ORIGINAL / DESCRIBED / WITH NUMBERS; `src/port/battle_text.cpp`, the lines in `include/port/battle_text_lines.inc`): the second line of an attack, from the numbers the game already has (the chance and the roll; the defender's dexterity, Warrior and shield for a miss's reason; the damage before and after Protection and resistance, the enchantment; for ranged night, weather, range and a moving target); 75 lines for 21 outcomes, by weapon family, a variant picked with a generator of its own (the battle's rolls as shipped: compared on Linux, 16 attacks the same with ORIGINAL and WITH NUMBERS) and never the same twice running; a line that doesn't fit the box's three lines with these names is skipped (the game's own if none fits); the line stays up 40 frames and 5 a word (state 4). Jeremy's choices: today's box (not waiting for Ken's layout), every attack, three levels, Claude drafts the lines | battle-text |
+| Q38 | Battle messages never say why an attack missed or did little (Ken's idea; research 2026-11-03) | QoL | enhanced | Low | Every battle: weapon and flask attacks, the party's and the enemies' | `QOL_BATTLE_TEXT` | Done (port, U36 `c40c44d`; tracker row 144, green. Jeremy: "it looks good"; to come: more lines, and where the text displays may change) | done: the BATTLE TEXT setting (ORIGINAL / DESCRIBED / WITH NUMBERS; `src/port/battle_text.cpp`, the lines in `include/port/battle_text_lines.inc`): the second line of an attack, from the numbers the game already has (the chance and the roll; the defender's dexterity, Warrior and shield for a miss's reason; the damage before and after Protection and resistance, the enchantment; for ranged night, weather, range and a moving target); 75 lines for 21 outcomes, by weapon family, a variant picked with a generator of its own (the battle's rolls as shipped: compared on Linux, 16 attacks the same with ORIGINAL and WITH NUMBERS) and never the same twice running; a line that doesn't fit the box's three lines with these names is skipped (the game's own if none fits); the line stays up 40 frames and 5 a word (state 4). Jeremy's choices: today's box (not waiting for Ken's layout), every attack, three levels | battle-text |
 | Q39 | No way to see which mods are loaded, which files they change, or which mod wins a file | QoL | port | Low | The F2 panel; the log; the state report | (none: always on) | Done (port, M4 `c15cd2f`; tracker row 145, green) | done: F2 > Mods (N): each mod's name, version, author, path, description, files by kind, loaded so far, its files; a red "Made for another ROM" (flagged, still loaded); the conflicts and the mod that wins; the same summary in the log and the state report. Jeremy: mods always on, the list is for organization and debugging; 406 checks | check-data (M4 mods list) |
 | Q40 | Mods load in no set order: which of two mods wins a file isn't up to the player | QoL | port | Low | The mods folder; the F2 panel | (none: always on) | Done (port, M5 `88d8e46`; tracker row 146, green) | done: mods load by file name, or as `mods/load-order.txt` lists them first; a later mod wins a file both replace; F2 > Mods numbers them with Up / Down (writes the file, the next start); the port hands libultraship each file (an empty folder lists nothing). Saves when mods change map objects: nothing for the port; the editor's next round warns on a shared flag. 412 checks | check-data (M4 mods list: mods order) |
 | Q41 | An item's details need C-down held; no mouse click opens them | QoL | port | Low | The item screens; the shops | `QOL_DETAILS_CLICK` | Done (port, U44) | done (`src/ui/menus/party/ItemDetail.cpp` `Control`: opened with the right mouse button, the details stay until a second right click or B; C-down / K still hold them as shipped; `src/port/pad.cpp` counts the right button's presses. No setting. Jeremy 2026-11-24: "a second right click or b") | checked by hand on Windows |
@@ -599,13 +599,12 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 ### B36-B44. Found by the bug sweep (2026-11-02)
 
-- The whole evidence for each (code, ROM data, runs) is in `claude/SWEEP_FINDINGS.md` in the claude.ai project:
-  B36 = S-01, B37 = S-02, B38 = S-03, B39 = S-07, B40 = S-09, B41 = S-15, B42 = S-11, B43 = S-12, B44 = S-13.
-  Fixed in stage U (`docs/PORT_PLAN.md`): U1-U5 `db7b138`, U6-U8 `07a18d8`. E08 = S-08 (U5).
+- By the sweep's own numbers: B36 = S-01, B37 = S-02, B38 = S-03, B39 = S-07, B40 = S-09, B41 = S-15, B42 = S-11, B43 = S-12, B44 = S-13.
+  Fixed in stage U: U1-U5 `db7b138`, U6-U8 `07a18d8`. E08 = S-08 (U5).
 
 ### B45-B49. Found by sweep 2 (2026-11-02)
 
-- The evidence is in `claude/SWEEP2_FINDINGS.md` in the claude.ai project: B45 = S2-01, B46 = S2-02, B47 = S2-03,
+- By the sweep's own numbers: B45 = S2-01, B46 = S2-02, B47 = S2-03,
   B48 and B49 = S2-07 (the balance outliers; Jeremy chose to fix these two). Fixed in U10 `397a1fe` and U11 `0d60e5c`.
 - All five are text or data only: the damage rules are untouched. The data check holds the Chaos Shield's price
   (2,500), the Throwing Iron's range (10) and Sense Aura's words for x0, x0.5, x1.25, x1.5 and x2.
@@ -614,7 +613,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 ### B50-B62, E09-E11. Found by sweep 3 (2026-11-02)
 
-- The evidence is in `claude/SWEEP3_FINDINGS.md` in the claude.ai project: B50 = C-01, B51 = B-02 (the two the port
+- By the sweep's own numbers: B50 = C-01, B51 = B-02 (the two the port
   broke), B52 = A-01, B53 = B-03, B54 = C-02, B55 = A-05, B56 = A-06, B57 = C-03, B58 = A-04, B59 = A-07, B60 = B-06,
   B61 and B62 = C-05's notes, E09 = B-04, E10 = B-05, E11 = B-01. Fixed in U13 `6eacf39` (checks 380-384, the map fixes;
   scripts `chest-lock.txt`, `gear-slots.txt`, both seen on Windows 2026-11-02).
@@ -624,15 +623,15 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 ### B78-B80. Found by the spell tour (2026-11-05)
 
-- The evidence is in `claude/SPELL_TOUR_PLAN.md` in the claude.ai project (findings SP-01 to SP-05): every spell cast
-  by script at levels 1 and 10, every item used, 50 real-dice casts of each damaging and holding spell for R32
-  (`claude/SPELL_TOUR_R32.md`), 103 Windows screenshots of the visuals. B78 = SP-01, B79 = SP-02, B80 = SP-03, fixed in
+- The tour (its findings are SP-01 to SP-05): every spell cast
+  by script at levels 1 and 10, every item used, 50 real-dice casts of each damaging and holding spell,
+  103 Windows screenshots of the visuals. B78 = SP-01, B79 = SP-02, B80 = SP-03, fixed in
   U25 `83abd71` (scripts `spell-escape.txt`, `spell-wraith-touch.txt`, `spell-detect-phase.txt`, all seen on Windows
   2026-11-05).
 
 ### B81-B84. Found by the dialogue tour (2026-11-05)
 
-- The evidence is in `claude/DIALOGUE_TOUR_PLAN.md` in the claude.ai project (findings DL-01 to DL-04): 3,324 scripted
+- The tour (its findings are DL-01 to DL-04): 3,324 scripted
   runs over the 422 placed dialogues, every answer at least once, 90% of their lines run; B81 = DL-01, B82 = DL-02,
   B83 = DL-03, B84 = DL-04, fixed in U26. B82 and B84 are the game's own crash stops (the N64 would show its crash
   screen); B81 and B83 are writes and reads of freed memory the N64 survived or never met (B81's NPCs are gated by
@@ -642,7 +641,7 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 ### B85-B87. Found by the save round-trip tour (2026-11-06)
 
-- The evidence is in `claude/SAVE_TOUR_PLAN.md` in the claude.ai project (findings SV-01 to SV-03): the live game dumped
+- The tour (its findings are SV-01 to SV-03): the live game dumped
   before a save and compared after the load (`state-dump`, `state-compare`, U28) at the six story saves and nine odd
   moments, by the save library, the pause menu's pages, the autosave and a fresh process. B85 = SV-02, B86 = SV-01,
   B87 = SV-03, fixed in U29 (Jeremy: "All 3 should be fixed"; SV-03's way (a): the order kept in the save).
@@ -655,9 +654,8 @@ The sheet's "How to reproduce", "Code location" and "Source link" columns, verba
 
 ### B91-B92, Q49-Q64. Found by the art audit (2026-11-23)
 
-Claude's audit of the UI and battles (project doc `claude/SOA_ART_AUDIT.md`), from the kept screenshots, the code and
-Jeremy's art-battle run; research only. Each row says what was seen, measured or read in code; the mockups are in
-`build/dev44/claude-view/art-audit/` (not in the repo). Jeremy picks; nothing is decided yet.
+An audit of the UI and battles, from the kept screenshots, the code and Jeremy's art-battle run. Each row says what was
+seen, measured or read in code, and its status whether it was built.
 
 ### E01. Alchemy money exploit: potions sell for far more than their ingredients cost
 

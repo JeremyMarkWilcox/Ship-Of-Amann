@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A report on a WAV dump from a script (A6 S4: `audio-dump <name>`, port/audio_out.h): what Claude reads instead of
-listening. Needs numpy. Usage: audio_report.py <file.wav> [window seconds, default 5] [--compare other.wav]
+"""A report on a WAV dump from a script (A6 S4: `audio-dump <name>`, port/audio_out.h): to judge the sound without
+listening to it. Needs numpy. Usage: audio_report.py <file.wav> [window seconds, default 5] [--compare other.wav]
 
 Prints the length and SHA-1 of the samples (as the port's log does), then per window: RMS and peak (dBFS) for left
 and right; then the longest silences (peak below -80 dBFS), clicks (sample-to-sample steps over 12000), DC, energy by

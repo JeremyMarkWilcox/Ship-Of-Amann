@@ -3,7 +3,7 @@
 // The game's 2D (text, icons, portraits, menu frames, the HUD, logos, pictures) is drawn by N64BorgImageDraw
 // (src/borg/Image.cpp) as bilinear texture rectangles of small textures; at window resolution they look soft beside
 // the 3D: on the N64 the filter's blur was one pixel wide (a texel was a screen pixel); stretched to a window it is
-// a smear. One setting (CVar gAmann2DFilter, read by port/main.cpp; docs/PORT_PLAN.md, stage F):
+// a smear. One setting (CVar gAmann2DFilter, read by port/main.cpp):
 //   upscaled each picture enlarged 4 times by a filter when it is first drawn (port/upscale.h: bicubic, hard edges
 //            cleaned), then drawn smooth: THE DEFAULT since 2026-11-23 (Jeremy: "it will look the best"). What a mod's
 //            HD picture replaces one at a time (below);
