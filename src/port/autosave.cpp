@@ -78,40 +78,54 @@ bool WriteSlot(int slot, SaveDatStruct* n64, const void* thumb) {
     return true;
 }
 
-// `ring`: the ring's next file; `keep`: the one kept apart as well.
+// `ring`: the ring's next file; `keep`: the one kept apart as well. All of it is one write of the pak's file: all or nothing.
 bool Write(const char* why, bool ring, bool keep) {
+    auto start = std::chrono::steady_clock::now();
     int before = Port_ContPakSelected();
     Port_ContPakSelect(PORT_PAK_AUTO);
-    bool ok = false;
-    do {
-        if (!Port_ContPakPresent()) { Port_Log("autosave: no autosave pak"); break; }
+    Port_ContPakRefresh();
+    int next = -1;
+    bool kept = false;
+    static SaveDatStruct save;
+    if (!Port_ContPakPresent()) {
+        Port_Log("autosave: no autosave pak");
+    } else {
         // the record, as the Save page makes it (the picture: the frame just drawn)
         QuestData::TakeSnapshot();
         CRCTable::Init();
-        static SaveDatStruct save;
         QuestData::InitSaveFile(&save);
         QuestData::FreeSnapshot();   // (else the pause menu's own picture would be skipped: TakeSnapshot is once)
         static SaveDatStruct n64;
         n64 = save;
         Port_SaveSwapOrder(&n64);
+        Port_ContPakHold(true);
         if (ring) {
-            int next = Port_ContPakLabelByte(kLabelMark) == 'A' ? Port_ContPakLabelByte(kLabelNext) % PORT_AUTOSAVE_RING : 0;
-            if (!WriteSlot(next, &n64, save.screenshot)) break;
-            Port_ContPakSetLabelByte(kLabelMark, 'A');
-            Port_ContPakSetLabelByte(kLabelNext, (u8)((next + 1) % PORT_AUTOSAVE_RING));
-            sCount++;
-            Port_Log("autosave: %s: slot %d of %d (%s, play time %d, at (%.1f, %.1f))", why, next + 1, PORT_AUTOSAVE_RING,
-                     save.headerDat.name, save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
-            ok = true;
+            next = Port_ContPakLabelByte(kLabelMark) == 'A' ? Port_ContPakLabelByte(kLabelNext) % PORT_AUTOSAVE_RING : 0;
+            if (WriteSlot(next, &n64, save.screenshot)) {
+                Port_ContPakSetLabelByte(kLabelMark, 'A');
+                Port_ContPakSetLabelByte(kLabelNext, (u8)((next + 1) % PORT_AUTOSAVE_RING));
+            } else next = -1;
         }
-        if (keep && WriteSlot(PORT_AUTOSAVE_KEPT, &n64, save.screenshot)) {
-            sKeptNow = ok = true;
-            Port_Log("autosave: before the last battle: kept apart (%s, play time %d, at (%.1f, %.1f))", save.headerDat.name,
-                     save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z);
+        kept = keep && WriteSlot(PORT_AUTOSAVE_KEPT, &n64, save.screenshot);
+        if (!Port_ContPakHold(false)) {
+            Port_Log("autosave: the file couldn't be written");
+            next = -1;
+            kept = false;
         }
-    } while (false);
+    }
     Port_ContPakSelect(before);
-    return ok;
+    int ms = (int)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    if (next >= 0) {
+        sCount++;
+        Port_Log("autosave: %s: slot %d of %d (%s, play time %d, at (%.1f, %.1f)), %d ms", why, next + 1, PORT_AUTOSAVE_RING,
+                 save.headerDat.name, save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z, ms);
+    }
+    if (kept) {
+        sKeptNow = true;
+        Port_Log("autosave: before the last battle: kept apart (%s, play time %d, at (%.1f, %.1f)), %d ms", save.headerDat.name,
+                 save.headerDat.time, gPlayer->collision.pos.x, gPlayer->collision.pos.z, ms);
+    }
+    return next >= 0 || kept;
 }
 }   // namespace
 

@@ -26,7 +26,13 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <thread>
 #include <vector>
+#ifdef _WIN32
+#include <io.h>       // _commit
+#else
+#include <unistd.h>   // fsync
+#endif
 #include "port/os_extra.h"
 #include "port/port_log.h"
 #include "port/theatre.h"   // K4 (B06): the Theatre list beside the pak
@@ -48,6 +54,9 @@ struct PakFile {
     bool onDisk = false;     // the file exists (else it's made on the first write)
     std::string path;
     std::vector<u8> bytes;   // the whole file: 128 KB (four banks; N10)
+    std::vector<u8> disk;    // the image the file holds (empty: no file yet)
+    std::filesystem::file_time_type when{};   // the file's time after our last read or write
+    bool held = false, dirty = false;         // several changes as one write (Port_ContPakHold)
     int writes = 0;
 };
 // O2 (the autosave): two pak files, the player's (PORT_PAK_NORMAL) and the autosaves' (PORT_PAK_AUTO); the game's
@@ -61,7 +70,7 @@ u8* Img() { return gPak.bytes.data(); }   // bank 0 is the file's first 32 KB
 // N10: a page-table entry (bank << 8 | page) <-> a page number (bank * 128 + page)
 u16 Enc(int g) { return (u16)(((g / kPages) << 8) | (g % kPages)); }
 int Dec(u16 e) { return (e >> 8) * kPages + (e & 0xFF); }
-bool DataPage(u16 e) { return (e >> 8) < kBanks && (e & 0xFF) >= kFirstData; }   // a usable page's entry
+bool DataPage(u16 e) { return (e >> 8) < kBanks && (e & 0xFF) >= kFirstData && (e & 0xFF) < kPages; }   // a usable page's entry
 
 u16 Get16(const u8* p) { return (u16)((p[0] << 8) | p[1]); }
 u32 Get32(const u8* p) { return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3]; }
@@ -120,6 +129,17 @@ u8 TableSum(const u8* table) {
     return (u8)s;
 }
 bool TableOk(const u8* table) { return table[1] == TableSum(table); }
+// A table whose checksum is right and whose every entry means something: the end of a note, a free page or a page of a bank.
+// (A page of zeros has a right checksum too: after a power cut, a part of the file that never reached the disk. Its pages
+// then looked used, so no save fitted any more, and the notes that led into it could neither be read nor deleted.)
+bool TableValid(const u8* table) {
+    if (!TableOk(table)) return false;
+    for (int i = kFirstData; i < kPages; i++) {
+        u16 e = Get16(table + 2 * i);
+        if (e != PFS_EOF && e != PFS_PAGE_NOT_USED && !DataPage(e)) return false;
+    }
+    return true;
+}
 // After a change: every bank's checksum, then its backup.
 void SealTable() {
     for (int b = 0; b < kBanks; b++) {
@@ -202,8 +222,8 @@ bool ImageUsable(const u8* img, size_t size, std::string* why) {
     for (int b = 0; b < banks; b++) {
         const u8* t = img + (b * kPages + kTable) * kPage;
         const u8* bk = img + (b * kPages + kTableBackup) * kPage;
-        if (!TableOk(t) && !TableOk(bk)) { *why = "bank " + std::to_string(b) + "'s page table and its backup are damaged"; return false; }
-        tables[b] = TableOk(t) ? t : bk;
+        if (!TableValid(t) && !TableValid(bk)) { *why = "bank " + std::to_string(b) + "'s page table and its backup are damaged"; return false; }
+        tables[b] = TableValid(t) ? t : bk;
     }
     for (int i = 0; i < kNotes; i++) {
         const u8* n = img + kDir * kPage + 32 * i;
@@ -220,35 +240,70 @@ bool ImageUsable(const u8* img, size_t size, std::string* why) {
 }
 std::string BackupPath(const std::string& path) { return path + ".bak"; }
 
+// The whole image into file `to`, on the disk itself before it is given the pak's name: after a power cut a file that was only
+// handed to the system can be there under its new name, the right length and all zeros.
+bool WriteWhole(const std::filesystem::path& to, const std::vector<u8>& image) {
+#ifdef _WIN32
+    FILE* f = _wfopen(to.c_str(), L"wb");
+#else
+    FILE* f = fopen(to.c_str(), "wb");
+#endif
+    if (!f) return false;
+    bool ok = fwrite(image.data(), 1, image.size(), f) == image.size() && fflush(f) == 0;
+#ifdef _WIN32
+    ok = ok && _commit(_fileno(f)) == 0;
+#else
+    ok = ok && fsync(fileno(f)) == 0;
+#endif
+    return fclose(f) == 0 && ok;
+}
+// A rename, tried again for a moment: a virus scanner or a backup program may hold a file that was just written.
+bool Rename(const std::filesystem::path& from, const std::filesystem::path& to, std::error_code& ec) {
+    for (int i = 0; i < 8; i++) {
+        if (i > 0) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        ec.clear();
+        std::filesystem::rename(from, to, ec);
+        if (!ec) return true;
+    }
+    return false;
+}
+void Format();
+// A write that failed: the pak in memory goes back to what the file holds, so the menus never show a save that isn't there.
+bool Undo() {
+    if (gPak.disk.empty()) Format();
+    else gPak.bytes = gPak.disk;
+    return false;
+}
+
 // Write the file: a temporary file next to it, then it replaces the pak (so a failed write leaves the old one).
 // K3 (B02): the pak it replaces becomes <pak>.bak, the previous image, always one restore away.
 bool Save() {
     namespace fs = std::filesystem;
+    if (gPak.held) {   // (one write at the end: Port_ContPakHold)
+        gPak.dirty = true;
+        return true;
+    }
     std::error_code ec;
     fs::path path(gPak.path);
     if (path.has_parent_path()) fs::create_directories(path.parent_path(), ec);
     fs::path tmp = path;
     tmp += ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out.write((const char*)gPak.bytes.data(), (std::streamsize)gPak.bytes.size());
-        if (!out) {
-            Port_Log("Controller Pak: can't write %s", tmp.string().c_str());
-            return false;
-        }
+    if (!WriteWhole(tmp, gPak.bytes)) {
+        Port_Log("Controller Pak: can't write %s", tmp.string().c_str());
+        return Undo();
     }
-    if (gPak.onDisk) {
-        fs::rename(path, BackupPath(gPak.path), ec);   // the previous image (a failure here is logged, not fatal)
-        if (ec) Port_Log("Controller Pak: couldn't keep the previous pak as %s: %s", BackupPath(gPak.path).c_str(), ec.message().c_str());
-        ec.clear();
-    }
-    fs::rename(tmp, path, ec);
-    if (ec) {
+    if (gPak.onDisk && !Rename(path, BackupPath(gPak.path), ec))   // the previous image (a failure here is logged, not fatal)
+        Port_Log("Controller Pak: couldn't keep the previous pak as %s: %s", BackupPath(gPak.path).c_str(), ec.message().c_str());
+    if (!Rename(tmp, path, ec)) {
         Port_Log("Controller Pak: can't replace %s: %s", path.string().c_str(), ec.message().c_str());
-        return false;
+        std::error_code e;
+        if (gPak.onDisk && !fs::exists(path, e)) Rename(BackupPath(gPak.path), path, e);   // (never left without a pak)
+        return Undo();
     }
     if (!gPak.onDisk) Port_Log("Controller Pak: made %s", path.string().c_str());
     gPak.onDisk = true;
+    gPak.disk = gPak.bytes;
+    gPak.when = fs::last_write_time(path, ec);
     gPak.writes++;
     return true;
 }
@@ -262,6 +317,32 @@ s32 Ready(OSPfs* pfs) {
 
 } // namespace
 
+// The image of file `path` when it can be used as it is and holds at least one note, else empty.
+static std::vector<u8> ImageWithNotes(const std::string& path) {
+    std::vector<u8> b;
+    {
+        std::ifstream in(path, std::ios::binary);
+        b.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    std::string why;
+    bool notes = false;
+    if ((b.size() == kContPakBytes || b.size() == kContPakFileBytes) && ImageUsable(b.data(), b.size(), &why))
+        for (int i = 0; i < kNotes; i++) {
+            const u8* n = b.data() + kDir * kPage + 32 * i;
+            notes |= Get32(n) != 0 && Get16(n + 4) != 0;
+        }
+    if (!notes) b.clear();
+    return b;
+}
+// File `path` moved out of the way under a name that is free: <path>.bad, .bad2 ... (the last is written over).
+static std::string KeepBad(const std::string& path) {
+    std::error_code ec;
+    std::string kept = path + ".bad";
+    for (int i = 2; i < 10 && std::filesystem::exists(kept, ec); i++) kept = path + ".bad" + std::to_string(i);
+    std::filesystem::rename(path, kept, ec);
+    return kept;
+}
+
 static bool OpenPak(int which, const std::string& path, std::string* why) {
     int before = gSelected;
     gSelected = which;
@@ -270,15 +351,40 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
     if (which == PORT_PAK_NORMAL) Port_TheatreInit(path);   // K4 (B06): the Theatre's unlocks live beside the player's pak
     bool ok = [&]() {
     std::error_code ec;
-    if (!std::filesystem::exists(path, ec)) {
-        Format();   // a new pak, written when the game first writes to it
-        gPak.present = true;
-        return true;
-    }
     std::vector<u8> bytes;
-    {
-        std::ifstream in(path, std::ios::binary);   // (closed before the file may be renamed below: Windows refuses to rename an open file)
-        bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    if (std::filesystem::exists(path, ec)) {
+        // (a virus scanner or a sync program may hold the file for a moment: up to a second is waited; one that stays closed to
+        // us is left as it is, and the game sees no Controller Pak, rather than taken for a new, empty pak)
+        bool opened = false;
+        for (int tries = 0; tries < 20 && !opened; tries++) {
+            std::ifstream in(path, std::ios::binary);   // (closed before the file may be renamed below: Windows refuses to rename an open file)
+            if (in) {
+                bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+                opened = true;
+            } else std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        if (!opened) {
+            if (why) *why = path + " can't be opened (another program is using it?). It is left as it is, and the game sees no Controller Pak.";
+            return false;
+        }
+    }
+    // No pak, an empty one or one of zeros: a new pak, unless the previous one is there with notes in it. (The game ended between
+    // the two renames of a write, or the power went before the file was on the disk: the notes were gone, and the next writes put
+    // the new pak over the backup too.)
+    bool nothing = true;
+    for (size_t i = 0; i < bytes.size() && i < kContPakBytes && nothing; i++) nothing = bytes[i] == 0;
+    if (nothing) {
+        std::vector<u8> previous = ImageWithNotes(BackupPath(path));
+        if (!previous.empty()) {
+            Port_Log("Controller Pak: %s is %s; the previous pak %s has notes and is used instead", path.c_str(),
+                     bytes.empty() ? "missing or empty" : "all zeros", BackupPath(path).c_str());
+            std::filesystem::copy_file(BackupPath(path), path, std::filesystem::copy_options::overwrite_existing, ec);
+            bytes = std::move(previous);
+        } else if (bytes.empty()) {
+            Format();   // a new pak, written when the game first writes to it
+            gPak.present = true;
+            return true;
+        }
     }
     // K3 (B02): a file that isn't a usable pak, with a backup that is: the backup is used and the bad file kept
     std::string bad;
@@ -296,13 +402,19 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
         }
         std::string bakWhy;
         if ((backup.size() == kContPakBytes || backup.size() == kContPakFileBytes) && ImageUsable(backup.data(), backup.size(), &bakWhy)) {
-            std::string kept = path + ".bad";
-            std::filesystem::rename(path, kept, ec);
+            std::string kept = KeepBad(path);
             std::filesystem::copy_file(BackupPath(path), path, std::filesystem::copy_options::overwrite_existing, ec);
             Port_Log("Controller Pak: %s can't be used (%s); the previous pak %s is used instead, the bad file kept as %s",
                      path.c_str(), bad.c_str(), BackupPath(path).c_str(), kept.c_str());
             bytes = std::move(backup);
             sized = true;
+        } else if (which == PORT_PAK_AUTO) {   // (nobody offers a repair for the autosaves' pak: it would never be written again)
+            std::string kept = KeepBad(path);
+            Port_Log("Autosave Pak: %s can't be used (%s) and there is no good backup: a new one is begun, the bad file kept as %s",
+                     path.c_str(), bad.c_str(), kept.c_str());
+            Format();
+            gPak.present = true;
+            return true;
         } else if (!sized) {
             if (why) *why = path + " is " + std::to_string(bytes.size()) + " bytes; a Controller Pak file is 128 KB (four banks) "
                             "or 32 KB (one). It is left as it is, and the game sees no Controller Pak.";
@@ -312,6 +424,8 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
         }
     }
     gPak.bytes = std::move(bytes);
+    gPak.disk = gPak.bytes;
+    gPak.when = std::filesystem::last_write_time(path, ec);
     gPak.onDisk = true;
     gPak.present = true;
     // An all-zero pak (some emulators make new paks that way) is a pak that was never formatted: a new pak.
@@ -332,10 +446,12 @@ static bool OpenPak(int which, const std::string& path, std::string* why) {
         Port_Log("Controller Pak: %s had one bank (%d free pages): grown to four banks (16 saves); the previous file is %s%s",
                  path.c_str(), FreePages() - 3 * (kPages - kFirstData), BackupPath(path).c_str(),
                  fourPaks ? " (it held four paks: only the first is kept)" : "");
+        gPak.disk = gPak.bytes;   // (a folder it can't write to: the grown pak stays in memory)
         Save();
     } else if (gPak.bytes.size() == kContPakBytes) {   // (the image always has four banks' room: the calls below read all four)
         if (banks == kBanks) GrowToBanks();   // a four-bank pak cut to its first 32 KB: the notes that are whole stay
         else gPak.bytes.resize(kContPakFileBytes, 0);   // room for the repair's four banks
+        gPak.disk = gPak.bytes;
     }
     return true;
     }();
@@ -352,6 +468,31 @@ bool Port_ContPakSetLabelByte(int i, u8 v) {
     if (!gPak.present || i < 0 || i >= 32) return false;
     Img()[i] = v;
     return Save();
+}
+
+bool Port_ContPakHold(bool on) {
+    if (on) {
+        gPak.held = true;
+        gPak.dirty = false;
+        return true;
+    }
+    gPak.held = false;
+    bool ok = !gPak.dirty || Save();
+    gPak.dirty = false;
+    return ok;
+}
+// The file was changed since we read or wrote it (a second copy of the game saved, a backup was put back): read again, so the next
+// write adds to what is there instead of putting our older image over it.
+void Port_ContPakRefresh() {
+    if (!gPak.present || !gPak.onDisk || gPak.held) return;
+    std::error_code ec;
+    auto when = std::filesystem::last_write_time(gPak.path, ec);
+    if (ec || when == gPak.when) return;
+    int writes = gPak.writes;
+    std::string path = gPak.path, why;
+    Port_Log("Controller Pak: %s was changed by another program: read again", path.c_str());
+    if (!OpenPak(gSelected, path, &why)) Port_Log("Controller Pak: %s", why.c_str());
+    gPak.writes = writes;
 }
 
 void Port_ContPakClose() { gPaks[0] = PakFile(); gPaks[1] = PakFile(); gSelected = PORT_PAK_NORMAL; }
@@ -372,6 +513,7 @@ s32 osPfsInitPak(OSMesgQueue* mq, OSPfs* pfs, int channel) {
     memset(pfs, 0, sizeof(*pfs));
     pfs->queue = mq;
     pfs->channel = channel;
+    if (channel == 0) Port_ContPakRefresh();   // (each save page begins here)
     if (channel != 0 || !gPak.present) return PFS_ERR_NOPACK;
     // the ID: from a good copy if the first is damaged (and put back), else the pak is unusable until repaired
     u8* id = Img() + kIdCopies[0];
@@ -405,8 +547,8 @@ s32 osPfsInitPak(OSMesgQueue* mq, OSPfs* pfs, int channel) {
     // the page tables: a bank's from its backup if the first is damaged
     bool restored = false;
     for (int b = 0; b < kBanks; b++) {
-        if (TableOk(Table(b))) continue;
-        if (!TableOk(TableBackup(b))) return PFS_ERR_INCONSISTENT;
+        if (TableValid(Table(b))) continue;
+        if (!TableValid(TableBackup(b))) return PFS_ERR_INCONSISTENT;
         memcpy(Table(b), TableBackup(b), kPage);
         restored = true;
     }
@@ -419,9 +561,27 @@ s32 osPfsRepairId(OSPfs* pfs) {
     Port_Log("Controller Pak: repair: a new ID block is written (the notes are kept; the previous pak is in %s)", BackupPath(gPak.path).c_str());   // K3
     if (gPak.bytes.size() < kContPakFileBytes) gPak.bytes.resize(kContPakFileBytes, 0);
     WriteNewId();   // (banks: four)
-    for (int b = 1; b < kBanks; b++)   // N10: a repaired one-bank pak gets its three new banks' tables
-        if (!TableOk(Table(b)) && !TableOk(TableBackup(b)))
-            for (int p = kFirstData; p < kPages; p++) SetNext(b * kPages + p, PFS_PAGE_NOT_USED);
+    for (int b = 0; b < kBanks; b++) {   // N10: a repaired one-bank pak gets its three new banks' tables; a damaged bank's is begun again
+        if (TableValid(Table(b))) continue;
+        if (TableValid(TableBackup(b))) { memcpy(Table(b), TableBackup(b), kPage); continue; }
+        for (int p = kFirstData; p < kPages; p++) SetNext(b * kPages + p, PFS_PAGE_NOT_USED);
+        Port_Log("Controller Pak: repair: bank %d's page table and its backup are damaged: the bank is empty again", b);
+    }
+    SealTable();
+    // A note whose pages were in such a bank can't be read or deleted any more: it goes, so the pak is whole again (its pages
+    // would else be given to a new save while it still claimed them). What it had in a whole bank is free again.
+    std::vector<bool> led(kAllPages, false);   // pages a note leads to
+    for (int i = 0; i < kNotes; i++) {
+        std::vector<int> pages;
+        if (NoteEmpty(i)) continue;
+        if (NotePages(i, &pages)) {
+            for (int g : pages) led[g] = true;
+            continue;
+        }
+        Port_Log("Controller Pak: repair: note %d's pages are gone: the note is erased", i);
+        memset(Note(i), 0, 32);
+    }
+    EachDataPage([&](int g) { if (!led[g]) SetNext(g, PFS_PAGE_NOT_USED); });
     SealTable();
     if (!Save()) return PFS_ERR_CONTRFAIL;
     memcpy(pfs->id, Img() + kIdCopies[0], 32);

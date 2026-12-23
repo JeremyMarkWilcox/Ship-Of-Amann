@@ -34,6 +34,11 @@ std::string Port_ContPakAutoPath(const std::string& exeDir, bool script);
 // The selected pak's label (page 0's first 32 bytes; libultra never reads them): the autosave keeps its ring index there.
 u8 Port_ContPakLabelByte(int i);
 bool Port_ContPakSetLabelByte(int i, u8 v);   // (writes the file)
+// Several changes of the selected pak as one write of its file: on, the changes, off (which writes; false: the write failed, and the
+// pak in memory is as it was).
+bool Port_ContPakHold(bool on);
+// The selected pak read again if another program changed its file since (each save page does it as it opens).
+void Port_ContPakRefresh();
 
 // The pak file to use (A5 G8): saves/controller-pak-1.mpk next to the exe; in a scripted run
 // saves/script-pak-1.mpk instead, emptied (deleted) first, so a script starts from an empty pak every time and never

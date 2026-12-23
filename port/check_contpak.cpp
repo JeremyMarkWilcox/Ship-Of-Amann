@@ -5,6 +5,7 @@
 #include "check_contpak.h"
 #include "check_report.h"
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -322,6 +323,70 @@ void CheckContPak(const std::string& dir) {
         WriteFile(bk, damaged);
         bool asBefore = Port_ContPakOpen(bk.string(), &why) && Controller::InitPak(0) == PFS_ERR_INCONSISTENT && ReadFile(bk) == damaged;
         Check(asBefore, "the same with no backup: left as it is, PFS_ERR_INCONSISTENT for the game's repair box");
+        // the pak gone, empty or all zeros (a save cut short: the game ended between its two renames, the power gone before the
+        // file was on the disk) with a good backup: the backup is used, and the next write doesn't put an empty pak over it
+        bool cutShort = true;
+        for (int how = 0; how < 3; how++) {
+            WriteFile(bkBak, latest);
+            if (how == 0) fs::remove(bk, ec);
+            else WriteFile(bk, std::vector<u8>(how == 1 ? 0 : latest.size(), 0));
+            cutShort &= Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && ReadFile(bk) == latest &&
+                        Controller::GetPakSaveState(&noteState, 1, 0) == 0 && Controller::ErasePakSave(0, 0) == 0 && ReadFile(bkBak) == latest;
+        }
+        Check(cutShort, "the pak missing, empty or all zeros, a good backup: the backup is used (note B intact, the backup still whole after the next write)");
+        fs::remove(bkBak, ec);
+        WriteFile(bk, {});
+        Check(Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && FreePages() == 492 && NewSave("A", kSave, &b1) == 0 &&
+                  fs::file_size(bk) == 131072,
+              "an empty file with no backup is a new pak, and can be saved to");
+        // a bank of zeros (a part of the file that never reached the disk): its page table's checksum is right (0), but an entry
+        // of 0 is nothing. Sixteen saves, their last ones in banks 3 and 4; those two banks zeros
+        std::vector<u8> full;
+        {
+            bool made16 = true;
+            u8 at = 0;
+            const char* letters = "BCDEFGHIJKLMNOP";
+            for (int i = 0; i < 15; i++) {
+                char ext[2] = { letters[i], 0 };
+                made16 &= NewSave(ext, kSave, &at) == 0;
+            }
+            full = ReadFile(bk);
+            Check(made16 && FreePages() == 44 && full.size() == 131072, "sixteen saves for the next checks");
+            full.resize(131072);
+        }
+        std::vector<u8> holed = full;
+        std::fill(holed.begin() + 2 * 32768, holed.end(), (u8)0);
+        WriteFile(bk, holed);
+        WriteFile(bkBak, full);
+        Check(Port_ContPakOpen(bk.string(), &why) && Controller::GetPFSERR(0) == 0 && ReadFile(bk) == full &&
+                  Controller::GetPakSaveState(&noteState, 15, 0) == 0 && FreePages() == 44,
+              "banks 3 and 4 all zeros, a good backup: the backup is used (the sixteenth save intact)");
+        fs::remove(bkBak, ec);
+        WriteFile(bk, holed);
+        bool offered = Port_ContPakOpen(bk.string(), &why) && Controller::InitPak(0) == PFS_ERR_INCONSISTENT;
+        bool mended = Controller::RepairPak(0) == 0 && Controller::GetPFSERR(0) == 0;
+        int whole = 0;
+        for (u8 i = 0; i < 16; i++) whole += Controller::GetPakSaveState(&noteState, i, 0) == 0;
+        int freeNow = FreePages();
+        bool roomAgain = NewSave("Z", kSave, &b1) == 0;
+        Check(offered && mended && whole == 8 && freeNow == 492 - 8 * 28 && roomAgain,
+              "the same with no backup: the game's repair is offered, keeps the 8 whole saves, frees the rest (%d whole, %d free) and new saves fit",
+              whole, freeNow);
+        // several changes as one write (the autosave's), and a write that fails (its folder gone): the pak in memory is as the file
+        fs::path held = base / "held" / "pak.mpk";
+        bool one1 = Port_ContPakOpen(held.string(), &why) && Controller::GetPFSERR(0) == 0 && NewSave("A", kSave, &b1) == 0;
+        std::vector<u8> before = ReadFile(held);
+        Port_ContPakHold(true);
+        bool inside = Controller::ErasePakSave(b1, 0) == 0 && NewSave("B", kSave, &b2) == 0 && ReadFile(held) == before;
+        bool ended = Port_ContPakHold(false) && ReadFile(held) != before && ReadFile(held.string() + ".bak") == before;
+        Check(one1 && inside && ended, "a held pak: an erase and a new save reach the file as one write");
+        std::vector<u8> good = ReadFile(held);
+        fs::remove_all(base / "held", ec);
+        WriteFile(base / "held", {});   // (a file where its folder was: nothing can be written)
+        bool failed = NewSave("C", kSave, &b1) != 0;
+        bool same = Port_ContPakImage() && good.size() == 131072 && memcmp(Port_ContPakImage(), good.data(), good.size()) == 0;
+        fs::remove(base / "held", ec);
+        Check(failed && same, "a write that fails: an error, and no save that isn't on the disk is listed");
 
         // ---- O2: the autosaves' own pak, selected apart from the player's ----
         fs::path normal = base / "two-normal.mpk", autoPak = base / "two-auto.mpk";
