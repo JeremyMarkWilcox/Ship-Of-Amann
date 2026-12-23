@@ -2860,6 +2860,14 @@ void CheckLaunch() {
               "lead-in, the player's with no switch (%s, %s); a start-up box with no switch or --load-save%s%s%s%s",
               fs::path(own).filename().string().c_str(), fs::path(thrown).filename().string().c_str(),
               paks.empty() ? "" : "; paks wrong:", paks.c_str(), boxes.empty() ? "" : "; box wrong:", boxes.c_str());
+        // the developer's keys (F2, F4 to F7, F9, F10): never for a player's start; for --dev and a developer's lead-in
+        std::string keys;
+        PortLaunch dev;
+        dev.dev = true;
+        for (const Case& c : cases)
+            if (Port_LaunchDevKeys(*c.l) != (c.l != &none && c.l != &script)) keys += std::string(" ") + c.what;
+        if (!Port_LaunchDevKeys(dev)) keys += " --dev";
+        Check(keys.empty(), "the way in: the developer's keys for --dev and a lead-in, not for a player's start%s%s", keys.empty() ? "" : "; wrong:", keys.c_str());
         std::string named = Port_LaunchSaveFile("X", "b01"), given = Port_LaunchSaveFile("X", "reports/r1/save.sav");
         std::string story = Port_LaunchStoryRunText(" from M05 slow"), plain = Port_LaunchStoryRunText("");
         Check(fs::path(named) == fs::path("X") / "saves" / "library" / "b01.sav" && given == "reports/r1/save.sav" &&

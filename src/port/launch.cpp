@@ -14,6 +14,10 @@ bool Port_LaunchBox(const PortLaunch& l) {
     return l.script.empty() && l.playHere.empty() && l.storyPoint.empty() && l.tryPath.empty();
 }
 
+bool Port_LaunchDevKeys(const PortLaunch& l) {
+    return l.dev || !l.playHere.empty() || !l.loadSave.empty() || !l.storyPoint.empty() || !l.tryPath.empty();
+}
+
 std::string Port_LaunchStoryRunText(const std::string& words) {
     return "skip-splash\nstory-run" + words + "\n";
 }

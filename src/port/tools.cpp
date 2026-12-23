@@ -57,6 +57,11 @@
 #include <fstream>
 
 namespace {
+#ifdef NDEBUG
+bool sDevKeys = false;
+#else
+bool sDevKeys = true;
+#endif
 int sTurbo = 1;
 bool sSkip = false;
 int sSkipRead = 0;
@@ -77,6 +82,13 @@ int sDialogueWait = 0;
 u32 sTurnsOdd = 0;   // the battle's turn.oddRound when last seen: it flips at each round's end
 int sTurnsExtra = 0; // rounds past the last one without a party turn to stop on
 } // namespace
+
+void Port_ToolsSetDevKeys(bool on) {
+    sDevKeys = on;
+}
+bool Port_ToolsDevKeys() {
+    return sDevKeys;
+}
 
 void Port_ToolsSetTurbo(int retracesPerFrame) {
     int n = retracesPerFrame < 1 ? 1 : retracesPerFrame > 16 ? 16 : retracesPerFrame;

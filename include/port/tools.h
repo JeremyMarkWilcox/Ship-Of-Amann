@@ -6,6 +6,13 @@
 #include <string>
 #include "typedefs.h"
 
+// The developer's keys (Jeremy, 2026-12-22: a player needs none but F11, the report; and F12, the screenshot): F2 the panel, F4 a
+// story step recorded, F5 turbo, F6 skip, F7 / Shift+F7 the battle won / lost, F9 / F10 quick save / load (port/debug_window.cpp).
+// On in a debug build; in a release build with --dev or a developer's lead-in (port/launch.h: Port_LaunchDevKeys). Scripts use
+// no keys.
+void Port_ToolsSetDevKeys(bool on);
+bool Port_ToolsDevKeys();
+
 // T1 Turbo: game retraces per drawn frame (1 normal; F5 held: 4; `turbo <n>`). The main loop runs that many
 // retraces, the draw skips all but the last (port/gfx_draw.cpp), the audio output drops its samples meanwhile
 // (src/port/audio_out.cpp), so the game runs n times as fast, silently.

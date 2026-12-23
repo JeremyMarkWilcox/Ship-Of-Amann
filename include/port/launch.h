@@ -17,6 +17,7 @@ struct PortLaunch {
     std::string tryPath;        // --try <file>
     std::string playHere;       // --play-here <region> <cellX> <cellY> [<x> <z> [<y>]] (E5)
     std::string loadSave;       // --load-save <name | path.sav> (M23)
+    bool dev = false;           // --dev: the developer's keys in a release build too (port/tools.h)
 };
 
 // A script or any lead-in gets the throwaway Controller Paks (port/contpak.h: Port_ContPakPath's `script`), never the
@@ -25,6 +26,8 @@ struct PortLaunch {
 bool Port_LaunchThrowawayPaks(const PortLaunch& l);
 // A player is there to read a start-up box: no script and no lead-in, or --load-save (whose player plays on at once).
 bool Port_LaunchBox(const PortLaunch& l);
+// The developer's keys are on: --dev, or a lead-in (only a developer starts one).
+bool Port_LaunchDevKeys(const PortLaunch& l);
 // --story-run's script: `skip-splash`, then `story-run` with its words (" from M05 slow").
 std::string Port_LaunchStoryRunText(const std::string& words);
 // --load-save's file: a path ending in .sav as it is, else <exeDir>/saves/library/<name>.sav (where the tools' load

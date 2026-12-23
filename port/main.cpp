@@ -1051,6 +1051,7 @@ int main(int argc, char** argv) {
     bool checkEverything = false;        // (M18) --check-everything: the list's runs one after another, one report
     std::string checkList = "everything";   // --check-everything quick: tools/port/check/quick.txt (the test audit)
     bool recordSteps = false;            // (M20) --record-steps (with --story-point): recording once the player plays
+    bool devKeys = false;                // --dev: the developer's keys (F2, F4 to F7, F9, F10) in a release build too (port/tools.h)
     float wideCamera = 0.0f;   // --wide-camera <f>: a test (stage H)
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -1083,6 +1084,8 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') checkList = argv[++i];   // [<list>]: quick
         } else if (a == "--record-steps") {   // (M20) port/record_steps.h
             recordSteps = true;
+        } else if (a == "--dev") {
+            devKeys = true;
         } else if (a == "--try" && i + 1 < argc) {
             tryPath = argv[++i];
         } else if (a == "--skip-splash") {
@@ -1112,7 +1115,7 @@ int main(int argc, char** argv) {
     // A player's start (no switches): the settings go beside the exe, wherever it was started from. A pin on the taskbar
     // or a ROM dropped on the exe can start it in another folder, even one of Windows' own, where libultraship's log
     // couldn't be made and the game didn't start. A folder that has the settings already stays (a developer's: the repo's).
-    if (std::error_code none; (argc == 1 || !dropped.empty()) && !std::filesystem::exists(kConfigFile, none))
+    if (std::error_code none; (argc == 1 || (argc == 2 && devKeys) || !dropped.empty()) && !std::filesystem::exists(kConfigFile, none))
         std::filesystem::current_path(exeDir, none);
     if (checkData) {
         return RunCheckData(romPath, exeDir);
@@ -1174,6 +1177,10 @@ int main(int argc, char** argv) {
     launch.tryPath = tryPath;
     launch.playHere = playHere;
     launch.loadSave = loadSave;
+    launch.dev = devKeys;
+    if (Port_LaunchDevKeys(launch)) Port_ToolsSetDevKeys(true);   // (a debug build has them anyway)
+    Port_Log("keys: F11 the report, F12 a screenshot%s", Port_ToolsDevKeys() ? "; the developer's: F2 the panel, F4 a story step, F5 turbo, F6 skip, "
+             "F7 the battle won or lost, F9 / F10 quick save / load" : " (the developer's keys off: --dev)");
     bool box = Port_LaunchBox(launch);   // a player is there to read a box
     sScriptRun = !scriptPath.empty();
     if (!Port_GameFolderReady(exeDir, &romError)) {   // (started from inside the zip, or a folder it can't write to)

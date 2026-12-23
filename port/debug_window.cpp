@@ -163,9 +163,37 @@ class DebugWindow : public Ship::GuiWindow {
     }
 
   protected:
-    void UpdateElement() override {
-        // runs every frame, shown or not: F2 shows or hides the panel
+    // The developer's keys (port/tools.h: Port_ToolsDevKeys)
+    void DevKeys() {
+        // F2 shows or hides the panel
         if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) ToggleVisibility();
+        // F9 / F10: quick save / quick load (port/tools.h, stage T5)
+        if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) Port_ToolsRequestSave("quick");
+        if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) Port_ToolsRequestLoad("quick");
+        // F4: record a story step by playing: start, and stop (port/record_steps.h, M20)
+        if (ImGui::IsKeyPressed(ImGuiKey_F4, false)) Port_RecordStepsToggle();
+        // F7: win the battle; Shift+F7: lose it (port/tools.h, stage T3)
+        if (ImGui::IsKeyPressed(ImGuiKey_F7, false))
+            Port_ToolsRequestBattle(!(ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)));
+        // F6 held: skip (port/tools.h, stage T2)
+        {
+            static bool held = false;
+            bool now = ImGui::IsKeyDown(ImGuiKey_F6);
+            if (now != held) Port_ToolsSetSkip(now);
+            held = now;
+        }
+        // F5 held: turbo (port/tools.h, stage T1); a script's `turbo` stays as set
+        {
+            static bool held = false;
+            bool now = ImGui::IsKeyDown(ImGuiKey_F5);
+            if (now && !held) Port_ToolsSetTurbo(4);
+            if (!now && held) Port_ToolsSetTurbo(1);
+            held = now;
+        }
+    }
+    void UpdateElement() override {
+        // runs every frame, shown or not. A player has F11, F12, Tab and Alt+Enter; the rest are the developer's (port/tools.h)
+        if (Port_ToolsDevKeys()) DevKeys();
         // F12: a screenshot of the game's picture (port/screenshot.h), saved to screens/ next to the exe
         if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) Port_ScreenshotRequest("");
         // F11: a bug report with a screenshot (port/report.h, stage J)
@@ -210,29 +238,6 @@ class DebugWindow : public Ship::GuiWindow {
         // Alt+Enter: full screen or a window (Q46; libultraship's F11 for it is moved off, port/main.cpp)
         if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && (ImGui::IsKeyDown(ImGuiKey_LeftAlt) || ImGui::IsKeyDown(ImGuiKey_RightAlt)))
             if (auto w = gWindow.lock()) w->ToggleFullscreen();
-        // F9 / F10: quick save / quick load (port/tools.h, stage T5)
-        if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) Port_ToolsRequestSave("quick");
-        if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) Port_ToolsRequestLoad("quick");
-        // F4: record a story step by playing: start, and stop (port/record_steps.h, M20)
-        if (ImGui::IsKeyPressed(ImGuiKey_F4, false)) Port_RecordStepsToggle();
-        // F7: win the battle; Shift+F7: lose it (port/tools.h, stage T3)
-        if (ImGui::IsKeyPressed(ImGuiKey_F7, false))
-            Port_ToolsRequestBattle(!(ImGui::IsKeyDown(ImGuiKey_LeftShift) || ImGui::IsKeyDown(ImGuiKey_RightShift)));
-        // F6 held: skip (port/tools.h, stage T2)
-        {
-            static bool held = false;
-            bool now = ImGui::IsKeyDown(ImGuiKey_F6);
-            if (now != held) Port_ToolsSetSkip(now);
-            held = now;
-        }
-        // F5 held: turbo (port/tools.h, stage T1); a script's `turbo` stays as set
-        {
-            static bool held = false;
-            bool now = ImGui::IsKeyDown(ImGuiKey_F5);
-            if (now && !held) Port_ToolsSetTurbo(4);
-            if (!now && held) Port_ToolsSetTurbo(1);
-            held = now;
-        }
     }
     void DrawElement() override {
         const Port_GameStatus& s = gFrame.status;
