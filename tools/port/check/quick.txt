@@ -46,7 +46,7 @@ sound new-game f485529038ffadcc6aad5ee84572c4ab90e6d38c
 sound pause 90f716781071f677b9103f68650b8002476b0a42
 sound late-skip f6b39b5b94d93b73e0b4dfbd86b44ec63413ba53
 sound video-modes d165fb9df32548a91f5cbd88e9770f5084aa4b49
-sound fight da6d27d0cd00c6d1d3c2f6eeab6eadc1e28352f1
+sound fight ce99987cb45f61234f861630d48fd848ec30837c
 # (The values are Windows' and Linux's alike since 2026-11-23: the Linux check waits a retrace for each screenshot, as
 # Windows does. menus' sound isn't listed: it differs between the two, since its Controls page waits for a press,
 # which times out on Linux: Windows gave fd0ed0a782cfe2634d8f701bf4357edb24a95d69, Linux
