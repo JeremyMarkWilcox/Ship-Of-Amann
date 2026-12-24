@@ -280,7 +280,10 @@ void ThrownWeaponArrived() {
     CombatEntity* user = gCombatP->current_Ent;
     CombatEntity* target = gCombatP->combatEnts[gCombatP->some_index];
     playerData* actor = combat->combatActors[gCombatP->some_index];
-    if (user->AtkType == ATKT_Potion) user->FlaskAttack(target, user->damage);
+    if (user->AtkType == ATKT_Potion) {
+        user->FlaskAttack(target, user->damage);
+        if (!user->aiP) user->ShowWeaponFlask();   // PORT: the last flask of its kind: the weapon back in hand now (see SubtractPotion)
+    }
     if (target->damage != 0) func_keel_over_after_ambush(target, actor);
     else if (user->Flag4() == target->Flag4()) {
         actor->ani_type = AniType_10;

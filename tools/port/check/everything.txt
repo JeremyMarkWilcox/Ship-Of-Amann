@@ -28,6 +28,7 @@ script new-game-again
 script gravity-archer
 script gravity-held
 script battle-walk
+script flask-last
 script hollow-pillar
 script fall-again
 script slope-not-stuck
@@ -133,6 +134,11 @@ script picture-wide
 script price-details
 script stamina-costs
 script stamina-pick
+script pick-back
+script healer-menu
+script crafting
+script flask-miss
+script spell-refused
 script quest-guide
 script quit-game
 script record-steps

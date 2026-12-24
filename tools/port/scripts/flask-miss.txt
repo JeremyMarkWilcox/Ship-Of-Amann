@@ -1,0 +1,83 @@
+# Flasks thrown in a battle: a miss, a hit and the splash, for each of the four (Fire, Inferno, Sleep Gas, Acid).
+# Alaron against two Giant Rats and a Wolf, BATTLE TEXT WITH NUMBERS.
+#   1. Every die shows 100: each flask misses its target and breaks; it is used up all the same, nobody is hurt,
+#      and the battle goes on.
+#   2. Every die shows 1: each flask hits.
+#   3. Every die shows 6: an Inferno Flask at full strength (8 dice): the target falls; those beside it are burnt
+#      but left standing (only the target itself can fall to a splash).
+# The target is the one the game offers first. No screenshots. About three and a half minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\flask-miss.txt
+
+skip-splash
+start-game
+enhance battle-text with-numbers
+god on                               # T9: the party can't die
+battles off
+give 1000 3                          # Fire Flasks
+give 1001 4                          # Inferno Flasks (one more: the splash at the end)
+give 1002 3                          # Sleep Gas Flasks
+give 1003 3                          # Acid Flasks
+encounter GiantRat GiantRat Wolf
+wait-until game 2 timeout 600
+wait 240
+
+# 1. four misses
+roll 100
+wait-until combat 1 timeout 6000     # Alaron's turn
+use 1000
+expect text flask timeout 2400
+wait-until action 0 timeout 4000
+expect item 1000 2                   # a missed flask is gone too
+wait-until combat 1 timeout 6000
+use 1001
+expect text flask timeout 2400
+wait-until action 0 timeout 4000
+expect item 1001 3
+wait-until combat 1 timeout 6000
+use 1002
+expect text flask timeout 2400
+wait-until action 0 timeout 4000
+expect item 1002 2
+wait-until combat 1 timeout 6000
+use 1003
+expect text flask timeout 2400
+wait-until action 0 timeout 4000
+expect item 1003 2
+
+# 2. four hits
+roll 1
+wait-until combat 1 timeout 6000
+use 1003                             # acid: no damage, the armor eaten
+wait-until action 0 timeout 4000
+expect item 1003 1
+wait-until combat 1 timeout 6000
+use 1002                             # sleep gas: Stamina
+wait-until action 0 timeout 4000
+expect item 1002 1
+wait-until combat 1 timeout 6000
+use 1000
+wait-until action 0 timeout 4000
+expect item 1000 1
+wait-until combat 1 timeout 6000
+use 1001
+wait-until action 0 timeout 4000
+expect item 1001 2
+
+# 3. the splash
+roll 6
+wait-until combat 1 timeout 6000
+use 1001
+wait-until action 0 timeout 4000
+expect item 1001 1
+roll off
+
+win-battle                           # T3
+wait-until game 6 timeout 3000       # the results
+wait 240
+skip on                              # T2: through the results and the loot
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+god off
+quit

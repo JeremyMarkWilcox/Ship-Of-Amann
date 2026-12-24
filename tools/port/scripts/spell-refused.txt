@@ -1,0 +1,78 @@
+# A spell refused at the cast: each way the game says no, and the battle goes on after each. Alaron (Wizard 10)
+# against a Troll, SPELL DETAILS WITH NUMBERS and BATTLE INFO SHOWN (the `cast` tool starts the cast as the spells
+# menu does, whatever the menu would say first).
+#   1. Lightning without its ingredient in the pack: "Missing spell component".
+#   2. With the ingredients and no Stamina: "Not enough ST to cast spell".
+#   3. With a casting chance of 81 and every die at 100: "Alaron fails to cast".
+#   4. Wraith Touch, which needs a target with a true name: nobody to aim at, the cast is backed out of.
+#   5. Detecting Traps, a spell for the map: "Spell unavailable".
+#   6. Lightning that works.
+# No screenshots. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\spell-refused.txt
+
+skip-splash
+start-game
+enhance spell-details with-numbers   # N5: the reasons in the battle text
+enhance battle-info shown
+god on                               # T9: the party can't die
+battles off
+spell 0 9 10                         # Lightning at level 10 (range 20: the Troll is 15 away)
+spell 0 18 5                         # Detecting Traps
+spell 0 26 5                         # Wraith Touch
+skill 0 Wizard 10
+stat 0 INT 30
+roll 1
+encounter Troll
+wait-until game 2 timeout 600
+wait 240
+
+wait-until combat 1 timeout 3000     # Alaron's turn
+cast 9 1                             # 1. no ingredient
+expect text missing spell component timeout 600
+wait 300
+wait-until combat 1 timeout 6000     # (a refused cast is the turn: the Troll's, then Alaron's again)
+
+give 0111 9                          # the ingredients (spice, herb, gemstone)
+give 0112 9
+give 0113 9
+stat 0 STAM 0
+cast 9 1                             # 2. too tired
+expect text not enough st timeout 600
+wait 300
+wait-until combat 1 timeout 6000
+
+stat 0 STAM 30
+stat 0 INT 1                         # the chance: (1 x 4 + 10 x 6 + 1) x 1.25 (afternoon) = 81
+roll 100
+cast 9 1                             # 3. the roll fails
+expect text fails to cast timeout 600
+wait 300
+wait-until combat 1 timeout 6000
+
+stat 0 INT 30
+roll 1
+cast 26                              # 4. nobody with a true name: no target, backed out
+wait 300
+expect combat 1                      # still his turn
+
+cast 18                              # 5. a spell for the map
+expect text spell unavailable timeout 600
+wait 300
+wait-until combat 1 timeout 6000
+
+cast 9 1                             # 6. and one that works
+expect text lightning cast on troll timeout 600
+wait 300
+wait-until combat 1 timeout 6000
+roll off
+
+win-battle                           # T3
+wait-until game 6 timeout 3000       # the results
+wait 240
+skip on                              # T2: through the results and the loot
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+god off
+quit

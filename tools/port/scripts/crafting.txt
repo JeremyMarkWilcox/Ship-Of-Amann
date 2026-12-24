@@ -1,0 +1,303 @@
+# The alchemy and armour menus in camp (the pause menu's party page, the skills list, A on Alchemist or Mechanic),
+# each way they can end, with STAMINA COSTS SHOWN. Alaron alone.
+#   Alchemy: nothing to brew with; a Healing Potion from exactly its three herbs; the first, a middle and the last
+#   recipe; the details (C-Down held); a failed roll; 99 of a potion in the pack.
+#   Armour: nothing to make it from; the details; two pieces made; a failed try.
+# A message closes with A, and the menu with it: the skills list again. No screenshots. About three minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\crafting.txt
+
+skip-splash
+start-game
+enhance stamina-costs shown
+battles off
+skill 0 Alchemist 10                 # every recipe is listed
+stat 0 INT 30
+roll 1                               # every die shows 1: the brewing works
+wait 60
+press Start                          # the pause menu
+wait-until game 8 timeout 300
+wait 90
+press R                              # the party page
+wait 120
+press DLeft                          # the spells
+wait 60
+press DLeft                          # the skills
+wait 60
+expect menu-list 2
+expect menu-pick 0                   # Alchemist, Alaron's first line
+
+# 1. nothing to brew with
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press A                              # the first recipe, a Fire Flask
+wait 40
+expect item 1000 0
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+# 2. exactly a Healing Potion's three herbs: brewed, the herbs used up
+give 0112 3
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # the Healing Potion (the fifth line)
+wait 40
+expect item 1004 1
+expect item 0112 0
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+# 3. the first, a middle and the last recipe, with plenty
+give 0111 20                          # spice
+give 0112 20                          # herbs
+give 0113 20                          # gemstones
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press A                              # the Fire Flask
+wait 40
+expect item 1000 1
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # the eighth line
+wait 40
+expect item 1007 1
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # the last line
+wait 40
+expect item 1008 1
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+# 4. C-Down held: the recipe's details, gone when it is let go
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+hold CDown
+wait 40
+expect widgets 3
+release
+wait 40
+expect widgets 2
+press B                              # B closes the menu
+wait 60
+expect widgets 1
+
+# 5. the roll fails: the ingredients are gone, no flask
+stat 0 INT 1                         # the chance: 1 x 3 + 10 x 6 = 63
+roll 100
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press A                              # a Fire Flask
+wait 40
+expect item 1000 1
+expect item 0111 13                  # (1 + 3 + 2 + 1 of the 20 spice used so far)
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+# 6. 99 of a potion in the pack: no more is brewed, and nothing is used
+stat 0 INT 30
+roll 1
+give 1004 98
+expect item 1004 99
+expect widgets 1
+press A                              # the alchemy menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # the Healing Potion
+wait 40
+expect item 1004 99
+expect item 0112 18                  # (the 18 herbs left are all still there)
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+press Start                          # the pause menu closed
+wait-until game 1 timeout 300
+wait 60
+expect game 1
+
+# The armour menu (the Mechanic line): Alaron Mechanic 10, strong and nimble
+skill 0 Mechanic 10
+stat 0 STR 30
+stat 0 DEX 30
+press Start
+wait-until game 8 timeout 300
+wait 90
+press-until pause 1 R every 90 timeout 600
+wait 60
+press-until menu-list 2 DLeft every 60 timeout 600
+wait 60
+press-until menu-pick 1 DDown every 40 timeout 400   # Mechanic, the second line
+
+# 7. nothing to make armour from: a message, no menu
+expect widgets 1
+press A                              # the message
+wait 40
+expect widgets 2
+press A
+wait 60
+expect widgets 1
+
+# 8. a hide and a shell in the pack: the details, then each made into armour
+give 0122 1
+give 0123 1
+expect widgets 1
+press A                              # the armour menu
+wait 40
+expect widgets 2
+hold CDown
+wait 40
+expect widgets 3
+release
+wait 40
+expect widgets 2
+press A                              # the first line
+wait 40
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+expect widgets 1
+press A                              # the armour menu
+wait 40
+expect widgets 2
+hold CDown
+wait 40
+expect widgets 3
+release
+wait 40
+expect widgets 2
+press A                              # the first line
+wait 40
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+expect item 0122 0
+expect item 0123 0
+
+# 9. a try that fails: the material is gone, no armour
+give 0123 1
+stat 0 STR 1
+stat 0 DEX 1
+skill 0 Mechanic 1
+roll 100
+expect widgets 1
+press A                              # the armour menu
+wait 40
+expect widgets 2
+press A
+wait 40
+expect widgets 3
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+expect item 0123 0
+roll off
+press Start
+wait-until game 1 timeout 300
+wait 60
+expect game 1
+quit

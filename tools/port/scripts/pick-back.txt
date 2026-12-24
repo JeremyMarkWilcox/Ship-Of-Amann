@@ -1,0 +1,112 @@
+# Backing out of the lock and the trap boxes: B, Cancel and Exit leave the chest shut, the trap set and the player
+# free to walk; choosing a member afterwards still works. STAMINA COSTS SHOWN; Alaron (the best Thief and Mechanic)
+# with no Stamina, Brenna with some, so the "Who should try?" box comes up.
+#   The lock-8 chest in Gwernia Castle (11, 9): B on the box; Cancel; then Brenna opens it.
+#   The trapped chest in the goblin camp (5, 3): B on the trap's menu; B on the box; Cancel; the menu's Exit; then
+#   Brenna disarms it, and picks its lock (the box a second time).
+# No screenshots. About a minute and a half.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\pick-back.txt
+
+skip-splash
+start-game
+enhance stamina-costs shown
+battles off
+recruit Brenna
+wait 30
+warp 4 11 9 9 7                      # Gwernia Castle, the lock-8 chest (object 8)
+wait 240
+skill 0 Thief 10
+stat 0 STAM 0
+skill 1 Thief 9
+stat 1 STAM 30
+wait 30
+use 8                                # Alaron too tired: the box offers Brenna
+wait 60
+expect widgets 1
+press B                              # B: the box closes, nothing tried
+wait 60
+expect widgets 0
+expect flag 3311 off
+stick 0 80 for 40                    # and the player walks
+wait 30
+expect game 1
+use 8
+wait 60
+expect widgets 1
+press DDown
+wait 20
+press A                              # Cancel
+wait 60
+expect widgets 0
+expect flag 3311 off
+use 8
+wait 60
+press A                              # Brenna: it opens
+wait 30
+press A
+wait 30
+press A
+wait 60
+expect flag 3311 on
+press-until widgets 0 A,B,Start every 60 timeout 900   # the message, the loot taken, the window closed
+wait-until game 1 timeout 600
+wait 90
+warp 1 5 3                           # the goblin camp, the trapped chest (object 15)
+wait 300
+skill 0 Mechanic 5
+skill 1 Mechanic 3
+use 15                               # the trap menu
+wait 60
+expect widgets 1
+press B                              # B: closed, the trap stays
+wait 60
+expect widgets 0
+expect flag 4981 off
+use 15
+wait 60
+press A                              # Disarm: Alaron too tired: the box offers Brenna
+wait 60
+expect widgets 1
+press B                              # B: closed, the trap stays
+wait 60
+expect widgets 0
+expect flag 4981 off
+stick 0 -80 for 40
+wait 30
+expect game 1
+use 15
+wait 60
+press A
+wait 60
+press DDown
+wait 20
+press A                              # Cancel
+wait 60
+expect widgets 0
+expect flag 4981 off
+use 15
+wait 60
+press DDown
+wait 20
+press A                              # the trap menu's Exit
+wait 60
+expect widgets 0
+expect flag 4981 off
+use 15
+wait 60
+press A
+wait 60
+roll 1
+press A                              # Brenna: disarmed
+wait 60
+roll off
+expect flag 4981 off
+press A                              # the message closes; the chest has a lock too (1): the box again
+wait 60
+expect widgets 1
+press A                              # Brenna picks it
+wait 60
+press-until widgets 0 A,B,Start every 60 timeout 900
+expect flag 1924 on                  # and the chest is open
+quit
+

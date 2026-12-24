@@ -1,0 +1,303 @@
+# The Healer's menu in camp (the pause menu's party page, the skills list, A on Healer): Lay On Hands, Heal With
+# Herbs and Restore, each way they can end. Alaron (Healer 10) and Brenna, who is hurt. With STAMINA COSTS SHOWN:
+#   1. Restore on a stat that isn't hurt: "at max", no herb used.
+#   2. Too tired for each of the three: the message says what it needs; no herb used, nobody healed.
+#   3. Restore with a failed roll: the herb is used.
+#   4. Restore that works, with the last herb.
+#   5. Restore and Heal With Herbs without a herb: nothing happens.
+#   6. Heal With Herbs with the one herb left, then Lay On Hands: Brenna healed.
+# Then STAMINA COSTS as shipped: a Restore that works and a Lay On Hands.
+# A message closes with A, and the menu with it: the skills list again. No screenshots. About two minutes.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\healer-menu.txt
+
+skip-splash
+start-game
+enhance stamina-costs shown
+battles off
+recruit Brenna
+wait 120
+press-until popup 0 A every 60 timeout 1200   # ("... joins the party.")
+skill 0 Healer 10
+stat 0 INT 30
+give 0112 2                          # two herbs
+roll 1                               # every die shows 1: the rolls work
+hp 1 5                               # Brenna hurt: her Stamina and Endurance are down
+wait 60
+press Start                          # the pause menu
+wait-until game 8 timeout 300
+wait 90
+press R                              # the party page
+wait 120
+press DLeft                          # the spells
+wait 60
+press DLeft                          # the skills
+wait 60
+expect menu-list 2
+expect menu-pick 0                   # Healer, Alaron's first line
+
+# 1. Restore, Alaron's Intelligence: not hurt
+press A                              # the Healer's menu
+wait 40
+expect widgets 2
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # Restore: the members
+wait 40
+press A                              # Alaron: the stats
+wait 40
+press A                              # Intelligence
+wait 40
+expect widgets 3                     # the message
+expect item 0112 2
+press A                              # the message and the menu close
+wait 60
+expect widgets 1
+
+# 2. too tired for each task
+stat 0 STAM 0
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # Restore
+wait 40
+press DDown
+wait 20
+press A                              # Brenna
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # Stamina (the last of the six)
+wait 40
+expect widgets 3
+expect item 0112 2
+press A
+wait 60
+expect widgets 1
+press A
+wait 40
+press DDown
+wait 20
+press A                              # Heal With Herbs
+wait 40
+press DDown
+wait 20
+press A                              # Brenna
+wait 40
+expect widgets 3
+expect item 0112 2
+press A
+wait 60
+expect widgets 1
+press A
+wait 40
+press A                              # Lay On Hands (the healer isn't listed: Brenna is the first)
+wait 40
+press A
+wait 40
+expect widgets 3
+expect hp 1 5
+press A
+wait 60
+expect widgets 1
+stat 0 STAM 30
+
+# 3. Restore, Brenna's Stamina, the roll failed
+stat 0 INT 1                         # the chance: 1 x 2 + 10 x 5 = 52
+roll 100
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+expect widgets 3
+expect item 0112 1                   # the herb is gone all the same
+press A
+wait 60
+expect widgets 1
+
+# 4. the same with a good roll: the last herb
+stat 0 INT 30
+roll 1
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+expect widgets 3
+expect item 0112 0
+press A
+wait 60
+expect widgets 1
+
+# 5. Restore (her Endurance) and Heal With Herbs without a herb
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A                              # Endurance
+wait 40
+expect widgets 3
+press A
+wait 60
+expect widgets 1
+press A
+wait 40
+press DDown
+wait 20
+press A                              # Heal With Herbs
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+expect widgets 3
+press A
+wait 60
+expect widgets 1
+
+# 6. Heal With Herbs with one herb, then Lay On Hands
+give 0112 1
+hp 1 5
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+expect widgets 3
+expect item 0112 0
+expect hp 1 31                       # 5 + 4 a level of success, six of them and more: full
+press A
+wait 60
+expect widgets 1
+hp 1 5
+press A
+wait 40
+press A
+wait 40
+press A
+wait 40
+expect widgets 3
+expect hp 1 30                       # 5 + skill x 2 + 5
+press A
+wait 60
+expect widgets 1
+
+# STAMINA COSTS as shipped: the same messages without the costs
+enhance stamina-costs original
+give 0112 1
+hp 1 5
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press A
+wait 40
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+press A
+wait 40
+expect widgets 3
+expect item 0112 0
+press A
+wait 60
+expect widgets 1
+press A
+wait 40
+press A
+wait 40
+press A
+wait 40
+expect widgets 3
+press A
+wait 60
+expect widgets 1
+roll off
+press Start
+wait-until game 1 timeout 300
+wait 60
+expect game 1
+quit

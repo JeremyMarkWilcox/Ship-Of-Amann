@@ -1,0 +1,66 @@
+# The last flask of its kind hits like the others, played with the game's own menus. Alaron with two Fire Flasks
+# against a Troll, every die 1 (each throw hits), BATTLE TEXT WITH NUMBERS. He takes the flasks in hand from the pack
+# (the pause menu in the battle: that is his turn), throws one on his next turn and the last one on the turn after.
+# Both burn the Troll.
+# As shipped the last flask of a kind did nothing when it hit: no flight, no burst, no message, the target unhurt.
+# The game puts the weapon back in the thrower's hand as soon as no flask of that kind is left, at the throw, and
+# the flight and the burst both ask for a flask in hand. Now the weapon comes back once the flask has landed.
+# No screenshots. About a minute.
+# Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\flask-last.txt
+
+skip-splash
+start-game
+enhance battle-text with-numbers
+god on                               # T9: the party can't die
+battles off
+give 1000 2                          # two Fire Flasks
+roll 1                               # every die shows 1: the throws hit
+wait 60
+encounter Troll
+wait-until game 2 timeout 600
+wait 240
+wait-until combat 1 timeout 3000     # Alaron's turn
+press Start                          # the pause menu, in the battle
+wait 90
+press R                              # the party page: his pack
+wait 60
+expect menu-list 0
+press DDown
+wait 20
+press DDown
+wait 20
+press DDown
+wait 20
+expect menu-pick 3                   # the Fire Flasks, the fourth line of a new game's pack
+press A                              # taken in hand
+wait 60
+press Start                          # the menu closed: that was his turn
+wait 150
+wait-until combat 1 timeout 6000     # the Troll's turn, then Alaron's
+press A                              # the attack with the flask in hand: the target
+wait 60
+expect combat 18
+press A                              # thrown
+expect text (1 vs 5) timeout 600     # its hit and the damage in the battle text
+wait 400
+expect item 1000 1
+wait-until combat 1 timeout 6000
+press A
+wait 60
+expect combat 18
+press A                              # the last one
+expect text (1 vs 10) timeout 600    # the same again (as shipped: no text at all)
+wait 400
+expect item 1000 0
+wait-until combat 1 timeout 6000     # the battle goes on, his turn again
+roll off
+win-battle                           # T3
+wait-until game 6 timeout 3000       # the results
+wait 240
+skip on                              # T2: through the results and the loot
+wait-until game 1 timeout 3000
+skip off
+wait 120
+expect game 1
+god off
+quit

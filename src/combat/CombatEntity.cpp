@@ -1926,6 +1926,10 @@ s16 CombatEntity::CalcMagicResist(CombatEntity* target, s16 damage, SpellInstanc
 void CombatEntity::SubtractPotion() {
     if (!aiP) {
         PARTY->Inventory->TakeItem((DB_POTION << 8) | item, 1);
+        // PORT: a thrown flask stays the attack until it has landed (ThrownWeaponArrived puts the weapon back then).
+        // The ROM went back to the weapon here when the flask was the last of its kind: the throw's flight and its
+        // burst both ask for a flask in hand, so the last flask of a kind was thrown and nothing happened.
+        if (item < POTION_HEALING) return;
         ShowWeaponFlask();
     }
 }
