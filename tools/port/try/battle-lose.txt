@@ -1,0 +1,9 @@
+# Try by hand (B187, the walk fix): a fight Alaron can't win (no god mode). Let him fall: it should end at the title, and Continue should load the newest save.
+# From the repo root, in a cmd:
+#   start "" build\release\ship-of-amann.exe --try tools\port\try\battle-lose.txt
+# A new game starts on a throwaway save, the battle below begins, then you play. 
+skip-splash
+start-game
+battles off
+press-until popup 0 B every 20 timeout 300
+encounter Boar Boar Bear

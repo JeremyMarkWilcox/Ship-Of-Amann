@@ -1,0 +1,11 @@
+# Try by hand (B187, the walk fix): the same boar with ENEMY TURNS at FAST: the same walk, only quicker.
+# From the repo root, in a cmd:
+#   start "" build\release\ship-of-amann.exe --try tools\port\try\battle-boar-fast.txt
+# A new game starts on a throwaway save, the battle below begins, then you play. Alaron can't be killed (god mode).
+skip-splash
+start-game
+god on
+battles off
+press-until popup 0 B every 20 timeout 300
+enhance enemy-turns fast
+encounter Boar
