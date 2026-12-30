@@ -1340,7 +1340,7 @@ u16 CombatEntity::UseWeaponEnchantment(CombatEntity* target) {
 
 // A weapon attack on `target`: roll to hit, print the result and return the
 // damage.
-// PORT: a blow or a flask on a target immune to it does 0 damage. "<target> is immune: no damage." (Jeremy, 2026-11-24:
+// PORT: a blow or a flask on a target immune to it does 0 damage. "<target> is immune: no damage." (2026-11-24:
 // one wording for both). U13 (sweep 3 A-07): for a weapon the ROM printed the dodge text (the port's first line, after
 // the game's own "<attacker> attacks <target>", was "<target> is unharmed."); U40: for a fire flask its 1-HP line
 // ("<target> loses 1 hit point").

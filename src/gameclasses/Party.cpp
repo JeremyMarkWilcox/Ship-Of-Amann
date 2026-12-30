@@ -790,7 +790,7 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
         s16 cost = 15 - bestSkill;
         gPortBarterCost = cost;
         if (CharStats::getModded(member->Stats, STAT_STAM) < cost) {
-            // PORT (U105, Jeremy 2026-12-08): the best Merchant is too tired: the next best living Merchant who can pay
+            // PORT (U105, 2026-12-08): the best Merchant is too tired: the next best living Merchant who can pay
             // haggles instead, with their own skill and cost (as shipped nobody did: the shop's full markup)
             u32 next = MAXPARTY;
             s32 nextSkill = 0;
@@ -802,7 +802,7 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
             }
             if (next == MAXPARTY) {
                 gPortBarterTired = true;
-                Port_HaggleNoteSet(member->name, cost, true);   // PORT (Jeremy, 2026-12-14): said at the top
+                Port_HaggleNoteSet(member->name, cost, true);   // PORT (2026-12-14): said at the top
                 return merchSkill * 0.05f;
             }
             Port_Log("haggle: %s too tired (needs %d): %s haggles (Merchant %d)", member->name, cost, Members[next]->name, nextSkill);
@@ -812,7 +812,7 @@ float Party::Barter(u8 merchInt, u8 merchSkill) {
             gPortBarterCost = cost;
         }
         Entity::DecreaseHP(member, cost);
-        Port_HaggleNoteSet(member->name, cost, false);   // PORT (Jeremy, 2026-12-14): said at the top
+        Port_HaggleNoteSet(member->name, cost, false);   // PORT (2026-12-14): said at the top
         return Port_BarterFloor((merchSkill - bestSkill) * 0.05f);   // PORT (K5, E02): floored
     }
     return merchSkill * 0.05f;

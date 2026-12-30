@@ -1,4 +1,4 @@
-// PORT (2026-12-14, Jeremy: "put all of the changes onto a toggle on NEW vs ORIGINAL"): MUSIC (Options, Audio, the
+// PORT (2026-12-14): MUSIC (Options, Audio, the
 // last line): NEW (the default for players; a script starts at ORIGINAL and never saves it, U46g) or ORIGINAL.
 //  - NEW: a song (a Borg12) with an OGG in the music folder next to the exe plays that OGG instead of its own notes.
 //    The folder is searched with its subfolders; a file is matched by the number its name starts with, as the
@@ -7,7 +7,7 @@
 //  - The song still runs as the game's own (its length, its end, its loop, everything that waits on it), only its
 //    music notes are never started (DCM::VoiceHandler): a note is music if its sample (Borg11) is one the game's
 //    music songs play (kMusicSongs in music_new.cpp, their instrument lists read from the ROM once). The others are
-//    the sound effects a cinematic's shot carries in its song (voices, swords, footsteps, spells: Jeremy 2026-12-14,
+//    the sound effects a cinematic's shot carries in its song (voices, swords, footsteps, spells: 2026-12-14,
 //    "it also cuts out all of the sfx"): they still play under the OGG. A zone's or battle's song has only music
 //    notes, so all of it is replaced. The OGG follows its volume (the MUSIC slider, the zone fades, a
 //    music object's distance), stops when it is removed, and repeats while it loops: from LOOPSTART to
@@ -19,7 +19,7 @@
 // borg/DCMModule.cpp (loadBorg12), audio/DCM.cpp (Add, Remove, StopAll, VoiceHandler), port/audio_out.cpp (the mix).
 #pragma once
 
-// (Jeremy, 2026-12-14: "turn off the option for now. I need to hand place it all") 0: the MUSIC line is left out of
+// (2026-12-14) 0: the MUSIC line is left out of
 // the Audio page and the music is ORIGINAL for everyone, gAmannMusicNew ignored; only the CVar gAmannMusicTest = 1
 // (set by hand in ship-of-amann.cfg.json) plays the OGGs, for placing them. 1: the line back, as above.
 #define PORT_MUSIC_NEW_SHOWN 0

@@ -46,9 +46,9 @@
 #include "port/shop_equip.h"   // PORT (U99)
 #include "port/shop_switch.h"   // PORT (U114)
 
-#define PORT_EQUIP_HINT_RIGHT 238   // PORT: where the hint under the party list ends (Jeremy, 2026-12-14: 8 further
+#define PORT_EQUIP_HINT_RIGHT 238   // PORT: where the hint under the party list ends (2026-12-14: 8 further
                                     // left, the page's Details 6 further right: make_titles.py)
-#define PORT_EQUIP_HINT_Y 206       // PORT (Jeremy, 2026-12-14): its top, clear of the page's ragged edge (was 209)
+#define PORT_EQUIP_HINT_Y 206       // PORT (2026-12-14): its top, clear of the page's ragged edge (was 209)
 
 #define INV_TREASURE 1
 #define ITEM_MAX 99                // the most of one item the party can hold
@@ -165,7 +165,7 @@ void WidgetBarter::UpdateGoldText() {
 // Drawn in the narrow font.
 Gfx* WidgetBarter::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     SlimFont;
-    // PORT (Jeremy, 2026-12-14: the Z after Appraise was grey): the button labels drawn here in the page's brown, as
+    // PORT (2026-12-14: the Z after Appraise was grey): the button labels drawn here in the page's brown, as
     // the tabs' are (InvShop)
     Port_ButtonIconTintScope tint(127, 71, 61);
     Gfx* ret = RenderChildren(g, x0, y0, x1, y1);
@@ -174,14 +174,14 @@ Gfx* WidgetBarter::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
 }
 
 // Runs the children in the slim font.
-// PORT (U99): the hint under the party list, set again when what it says changes (Jeremy, 2026-12-14: Appraise
+// PORT (U99): the hint under the party list, set again when what it says changes (2026-12-14: Appraise
 // didn't show as the shop opened: its tabs, which it asks about, are made after the first value line)
 void WidgetBarter::PortHintRefresh() {
     if (!this->portEquipHint) return;
     const char* want = Port_ShopEquipHint();
     if (strcmp(Utilities::GetWidgetText(this->portEquipHint), want) == 0) return;
     Utilities::ChangeWidgetText(this->portEquipHint, (char*)want, true);
-    // (Jeremy, 2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
+    // (2026-12-12: APPRAISE ran into the page's painted DETAILS) its right edge just left of DETAILS
     this->portEquipHint->SetCoords(PORT_EQUIP_HINT_RIGHT - (s16)this->portEquipHint->GetWidth(), PORT_EQUIP_HINT_Y);
 }
 
@@ -386,7 +386,7 @@ BaseWidget* WidgetBarter::CUpFunc() {
     }
     if (this->description != this->itemWidget) return NULL;
     if (this->invType == INV_TREASURE) return NULL;
-    // PORT (U100, Q91; Jeremy: Y for the sections, as the inventory's; Appraise to Z, port/shop_equip.h): with the
+    // PORT (U100, Q91; Y for the sections, as the inventory's; Appraise to Z, port/shop_equip.h): with the
     // shop's tabs, the next section
     if (this->itemWidget->portTabs[0]) {
         this->itemWidget->PortSetSection((u8)((this->itemWidget->portSection + 1) % this->itemWidget->portTabsCount));

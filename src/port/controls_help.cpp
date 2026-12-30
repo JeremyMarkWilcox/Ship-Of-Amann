@@ -169,8 +169,8 @@ void Build(int page, int device) {
     std::vector<WidgetText*> w(n), k(n);
     std::string title = std::string("CONTROLS: ") + p.title;
     // the foot, a text per word with a real gap: the font's space is narrow and a second one adds little ("OR B"
-    // read as "ORB", Jeremy's screenshots)
-    const char* footWords[4] = { device ? "VIEW" : "TAB", "/", "B:", "CLOSE" };   // (Jeremy: "View / B")
+    // read as "ORB" on screenshots)
+    const char* footWords[4] = { device ? "VIEW" : "TAB", "/", "B:", "CLOSE" };   // ("View / B")
     const s16 wordGap = 6;
     WidgetText* tt = Text(sPanel, title, 0, 0, 225, 225, 225);   // (U63: white, was the purple OPTIONS_ACCENT)
     WidgetText* ft[4];

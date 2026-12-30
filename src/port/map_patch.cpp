@@ -30,7 +30,7 @@
 //   map 4741 object 25  Erromon (3,1)            a pile of 444 gold (the tracker's back room)   flags B, C 4982
 // The two piles' bits also lose VOXEL_Used (4780 -> 4580, as every other pile): with it, taking one sets the flag off.
 //
-// U15 (sweep 4, C4-01 and C4-02; Jeremy 2026-11-03: "fix"), monster parties whose size doesn't fit their list.
+// U15 (sweep 4, C4-01 and C4-02; 2026-11-03), monster parties whose size doesn't fit their list.
 // make_enemy_encounter adds each entry's minimum, then a random extra up to its maximum, stopping at the party's
 // maximum size; below its minimum size the battle is one lone Skeleton (Emergency_skeleton_func):
 //   map 4345 object 27  Overworld (15,25)  4 Skeleton Archers and 1-2 Wights (levels 12-22), size 6-6: half the time
@@ -42,7 +42,7 @@
 // Left as shipped: (6,14) object 3 and (10,16) object 5 list the same enemy twice (2 Wolves twice, 1 Darkenbat twice:
 // a cap, it seems), and (15,23) object 3's 13 (a Chaos Slayer, 12 Chaos Warriors) pass a battle's 12 places.
 //
-// U18 (the door tour; Jeremy 2026-11-04: "do all 5"), door arrivals that hide Alaron from the camera. A door's
+// U18 (the door tour; 2026-11-04), door arrivals that hide Alaron from the camera. A door's
 // arrival point (a reference point of the map it leads to) gives where the player stands and, through its direction,
 // which way he faces (TeleportPlayer: facing = -direction); the camera then follows from behind, outdoors always
 // (camera mode 0), indoors from where the door's camera point or the fallback puts it. Four arrivals put it inside
@@ -56,7 +56,7 @@
 // Not changed: Ugarit (7,1) "hallwayB", the door into the floating room (its cyan void and floating blocks are the
 // room's design; Alaron is in view).
 
-// U26 (the dialogue tour, DL-02; Jeremy 2026-11-05: "drop the object"), the placeholder scene in Erromon (1,9): map 4731
+// U26 (the dialogue tour, DL-02; 2026-11-05), the placeholder scene in Erromon (1,9): map 4731
 // object 2, a dialogue object of size 1 at (3.4, 0.6, 16.1) that starts dialogue 994 ("Hey, dude, this dialog isn't
 // BORGED yet", one line) as a scene on map 0 cell (0,0): no camera can be made there and the game stops with its own
 // "numFoci < 2". Its size is set to 0: nothing can touch it. (Every other dialogue object was walked into by the tour.)

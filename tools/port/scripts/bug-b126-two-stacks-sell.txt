@@ -1,4 +1,4 @@
-# B126 (sweep 5 S5-B1; Jeremy 2026-12-09: "def a bug"): two stacks of one item in a shop. Since K10a a used wand or
+# B126 (sweep 5 S5-B1; 2026-12-09): two stacks of one item in a shop. Since K10a a used wand or
 # scroll keeps a slot of its own, so the pack can hold a fresh and a used Wall of Bones as two rows; selling (or
 # dropping) either row took the first stack (DollBarterConfirm looked the item up by its ID). U107: each row sells
 # its own (its slot, as U14 did for using and equipping). Here the pack's line 5 is the used wand (charges 2): sold,

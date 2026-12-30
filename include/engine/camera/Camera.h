@@ -110,7 +110,7 @@ void freeScriptCamera(ScriptCamera_struct *sc, ScriptCam *cam);
 void ProcessScriptCamera(ScriptCamera_struct *sc, float delta);
 // PORT (U35f, B89): where the picture is drawn from: indoors short of the walls and over the player's head (Camera.cpp)
 void Port_CameraViewPos(Camera_struct *cam, float delta, vec3f *out);
-// PORT (U81, Jeremy 2026-11-30: "Free camera, always"): walking the map (no scene's camera), the follow camera stays
+// PORT (U81, 2026-11-30): walking the map (no scene's camera), the follow camera stays
 // where it was turned: Actor.cpp follows from the camera's own side instead of behind the player's facing, ActorMove.cpp
 // keeps the tilt when the camera stick is let go, Mode0 doesn't reset its angles and Mode1 doesn't jump behind him.
 bool Port_CameraFree();

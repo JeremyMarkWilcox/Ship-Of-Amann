@@ -1,6 +1,6 @@
 # B59 (the tracker): "A hit on an immune target reads as a dodge". U13 (sweep 3 A-07): a blow that lands on a target
 # immune to it does no damage, and the ROM showed the dodge text for it; the port says "<target> is immune: no
-# damage." (was "is unharmed.": one wording with the flasks, Jeremy 2026-11-24). Alaron's sword (physical) against a
+# damage." (was "is unharmed.": one wording with the flasks, 2026-11-24). Alaron's sword (physical) against a
 # Fire Elemental (immune to physical blows and fire), every die 1 for his blow so it lands.
 # BATTLE TEXT set to the game's own lines (its immune lines differ). About a minute.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\bug-b59.txt

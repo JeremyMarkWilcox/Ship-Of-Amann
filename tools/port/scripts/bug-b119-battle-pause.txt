@@ -1,4 +1,4 @@
-# B119 (U95, Jeremy's crash reports 2026-12-02-164644 / -164651): opening the pause menu in a battle crashed in the
+# B119 (U95, crash reports 2026-12-02-164644 / -164651): opening the pause menu in a battle crashed in the
 # quest guide's map marks. In a battle the game's place (region and cell) is the arena's, outside the guide's grid,
 # and its search indexed past its lists. Here: the guide's maps on, a rat fight, the pause menu opened on Alaron's
 # turn, its pages turned to the map, closed again, and the fight goes on. Screenshot bug-b119-01-map. Under a minute.

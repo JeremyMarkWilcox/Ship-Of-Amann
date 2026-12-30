@@ -88,7 +88,7 @@ u8 bigAssOpenCallback_1(BaseWidget* w) {
             pause->scrollLocation[1] = fromY + (s32)dy;
             if (frame >= sub->borg7->current->b6->dat->aniLength) {
                 w->state = WidgetS_FadedIn;
-                // PORT (Jeremy's report 2026-12-14-174248): the slide's last step lands where the frames ran out,
+                // PORT (report 2026-12-14-174248): the slide's last step lands where the frames ran out,
                 // short of its end when the animation is shorter than `end` (a shop: the clip stopped near x 303 and
                 // cut the rope's green potion): finish it
                 pause->scrollLocation[0] = 0;

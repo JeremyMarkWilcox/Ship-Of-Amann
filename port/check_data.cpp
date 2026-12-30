@@ -2687,7 +2687,7 @@ static void CheckSavePicture() {
           noneWithout ? "yes" : "no", written ? "yes" : "no", same ? "yes" : "no", otherNone ? "yes" : "no");
 }
 
-// U107 (sweep 5 S5-E2; Jeremy: option 2): a save's picture goes when its save is written over or deleted, unless the
+// U107 (sweep 5 S5-E2; option 2): a save's picture goes when its save is written over or deleted, unless the
 // new save or another save shows the same small picture. Made-up pictures A and B in a folder of their own (removed
 // after): A goes when only B is elsewhere; A stays when the new save is A, or another save is A; B goes with no others.
 static void CheckSavePictureForget() {

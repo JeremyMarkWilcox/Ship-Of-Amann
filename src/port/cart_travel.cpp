@@ -45,9 +45,9 @@ struct Town {
     float groundY;                  // about the ground's height there (the warp looks down from just above it)
 };
 
-// (the spots: open flat ground by the road in, from the cells' map data; Jeremy approves them on screenshots)
+// (the spots: open flat ground by the road in, from the cells' map data; checked on screenshots)
 const Town kTowns[] = {
-    // U109: the bluff south of the village, by the tree (Jeremy's report 2026-12-09-204008). U110 (his report
+    // U109: the bluff south of the village, by the tree (report 2026-12-09-204008). U110 (report
     // 2026-12-09-205347, "He has been to there though"): Gwernia is home, its cart there from the start: flag 1, which
     // always reads set (IsObjectShown, VoxelObjectIsVisible, getEventFlag). It was 63, set only by the castle's
     // return scene (dialogue 923, the quest guide's M04), so the village and the bluff had no cart until then.

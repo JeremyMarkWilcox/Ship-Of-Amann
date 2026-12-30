@@ -1,4 +1,4 @@
-# U114 (tracker Q96; Jeremy's report 2026-12-03-201028: "when you exit out of the shop or the skill trainer section it
+# U114 (tracker Q96; report 2026-12-03-201028: "when you exit out of the shop or the skill trainer section it
 # would be nice if he asked if you wanted to do the other so you don't have to go through the boilerplate convo
 # again"): leaving the shop of someone whose conversation also trains asks "Train with <name>?" (Train / Leave), and
 # leaving his lessons "Shop with <name>?" (Shop / Leave); the other opens straight from the map. Becan in Erromon: his

@@ -188,7 +188,7 @@ amann_lus_replace("${fix}" "src/fast/interpreter.cpp"
 
     int16_t s = (int16_t)(val >> 16);]=] 1)
 
-# ---- Fix 6: its own crash box (found in Q46, 2026-11-16: Jeremy's crash in the options) ----
+# ---- Fix 6: its own crash box (found in Q46, 2026-11-16: a crash in the options) ----
 # After an access violation libultraship showed "<app> has crashed. Please upload the logs to the support channel in
 # discord." on top of the game's own box (OnLusCrash -> CrashMessage in port/main.cpp, which says where the report is
 # and who to send it to). A tester saw only that generic box. The game's box is the only one now. (Kept to ourselves.)
@@ -204,7 +204,7 @@ amann_lus_replace("${fix}" "src/ship/debug/CrashHandler.cpp"
 # ---- Fix 7: the ticked components' list freed before it was read (found in W08: two crashes in Context::Tick) ----
 # Context::Tick looped over *mTickableComponents.Get(). Get() returns its own copy of the list, and in C++20 that copy is
 # freed before the loop's first step, so three times a frame the loop read freed memory. That mostly went unseen; when
-# another thread took the memory in between, the game stopped there (Jeremy's Debug build, 2026-11-05 and 11-06). The
+# another thread took the memory in between, the game stopped there (the Debug build, 2026-11-05 and 11-06). The
 # copy is now kept while the loop reads it. (ComponentHierarchyWindow.cpp has the same loop; the game never opens it.)
 set(fix "the ticked components' list kept while it is read")
 amann_lus_replace("${fix}" "src/ship/core/Context.cpp"

@@ -288,7 +288,7 @@ Gfx * combatgui_render(Gfx *g,u8 delta){
   RSPFUNC6(g);
   three_combat_gui_funcs(delta);
   g = CombatTextboxWidget_Tick(g,delta);
-  // PORT (U76, Jeremy 2026-11-28: "new row replace them"): with TURN ORDER on the side portraits and their blips are
+  // PORT (U76, 2026-11-28): with TURN ORDER on the side portraits and their blips are
   // not drawn (WidgetBorg8Combat::Render, U76f: the pause menu too) nor their health bars
   g = tick_and_render_widgets(g);
   if (Port_TurnOrderHidesSides()) return g;
@@ -528,7 +528,7 @@ Gfx * CombatDrawHealthbar(Gfx *g,u32 delta){
         Portraits::BlendColors(&stamCol,&stamBlended,gGlobals.brightness);
         g = DrawRectangle(g,x,top,x1,stamBottom,stamBlended.R,stamBlended.G,stamBlended.B,0xff);
       }
-      // PORT (Jeremy, 2026-12-14): a mod's ring across the bar where the Stamina ends; with none left, broken, on the
+      // PORT (2026-12-14): a mod's ring across the bar where the Stamina ends; with none left, broken, on the
       // HP's top (tired: hits land harder, no spells)
       Color32 white = {255, 255, 255, 255}, whiteB;
       Portraits::BlendColors(&white,&whiteB,gGlobals.brightness);

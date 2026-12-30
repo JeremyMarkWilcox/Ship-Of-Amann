@@ -5,7 +5,7 @@
 //     world it turns and tilts the camera as R + the stick does, without stopping the walk (ActorMove.cpp).
 //   - the Sprint button: an extra button bit libultraship maps like the N64 ones (the left stick's click, Shift on
 //     the keyboard); a press toggles sprinting (port/sprint.h).
-//   - the right stick as the C buttons (stage P1, 2026-11-02, Jeremy: in battle the stick both turned the camera and
+//   - the right stick as the C buttons (stage P1, 2026-11-02: in battle the stick both turned the camera and
 //     pressed C, opening the spells menu): the pad layout no longer maps the stick to the C buttons; the port makes
 //     the C presses from it here, by where the player is. Menus, the title, shops, conversations: the stick is the C
 //     buttons. Walking free: the camera only (the map reads no C button). In battle: the camera, and with the stick
@@ -42,7 +42,7 @@ bool Port_PadMouseRightDown();
 u32 Port_PadMouseRightPresses();
 u32 Port_PadMouseRightPressedAt();
 bool Port_PadFreeWalking();   // on the map, no menu, conversation or fade: the mouse turns the camera
-// U35 (2026-11-06, Jeremy: indoors "it fights the right stick"): the room cameras are off. Interiors carry camera
+// U35 (2026-11-06: indoors "it fights the right stick"): the room cameras are off. Interiors carry camera
 // objects (211 of the game's 244; the Overworld 33) that take the camera while the player stands in them: most cut it
 // to a fixed spot of the room and turn it after him (flags 0xA001), others pan or swing there (0xA010, 0xA004), some
 // force its distance and tilt (0x0300); the section-listed ones from ProcessVoxelObjects, the floor-triggered ones
@@ -50,7 +50,7 @@ bool Port_PadFreeWalking();   // on the map, no menu, conversation or fade: the 
 // the view; with one (or the mouse) the room took the camera back each frame and its cuts turned the walk's "forward".
 // While walking (not in a conversation, a scene or a script camera's move) they're skipped: the follow camera
 // (indoors mode 1, 2-4 units back, its wall checks) stays the player's. A door still sets the camera's first spot.
-// Conversations and cutscenes use the same objects to frame scenes: as shipped. No setting (Jeremy: "It isn't
+// Conversations and cutscenes use the same objects to frame scenes: as shipped. No setting ("It isn't
 // something anyone wants"). Code: src/port/pad.cpp.
 // The first second after an arrival (Port_PadRoomCameraArrival: InitGameTrek, TeleportPlayer) the room cameras work as
 // shipped, so a room places the camera where a map starts with it on the player (Oriana's hut after the goblin ambush).

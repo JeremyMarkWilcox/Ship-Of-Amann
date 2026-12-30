@@ -7,7 +7,7 @@
 #   sound <name> <SHA-1>  audio/<name>.wav (a script's `audio-dump <name>`) must have this SHA-1 (as `sha1sum` and
 #                         `certutil -hashfile <file> SHA1` give it). A sound changed on purpose: the report shows
 #                         the new SHA-1; put it here and in quick.txt (the quick list has the same lines).
-# Every script in tools/port/scripts is here (97 on 2026-11-23); each passes on Linux. On Windows each plays at the
+# Every script in tools/port/scripts is here (161 on 2026-12-23); each passes on Linux. On Windows each plays at the
 # game's speed: about two hours in all. To run fewer, put a # before a line, or run `--check-everything quick` (the
 # list check/quick.txt). The dialogue tour's screenshot runs are in tools/port/tours/dialogue-shots: Windows tours,
 # not tests (they fail on Linux, which draws no frames).

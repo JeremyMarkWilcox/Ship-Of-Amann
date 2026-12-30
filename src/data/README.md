@@ -96,4 +96,4 @@ Everything in this folder is C++ and built into the ROM, except one function:
   (242/242 words), but the original compiler stored three fields in another
   order and put its six spilled field pointers in other stack slots. It is
   parked: the build uses the ROM's own bytes, and the best C++ attempt is kept
-  next to it under `#if 0`. See its `NOT MATCHING YET` note and STUCK.md.
+  next to it under `#if 0`. See its `NOT MATCHING YET` note.

@@ -1,4 +1,4 @@
-// PORT (U77, Jeremy 2026-11-28, F11 report 2026-11-28-123457: "We should add a popup when the portal is 'found'"; then
+// PORT (U77, 2026-11-28, F11 report 2026-11-28-123457: "We should add a popup when the portal is 'found'"; then
 // "the pop up would just be letting you know you found it until you can access it then a popup to travel should come
 // up"; no setting). Code: src/port/portal.cpp.
 //

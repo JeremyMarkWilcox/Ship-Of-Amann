@@ -174,7 +174,7 @@ const char* Port_ShopEquipHint() {
     if (barter->description != barter->partyList) return " ";
     BaseWidget* row = barter->partyList->scrollMenu->AFunc();
     if (!row || row->AFunc() || !Port_ShopEquipOffer(((ItemInstance*)row->ZFunc())->id, RowSlot(row))) return " ";
-    return "Equip (\x87)";   // (Jeremy, 2026-12-14: as Appraise: not in capitals, its button in brackets like Details (K))
+    return "Equip (\x87)";   // (2026-12-14: as Appraise: not in capitals, its button in brackets like Details (K))
 }
 
 int Port_ShopEquipCount() { return sCount; }

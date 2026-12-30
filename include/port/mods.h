@@ -38,7 +38,7 @@ bool Port_ModBorgFile(s32 index, s32 type, std::vector<u8>* bytes);
 #define PORT_PICTURE_BATTLE_RING 20015          // the two turned a quarter, across the battle's health bars
 #define PORT_PICTURE_BATTLE_RING_BROKEN 20016   // (port/battle_info.h Port_BattleInfoRingDraw)
 #define PORT_PICTURE_PAGE_ARROW_L 20017   // the party page's arrows (BORG8_SliderArrowLR) in two halves, each its own
-#define PORT_PICTURE_PAGE_ARROW_R 20018   // picture, so the mouse lights only the one it points at (Jeremy, 2026-12-15)
+#define PORT_PICTURE_PAGE_ARROW_R 20018   // picture, so the mouse lights only the one it points at (2026-12-15)
 bool Port_ModHasPicture(s32 index);
 // A mod's party page (picture 217, BORG8_PauseBGStats) is used: its words were set again (make_titles.py), Details
 // among them. Asked once (the mods are chosen at start).
@@ -96,7 +96,7 @@ std::string Port_ModFileKinds(const Port_Mod& mod);
 // One line per mod (and per conflict, and a ROM mismatch): the log at start and the reports.
 std::vector<std::string> Port_ModSummary();
 
-// ── The load order (M5, Jeremy 2026-11-07) ──
+// ── The load order (M5, 2026-11-07) ──
 // The mods load in this order and a later mod wins a file both replace. port/main.cpp hands libultraship each file
 // itself (not the folder: an empty folder was opened as a folder archive and listed as a mod, M4).
 // The mods folder's .o2r files (any case; folders and other files skipped), full paths, in load order: first those

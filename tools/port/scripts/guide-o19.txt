@@ -1,5 +1,5 @@
 skip-splash
-# O19 (2026-11-23, Jeremy): the QUEST GUIDE's "Tell Kendall's family what happened". The King gives it with O05 (dialogue 925:
+# O19 (2026-11-23): the QUEST GUIDE's "Tell Kendall's family what happened". The King gives it with O05 (dialogue 925:
 # "Find Kendall's family and tell them what has happened"); Meriona waits in the farmhouse behind the door at Overworld (12,8)
 # (MiscInteriors (5,7), dialogue 947). The step shows once the King has been seen (flag 67) and ends when she's been told
 # (flag 99: every ending of her talk sets it). The log's "guide:" lines list the steps: not yet, then O19 (119), then gone.

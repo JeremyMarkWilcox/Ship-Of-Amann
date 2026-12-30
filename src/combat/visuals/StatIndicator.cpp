@@ -171,7 +171,7 @@ Gfx * CombatStatIndicator::Tick(Gfx *g,int delta){
   STACK_PAD(rot);
   vec2f scale;
   STACK_PAD(scale);
-  // PORT (Q52, the art audit's pick 2; Jeremy: "the smallest change"): drawn without the depth test (flag 1 off: 8,
+  // PORT (Q52, the art audit's pick 2): drawn without the depth test (flag 1 off: 8,
   // was 9), so the fighter's own model, or one in front, no longer cuts part of a number off. Nothing else changes.
   g = PlaneObj_SetupGfx(g,8);
   for (u32 i = 0; i < MAXSTATDIGITS; i++) {

@@ -70,7 +70,7 @@ u32 WidgetDollMenu::InitMenu(u8 unused, u8 list) {
     }
     if (this->spells_widget) this->spells_widget->SetHighlight();
     if (gGlobals.pause.pauseMenuState == PauseMenuState_DefaultOpen) {   // arrows: the sections left and right can be reached
-        // PORT (Jeremy, 2026-12-15): with a mod's two halves, two pictures (the mouse lights the one it points at),
+        // PORT (2026-12-15): with a mod's two halves, two pictures (the mouse lights the one it points at),
         // where the halves of the game's one sit (its columns 0-22 and 24-46)
         if (Port_ModHasPicture(PORT_PICTURE_PAGE_ARROW_L) && Port_ModHasPicture(PORT_PICTURE_PAGE_ARROW_R)) {
             WidgetBorg8* left = WidgetB8(PORT_PICTURE_PAGE_ARROW_L);
@@ -147,7 +147,7 @@ void WidgetDollMenu::CHorizontal(u8 dir) {
     PortMemberChanged();
 }
 
-// PORT (Jeremy, 2026-12-14: a clicked portrait stepped through the members between, one slide each): straight to it
+// PORT (2026-12-14: a clicked portrait stepped through the members between, one slide each): straight to it
 void WidgetDollMenu::PortSelectMember(u8 member) {
     if (IsAnimated() || PARTY->PartySize < 2 || member >= PARTY->PartySize || member == gPartyPicker) return;
     if (!PARTY->Members[member]) return;

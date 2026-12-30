@@ -1,4 +1,4 @@
-# B120 (U97, Jeremy's report 2026-12-02-173102: "Can't switch through party members when at shop so I can look at each
+# B120 (U97, report 2026-12-02-173102: "Can't switch through party members when at shop so I can look at each
 # party member. Right stick should shift through them"): in a shop C-left / C-right (the right stick in menus, J / L)
 # and a click on a portrait now change the member shown, as on the party page; the shop's lists stay as they are.
 # Becan's shop (as mouse-shops) with Rheda and Godric: C-right, C-right, C-left, then the shop's list still moves. Screenshot bug-b120-01-member. About a minute.

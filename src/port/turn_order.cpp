@@ -24,9 +24,9 @@ extern u8 gCombatPortraitCount;
 extern CombatPortrait* gCombatPortraits;
 
 namespace {
-const int kAtLeast = 5;                 // (Jeremy: "the icons will always repeat (5) minimum")
+const int kAtLeast = 5;                 // ("the icons will always repeat (5) minimum")
 const float kBig = 26.0f, kSmall = 20.0f;   // the portraits' sizes (game pixels)
-// (U76b, Jeremy: "spaced more", "about half a portrait space"): half a portrait between them and at the window's ends
+// (U76b): half a portrait between them and at the window's ends
 const float kGap = kSmall * 0.5f, kTop = 6.0f;
 float sLeft = 8.0f;                     // the row's left end this frame (centred in the window)
 const int kSlideFrames = 10;            // a turn's slide
@@ -61,7 +61,7 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
     if (!e) return g;
     bool party = index < gCombatP->partyCount;
     float y = kTop + (kBig - size) * 0.5f;
-    // the plate a pixel past the portrait all round: its ragged rim shows the side (Jeremy: blue for the heroes, red for
+    // the plate a pixel past the portrait all round: its ragged rim shows the side (blue for the heroes, red for
     // enemies; U76d: "a border around it with the colored png like before just not solid"; U76c's plate with no
     // margin showed its soft edge on two sides only, an L)
     float rim = 1.0f;
@@ -80,7 +80,7 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
                         1.0f, 1.0f);
         font_pointer->col = keep;
     }
-    // (U76c, Jeremy: "The stamina/health should still be displayed to the right of both the enemies and heroes"): the
+    // (U76c): the
     // side portraits' bar, beside the portrait: black, the health in its colour from the bottom, with BATTLE INFO the
     // stamina (lost first) at the top of it in its own colour, as CombatDrawHealthbar (Gui.cpp)
     CharSheet* chara = e->charSheetP;
@@ -100,16 +100,16 @@ Gfx* DrawOne(Gfx* g, u8 index, float x, float size, u8 alpha) {
             if (stam > frac) stam = frac;
             u16 sb = (u16)(top + (bb - by) * stam);
             if (sb > top) {
-                // (U76d, Jeremy: "stamina needs to be slightly dark blue or else it looks like the bar is empty": the
+                // (U76d: "stamina needs to be slightly dark blue or else it looks like the bar is empty": the
                 // pale blue of the party page's rope reads as an empty bar this thin)
-                // (2026-12-14: these are the bars Jeremy approved in the mockup: the same mint as CombatDrawHealthbar's,
+                // (2026-12-14: these are the bars of the approved mockup: the same mint as CombatDrawHealthbar's,
                 // the ring at its end marking the split)
                 Color32 sc, scB;
                 Port_BattleInfoStaminaColor(&sc);
                 Portraits::BlendColors(&sc, &scB, gGlobals.brightness);
                 g = DrawRectangle(g, bx, top, bx + 3, sb, scB.R, scB.G, scB.B, alpha);
             }
-            // (Jeremy's report 2026-12-14-212456: no rings in battle: with TURN ORDER these bars are the ones shown,
+            // (report 2026-12-14-212456: no rings in battle: with TURN ORDER these bars are the ones shown,
             // not CombatDrawHealthbar's) a mod's ring where the Stamina ends; broken on the HP's top with none left
             Color32 white = { 255, 255, 255, 255 }, whiteB;
             Portraits::BlendColors(&white, &whiteB, gGlobals.brightness);
@@ -180,7 +180,7 @@ Gfx* Port_TurnOrderDraw(Gfx* g) {
         standing[i] = e && e->charSheetP && !Entity::isDead(e->charSheetP);
     }
     // how many: a round's turns or the fighters standing, at least 5, at most what fits across the window with half a portrait at each end
-    // (U76b, Jeremy: "centered and (5) in the min. It should take up the entire top ... in larger battles")
+    // (U76b)
     float width = 320.0f + 2.0f * Port_PictureWideExtra();   // (the window's width in game pixels)
     int fits = 1 + (int)((width - kSmall - kBig) / (kSmall + kGap));
     int roundTurns = 0;
@@ -190,7 +190,7 @@ Gfx* Port_TurnOrderDraw(Gfx* g) {
     int want = roundTurns > kAtLeast ? roundTurns : kAtLeast;
     if (fighters > want) want = fighters;
     if (want > fits) want = fits;
-    // (U76e, Jeremy: "At the end of the battle ... it would be better if it just closed"): no row once a side is down
+    // (U76e): no row once a side is down
     bool partyUp = false, enemyUp = false;
     for (int i = 0; i < 18 && i < gCombatP->EntCount; i++) {
         if (!standing[i]) continue;

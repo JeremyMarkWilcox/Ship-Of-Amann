@@ -1,4 +1,4 @@
-# U102 (tracker Q93; Jeremy's report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
+# U102 (tracker Q93; report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
 # non combat skill sections?"): with INVENTORY SECTIONS the skill lists show ALL, COMBAT (weapons, shield, Warrior) or
 # OTHER (the rest, Wizard among them); the member's list has the tabs, Y (C-up) or a click for the next; a trainer's
 # own list follows. The party page's skills (the log's "skills section" lines count the rows), then Becan's trainer

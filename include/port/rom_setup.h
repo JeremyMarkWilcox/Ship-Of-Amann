@@ -1,5 +1,5 @@
-// PORT (2026-12-22): a first start on a player's PC. The ROM found with as little fuss as possible (Jeremy: "to make it
-// easy as possible"): nothing to rename, nothing to unpack.
+// PORT (2026-12-22): a first start on a player's PC. The ROM found with as little fuss as possible:
+// nothing to rename, nothing to unpack.
 //
 //   1. baserom.us.z64, as before (Rom::Load: the exe's folder, up to three folders above it, the working folder);
 //   2. any other .z64, .n64, .v64 or .zip in the exe's folder that holds the right ROM, whatever it is called;

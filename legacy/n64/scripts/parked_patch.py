@@ -5,7 +5,7 @@
 # constants are emitted in the right order. After assembling, this script puts the ROM's own
 # bytes into the object in place of that function's code, and drops the relocations inside it
 # (the ROM bytes already hold the final addresses, since the file sits at its ROM address).
-# Mark the function with a comment line above it (and NOT MATCHING YET, and a STUCK.md row):
+# Mark the function with a comment line above it (and NOT MATCHING YET):
 #     // PARKED: <mangled name> 0x<ROM offset> 0x<size in bytes>
 # The C++ attempt must compile to the same size as the ROM function; if not, use INCLUDE_ROM
 # (no constants) or keep working on it.

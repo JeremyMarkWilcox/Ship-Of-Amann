@@ -20,7 +20,7 @@
 bool Port_BattleInfoOn() { return Port_Enhanced(PORT_ENH_BATTLE_INFO); }
 
 void Port_BattleInfoStaminaColor(Color32* out) {
-    // (U72, Jeremy 2026-11-28: one stamina colour everywhere, pale blue: the yellow was lost in the party page's rope;
+    // (U72, 2026-11-28: one stamina colour everywhere, pale blue: the yellow was lost in the party page's rope;
     // 2026-12-14: a pale mint, with the green potion and the ring: lighter than the HP part's green below it)
     out->R = 0xA8;
     out->G = 0xE8;
@@ -29,7 +29,7 @@ void Port_BattleInfoStaminaColor(Color32* out) {
 }
 
 void Port_BattleInfoNotchColor(Color32* out) {
-    // (U105, Jeremy 2026-12-08: the parchment kept, the Stamina part marked by a notch: [____I________], HP to the
+    // (U105, 2026-12-08: the parchment kept, the Stamina part marked by a notch: [____I________], HP to the
     // left, Stamina to the right)
     out->R = 0x46;
     out->G = 0x28;
@@ -245,7 +245,7 @@ const char* Port_BattleInfoStaminaText() {
            "easily and can't cast or sing. Camping, inns and Stamina potions restore it.";
 }
 
-// (Jeremy, 2026-12-14) A mod's ring across a battle health bar, centred at (cx, cy), 7 game px wide (wider than the
+// (2026-12-14) A mod's ring across a battle health bar, centred at (cx, cy), 7 game px wide (wider than the
 // 3 px bar: a clamp round it); `broken`: the broken one (no Stamina left). Nothing without the mod's pictures.
 Gfx* Port_BattleInfoRingDraw(Gfx* g, float cx, float cy, bool broken, u8 r, u8 gr, u8 b, u8 a) {
     static int state[2] = {-1, -1};

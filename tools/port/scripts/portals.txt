@@ -1,4 +1,4 @@
-# U77 (Jeremy's report 2026-11-28-123457): the stone portals' notes. Gwernia Castle's gate (4, 17,3) and Erromon's
+# U77 (report 2026-11-28-123457): the stone portals' notes. Gwernia Castle's gate (4, 17,3) and Erromon's
 # (7, 3,12) are twins: walking into a gate sets its flag (2135, 2136), and each gate's door works once its twin's is set.
 # Walked into the castle's gate first: "Portal found. Find its twin..."; then Erromon's: "...Its twin is found too";
 # standing in Erromon's open gate asks "Travel through the portal?": Stay keeps the party there, A at the door still

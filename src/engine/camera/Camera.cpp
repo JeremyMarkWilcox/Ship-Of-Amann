@@ -167,8 +167,8 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // across the line that ends within 1.6 of it on both sides doesn't count, U79b; every triangle, also flag
 // 0x200's; not out over no floor, through a door's opening), and the closer it comes the higher it rises (to 0.5 at
 // 0.6, never steeper than 55 degrees: U79c) to look down over the player's head, not through a ceiling.
-// U79 (Jeremy 2026-11-30: "the camera pulling from objects ... pretty much impossible in the castle", "the trees ...
-// really jerk the camera around"): U35f also looked along lines turned 12.5 and 25 degrees either way; a pillar or a
+// U79 (2026-11-30):
+// U35f also looked along lines turned 12.5 and 25 degrees either way; a pillar or a
 // table off to the side then pulled the view from 4.9 to 1.5 in six frames with the camera's own line clear (measured
 // in Gwernia Castle's (7, 5)); those lines are gone (the two beside the line keep its edges off the walls). And the arm
 // now moves at most 0.15 a frame in and 0.08 out (eased within that), so nothing snaps; it may come in faster (0.4 a
@@ -177,7 +177,7 @@ void Camera::GetTurnedFollowPos(Camera_struct* cam, vec3f* out, vec3f* dir) {
 // same way: its follow camera stops dead at a tree's trunk and jumps back out (5.2 to 7.1 in one frame, measured at
 // (11, 8)); the view now glides instead. In battle, a scene's camera or off the map: the camera's own place, as shipped.
 // (U89) the last 10 seconds of the view's numbers, written into every F11 report (camera.txt): a camera that misbehaves
-// is reported right after, so the report holds what it did (Jeremy's report 2026-12-01-182410, a spin in a small room
+// is reported right after, so the report holds what it did (report 2026-12-01-182410, a spin in a small room
 // not seen again on Linux; AMANN_CAMERA_LOG needs the environment, which didn't reach the game)
 struct CamRec {
     u32 n;
@@ -233,13 +233,13 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
     lastAim = cam->aim;
     float clear = full, centre = full;   // how far the view may go; on the camera's own line
     bool between = false;
-    // U91 (Jeremy's report 2026-12-02-142343: "the 'tree walls' around Alaron here should not be excluded because in the
+    // U91 (report 2026-12-02-142343: "the 'tree walls' around Alaron here should not be excluded because in the
     // opening shot it looks right through them"): the walls stop the view on the Overworld too (its forest walls,
     // cliffs, the ground of a hill behind), kept 1.2 from them (the Overworld's near plane is 1.0: closer, the wall
     // itself is cut away and seen through); no floor test there (open ground everywhere) and no turning round them
     const float margin = indoors ? 0.3f : 1.2f;
     {
-        // (U84, Jeremy 2026-12-01: "I think I want the camera to go through the non-wall objects ... better than the
+        // (U84, 2026-12-01: "I think I want the camera to go through the non-wall objects ... better than the
         // bouncing it still does near the crates and the table with flasks": an upright shape whose top is under 0.3
         // above the aim (Alaron's head) is something standing on the floor, not a wall: it doesn't stop the view)
         float wallTop = cam->aim.y + 0.3f;
@@ -269,7 +269,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         float edge = reach(-0.2f), edge2 = reach(0.2f);
         if (edge2 < edge) edge = edge2;
         clear = centre < edge + 1.0f ? centre : edge + 1.0f;
-        // U79b (Jeremy's report 2026-11-30-175806: "going around pillars like these it still snaps the camera harshly"):
+        // U79b (report 2026-11-30-175806: "going around pillars like these it still snaps the camera harshly"):
         // something across the camera's own line that ends on both sides within 1.6 of it (a line beside it, 0.6, 1.1 or
         // 1.6 across, on each side, runs on past it by 1) is a pillar or a post, not a wall: the view stays out, behind it,
         // for the moment the post hides the player (a doorway's jamb or a wall's end has wall on one side: it still counts)
@@ -283,7 +283,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
             if (side[0] > centre + 1.0f && side[1] > centre + 1.0f)
                 clear = centre = side[0] < side[1] ? side[0] : side[1];
         }
-        // U82 (Jeremy's report 2026-11-30-210059: "the camera is still pulling around as you move around with objects
+        // U82 (report 2026-11-30-210059: "the camera is still pulling around as you move around with objects
         // around ... It is pretty agressive still"): the free camera (U81) comes to rest behind a statue or a table as
         // Alaron walks on, and the view then dives in to him (measured in Gwernia Castle's (15, 9): 4 to 0.5 and back
         // out in two seconds behind object 14). Still blocked: look 25 and 50 degrees round him either way; the side
@@ -314,7 +314,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         if (centre < margin) centre = margin;
     }
     if (delta > 4.0f) delta = 4.0f;
-    // U86 (Jeremy's report 2026-12-01-171153, running past the castle's slanted wall in (15, 7): the camera snaps
+    // U86 (report 2026-12-01-171153, running past the castle's slanted wall in (15, 7): the camera snaps
     // sideways, holds and then rushes out, and pulls in, "all 1 2 3"): (3) a view held in only by its edge lines (the
     // camera's own line is clear) comes in slowly, and only once that has lasted 4 frames; a wall across the camera's
     // own line still brings it in at once; (2) going out, the arm grows by at most a third of the player's running
@@ -384,7 +384,7 @@ void Port_CameraViewPos(Camera_struct* cam, float delta, vec3f* out) {
         return;
     }
     // over the head: by the eased ground distance (nothing at 1.2 and beyond, 0.5 at 0.6), under any ceiling, and never
-    // so high that the view looks down more steeply than 55 degrees (U79c, Jeremy's report 2026-11-30-182103: "The
+    // so high that the view looks down more steeply than 55 degrees (U79c, report 2026-11-30-182103: "The
     // camera still zooms in on him too much. Sometimes almost straight down": it rose 1.3 at 0.6, U35c)
     float ground = _sqrtf(dx * dx + dz * dz) * r;
     float t = (1.2f - ground) / 0.6f;
@@ -629,14 +629,14 @@ void Camera::HeldCamera(Camera_struct* cam, vec3f* dir, s16 steps, float distanc
     float dist = Vec3Normalize(&diff);
     for (u16 i = 0; i < steps; i++) dist = dist - (dist - distance) * (1.0 / 32);
     if (Port_CameraFree() && (diff.x * diff.x + diff.z * diff.z) > 0.0001f) {
-        // PORT (U90, Jeremy's reports 2026-12-01-182410 and -183632: "Camera spins quickly to the sides when movign
+        // PORT (U90, reports 2026-12-01-182410 and -183632: "Camera spins quickly to the sides when movign
         // straight accross the room", "in the middle of the room"): held, the game turns the camera from the point it
         // stood at when the hold began (posTarget) by the yaw since; that point stays where it was in the room while
         // Alaron walks on, and the mouse holds the camera all the time it walks (port/pad.h: still, it holds it where
         // it is), so walking past that point swung the camera round him (measured in the report's camera.txt: the
         // game's camera 37 degrees a frame, 180 in 12 frames, as Alaron passed). Free, the camera turns from where it
         // is now by the yaw added this frame, as the free follow (U81) keeps its own side
-        // (U94, Jeremy's report 2026-12-02-163630: "When running down the castle ramp it will spin you back towards
+        // (U94, report 2026-12-02-163630: "When running down the castle ramp it will spin you back towards
         // the castle": the game sets the yaw back to 0 when Alaron crosses into the next cell (GiveCameraToPlayer, and
         // ResetAngles); turned by the difference, the camera swung back by the whole turn so far (137 degrees in one
         // frame in its camera.txt, at the ramp's cell edge). A yaw set back to 0, or a jump no hand makes in a frame

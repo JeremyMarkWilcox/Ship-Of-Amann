@@ -70,7 +70,7 @@ particles and collision. The game code (`src/game`, `src/world`,
   `particle.h`, `PlaneObj.h`, `randClass.h`, `memcheck.h`, `memaker.h`,
   `crash.h`.
 
-## Still parked (built from the ROM's own bytes; see STUCK.md)
+## Still parked (built from the ROM's own bytes)
 
 | File | Functions | Why |
 |---|---|---|

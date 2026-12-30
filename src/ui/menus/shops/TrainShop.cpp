@@ -108,7 +108,7 @@ static int PortTextW(const char* text, float scale) {
     return Font::GetWidthScaled(gGlobals.scene.font, text, scale);
 }
 #define PORT_TABS_GAP 5
-#define PORT_TABS_HINT "(\x83)"        // (U98f, Jeremy's report 2026-12-03-195456: "the 'Y' could be a little bigger ...
+#define PORT_TABS_HINT "(\x83)"        // (U98f, report 2026-12-03-195456: "the 'Y' could be a little bigger ...
 #define PORT_TABS_HINT_SCALE 0.82f    // with (Y)": the button in brackets, bigger than the tabs; 0.95 until 2026-12-12)
 
 // PORT (U98d, Q89): the tabs' look: the shown section in the title's red, the others in the page's brown, faded;
@@ -134,7 +134,7 @@ void WidgetTrainShop::PortMakeTabs(u8 count, s16 cx, s16 y, const char* const* l
 void WidgetTrainShop::PortTabsLook() {
     if (!this->portTabs[0]) return;
     SlimFont;
-    float scale = 0.7f;   // (2026-12-12, Jeremy: 0.75 and the 0.95 (Y) touched the Gold line and the rule under it)
+    float scale = 0.7f;   // (2026-12-12: 0.75 and the 0.95 (Y) touched the Gold line and the rule under it)
     int total = 0;
     for (int pass = 0; pass < 20; pass++) {   // (U101b: in steps of 0.02: the font's scaled widths don't shrink evenly)
         total = this->portTabsHint ? PortTextW(PORT_TABS_HINT, PORT_TABS_HINT_SCALE) +

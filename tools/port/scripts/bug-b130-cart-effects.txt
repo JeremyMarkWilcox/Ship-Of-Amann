@@ -1,5 +1,5 @@
-# B130 (sweep 5 S5-A1; Jeremy 2026-12-09: "fix so it drains. I think a popup (1) time is enough of a warning ... It
-# also gives more weight to when you use a potion and could potentially stop an exploit"): CART TRAVEL's ride moved
+# B130 (sweep 5 S5-A1; 2026-12-09):
+# CART TRAVEL's ride moved
 # only the clock, so a potion drunk before a 3-hour ride still had ~2.8 hours left on arrival. U108: the ride's hours run
 # the party's potions and spells down, as on foot and at camp; once a game, the first time a carter is asked while one
 # runs, a popup says so before his box.

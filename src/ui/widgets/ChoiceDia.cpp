@@ -232,7 +232,7 @@ Gfx* WidgetChoiceDia::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
     // skill lists (no text) stay as shipped over the battlefield.
     if (TextWidget && borg8WidgetA) {
         BaseWidget* a = borg8WidgetA;
-        // (U73, Jeremy's report 2026-11-28-120244: "make this pop up with the better black png bg": the game's ragged
+        // (U73, report 2026-11-28-120244: "make this pop up with the better black png bg": the game's ragged
         // shadow picture in black, as the port's other boxes, U69; was a plain rectangle)
         g = Port_ShadowPlate(g, a->posX, a->posY, a->posX + a->GetWidth(), a->posY + a->GetHeight(), 235);
     }

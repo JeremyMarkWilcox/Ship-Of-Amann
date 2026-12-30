@@ -6,7 +6,7 @@
 // draws nothing in showed black. The game has such frames between its states: the map's last two before a menu
 // (taking the picture: trek states 5-8) and the pause menu's last two (the window closed, leaving). Before and after
 // every menu (the pause menu, a shop, the trainer, a chest, the battle results) the screen went black for two frames
-// after the dim: a strobe (Jeremy, 2026-11-10; AMANN_FRAME_LOG's 80x60 copy of every frame showed the black ones).
+// after the dim: a strobe (2026-11-10; AMANN_FRAME_LOG's 80x60 copy of every frame showed the black ones).
 // The game loop (Game.cpp) asks after each state's frame; the picture held is the last frame drawn, kept on the GPU
 // by the program (port/gfx_readback.h).
 

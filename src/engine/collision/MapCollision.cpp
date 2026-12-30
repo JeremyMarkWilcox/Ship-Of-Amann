@@ -221,7 +221,7 @@ float Port_CollisionNearest(Borg9Data *map, vec3f *posA, vec3f *posB) {
 }
 
 // PORT (U84): the same, but an upright shape (|normal y| under 0.6) whose top is below <minTop> doesn't count: crates,
-// tables, barrels, low walls (Jeremy 2026-12-01: the camera goes through the objects that aren't walls)
+// tables, barrels, low walls (2026-12-01: the camera goes through the objects that aren't walls)
 float Port_CollisionNearestTall(Borg9Data *map, vec3f *posA, vec3f *posB, float minTop) {
     vec3f dist, hit;
     s16 cells[4];

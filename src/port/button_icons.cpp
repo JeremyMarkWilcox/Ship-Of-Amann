@@ -131,7 +131,7 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int 
     if (!sLabelsOk) Build();
     const char* label = sLabels[Port_ControlsDevice() ? 1 : 0][chara - 0x7F];
     if (!label[0]) return g;
-    char wrapped[16];   // (U98g: "(K)")
+    char wrapped[16];   // (U98g)
     if (brackets) {
         snprintf(wrapped, sizeof wrapped, "(%s)", label);
         label = wrapped;
@@ -142,14 +142,14 @@ Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int 
         labelW += font->kerning[Port_FontCellOf((u8)*p)];
     }
     if (labelW <= 0) return g;
-    // (U70, Jeremy 2026-11-28: "make the K with no bg ... and use brown color": the player's button drawn bare, in the
+    // (U70, 2026-11-28: "make the K with no bg ... and use brown color": the player's button drawn bare, in the
     // brown of the page's DETAILS, centred in its place. Was a dark key cap: U50, U69b's plate)
     float w = (float)(x1 - x0 - 2), h = (float)(y1 - y0 - 2);
     float s = w / labelW;
     if (h / font->charH < s) s = h / font->charH;
     float left = x0 + 1 + (w - labelW * s) / 2.0f, top = y0 + 1 + (h - font->charH * s) / 2.0f;
     u8 r, gr, b;
-    r = 127, gr = 71, b = 61;   // (U70: the brown of DETAILS, measured on Jeremy's screenshot)
+    r = 127, gr = 71, b = 61;   // (U70: the brown of DETAILS, measured on a screenshot)
     int rows = font->substruct0[font->fontIndex].rows;
     Port_Image2DScope port2d(PORT_2D_TEXT);
     for (const char* p = label; *p; p++) {

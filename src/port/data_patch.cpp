@@ -7,11 +7,11 @@
 // the map didn't (the decomp's note on Item_Map13). Every other map slot reveals its own region.
 //
 // S-12, the Charisma Potion's recipe (potionRecipies, ROM 0xD8550): 2 Spices, 1 Herb and 2 Gemstones, where the
-// potion's description asks "1 Herb, 1 Gemstone, and 2 Spices" (every other recipe matches its text). Jeremy: it
+// potion's description asks "1 Herb, 1 Gemstone, and 2 Spices" (every other recipe matches its text). it
 // costs 1 Gemstone.
 //
-// S-11 and S-13, texts (Jeremy, 2026-11-02): the three shield spells' descriptions said "add 1 per Rank to their
-// Protection"; they give 2 per rank (Jeremy: correct the text, not the spell). The Tap Stamina scroll's said "the Tap
+// S-11 and S-13, texts (2026-11-02): the three shield spells' descriptions said "add 1 per Rank to their
+// Protection"; they give 2 per rank (correct the text, not the spell). The Tap Stamina scroll's said "the Tap
 // Strength spell"; Oriana's Scroll's was a placeholder ("It's got a Strength spell on it."); scroll 1105 was named
 // "Teleportation" but teaches Wraith Touch (its description says Wraith Touch; the Teleportation scroll is 1158),
 // and its mirror, wand 0D15, was named "Wraith Touch" but casts Teleportation (nothing in the game gives either).
@@ -51,13 +51,13 @@ int Port_PatchData() {
 }
 
 void Port_PatchArmor(ArmorRam* armor) {
-    // sweep 2, S2-07 (Jeremy): the Chaos Shield (Defense 8, Protection 8, no Dexterity loss) was priced 1,000, under
+    // sweep 2, S2-07: the Chaos Shield (Defense 8, Protection 8, no Dexterity loss) was priced 1,000, under
     // the weaker Spirit Shield's 1,750
     if (armor->ID == 0x061B && armor->price == 1000) armor->price = 2500;
 }
 
 void Port_PatchWeapon(WeaponRam* weapon) {
-    // sweep 2, S2-07 (Jeremy: "set it to 10"): the Throwing Iron (100 gold, damage 4) had range 100, a bow's
+    // sweep 2, S2-07 ("set it to 10"): the Throwing Iron (100 gold, damage 4) had range 100, a bow's
     // (unlimited in any battle); the other plain throws (the Throwing Knife, Hatchet, Poison Dart) have 10
     if (weapon->ID == 0x071D && weapon->Range == 100) weapon->Range = 10;
 }
@@ -89,7 +89,7 @@ const TextFix kTextFixes[] = {
      "A scroll from Oriana. Allows a character of the Elemental school to learn the Strength spell."},
     {itemdetails_ROM_START_OFFSET, 64, "Allows a character of the Necromancy school to learn the Tap Strength spell.",
      "Allows a character of the Necromancy school to learn the Tap Stamina spell."},
-    // U13 (sweep 3 A-04, Jeremy: "correct that text that it lowers defense"): the Acid Flask does no damage;
+    // U13 (sweep 3 A-04): the Acid Flask does no damage;
     // it lowers the Protection of everyone near where it lands until the battle ends
     {potiondetails_ROM_START_OFFSET, 3, "This vicious fluid eats into the flesh of any creature it touches, doing continuous damage.  Creating an Acid Flask requires 3 Gemstones, 2 Spices, and an Alchemist rank of at least 5.",
      "This vicious fluid eats into the armor of any creature it touches, lowering its Protection for the rest of the battle.  Creating an Acid Flask requires 3 Gemstones, 2 Spices, and an Alchemist rank of at least 5."},

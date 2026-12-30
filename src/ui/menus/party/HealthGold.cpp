@@ -30,7 +30,7 @@
 #include "borg/Borgindecies.h"
 #include <vector>
 
-// PORT (Jeremy, 2026-12-12): with a mod's party page (its labels smaller, in the redrawn letters), the numbers beside
+// PORT (2026-12-12): with a mod's party page (its labels smaller, in the redrawn letters), the numbers beside
 // them 30% smaller (20%, then 10% more), on the same baseline (asked once: the mods are chosen at start)
 static void PortPartyNumber(WidgetClipText* t) {
     static int small = -1;
@@ -41,7 +41,7 @@ static void PortPartyNumber(WidgetClipText* t) {
     if (!small) return;
     WidgetSubstruct_ClipText* sub = (WidgetSubstruct_ClipText*)t->substruct;
     sub->scale.x = sub->scale.y = 0.7f;
-    t->posY += 1;   // (on the labels' baselines, Jeremy's screenshot; and the gold clear of the tabs under it)
+    t->posY += 1;   // (on the labels' baselines; and the gold clear of the tabs under it)
 }
 
 #define BIG_PORTRAIT 40            // the chosen member's portrait size
@@ -61,7 +61,7 @@ static WidgetBorg8* PortRopeIcon(WidgetMenu* page, s32 index, s16 ropeW, bool ri
     icon->SetWidth(w);
     icon->SetHeight(h);
     icon->SetColor(0xFF, 0xFF, 0xFF, 0xFF);
-    // (right: past a full rope, as far from it as the left one: Jeremy's report 2026-12-13-222108)
+    // (right: past a full rope, as far from it as the left one: report 2026-12-13-222108)
     icon->SetCoords(right ? 220 + ropeW + 1 : 220 - w - 1, 27 + 5 - h / 2);
     page->Link(icon);
     return icon;
@@ -77,9 +77,9 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
     this->HPBar->SetHeight(10);
     this->HPBar->SetCoords(220, 27);
     this->Link(this->HPBar);
-    // PORT (Jeremy, 2026-12-13): a mod's marks at the rope's ends (his red potion left: HitPoints; his green one
+    // PORT (2026-12-13): a mod's marks at the rope's ends (a red potion left: HitPoints; a green one
     // right: Stamina), outside the rope and centred on its height; each drawn at its own shape
-    s16 ropeW = HP_BAR_WIDTH;   // (a full rope's length: the faded rope behind is only the lost HP, Jeremy)
+    s16 ropeW = HP_BAR_WIDTH;   // (a full rope's length: the faded rope behind is only the lost HP)
     this->portHpIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_HP, ropeW, false);
     this->portStamIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_STAM, ropeW, true);
     // PORT (N6): the stamina slice: a tinted band over the bar's right end (damage takes the stamina first), sized each Tick
@@ -96,18 +96,18 @@ WidgetHealthGold::WidgetHealthGold(CharSheet* chara) : WidgetMenu(), aniManage(7
             this->portStamina->SetWidth(HP_BAR_WIDTH);
             this->portStamina->SetHeight(10);
             this->portStamina->SetCoords(220, 27);
-            // (U105, Jeremy: the blue over the parchment was ugly: a notch in the rope instead, the rope's own braid
+            // (U105: the blue over the parchment was ugly: a notch in the rope instead, the rope's own braid
             // darkened, where the Stamina part (to its right, lost first) meets the rest)
             Color32 c;
             Port_BattleInfoNotchColor(&c);
             this->portStamina->SetColor(c.R, c.G, c.B, this->HPBar->col.A);
             this->portStamina->boundX0 = this->portStamina->boundX1 = 220;   // (nothing until the first Tick)
             this->Link(this->portStamina);
-            // PORT (Jeremy, 2026-12-13): a mod's iron ring in the notch's place (over it: the notch is then kept empty);
+            // PORT (2026-12-13): a mod's iron ring in the notch's place (over it: the notch is then kept empty);
             // placed each Tick, hidden where the notch would be
             this->portRingIcon = PortRopeIcon(this, PORT_PICTURE_ROPE_RING, ropeW, false);
             if (this->portRingIcon) this->portRingIcon->col.A = 0;
-            // (Jeremy, 2026-12-14: no Stamina left: a broken ring, not none, so it reads as a cue, not a bug)
+            // (2026-12-14: no Stamina left: a broken ring, not none, so it reads as a cue, not a bug)
             this->portRingBroken = PortRopeIcon(this, PORT_PICTURE_ROPE_RING_BROKEN, ropeW, false);
             if (this->portRingBroken) this->portRingBroken->col.A = 0;
         }
@@ -212,7 +212,7 @@ void WidgetHealthGold::Update(CharSheet* chara) {
 
 // Run the fades and cut the bar to its length.
 u8 WidgetHealthGold::Tick() {
-    // PORT (Jeremy's report 2026-12-14-182633): HP that changed with the page open (a shop's haggle takes the best
+    // PORT (report 2026-12-14-182633): HP that changed with the page open (a shop's haggle takes the best
     // Merchant's Stamina as it opens, after this box was made) moved the ring but not the numbers or the rope
     if (this->portChara && !this->aniManage.present && Entity::getHPCurrent(this->portChara) != this->portShownHp)
         this->Update(this->portChara);
@@ -244,7 +244,7 @@ u8 WidgetHealthGold::Tick() {
         s->boundY0 = this->HPBar->boundY0;
         s->boundY1 = this->HPBar->boundY1;
         s->col.A = this->HPBar->col.A;
-        // PORT (Jeremy's report 2026-12-14-182932: a line showed behind the broken ring): bounds of no width still
+        // PORT (report 2026-12-14-182932: a line showed behind the broken ring): bounds of no width still
         // draw a column; a notch not wanted (none, or a mod's ring in its place) is see-through instead
         if (!shown || this->portRingIcon) s->col.A = 0;
     }
@@ -255,7 +255,7 @@ u8 WidgetHealthGold::Tick() {
 
 // Draws the children.
 Gfx* WidgetHealthGold::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
-    // PORT (Jeremy's report 2026-12-14-174248: the green potion cut off in a shop): the span it is drawn within, in
+    // PORT (report 2026-12-14-174248: the green potion cut off in a shop): the span it is drawn within, in
     // the log when it stops short of the page's edge (the rope's marks reach x 310)
     static s16 lastX0 = -32768, lastX1 = -32768;
     if ((x0 != lastX0 || x1 != lastX1) && x1 > 290 && x1 < SCREEN_WIDTH) {   // (short of the page's edge only)

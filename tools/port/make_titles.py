@@ -78,7 +78,7 @@ CAL_NUMBER_H, CAL_N_H = 7.0, 8.5   # the digits' and the N's height (game px)
 CAL_N_BOX = (24, 161, 38, 173)     # round the old N
 CAL_TINT = (128, 80, 56)           # (the old numbers' brown)
 # where Calendar.cpp puts the day's black square (17 px): x = column * 14 + xOff + 160, y = row * 14 + 65; xOff -1 on
-# these squares (row * 7 + column), else -2. The new numbers are centred in it (Jeremy, 2026-12-12)
+# these squares (row * 7 + column), else -2. The new numbers are centred in it (2026-12-12)
 CAL_MARKER_XOFF1 = {4, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 23, 26, 28, 29}
 # Jeremy's quest icons (his drawings, as they are: 72 x 72 PNGs, 9 game px at 8x), when the files are there:
 # pictures only a mod has (port/mods.h: PORT_PICTURE_QUEST_MAIN, _SIDE)
@@ -91,16 +91,16 @@ QUEST_ICONS = [("out/icons/quest_main.png", 20009, "QuestMain"), ("out/icons/que
                ("out/icons/rope_ring_broken.png", 20016, "BattleRingBroken", 90)]
 HD_PICTURES = [("out/title_hd/TitleCard_4x.png", 259, "TitleCard"),   # (cleaned-up copies of the originals,
                ("out/title_hd/TitleCardShadow_4x.png", 260, "TitleCardShadow")]   # 4x; packed if present)
-# (Jeremy, 2026-12-15) the party page's arrows (14166, SliderArrowLR, 47 x 8) as two pictures, one lit at a time:
+# (2026-12-15) the party page's arrows (14166, SliderArrowLR, 47 x 8) as two pictures, one lit at a time:
 # his halves when drawn (his scale from their height, 8 game px; centred on whole game px), else the game's own cut at its gap
 ARROW_HALVES = [("out/icons/SliderArrowLR_L.png", 20017, 0, 23), ("out/icons/SliderArrowLR_R.png", 20018, 24, 47)]
 PARTY_BG = 217
 PARTY_TINT = (0x82, 0x50, 0x50)   # (COLOR_RED1: the page's own text)
 PARTY_WORDS = [
-    ("HitPoints", (640, 122, 872, 174), "R", 216.0, 48.5, 6.8, 6.8, 56),   # (down to its numbers' line; 20% smaller: Jeremy)
-    ("Level", (734, 207, 870, 258), "C", 0, 63.25, 6.8, 6.8, 40),   # ("C": centred on HitPoints' middle, Jeremy)
+    ("HitPoints", (640, 122, 872, 174), "R", 216.0, 48.5, 6.8, 6.8, 56),   # (down to its numbers' line; 20% smaller)
+    ("Level", (734, 207, 870, 258), "C", 0, 63.25, 6.8, 6.8, 40),   # ("C": centred on HitPoints' middle)
     ("Gold:", (740, 262, 868, 313), "C", 0, 77.0, 6.8, 6.8, 40),
-    ("Details", (930, 838, 1106, 884), "L", 248.25, 214.25, 6.0, 6.0, 34),   # (as "Level": Jeremy, 2026-12-12; 6 right
+    ("Details", (930, 838, 1106, 884), "L", 248.25, 214.25, 6.0, 6.0, 34),   # (as "Level": 2026-12-12; 6 right
     # and 4 up, on the shop hint's line: 2026-12-14, the key cap with it in BigAssMenu.cpp)
 ]
 FIRST, REST = 11, 8.5        # letter heights in game pixels: the first letter, the rest
@@ -315,7 +315,7 @@ def erase_words(img):
 
 
 def party_word(font, size, text, align, edge, base, big, small, widest):
-    # (Jeremy, 2026-12-12: "HitPoints", "Level", "Gold" are the font's own small letters after the capital, not small
+    # (2026-12-12: "HitPoints", "Level", "Gold" are the font's own small letters after the capital, not small
     # capitals) every letter at the capitals' scale, so the small ones keep their own height; all-capital words
     # (DETAILS) at `small`
     caps = text.isupper()
@@ -542,7 +542,7 @@ def main():
                 if first_mid is None:
                     first_mid = mid
                 words.alpha_composite(im)
-            clean.alpha_composite(font_look(words, PARTY_TINT))   # (the font's own border: Jeremy, 2026-12-12)
+            clean.alpha_composite(font_look(words, PARTY_TINT))   # (the font's own border: 2026-12-12)
             clean.save("out/titles/PauseBGStats_4x.png")
             data = struct.pack(">HHHHII", 1, w, h, k, 0, 16) + clean.tobytes()
             z.writestr(f"borg/{PARTY_BG}.b8", data)

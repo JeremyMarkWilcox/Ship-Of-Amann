@@ -1,4 +1,4 @@
-# U99 (tracker Q90; Jeremy 2026-12-02: "Can you equip the weapon when you buy it?"): equipping in a shop. Becan's shop
+# U99 (tracker Q90; 2026-12-02): equipping in a shop. Becan's shop
 # in Erromon with Alaron and Godric: the Gladius bought asks "Equip the Gladius on Alaron?"
 # (a Fire Flask doesn't); Equip puts it on and the old one goes into the pack. Then C-right to Godric, Z on a worn
 # row (nothing), on a potion (a box says it can't be worn), then on Alaron's old

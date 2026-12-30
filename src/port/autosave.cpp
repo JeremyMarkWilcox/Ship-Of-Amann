@@ -207,7 +207,7 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
         Port_Log("autosave: note hidden (the map left: state %d)", (int)gGlobals.playerCharStruct.gameStateB);
         return g;
     }
-    // (a text placeholder; an icon of Jeremy's later) O3b: top-right, where nothing else is drawn on the map (the
+    // (a text placeholder; an icon may come later) O3b: top-right, where nothing else is drawn on the map (the
     // portraits end near x 235); at the window's right edge when wide, keeping the game's margin
     Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
     const char* text = "AUTOSAVING";
@@ -216,11 +216,11 @@ Gfx* Port_AutosaveDraw(Gfx* g) {
     int x1 = 306, y0 = 10, x0 = x1 - w - 6, y1 = y0 + 12;
     u8 a = sShow < 30 ? (u8)(sShow * 255 / 30) : 255;   // fades out over the last half second
     g = Port_ShadowPlate(g, x0, y0, x1, y1, (u8)(a * 220 / 255));   // (U69: the game's ragged shadow, not a box)
-    font_pointer->col.R = 225;   // (U63, Jeremy 2026-11-27: white, was the purple OPTIONS_ACCENT)
+    font_pointer->col.R = 225;   // (U63, 2026-11-27: white, was the purple OPTIONS_ACCENT)
     font_pointer->col.G = 225;
     font_pointer->col.B = 225;
     font_pointer->col.A = a;
-    // (U82, Jeremy's report 2026-11-30-210451: "AutoSaving label needs to be centered": it sat at the plate's top; the
+    // (U82, report 2026-11-30-210451: "AutoSaving label needs to be centered": it sat at the plate's top; the
     // letters, 9 x 0.65 high, now in the middle of its 12)
     Font::PrintMain(font_pointer, &g, (char*)text, x0 + 3, y0 + 3, 0, 320, 0, 0, 320, 240, scale, scale);
     return g;

@@ -20,7 +20,7 @@ u32 sMouseRightPresses = 0, sMouseRightAt = 0;   // (Q41)
 bool sMouseLeftClick = false;   // (2026-12-22) this press is a click (or nothing), not A, until it is let go
 int sMouseLeftRest = 0;         // frames in which a new press does nothing (Port_PadMouseLeftRest)
 float sMouseDX = 0.0f, sMouseDY = 0.0f;   // (pixels not yet handed to the camera)
-const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: Jeremy, "a little more quickly")
+const float kMouseX = 0.04f, kMouseY = 0.045f;   // (a pixel as a part of the camera stick's full push; up/down 0.03 at first: "a little more quickly")
 // (P1) the right stick as the C buttons: pressed past kStickCOn, kept until back inside kStickCOff (no flicker at
 // the edge; libultraship's own axis-to-button mapping, which this replaces, pressed at 25 percent)
 const float kStickCOn = 0.3f, kStickCOff = 0.2f;
@@ -100,7 +100,7 @@ u16 Port_PadMouseButtons() {
     u16 bits = sMouseRight ? 0x0004 : 0;               // C-down
     // A (conversations, combat), as before, unless the pointer is up for a menu (U45: then a click chooses the entry
     // it is on, and a click on empty space does nothing)
-    // (U75, B107, Jeremy 2026-11-28: "Left clk should open chests like x does": walking free too)
+    // (U75, B107, 2026-11-28: "Left clk should open chests like x does": walking free too)
     if (sMouseLeft && !sMouseLeftClick && !Port_MouseMenuShown()) bits |= 0x8000;
     bits |= Port_MouseMenuButtons();   // (U45: a click's or the wheel's press, one read each)
     return bits;

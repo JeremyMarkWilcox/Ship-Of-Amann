@@ -1,4 +1,4 @@
-# new-game.txt with the opening cinematic watched for almost two minutes, then skipped (A5 G5: Jeremy's path to
+# new-game.txt with the opening cinematic watched for almost two minutes, then skipped (A5 G5: the path to
 # a crash on Windows, skipping 6954 retraces into the cinematic). Then the first conversation, the first map and a
 # save round trip, as new-game.txt (the commands: include/port/script.h). Screenshots: screens/late-skip-*.png.
 # Windows: build\dev44\ship-of-amann.exe --script tools\port\scripts\late-skip.txt (about 3 minutes; it closes
@@ -22,7 +22,7 @@ wait 90
 press Start                          # BEGIN
 wait-until title 6 timeout 600       # a new game
 wait-until game 14 timeout 600       # the opening cinematic
-wait 6954                            # watch it (Jeremy skipped it 6954 retraces in)
+wait 6954                            # watch it (skipped 6954 retraces in)
 screenshot late-skip-1-cinematic
 expect audio loud                    # the opening's music, nearly two minutes in
 press Start                          # skip it

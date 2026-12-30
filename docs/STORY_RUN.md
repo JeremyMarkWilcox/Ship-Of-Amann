@@ -108,7 +108,7 @@ not the buttons pressed, but the words a step is written in.
   M03: Oriana's hut: her talk (50), walking to the door (51 comes on on the way), the door out to Gwernia's map.
 - **M04-M43 (2026-11-24, the test audit's item 8):** made from the story tour's six scripts (2026-11-04; they live
   beside their saves in `build/dev44/saves/library`, git-ignored), one step per section: 45 steps from a new game to
-  the dragon Rooughah. Each warps next to its talker or trigger (the story is tested, not the walking: Jeremy) and
+  the dragon Rooughah. Each warps next to its talker or trigger (the story is tested, not the walking) and
   wins the story's fights with `win-battle`; each starts with `skip on`, as the tour played them, so a `slow` run
   works too. Steps of their own beside the guide's: `leave-castle` (98), `yeraza-invite` (169), `yeraza-dinner`
   (190, 192: O07's flag), `school-hall` (217), `M21-keeper` (the keeper's talk and the three parties on his rock),
@@ -137,8 +137,8 @@ not the buttons pressed, but the words a step is written in.
     the same day** (`src/port/guide.cpp`): M10 needs Kitarak's death (154), M28 the voyage
     back (323). M09 and M27 still go on to the camp's exit and to Talewok: Txomin's talk wants 156, Ardra's scene 327
     and 335.
-  - **The other two gaps, filled the same day** (Jeremy: "I rather have too many than annoying
+  - **The other two gaps, filled the same day** ("I rather have too many than annoying
     gaps"): between Niesen's talk and the trigger on the way to the tower (M31 needs 403) two new main
     steps, M30a (Tamberlain's scene in Terminor, 413) and M30b (the road south to the trigger, 403); between Shamsuk
-    and the desert gate (M34 needs 477) M33a. Their hints are drafts for Jeremy to write. A throwaway build that logged
+    and the desert gate (M34 needs 477) M33a. A throwaway build that logged
     every moment the player walks with no main step current found these two gaps on the whole path, and none after.

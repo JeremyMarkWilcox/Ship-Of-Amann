@@ -31,7 +31,7 @@ void Port_ReportPendingClearForCheck();
 // (M23) a line to go in the next F11 report (the F2 panel's box; used once)
 void Port_ReportSetNote(const char* note);
 bool Port_ReportPending();
-// U59 (Jeremy, 2026-11-26): after F11's report is written, a box asks what happened (port/debug_window.cpp draws it):
+// U59 (2026-11-26): after F11's report is written, a box asks what happened (port/debug_window.cpp draws it):
 // a type, how bad, a line of words. While it is open the pointer shows and the game gets no input (the pad, the keys,
 // the mouse: src/engine/Controller.cpp, port/main.cpp); the game runs on (the report's screenshot and save are taken
 // at its next frames). Not in a script, nor when the F2 panel's note box had a note.

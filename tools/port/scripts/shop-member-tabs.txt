@@ -1,4 +1,4 @@
-# U101 (tracker Q92; Jeremy's report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
+# U101 (tracker Q92; report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
 # then a list at the end ... everything not worn by anyone and then you can toggle through the sections by (Y)"): with
 # INVENTORY SECTIONS a shop's party list goes by who has it: a tab per member (their names), then PACK (what nobody
 # wears: what can be sold); it opens on the member shown at the top; Y (C-up) on the party's side goes to the next.

@@ -54,7 +54,7 @@ BaseWidget* TextPopup_Close(BaseWidget* caller, BaseWidget* popup) {
 // Make a w x h popup in the middle of the screen showing `txt` in the first
 // colour, on a box with the second colour's alpha. Adds it to the widget
 // handler if `addToHandler`.
-// PORT (Jeremy's report 2026-12-13-172813: "you should just be able to click anywhere"): the message box is the
+// PORT (report 2026-12-13-172813: "you should just be able to click anywhere"): the message box is the
 // mouse's only target while it's up, the whole screen, and a click is A (which closes it)
 namespace {
 class PortTextPopup : public WidgetMenu {

@@ -13,7 +13,7 @@ Chaos and brought over 2026-11-23 (the same code in both games; each has its own
   after a change. The full list before a build goes out. The report is the same file; its head says "(the quick
   list)" after the time.
 - **`check-everything.bat release`** (or `release quick`; the test audit's item 7, 2026-11-24): the same with
-  `build\release`'s exe, the testers' build (README, "A build for testers"), before each zip: optimised code can
+  `build\release`'s exe, the testers' build (README, "Building"), before each zip: optimised code can
   behave differently from the Debug build (uninitialised memory, undefined behaviour). Any folder under `build\`
   works: `check-everything.bat <folder> [quick]`. The report and the runs' logs are in that folder
   (`build\release\logs\check-everything.txt`). Its screenshots are compared with `build\dev44`'s approved copies
@@ -26,8 +26,10 @@ Chaos and brought over 2026-11-23 (the same code in both games; each has its own
 The exe starts itself again for each run and waits for it, so the game's window opens and closes by itself, once
 per script and once for the story run. Leave the windows alone while it runs (a script ignores the controller, but a
 closed window is a failed run). On Windows a script plays at the game's speed (its sound is recorded): Ship Of
-Amann's list has every script in `tools/port/scripts` (97 on 2026-11-23), about two hours in all, so it suits a run
-while you're away; put a `#` before lines to run fewer, or run the quick list. The story run is fast (M17).
+Amann's list has every script in `tools/port/scripts` (161 on 2026-12-23), about two hours in all, so it suits a run
+while you're away; put a `#` before lines to run fewer, or run the quick list. `sweep7` is
+another list: the data check and the 31 scripts written or changed for the fixes of the test sweep of 2026-12-23
+(`check-everything.bat sweep7`, about 40 minutes). The story run is fast (M17).
 
 ## The list: `tools/port/check/everything.txt`
 One line per run, in the order they are run; `#` starts a comment.

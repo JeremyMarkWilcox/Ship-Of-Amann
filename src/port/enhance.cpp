@@ -273,7 +273,7 @@ static const char* const kAllHints[4] = { "\x83: ALL ORIGINAL", "\x83: ALL ON", 
 
 u8 Port_EnhanceAllOnLevel(u8 row) {
     if (row >= PORT_ENH_COUNT) return 0;
-    if (row == PORT_ENH_POTION_PRICES) return 2;   // FAIR (Jeremy: STRICT is for a hard mode, chosen by hand)
+    if (row == PORT_ENH_POTION_PRICES) return 2;   // FAIR (STRICT is for a hard mode, chosen by hand)
     return kRows[row].settings - 1;
 }
 
@@ -403,7 +403,7 @@ int Port_EnhanceCombatTimeHalves(u8 state, bool aiTurn) {
     if (state == 31 || state == 12) return Port_Enhanced(PORT_ENH_BATTLE_FADES) ? 6 : 2;
     u8 level = Port_EnhanceLevel(PORT_ENH_ENEMY_TURNS);
     if (level == 0) return 2;
-    int scale = level == 1 ? 3 : 4;   // (FAST 1.5x, FASTER 2x; L7 first had 2x and 3x: Jeremy, 3x "might as well auto decide")
+    int scale = level == 1 ? 3 : 4;   // (FAST 1.5x, FASTER 2x; L7 first had 2x and 3x: 3x "might as well auto decide")
     // the waits anyone's turn ends with: 4 the hit animations, 24 and 26 the pause before the next turn
     if (state == 4 || state == 24 || state == 26) return scale;
     // a computer-controlled fighter's whole turn: 8 deciding, 5-7 walking and turning, 2-3 attacking, 19 ending
@@ -461,7 +461,7 @@ const char* Port_PriceDetailsNote(bool selling) {
     float b = gBarterFloat;
     // PORT (U104): STAMINA COSTS SHOWN: what the haggle cost the best Merchant as the shop opened ("-12 Stamina"), or
     // what it would have ("Too tired: needs 12 Stamina"), with PRICE DETAILS or without it
-    // (Jeremy, 2026-12-14: the Stamina part moved to a note at the top of the screen: Port_HaggleNoteSet)
+    // (2026-12-14: the Stamina part moved to a note at the top of the screen: Port_HaggleNoteSet)
     bool stamina = false;
     if (!Port_Enhanced(PORT_ENH_PRICE_DETAILS)) {
         if (stamina) {
@@ -495,7 +495,7 @@ const char* Port_PriceDetailsNote(bool selling) {
     return text;
 }
 
-// ---- (Jeremy, 2026-12-14) the haggle's note at the top of the screen ----
+// ---- (2026-12-14) the haggle's note at the top of the screen ----
 namespace {
 char sHaggleNote[64];
 int sHaggleFrames = 0;   // frames still to show (the last 30 fade out)

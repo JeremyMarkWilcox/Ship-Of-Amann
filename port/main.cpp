@@ -206,7 +206,7 @@ void PointerWinSet(HCURSOR cursor) {
     sPointer.winShown = cursor;
 }
 
-// (U113, Jeremy 2026-12-12: in battle the pointer "doesn't really show until you move it") Showing the cursor again
+// (U113, 2026-12-12: in battle the pointer "doesn't really show until you move it") Showing the cursor again
 // leaves Windows drawing nothing until the next mouse message brings the window's class cursor: set it now
 void PointerWinRefresh() {
     if (!sPointer.hwnd) return;
@@ -234,7 +234,7 @@ bool PointerWinArea(RECT* area) {
 }
 #endif
 
-// (B133, Jeremy 2026-12-22: "getting the mouse back feels kind of buggy still") Show or hide the pointer; called again
+// (B133, 2026-12-22) Show or hide the pointer; called again
 // every 15 frames. libultraship's SetCursorVisibility(false) takes one off Windows' count of ShowCursor calls each time,
 // so a minute hidden in a battle left the count 240 under, and showing it gives back 15 a call: four seconds without a
 // pointer, moved or not (what U113 took for Windows waiting for a move). Its own window's count is held at 0 or -1 here.
@@ -260,7 +260,7 @@ void PointerVisible(Ship::Window& window, bool visible) {
     window.SetCursorVisibility(visible);
 }
 
-// (B133, Jeremy: "we might need to add a function to get it to appear in the center or something whenever used") The
+// (B133) The
 // pointer comes back after `away` frames hidden (a battle's menu or aim, a conversation's answers, a box): put it in the
 // middle of the picture, or on the entry highlighted in a battle's held menu (Port_MouseHome). After less than a second
 // (a menu changing its page) it stays where it was, unless that is outside the window. True if it was moved.
@@ -287,7 +287,7 @@ bool PointerComeBack(u32 away) {
 #endif
 }
 
-// (B133, Jeremy: "One time the mouse came out of the window and was hard to get back into it") Hold the pointer inside
+// (B133) Hold the pointer inside
 // the window, or let it go; each frame. Captured (walking), libultraship holds it itself, in the middle. True if it was
 // taken hold of now (the pointer may have been moved in).
 bool PointerKeepIn(bool keep, bool captured) {
@@ -409,7 +409,7 @@ std::shared_ptr<Ship::GuiWindow> sDebugPanel;   // (the F2 panel: the mouse isn'
 std::shared_ptr<Ship::ControllerDefaultMappings> MakePadDefaults() {
     using Ship::KbScancode;
     return std::make_shared<LUS::ControllerDefaultMappings>(
-    // Layout 3 (2026-10-30, Jeremy: menus "sometimes use the move keys and sometimes the C keys"): the arrows and the
+    // Layout 3 (2026-10-30: menus "sometimes use the move keys and sometimes the C keys"): the arrows and the
     // pad's D-pad are the N64 D-pad, so they move through every menu as WASD / the left stick do; the C buttons (the
     // menus' extra jobs: C-down held for details, C-left/right another member or group) on I/J/K/L and the right stick
     // (pushed; Y = C-up and X = C-down too); L / R (the pause menu's pages) on Q / E. The mouse (pad.cpp, the loop
@@ -631,7 +631,7 @@ void AskWindows(bool in, bool screen) {
 }
 
 #ifdef _WIN32
-// (Jeremy, 2026-12-14: "the mouse doesn't show over the crash popup") The game hides Windows' pointer (it draws its
+// (2026-12-14) The game hides Windows' pointer (it draws its
 // own, or none) and may hold it in the window: before a box the player must click, the system's arrow, free
 static void PointerForBox() {
     ClipCursor(nullptr);
@@ -1508,7 +1508,7 @@ int main(int argc, char** argv) {
         SDL_FlushEvents(SDL_EVENT_GAMEPAD_REMAPPED, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED);
         {   // The mouse (layout 3, port/pad.h): walking free its movement turns the camera, captured (the cursor
             // hidden); with the F2 panel showing it is not captured (the panel stays usable) and turns the camera
-            // unless the cursor is over the panel (first try: no mouse look at all with the panel, Jeremy: "the mouse
+            // unless the cursor is over the panel (first try: no mouse look at all with the panel: "the mouse
             // doesn't move the camera"). In menus, conversations and combat it is let go: the left button is A, the
             // right C-down. Not while libultraship's own windows have the mouse.
             Ship::Coords delta = window->GetMouseDelta();
@@ -1527,7 +1527,7 @@ int main(int argc, char** argv) {
             // pointer clicks the entry it is on); else hidden. libultraship's idle timer (hide after 3 s, show on a
             // move) is held off by forcing, and the shown state is set here when it changes (a capture's end shows it).
             window->SetForceCursorVisibility(true);
-            // (U84, Jeremy 2026-12-01: turning the pad on hid the pointer, turning it off didn't bring it back): the pointer
+            // (U84, 2026-12-01: turning the pad on hid the pointer, turning it off didn't bring it back): the pointer
             // shows while the mouse and keyboard are the device in use (the mouse moving makes them so; a pad's button or
             // a pad connecting makes the pad so, port/controls_help.h), and its state is asserted again every 15 frames
             // and whenever the device changes, not only when our own rule changes (something else hid it)
@@ -1540,8 +1540,8 @@ int main(int argc, char** argv) {
             }
             static int cursorDevice = -1;
             static u32 cursorFrames = 0, cursorAway = 0;
-            // (U85, Jeremy's report 2026-12-01-165302: still no pointer after the pad went. His MOUSE IN MENUS was off,
-            // which turned the menus' mouse off altogether; Jeremy: it is "simply a setting to show the mouse WHEN the
+            // (U85, report 2026-12-01-165302: still no pointer after the pad went. MOUSE IN MENUS was off,
+            // which turned the menus' mouse off altogether; it is "simply a setting to show the mouse WHEN the
             // gamepad is on"): a menu always takes the mouse; the pointer shows with the mouse and keyboard in use,
             // and with the pad in use only when MOUSE IN MENUS is on
             bool wantCursor = !capture && (panel || noteBox ||
@@ -1576,7 +1576,7 @@ int main(int argc, char** argv) {
                 if (!capture && wheel.y != 0.0f) Port_MouseAddWheel(wheel.y);
             }
             bool overGui = !capture && deck && deck->MouseGameInputBlocked();
-            {   // (2026-11-25, Jeremy: switching between the pad and the mouse, no input reached the game any more)
+            {   // (2026-11-25: switching between the pad and the mouse, no input reached the game any more)
                 // libultraship's input blocks and the ImGui windows that hold the input, when they change: always since
                 // U62 (2026-11-27: on the title's name entry no click and no key reached the game for two minutes, the
                 // pointer still moving the key; the F11 box's focus freed it). The window under the pointer only with
@@ -1625,8 +1625,8 @@ int main(int argc, char** argv) {
             bool view = keyboardFree && key == (int32_t)Ship::KbScancode::LUS_KB_TAB;
             if (key != -1 && keyboardFree) device = 0;
             if (deck) {
-                // (U78, Jeremy: "The details only changes to X when you are pressing the gamepad buttons when it should
-                // change when the controller connects"): a pad connecting shows its labels at once; the last one going
+                // (U78):
+                // a pad connecting shows its labels at once; the last one going
                 // shows the keyboard's (a key or a button pressed after still decides, as before)
                 static size_t padsBefore = (size_t)-1;
                 size_t pads = deck->GetConnectedPhysicalDeviceManager()->GetConnectedSDLGamepadsForPort(0).size();

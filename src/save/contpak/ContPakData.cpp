@@ -927,7 +927,7 @@ void WidgetContPakDataSave::ShowSaveFiles() {
     STACK_PAD(bounds);
     Color32 color;
     STACK_PAD(color);
-    // PORT (N10, Q20): the room is said on the panel (Jeremy: "Create New Save" alone reads as one slot): the free
+    // PORT (N10, Q20): the room is said on the panel ("Create New Save" alone reads as one slot): the free
     // notes of the pak's 16, or the free pages' worth, whichever is less
     static char sNewSaveText[48];
     {

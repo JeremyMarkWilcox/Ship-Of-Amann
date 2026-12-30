@@ -6,7 +6,7 @@ Reads Lettering_mod.o2r, then Titles_test.o2r (the order the game loads them in:
 later one) and writes out/release/00_Ship_Of_Amann_Art.o2r. The 00 loads it before a player's own mods, so theirs win.
 Only pictures go in (borg/<n>.b8); anything else in a source stops it. The version is CMakeLists.txt's. No packages needed.
 
-The font's capital A loses the empty pixel after it ("Alaron" read "A laron", as the original's font does: Q51, Jeremy
+The font's capital A loses the empty pixel after it ("Alaron" read "A laron", as the original's font does: Q51,
 2026-12-22). Only here: with the mod out, the game's own spacing.
 """
 import json

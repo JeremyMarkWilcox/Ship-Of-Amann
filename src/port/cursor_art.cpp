@@ -15,7 +15,7 @@ bool Port_CursorScale(const u8* rgba, int w, int h, int factor, std::vector<u8>*
 }
 
 int Port_CursorFactor(int windowHeight) {
-    // (U62, Jeremy 2026-11-27: "shrink the cursor's two images in half"): half the game pixel's size, rounded
+    // (U62, 2026-11-27): half the game pixel's size, rounded
     int f = (windowHeight + 240) / 480;
     return f < 1 ? 1 : f > 16 ? 16 : f;
 }

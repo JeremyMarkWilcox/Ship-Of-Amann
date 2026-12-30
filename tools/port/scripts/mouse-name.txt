@@ -1,4 +1,4 @@
-# B95 (Jeremy's playtest, 2026-11-26: "I lost the cursor when the name selection comes up when you start a new game"):
+# B95 (playtest 2026-11-26):
 # the name entry's keys are the mouse's. New Game from the title: on the name entry the pointer is up (`pointer 1`),
 # pointing at B selects it (screenshot mouse-name-01-hover: the cursor square on B, the name's last letter a B), a
 # click types it, a click on OK (the last key) takes the name and the FOR THIS GAME pages come up.

@@ -22,7 +22,7 @@
 // The fix: on to line 25 (Niesen's question), as the others do. (Every other path of the 892 conversations ends: the
 // data check follows them all.)
 //
-// U15 (sweep 4, B4-07; Jeremy 2026-11-03: "fix it and write that line"), two 1-gold payments that went through with
+// U15 (sweep 4, B4-07; 2026-11-03), two 1-gold payments that went through with
 // no gold: B13Com_TakeGold does nothing when the party has less, and neither conversation checks first.
 //   dialogue 1054 (the sailor's legend, Port Saiid): "Tell the legend. I'll give the coin." -> "Pay the money and
 //     you'll have the tale." -> "All right." (line 43) -> the payment (44) -> the tale (45). Now "All right." goes to a

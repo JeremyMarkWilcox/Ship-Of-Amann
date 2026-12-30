@@ -1,4 +1,4 @@
-// PORT (U68, Jeremy 2026-11-28: "we could just do a x2 - x3 scale instead of x4 and it should fit"): the narrow
+// PORT (U68, 2026-11-28): the narrow
 // font from the main one. The game draws its party lists, the portraits' names and numbers, an item's details,
 // crafting, the save panels and the level-up lines in a second, narrower font sheet (BORG8_SlimFont), which the N64
 // needed because it couldn't shrink letters well. When a mod has redrawn the main sheet (an HD picture) and not the

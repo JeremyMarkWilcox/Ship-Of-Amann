@@ -1,4 +1,4 @@
-# Closing a trainer's page (2026-10-31, Jeremy's crash after talking with Oriana): the page's destructor gave the
+# Closing a trainer's page (2026-10-31, crash after talking with Oriana): the page's destructor gave the
 # trainer's skills and spells (game heap, init_skill_trainer) to the system's `delete`; Windows ended the game at
 # once, with no report. Now freed with the game heap's FREE (src/ui/menus/party/MenuSpells.cpp). Oriana is in her
 # hut after the goblin ambush: event flags 48 and 49 put her there (found by trying the ambush save's flags; no

@@ -73,7 +73,7 @@ extern int gPortStaminaPaid;
 void Port_StaminaPaidText(char* text, size_t size);
 // (U104) " (needs N Stamina)" added the same way.
 void Port_StaminaNeedsText(char* text, size_t size, int cost);
-// (U105, Jeremy 2026-12-08: the best member tries; when they're too tired the player picks another) The cost of a lock
+// (U105, 2026-12-08: the best member tries; when they're too tired the player picks another) The cost of a lock
 // or a trap for a member with `level` in the skill: 10 - level (the level capped at 10), at least 1.
 int Port_StaminaPickCost(int level);
 // The living members other than `except` whose `skill` (capped at 10) is above `above` and who can pay its cost now,

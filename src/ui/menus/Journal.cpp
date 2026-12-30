@@ -34,11 +34,11 @@
 #define FILENAME "./menus/journal.cpp"
 
 // Start and end of the journal text block in the cartridge ROM (set by the linker).
-// PORT (U56, Jeremy 2026-11-26): a quest guide line in the journal: the text in the journal's own ink, its first
+// PORT (U56, 2026-11-26): a quest guide line in the journal: the text in the journal's own ink, its first
 // `prefix` characters ("<diamond> Main:" or "<diamond> Side:", a line of their own above the hint) drawn again on top in the step's colour (gold for the
 // main quest, blue for a side one; the word too, for colour-blind players). The font's '_' is its diamond.
 // (2026-12-13) With a mod's quest icon (port/mods.h), the icon in front of the label, in the page's margin left of
-// the line (Jeremy's report: the label's leading spaces don't move it, so the icon sat under the word), 9 game px,
+// the line (the label's leading spaces don't move it, so the icon sat under the word), 9 game px,
 // as drawn; the label without its diamond.
 class JournalGuideLine : public WidgetClipText {
 public:
@@ -133,7 +133,7 @@ void Journal::InitMenu(s16 newest) {
         empty->SetColor(98, 70, 60, 0xFF);
         scrollList->AddEntry(empty);
     }
-    // PORT (V1, Q34): the quest guide's current steps after the newest entry. U56 (Jeremy, 2026-11-26): in the
+    // PORT (V1, Q34): the quest guide's current steps after the newest entry. U56 (2026-11-26): in the
     // journal's ink, each led by a diamond and "Main:" (gold) or "Side:" (blue); were "Next:" / "Also:", the whole line
     // gold or blue
     if (Port_GuideOn()) {
@@ -146,7 +146,7 @@ void Journal::InitMenu(s16 newest) {
             if (!Port_ModHasPicture(icon)) icon = -1;
             const char* pre = s->main ? (icon >= 0 ? "Main:" : "_ Main:") : (icon >= 0 ? "Side:" : "_ Side:");
             char text[96];
-            snprintf(text, sizeof text, "%s\n%s", pre, s->hint);   // (the hint on the line under its label: Jeremy, neater)
+            snprintf(text, sizeof text, "%s\n%s", pre, s->hint);   // (the hint on the line under its label: neater)
             BaseWidget* line = s->main ? new JournalGuideLine(text, pre, 176, 124, 16, icon)
                                        : new JournalGuideLine(text, pre, 40, 70, 160, icon);
             line->SetColor(98, 70, 60, 0xFF);   // (the journal's ink, as its entries)

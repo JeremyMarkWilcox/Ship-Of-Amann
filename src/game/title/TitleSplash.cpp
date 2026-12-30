@@ -31,7 +31,7 @@
 static u8* const copyright_ROM_START = ROM_PTR(u8, copyright_ROM_START_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 static u8* const copyright_ROM_END = ROM_PTR(u8, copyright_ROM_END_OFFSET);  // PORT: N64 linker symbol for a ROM position; a ROM offset on PC
 
-// PORT (Jeremy, 2026-12-13): A, B, Start or a click anywhere skips the splash screens: the one showing fades out
+// PORT (2026-12-13): A, B, Start or a click anywhere skips the splash screens: the one showing fades out
 // at once and the title follows (the original could not be skipped). Set by Press, read by Timer, reset by Load.
 static bool sPortSkipAll = false;
 static void PortSplashPress(const controller_aidyn* input) {

@@ -1,5 +1,5 @@
-// PORT: the picture's shape (stage H): wide, the 3D fills the window at its own aspect. Q46 (2026-11-16, Jeremy: "The
-// 4:3 isn't good for anything"): the game is always wide; the options line is gone and gAmannPicture is no longer
+// PORT: the picture's shape (stage H): wide, the 3D fills the window at its own aspect. Q46 (2026-11-16):
+// the game is always wide; the options line is gone and gAmannPicture is no longer
 // read. 4:3 stays only as a test (the script command "picture 4:3", not saved). Code: src/port/picture.cpp.
 //
 // Fast3D with its aspect-ratio CVar off draws the viewport across the window and narrows every vertex's and
@@ -57,7 +57,7 @@ float Port_PictureSideShift();            // side x (extra + a 10 px tuck), in t
 
 float Port_PictureSideOf(float centreX);
 // O3b: the side (-1 left, +1 right) for a piece that keeps the game's own margin from the edge when wide (the map's
-// sundial and compass, the autosave note): the side scope's shift less its tuck (Jeremy: "on the outside edge but not
+// sundial and compass, the autosave note): the side scope's shift less its tuck ("on the outside edge but not
 // too far"); 0 when not wide.
 float Port_PictureEdgeSide(int dir);
 float Port_PictureWideX(float x);         // a 4:3 x on the window's span when wide (0 -> -extra, 320 -> 320 + extra); x in 4:3  // the side of a piece centred at x: -1 at the left blips, +1 at the right ones, between near the centre

@@ -95,13 +95,13 @@ void Port_HuntAddLabel(WidgetCalendar* page, BaseWidget* campLabel, BaseWidget* 
     bool picture = Port_ModHasPicture(PORT_PICTURE_HUNT);
     if (picture) sLabel = WidgetB8(PORT_PICTURE_HUNT);
     else sLabel = new WidgetClipText(kText, sizeof kText);
-    // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (Jeremy, 2026-11-06:
+    // under CAMP, its right edge on CAMP's (as CAMP and JOURNAL line up); JOURNAL a line lower (2026-11-06:
     // beside CAMP the scroll's rolled edge covered it)
     s16 step = journalLabel->posY - campLabel->posY;   // (the shipped 19)
     s16 x = campLabel->posX + (s16)campLabel->GetWidth() - (s16)sLabel->GetWidth();
     s16 y = campLabel->posY + step - 2 + ((s16)campLabel->GetHeight() - (s16)sLabel->GetHeight()) / 2;
     s16 journalX = journalLabel->posX;
-    if (picture) {   // (the mod's three titles, each centred in its picture: all three centred on CAMP's middle; Jeremy,
+    if (picture) {   // (the mod's three titles, each centred in its picture: all three centred on CAMP's middle,
                      // 2026-12-12)
         s16 mid = campLabel->posX + (s16)campLabel->GetWidth() / 2;
         x = mid - (s16)sLabel->GetWidth() / 2;
@@ -118,7 +118,7 @@ BaseWidget* Port_HuntLabel() { return sLabel; }
 bool Port_HuntChoose() {
     if (!(camp_float_array[World::getTerrain(TerrainPointer)] > 0.0f)) {
         Port_Log("hunt: refused: the party cannot camp here (terrain %u)", World::getTerrain(TerrainPointer));
-        ErrPopup("The party cannot hunt here.");   // (Jeremy, 2026-12-13: was "camp", the camp's own line)
+        ErrPopup("The party cannot hunt here.");   // (2026-12-13: was "camp", the camp's own line)
         return false;
     }
     if (!getEventFlag(FLAG_Gwernia2MembersNoBrenna)) {   // (the game's camp ambushes begin with it too)

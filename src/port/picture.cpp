@@ -30,7 +30,7 @@ float Port_PictureFrameAspect() {
     return sFrameAspect;
 }
 float Port_PictureAspectFactor() {
-    // Measured (H2, Jeremy's screenshots): with its aspect CVar off, Fast3D already shows the wider field through the
+    // Measured (H2, from screenshots): with its aspect CVar off, Fast3D already shows the wider field through the
     // game's own 4:3 projection, undistorted; multiplying the camera's aspect by the frame's squeezed the picture by
     // that much. So the factor is 1; the test switch stays for another look some day.
     if (sShape != PORT_PICTURE_WIDE) return 1.0f;
@@ -72,12 +72,12 @@ float Port_PictureSide() {
     return sSide;
 }
 // (the pieces keep the game's margin from the window's edge, less a tuck: 20 px of margin looked like padding
-// in a wide window, Jeremy)
+// in a wide window)
 const float kSideTuck = 10.0f;
 float Port_PictureSideShift() {
     float extra = Port_PictureWideExtra();
     // (U67) whole game pixels: the window's extra is rarely whole (64.397 at 2560 x 1369), and text moved part-way
-    // into a pixel came out with smeared edges (Jeremy's painted letters in the conversation box, 2026-11-27)
+    // into a pixel came out with smeared edges (the redrawn letters in the conversation box, 2026-11-27)
     return extra > 0.0f ? roundf(sSide * (extra + kSideTuck)) : 0.0f;
 }
 
@@ -110,7 +110,7 @@ bool Port_PictureIsSnapshot(const void* h) {
 float Port_PictureViewCos(float gameCos, float angleRadians) {
     float f = Port_PictureWideFactor();
     if (f <= 1.0f) return gameCos;
-    // plus 7 degrees: a tree's trunk is what is tested, and its canopy reaches further in (Jeremy still saw
+    // plus 7 degrees: a tree's trunk is what is tested, and its canopy reaches further in (still seen:
     // pop-in at the exact widening)
     return cosf(atanf(tanf(angleRadians) * f) + 0.122f);
 }

@@ -17,7 +17,7 @@ class WidgetBorg8Combat: public WidgetBorg8 {
   inline WidgetBorg8Combat(Borg8Header *img,u32 vis):WidgetBorg8(img){this->visible=vis;}
   Gfx* Render(Gfx *g,s16 x0,s16 y0,s16 x1,s16 y1){
     if (!this->visible) return g;
-    // PORT (U76f, Jeremy 2026-11-28: the side portraits came back in the battle's pause menu): with TURN ORDER on the
+    // PORT (U76f, 2026-11-28: the side portraits came back in the battle's pause menu): with TURN ORDER on the
     // side portraits, their crossbones and blips are never drawn (the battle screen and the pause alike; the only users)
     if (Port_TurnOrderHidesSides()) return g;
     Port_Image2DScope port2d(PORT_2D_COMBAT);   // PORT (stage F): the 2D filter's kind

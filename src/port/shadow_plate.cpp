@@ -45,7 +45,7 @@ Gfx* Port_ShadowPlate(Gfx* g, float x0, float y0, float x1, float y1, u8 alpha) 
     // the whole picture, so that its solid middle covers the box: the picture's size from the box's
     float pw = w / (1.0f - kEdgeL - kEdgeR), ph = h / (1.0f - kEdgeT - kEdgeB);
     Port_Image2DScope port2d(PORT_2D_MENU);
-    // (Jeremy: "closer to black": drawn black, the picture's own grey (51) multiplied away; its soft edge stays, the
+    // ("closer to black": drawn black, the picture's own grey (51) multiplied away; its soft edge stays, the
     // Controller Pak window draws #229 its own way and is untouched)
     return Borg8_DrawSimple(g, sPlate, x0 - pw * kEdgeL, y0 - ph * kEdgeT, pw / sPlate->dat.Width,
                             ph / sPlate->dat.Height, 0, 0, 0, alpha);

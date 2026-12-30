@@ -1,23 +1,22 @@
 // PORT (stage U34, Q37): HUNT, a second way to make camp. Code: src/port/hunt.cpp.
 //
 // The calendar page (pause menu) has CAMP and JOURNAL; HUNT stands under CAMP, JOURNAL a line lower (the game's font:
-// the ROM has no HUNT picture; Up / Down: CAMP, HUNT, JOURNAL). CAMP is as shipped. HUNT goes looking for a fight (Jeremy, 2026-11-06: "you are looking for a fight and
-// not at a disadvantage"):
+// the ROM has no HUNT picture; Up / Down: CAMP, HUNT, JOURNAL). CAMP is as shipped. HUNT goes looking for a fight (2026-11-06):
 //   - where the party can camp at all (camp_float_array above 0: never in towns or dungeons), and once the game's camp
 //     ambushes have begun (flag 5004, two companions chosen at Gwernia); else a message says why;
 //   - always a battle, from the camp ambush table (ROM CampEncounters, 27 terrains x 10 tiers of two enemy entries):
 //     the terrain's row and the level band as an ambush (the party's average level above 5, 10, 15, 20: tier 0-4),
 //     then at random that tier or its twin 5 further on, a second set the game never reads (the same levels: tier 5
 //     the Bat and Rat filler as tier 0, 6-9 as 1-4 with other monsters; read from the ROM 2026-11-06). No band past level 20 (as shipped);
-//   - met as a normal battle, not an ambush, and the party can flee. (U106, Jeremy 2026-12-08: "not guaranteed but
-//     using the roll ... a nice bonus for farming") The best Ranger who can pay 5 - Ranger Stamina (at least 1) rolls
+//   - met as a normal battle, not an ambush, and the party can flee. (U106, 2026-12-08)
+//     The best Ranger who can pay 5 - Ranger Stamina (at least 1) rolls
 //     the ambush's check (Intelligence x 3 + Ranger x 10 against 1d100): on success, paid, the party has crept up on
 //     them: the enemies start facing away, as a monster party caught from behind on the map (collisionByte 0); else
 //     face to face (1). The battle's first line says so: "Brenna leads the party in unseen." (with STAMINA COSTS:
 //     "(-2 Stamina)");
 //   - won: the camp goes on as one without an ambush (Party::CampAmbushCheck's rest, then the camp scene: the full
 //     heal and 8 hours); fled or lost: no rest.
-// CAMP is untouched, so a player who never picks HUNT plays the game as shipped; there is no setting (Jeremy).
+// CAMP is untouched, so a player who never picks HUNT plays the game as shipped; there is no setting.
 // Nothing is saved.
 #pragma once
 #include "typedefs.h"

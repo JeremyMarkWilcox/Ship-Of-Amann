@@ -6,7 +6,7 @@
 #include <string>
 #include "typedefs.h"
 
-// The developer's keys (Jeremy, 2026-12-22: a player needs none but F11, the report; and F12, the screenshot): F2 the panel, F4 a
+// The developer's keys (2026-12-22: a player needs none but F11, the report; and F12, the screenshot): F2 the panel, F4 a
 // story step recorded, F5 turbo, F6 skip, F7 / Shift+F7 the battle won / lost, F9 / F10 quick save / load (port/debug_window.cpp).
 // On in a debug build; in a release build with --dev or a developer's lead-in (port/launch.h: Port_LaunchDevKeys). Scripts use
 // no keys.

@@ -84,8 +84,8 @@ ControllerPakSliders::ControllerPakSliders(SaveDatPointers* dat, s16* bounds, Co
     SetCoords(fileBounds[0], fileBounds[1]);
 }
 
-// PORT (N10c/d, Jeremy): the arrow to the other save files with a "More Files" label on its left, in the panel's
-// text colour (U57, Jeremy 2026-11-26: white on the title's dark panel, as the name; was the menus' purple), right of
+// PORT (N10c/d): the arrow to the other save files with a "More Files" label on its left, in the panel's
+// text colour (U57, 2026-11-26: white on the title's dark panel, as the name; was the menus' purple), right of
 // the picture above the name (the panel's top band holds the page's
 // title: "Load Game"; the empty space is beside the picture). Shared by both panel kinds.
 static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipText** label, u32 index, s16 x0, s16 y0,
@@ -94,7 +94,7 @@ static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipTe
     *label = Utilities::AddClipTextWidget(panel, "More Files", x0, y0, x0 + 120, y0 + 20, 16);
     (*label)->SetColor(c.R, c.G, c.B, panel->col.A);
     (*label)->Tick();
-    // (Jeremy, 2026-12-12: beside the label the arrow ran off the panel's right edge) under the label, centred on it
+    // (2026-12-12: beside the label the arrow ran off the panel's right edge) under the label, centred on it
     WidgetBorg8* arrow = Utilities::AddBorg8Widget(panel, loadBorg8(index), x0, y0 + (*label)->GetHeight() + 2);
     arrow->SetCoords(x0 + ((s16)(*label)->GetWidth() - (s16)arrow->GetWidth()) / 2, arrow->posY);
     *arrows = arrow;
@@ -104,7 +104,7 @@ static void PlaceMoreFiles(BaseWidget* panel, WidgetBorg8** arrows, WidgetClipTe
                     (*arrows)->posY + (*arrows)->GetHeight());
 }
 
-// PORT (U65, B100, Jeremy: "I cannot click on more files to save in a new file"): MORE FILES and its arrows for the
+// PORT (U65, B100): MORE FILES and its arrows for the
 // mouse: a click is Left or Right as the arrows show (both: the arrow's left half Left, the rest Right)
 static void MoreFilesTargets(BaseWidget* panel, WidgetBorg8* arrows, WidgetClipText* label) {
     if (!arrows || !label) return;

@@ -19,8 +19,8 @@ bool Port_ButtonIconDraw(FontStruct* font, Gfx** gg, u8 chara, int x, int y, flo
 // button at (282-290, 211-219)): with YOURS the player's button for `chara`, bare, in the page's brown, centred in
 // (x0, y0)-(x1, y1) in the game's screen (U70); nothing with ORIGINAL or without a name.
 Gfx* Port_ButtonIconBadge(Gfx* g, u8 chara, int x0, int y0, int x1, int y1, int clipX0 = -32768, int clipX1 = 32767,
-                          bool brackets = false);   // (U98g: "(K)")
-// (U98g, Jeremy's report 2026-12-03-195908: the inventory tabs' (Y) "should be Brown like the K") While one lives, the
+                          bool brackets = false);   // (U98g)
+// (U98g, report 2026-12-03-195908: the inventory tabs' (Y) "should be Brown like the K") While one lives, the
 // labels drawn in the icons' place take this colour instead of the face buttons' own.
 struct Port_ButtonIconTintScope {
     Port_ButtonIconTintScope(u8 r, u8 g, u8 b);

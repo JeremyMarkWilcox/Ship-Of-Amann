@@ -1,4 +1,4 @@
-// PORT: Quit Game (stage S9, Jeremy 2026-11-01: "there is no quit button either which is odd"). The N64 had a power
+// PORT: Quit Game (stage S9, 2026-11-01). The N64 had a power
 // switch; a PC game needs a way out. A "Quit Game" entry ends the title's start menu and the pause menu's list (on
 // the map and in battle); it asks first in the game's own choice box ("Quit the game?", Quit / Stay; B is Stay; in a
 // game: "Anything since your last save is lost."). Quit asks the program to close: the main loop (port/main.cpp)

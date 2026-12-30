@@ -96,7 +96,7 @@ source file is written.
 
 Every file here is C++ and built into the ROM. Six functions are still parked
 (the build uses the ROM's own bytes; the best C++ attempt is kept next to each
-one, with a `NOT MATCHING YET` note; details in STUCK.md):
+one, with a `NOT MATCHING YET` note):
 
 | File | Function | What is left |
 |---|---|---|

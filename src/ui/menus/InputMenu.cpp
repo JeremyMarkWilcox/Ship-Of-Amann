@@ -155,7 +155,7 @@ Gfx* InputMenu::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
         x += (s16)Font::GetCharWidth(gGlobals.scene.font, c);
         prev = c;
     } while (i < IMNameLength);
-    // PORT (B95, Jeremy's playtest 2026-11-26: "I lost the cursor when the name selection comes up"): the keys are
+    // PORT (B95, playtest 2026-11-26): the keys are
     // the mouse's (modal: the box is the only menu then), so the pointer shows and a key can be pointed at and clicked
     Port_MouseModalBegin();
     for (u16 k = 0; k < keys->entryCount; k++) {

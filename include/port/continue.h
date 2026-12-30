@@ -1,4 +1,4 @@
-// PORT: Continue on the title (stage S10, Jeremy 2026-11-01: "we could add a continue button when you open the
+// PORT: Continue on the title (stage S10, 2026-11-01: "we could add a continue button when you open the
 // game"; "the newest save"). The title's start menu opens with "Continue" when either pak (the player's or the
 // autosaves', port/contpak.h) holds a save; it loads the newest one at once, as the Load page does with a save chosen.
 // Newest: the save's own timestamp (port/save_layout.h Port_SaveStampWrite, every save since S10). Saves without one

@@ -21,7 +21,6 @@ __pycache__/
 *.pak
 *.bs[0-9u]
 
-# --- editors and agents ---
+# --- editors ---
 .vscode/
 /.idea/
-.claude/

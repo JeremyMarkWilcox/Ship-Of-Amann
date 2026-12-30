@@ -63,7 +63,7 @@ CombatSubstructB* ChoosingList(u8* state);
 
 // The list the mouse chooses from: a one-target spell (10) or a shot or throw (18). Not a melee attack (9): its
 // targets are only the fighters beside the attacker, chosen with the stick, the D-pad or the keys, and a left click
-// strikes the one chosen, as A (U113, Jeremy 2026-12-12: clicking a fighter right beside Alaron "feels very off")
+// strikes the one chosen, as A (U113, 2026-12-12: clicking a fighter right beside Alaron "feels very off")
 CombatSubstructB* MouseList(u8* state) {
     CombatSubstructB* l = ChoosingList(state);
     return l && *state != CombatState_9 ? l : nullptr;
@@ -206,7 +206,7 @@ u16 Port_MouseBattleApply(u8 kind, int index, float x, float y, bool click) {
         u8 state = 0;
         CombatSubstructB* list = MouseList(&state);
         if (!list || index < 0 || index >= 18 || !list->canTarget[index]) return 0;
-        // (U78, Jeremy 2026-11-28: pointing and clicking "feel redundant rather than selecting with a click and attacking
+        // (U78, 2026-11-28: pointing and clicking "feel redundant rather than selecting with a click and attacking
         // with the next like usual": pointing no longer aims; a click on a fighter aims at it, a click on the one aimed at
         // confirms, as A)
         if (!click) return 0;

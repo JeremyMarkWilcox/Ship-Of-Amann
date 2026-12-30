@@ -211,7 +211,7 @@ void WidgetItemDetail::PortGearCompare(ItemInstance* item, u16 contentEnd, u16 f
         also += o->name;
         others++;
     }
-    // (U71, Jeremy's report 2026-11-28-113745: "Does the 'No one else can' line really have to be there?": not when
+    // (U71, report 2026-11-28-113745: "Does the 'No one else can' line really have to be there?": not when
     // there is no one else in the party)
     if (members) {
         Line l;

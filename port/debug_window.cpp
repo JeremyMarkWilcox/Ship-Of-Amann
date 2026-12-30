@@ -107,7 +107,7 @@ class DebugWindow : public Ship::GuiWindow {
     using GuiWindow::GuiWindow;
 
   private:
-    char mNoteText[1024] = "";   // (U75: 240 cut Jeremy's note of 2026-11-28-123554)
+    char mNoteText[1024] = "";   // (U75: 240 cut the note of 2026-11-28-123554)
     int mNoteTag = 0, mNoteWeight = 2;
     bool mNoteFocus = true;
     void DrawNoteBox() {
@@ -115,7 +115,7 @@ class DebugWindow : public Ship::GuiWindow {
         static const char* const kTagNames[6] = { "Bug", "Feel", "UI", "Art", "Text", "Idea" };
         static const char* const kWeights[3] = { "1: polish", "2: a player would complain", "3: blocks play" };
         ImGuiIO& io = ImGui::GetIO();
-        // (U62, Jeremy 2026-11-27: "very small"): sized to the window, its text too (twice ImGui's at 1440 high)
+        // (U62, 2026-11-27): sized to the window, its text too (twice ImGui's at 1440 high)
         float scale = io.DisplaySize.y / 720.0f;
         if (scale < 1.0f) scale = 1.0f;
         float width = io.DisplaySize.x * 0.5f;
@@ -234,10 +234,10 @@ class DebugWindow : public Ship::GuiWindow {
                               IM_COL32(16, 16, 16, 220), size * 0.3f);
             dl->AddText(font, size, pos, IM_COL32(255, 255, 255, 255), pad);
         }
-        // U59 (Jeremy, 2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the
+        // U59 (2026-11-26): after F11, "what happened?": the type, how bad, a line of words; Enter adds it to the
         // report, Escape skips (port/report.h). The pointer is up meanwhile (port/main.cpp) and the game gets no input.
         if (Port_ReportNoteBoxOpen()) DrawNoteBox();
-        // U64 (Jeremy 2026-11-27): on a menu with BACK showing, the mouse's side button (back) and Escape press B
+        // U64 (2026-11-27): on a menu with BACK showing, the mouse's side button (back) and Escape press B
         else if (Port_MouseBackShown() && !Port_ScriptActive() &&
                  (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsMouseClicked(ImGuiMouseButton(3), false)))
             Port_MousePressButton(0x4000);
@@ -663,7 +663,7 @@ std::shared_ptr<Ship::GuiWindow> Port_MakeDebugWindow(std::shared_ptr<Ship::Cons
                                                       std::shared_ptr<Ship::Window> window) {
     gCvars = cvars;
     gWindow = window;
-    // U55 (Jeremy, 2026-11-26: "I would like the F2 menu not to open by default anymore"): hidden at every start, F2
+    // U55 (2026-11-26): hidden at every start, F2
     // shows it. Its CVar is cleared first: closing it with its X left the CVar at 1 (ImGui sets the window's flag, not
     // the CVar), so it came back open each time.
     cvars->ClearVariable("gWindows.AmannDebug");

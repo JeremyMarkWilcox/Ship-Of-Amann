@@ -26,7 +26,7 @@
 // ROM: 0x8B890-0x8DDE0 (Rev 1); yaml name "combat/spellVisuals"
 // =============================================================================
 // BUILD: combat/spellVisuals 8b890
-// Status: 33 of 34 functions match; 1 is parked (STUCK.md) and built from the
+// Status: 33 of 34 functions match; 1 is parked and built from the
 // ROM's bytes.
 
 #include "globals.h"

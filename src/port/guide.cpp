@@ -30,24 +30,24 @@ Gfx* DrawRectangle(Gfx* gfx, u16 x, u16 y, u16 x1, u16 y1, u8 red, u8 green, u8 
 
 namespace {
 // The steps (from the journal's flags, the dialogues, map objects and code). Changes
-// from the draft (Jeremy, 2026-11-02): M16 Pandara optional (the desert gate's riddle can be answered without her:
+// from the draft (2026-11-02): M16 Pandara optional (the desert gate's riddle can be answered without her:
 // dialogue 1187 only offers "consult a friend" with her amulet, flag 234); the Shadow (M41, M42) gets one place in V2.
-// The hints say only what the game has told the player when the step appears (Jeremy, 2026-11-03: no spoilers): 18
+// The hints say only what the game has told the player when the step appears (2026-11-03: no spoilers): 18
 // were reworded from the research's (names the story hadn't given yet: Edur, Kitarak, Pandara, Captain Amann, Loden,
 // Pochanargat, the Oisin portal, the recruits; "the strange spirit" at the start).
-// U14 (sweep 4, B4-01 to B4-05; Jeremy 2026-11-03: "per step"): the game clears some done flags again later (dialogue
+// U14 (sweep 4, B4-01 to B4-05; 2026-11-03): the game clears some done flags again later (dialogue
 // 1072 and the Port Saiid docks clear 3210, Roog's Cave's entrance trigger clears 587, a member leaving clears their
 // joined flag: 412 Niesen, 89-91 the castle's three (5004), 574 Dougal), so those steps also count as done once a later
 // story flag is set: M06 122 (Erromon reached), M24 308 (the island), M30 438 (the tower entered) and 448 (Niesen's
 // sacrifice), M43 588, O17 582 (Dougal turned enemy). None of these is cleared by a dialogue. Before the tower, a
 // Niesen who leaves brings M30 back on purpose (the tower's door wants him).
-// 2026-11-23: 24 hints reworded by Jeremy after playing the quest lines (the tracker's Quest Guide tab: under 50
+// 2026-11-23: 24 hints reworded after playing the quest lines (the tracker's Quest Guide tab: under 50
 // characters as his rule, 57 the buffer's limit; no names the game hasn't given yet).
 // {id, main, hint, needs (all), clear (none), until, region, cellX, cellY, x, z}
 const PortGuideStep kSteps[] = {
     {1, true, "Someone is on the forest road", {5}, {45}, 0, 0, 9, 8, 15.0f, 76.0f},   // M01 verified
     {2, true, "Follow the forest road", {45}, {47}, 0, 0, 8, 8, 61.0f, 5.0f},   // M02 verified
-    {3, true, "Speak to Oriana, then leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified (U79: Jeremy,
+    {3, true, "Speak to Oriana, then leave the hut", {47}, {51}, 0, 6, 5, 3, 5.0f, 9.0f},   // M03 verified (U79:
     // "Should be Speak to her and then leave the hut": talking to her, dialogue 917, sets 51 as the door's trigger does)
     {4, true, "Return to Gwernia Castle", {51}, {63}, 0, 0, 13, 6, 69.0f, 77.0f},   // M04 verified
     {5, true, "See the King in the throne room", {63}, {67}, 0, 4, 9, 1, 8.0f, 8.0f},   // M05 verified
@@ -77,9 +77,9 @@ const PortGuideStep kSteps[] = {
     {28, true, "Return to Ardra in Talewok", {323}, {343}, 0, 11, 11, 1, 8.0f, 5.0f},   // M28 verified (2026-11-24: needs 323, back in Port Saiid (M27's done flag), not her scene's own rule, computed 5026: 321, 327 leaving Port Saiid, 335 reaching Talewok, both on the way: until both, no main step showed but M30, Niesen at the inn, which needs only 320 (the story run); the journal's entry 39 tells the player to take Cradawgh's body to Ardra)
     {29, true, "Find Tamberlain in Terminor", {343}, {372}, 0, 8, 7, 1, 60.0f, 108.0f},   // M29 verified
     {30, true, "Meet Niesen at the Terminor inn", {320}, {412, 438, 448}, 0, 8, 3, 5, 12.0f, 10.0f},   // M30 verified
-    // M30a, M30b, M33a (2026-11-24, Jeremy: "I rather have too many than annoying gaps"): the story run found no main
+    // M30a, M30b, M33a (2026-11-24): the story run found no main
     // step between Niesen's talk and the trigger on the way to the tower, and between Shamsuk and the desert gate (a
-    // walking check over the whole path: only these two). The hints are drafts: Jeremy writes them.
+    // walking check over the whole path: only these two). The hints are drafts.
     {30, true, "Speak with Tamberlain again", {412}, {413}, 0, 8, 7, 1, 60.0f, 104.8f, 'a'},   // M30a verified (scene 1138 beside him: rule 5405, 373 set at the end of Niesen's talk, 413 clear; it sets 413)
     {30, true, "Leave Terminor on the road south", {413}, {403}, 0, 0, 9, 19, 49.8f, 11.3f, 'b'},   // M30b verified (the trigger at Overworld (9, 19) wants 413 and sets 403)
     {31, true, "Go to Shamsuk's tower", {403, 412}, {438}, 0, 0, 16, 17, 78.0f, 49.0f},   // M31 verified
@@ -104,7 +104,7 @@ const PortGuideStep kSteps[] = {
     {103, false, "Find Trahern's sword", {67}, {87}, 0, 4, 11, 5, -1.0f, -1.0f},   // O03 verified
     {104, false, "Locate mysterious camp", {67}, {58}, 8, 0, 13, 8, 50.0f, 76.0f},   // O04 verified
     {105, false, "Check on Oriana at her hut", {98}, {101}, 8, 6, 5, 3, 4.0f, 6.0f},   // O05 verified
-    {119, false, "Break the news to Kendall's widow", {67}, {99}, 0, 6, 5, 7, 5.3f, 2.1f},   // O19 verified (2026-11-23, Jeremy: the King gives it with O05: dialogue 925 lines 51-52 "Find Kendall's family and tell them what has happened"; Meriona, talking NPC dialogue 947 in MiscInteriors (5,7), through the farm door J08Farminterior at Overworld (12,8); she shows by computed 5457 (67 set, 99 clear); every ending of 947 sets 99)
+    {119, false, "Break the news to Kendall's widow", {67}, {99}, 0, 6, 5, 7, 5.3f, 2.1f},   // O19 verified (2026-11-23: the King gives it with O05: dialogue 925 lines 51-52 "Find Kendall's family and tell them what has happened"; Meriona, talking NPC dialogue 947 in MiscInteriors (5,7), through the farm door J08Farminterior at Overworld (12,8); she shows by computed 5457 (67 set, 99 clear); every ending of 947 sets 99)
     {106, false, "Someone in Erromon may join you", {131}, {375}, 0, 6, 9, 7, 11.0f, 17.0f},   // O06 verified
     {108, false, "Something large blocks the bridge", {245}, {247}, 0, 0, 4, 14, 52.0f, 12.0f},   // O08 verified
     {109, false, "Someone at the inn may join you", {250}, {265}, 0, 2, 1, 7, 11.0f, 9.0f},   // O09 verified
@@ -280,7 +280,7 @@ Gfx* Port_GuideDraw(Gfx* g) {
             font_pointer->col.G = 200;
             font_pointer->col.B = 120;
             font_pointer->col.A = a;
-            // (U70, Jeremy's report 2026-11-28-111956: "center the quest lines in the black png box": 3 down, was 1)
+            // (U70, report 2026-11-28-111956: "center the quest lines in the black png box": 3 down, was 1)
             Font::PrintMain(font_pointer, &g, words[i], x, y + 3, 0, 320, 0, 0, 320, 240, scale, scale);
             x += Font::GetWidthScaled(font_pointer, words[i], scale) + gap;
         }
@@ -578,7 +578,7 @@ Gfx* Port_GuideCompassDraw(Gfx* g, vec2f* dir) {
         float sx = cx + (uz * ax - ux * az) * radius, sy = cy - (ux * ax + uz * az) * radius;
         int x = (int)sx, y = (int)sy;
         u8 a = (u8)(gGlobals.brightness * 255.0f);
-        // (2026-12-13, Jeremy: the main quest's crown in place of the gold square, about its size; loaded once, the
+        // (2026-12-13: the main quest's crown in place of the gold square, about its size; loaded once, the
         // picture kept for the run)
         static int crownState = -1;   // -1 not asked yet, 0 no mod has it, 1 loaded
         static Borg8Header* crown = nullptr;

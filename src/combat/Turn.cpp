@@ -38,8 +38,8 @@ static inline CombatEntity* CombatEnt(u32 i) {
 // after it on the N64 (PORT: not on PC: ClearShownDamage uses the field).
 #define ACTORS_AFTER_COMBATBYTES 0x34
 
-// PORT (U76e, Jeremy 2026-11-28: "Alaron went twice in a row and it didn't show that he was going to. That is really
-// the advantage of having this system"): with TURN ORDER on, the next round's order is drawn when a round's is (the
+// PORT (U76e, 2026-11-28):
+// with TURN ORDER on, the next round's order is drawn when a round's is (the
 // same rules and the same random picks as below, with the round's oddness flipped), shown after this round's turns,
 // and used when the next round starts if its fighters' turns are still the same (the fallen left out); otherwise that
 // round is drawn afresh as the game does. With it off nothing changes (the game's random draws as shipped).

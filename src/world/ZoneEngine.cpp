@@ -1279,7 +1279,7 @@ void RenderZones(Gfx **GG, vec3f *pos, s16 delta) {
     STACK_PAD(neighbours);
     Gfx *g = *GG;
     Scene::UnsetFlag40(vars->ZoneDatMtx[1][1].sceneDat0x4);
-    // PORT (U80, Jeremy's report 2026-11-30-171147: the land past the menu gone after a conversation gave him items):
+    // PORT (U80, report 2026-11-30-171147: the land past the menu gone after a conversation gave him items):
     // a conversation draws to 125, the walking view to 180 as shipped; DRAW DISTANCE's far cells reach 240 or 330, so
     // in a conversation (and in the menu's picture taken from it) everything past 125 vanished. Its far plane now
     // grows with the setting: 125 x far / 180 (125 at ORIGINAL)

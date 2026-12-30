@@ -5,7 +5,7 @@
 // the 3D: on the N64 the filter's blur was one pixel wide (a texel was a screen pixel); stretched to a window it is
 // a smear. One setting (CVar gAmann2DFilter, read by port/main.cpp):
 //   upscaled each picture enlarged 4 times by a filter when it is first drawn (port/upscale.h: bicubic, hard edges
-//            cleaned), then drawn smooth: THE DEFAULT since 2026-11-23 (Jeremy: "it will look the best"). What a mod's
+//            cleaned), then drawn smooth: THE DEFAULT since 2026-11-23 ("it will look the best"). What a mod's
 //            HD picture replaces one at a time (below);
 //   crisp    nearest-neighbour (G_TF_POINT for the image's rectangles): the default until then;
 //   smooth   the game's bilinear as Fast3D stretches it (three-point, or whatever the CVar gTextureFilter makes of it);

@@ -8,7 +8,7 @@
 // Apply the fixes. Returns how many values it changed.
 int Port_PatchData();
 
-// Fix armor or shield record `armor` (loaded by ArmorDB::Load) if it's one Jeremy changed. Takes an ArmorRam*.
+// Fix armor or shield record `armor` (loaded by ArmorDB::Load) if it's one the port changes. Takes an ArmorRam*.
 struct ArmorRam;
 void Port_PatchArmor(ArmorRam* armor);
 // The same for weapon record `weapon` (WeaponDB::Load, after the range is scaled).

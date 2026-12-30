@@ -27,7 +27,7 @@ are used by 75 lines in all: 45 Diplomat, 26 Loremaster, 4 Troubadour, nothing e
 | Hafted / Missile / Pole / Sword / Thrown | hit chances with that class | +6 to hit per level (melee, ranged and thrown alike); practice raises them (a chance per attack, more for beginners) | Yes |
 | Shield | defences with a shield | Block + the shield's DEF x shield skill | Yes |
 
-## Found on the way (not fixed; Jeremy's call)
+## Found on the way (not fixed)
 1. **Thief's hit bonus** (+10 percent per level on every melee attack) ignores the "from behind" the description
    promises; only the damage bonus (+2 x skill) is backstab-only. Possibly a bug (`TheifBackstabMod(chance, backstab, 1,
    20)` adds `skill * 10` outside the `backstab` factor), possibly design. A Thief 5 hits 50 points more often.
@@ -64,7 +64,7 @@ Stamina potion, healing once Endurance is full, and the Stamina spell; nothing r
 | Camp ambush | 5 - Ranger, at least 1, on success | the best Ranger who can pay | the worse outcome |
 | A tired fighter (0) | | | hits x0.8 (ranged x0.9), is hit x1.15 easier (+10 thrown), no spells, no song; enemies lose morale |
 
-Found on the way (not changed; Jeremy's call):
+Found on the way (not changed):
 1. **A trap goes off when the party is too tired to try** (`Party::DisarmSkill` gets no slot from `DisarmCheck` and
    returns false, `TrapMenu::AttemptDisarm` explodes it). U103 SHOWN at least says so on the menu's line.
 2. **Haggling costs 14 Stamina at Merchant 1** every time a shop opens, for 5 percent; a party with no Merchant pays
@@ -88,7 +88,7 @@ the list price: the best Merchant's skill always cuts the shop's markup by skill
 U104's descriptions: at ORIGINAL the seven skills that cost Stamina (Healer, Mechanic, Merchant, Ranger, Thief,
 Troubadour, Wizard) get one sentence after the game's text (`Port_SkillStaminaNote`); WITH NUMBERS gives each cost.
 
-Decided and fixed (U105, 2026-12-08, Jeremy): findings 3 (a song needs its 3 Stamina), 4 (Lay on Hands offered at 3
+Decided and fixed (U105, 2026-12-08): findings 3 (a song needs its 3 Stamina), 4 (Lay on Hands offered at 3
 in battle), 1 (a trap nobody can pay for is refused, "too tired to disarm", and stays) and 5 (the best Thief or
 Mechanic tries; when too tired, the player picks another who can from a box; haggling passes to the next best
 Merchant who can pay, automatically). Left as shipped: 2 (haggling's cost), 6 (gear Stamina pays only for spells),

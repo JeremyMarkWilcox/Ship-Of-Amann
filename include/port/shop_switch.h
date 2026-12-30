@@ -1,4 +1,4 @@
-// PORT (U114, tracker Q96; Jeremy's report 2026-12-03-201028: "when you exit out of the shop or the skill trainer section
+// PORT (U114, tracker Q96; report 2026-12-03-201028: "when you exit out of the shop or the skill trainer section
 // it would be nice if he asked if you wanted to do the other so you don't have to go through the boilerplate convo
 // again"). Opening a shop or a trainer ends the conversation in the game itself, so it can't be gone back to: instead,
 // leaving (B) the shop of someone whose conversation also trains asks "Train with <name>?" (Train / Leave; B stays), and

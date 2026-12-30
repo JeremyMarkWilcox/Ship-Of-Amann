@@ -1,5 +1,5 @@
 // PORT (stage V, Q34): the QUEST GUIDE setting. For players who get lost: what to do next, from the story's own event
-// flags. Neutral texts (no story of its own, Jeremy 2026-11-02), off by default (ORIGINAL); per game, like every
+// flags. Neutral texts (no story of its own, 2026-11-02), off by default (ORIGINAL); per game, like every
 // enhancement row. V1: NEXT STEP (a "Next:" line in the journal; a short line on the map when the step changes and
 // on D-pad Up). Later: + COMPASS (a mark on the compass ring), + MAPS (markers on the world map).
 // The steps: 68 from the new game to the end (48 main with M30a, M30b, M33a since 2026-11-24; 20 optional: M16 Pandara is optional). A step is

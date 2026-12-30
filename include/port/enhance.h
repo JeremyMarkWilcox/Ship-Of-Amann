@@ -1,4 +1,4 @@
-// PORT (stage L0): the enhancements, the tracker's `enhanced` rows as settings a player picks (Jeremy, 2026-10-27).
+// PORT (stage L0): the enhancements, the tracker's `enhanced` rows as settings a player picks (2026-10-27).
 // One table (src/port/enhance.cpp): each row the tracker's ID, its flag name, a script name, a CVar and its settings,
 // the first always ORIGINAL ("as the game shipped", the default). A row with two settings is a plain toggle; one with
 // more is a scale (E01's potion prices: ORIGINAL, GENEROUS, FAIR, STRICT). The game's code asks Port_EnhanceLevel(row)
@@ -55,7 +55,7 @@ struct PortEnhanceDef {
     const char* help[PORT_ENH_MAX_SETTINGS];           // the options page's help line for each setting
 };
 
-// N10 (Q20): EACH GAME KEEPS ITS OWN SETTINGS (Jeremy: two play styles must never overwrite each other). Two sets:
+// N10 (Q20): EACH GAME KEEPS ITS OWN SETTINGS (two play styles must never overwrite each other). Two sets:
 //  - THIS GAME (Port_EnhanceLevel: what the game's code asks): the running game's rows, written into every save
 //    (QuestData::Save, layout version 2: Port_EnhanceSaveBits) and read back when a save loads
 //    (Port_EnhanceLoadBits; a save from before N10 takes the new-game choices once: Port_EnhanceLoadDefaults).
@@ -96,9 +96,9 @@ int Port_EnhanceParseSetting(u8 row, const char* text);
 // setting shown (from the pause menu, a title-only row says so).
 const char* Port_EnhanceOptionText(u8 row, bool newGame);
 const char* Port_EnhanceOptionHelp(u8 row, bool fromPause);
-// Q65 (U52, Jeremy 2026-11-26): the enhancement pages' ALL switch (C-UP on BATTLE, RULES and HELPERS, or a click on its
+// Q65 (U52, 2026-11-26): the enhancement pages' ALL switch (C-UP on BATTLE, RULES and HELPERS, or a click on its
 // line): every game rule at once, round three ways: your own mix -> all ORIGINAL -> all ON (each row's last setting;
-// POTION PRICES at FAIR, Jeremy: "the new setting should be FAIR", STRICT is a hard mode to pick by hand) -> your mix
+// POTION PRICES at FAIR; STRICT is a hard mode to pick by hand) -> your mix
 // back (kept when the first press left it; none kept: ORIGINAL). The Graphics rows stay; from the pause menu a
 // title-only row stays. `newGame`: the new-game choices (saved, as a row's step is), else this game's. One log line.
 enum Port_EnhanceAll : u8 { PORT_ENH_ALL_MIX, PORT_ENH_ALL_ORIGINAL, PORT_ENH_ALL_ON };
@@ -120,7 +120,7 @@ u32 Port_EnhancePotionSellBase(u16 item, u32 price, u8 level);
 // the Stamina (15 - skill). " " at an even trade or with the row ORIGINAL. (The game's font has no % glyph, and the
 // value line's room ends at the panel's edge: hence words, on a line of their own, at most 20 characters.)
 const char* Port_PriceDetailsNote(bool selling);
-// (Jeremy, 2026-12-14) STAMINA COSTS SHOWN: what a shop's haggle cost, at the top of the screen for a few seconds as
+// (2026-12-14) STAMINA COSTS SHOWN: what a shop's haggle cost, at the top of the screen for a few seconds as
 // the shop opens ("Rheda haggled: -14 Stamina"), not in the value line. Set by Party::Barter; drawn once a frame by
 // the widget handler (port/mouse_menu.cpp), only while the shop is open.
 void Port_HaggleNoteSet(const char* who, int cost, bool tired);
@@ -130,7 +130,7 @@ u32 Port_EnhanceIngredientCost(u8 potion);   // its recipe's ingredients at list
 
 // Q22 (PORT_ENH_SAPPHIRE_GEM, LIFE CRYSTAL): at a fatal blow in a battle (Entity::DamageToLevel, after Cheat Death),
 // a party member not yet saved in this battle, with a Sapphire Gem in the pack: the gem is used up, the member stays
-// up with 1 HP and the combat box says so. Each member once per battle (Jeremy: one gem each, used up when it saves).
+// up with 1 HP and the combat box says so. Each member once per battle (one gem each, used up when it saves).
 // True if it saved them.
 struct CharSheet;
 bool Port_EnhanceLifeCrystal(CharSheet* chara);

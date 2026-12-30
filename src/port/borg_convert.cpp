@@ -84,7 +84,7 @@ static u8* Unpack(s32 index, const BorgListing* listing, u32 line, size_t* n64Si
     return n64;
 }
 
-// PORT (Jeremy's crash 2026-12-14-182047: a mod rebuilt while the game ran, the archive's index stale): a mod's
+// PORT (crash 2026-12-14-182047: a mod rebuilt while the game ran, the archive's index stale): a mod's
 // file the converter can't take is logged once and the game's own is used, rather than stopping the game. A
 // picture only a mod has (PORT_PICTURE_FIRST and up: no ROM file behind it) still stops it.
 static bool RomFallback(s32 index, bool fromMod, const char* why) {

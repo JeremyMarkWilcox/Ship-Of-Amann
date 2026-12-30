@@ -15,7 +15,7 @@ set "LIST=%~1"
 set "EXE=build\%BUILD%\ship-of-amann.exe"
 if not exist "%EXE%" (
   echo %EXE% is not built yet.
-  if /i "%BUILD%"=="release" echo README.md, "A build for testers", says how to build it.
+  if /i "%BUILD%"=="release" echo README.md, "Building", says how to build it.
   pause
   exit /b 2
 )

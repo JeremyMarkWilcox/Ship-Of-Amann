@@ -30,7 +30,7 @@
 #define BOX_RIGHT 240
 #define BOX_HEIGHT_AREA 240        // the box is centred in this height
 
-// PORT (U107, sweep 5 S5-B1; Jeremy 2026-12-09: "def a bug"): since K10a a used wand or scroll keeps its own slot, so
+// PORT (U107, sweep 5 S5-B1; 2026-12-09): since K10a a used wand or scroll keeps its own slot, so
 // two rows can show one item. The ROM looked the item up by its ID (GetItemIndex, TakeItem, SetHighlight: the first
 // stack), so selling or dropping either of two Wall of Bones wands took the first one. U14 (C4-03) fixed using and
 // equipping the same way: each row knows its slot (varU8, set when the list is built); used while it still holds the

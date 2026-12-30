@@ -421,7 +421,7 @@ void SelectNearMarker(CombatSubstructB *list){
 
 // State 18 (throwing, shooting): A confirms, C-left/C-right pick a target, the stick
 // moves the marker within the weapon's range.
-// PORT (S12, Jeremy 2026-11-02): the stick's and the D-pad's left / right step through the targets as the C
+// PORT (S12, 2026-11-02): the stick's and the D-pad's left / right step through the targets as the C
 // buttons do (the pad had no C-left / C-right), as in the attack and spell targeting (states 9, 10); the free-aim
 // marker (the stick moving it, the fighter within 1 unit of it chosen) is gone: it could only pick a fighter.
 void combat_control_case_0x12(controller_aidyn *cont,u8 firstInput){

@@ -25,7 +25,7 @@ if [ -z "$AIDYN_SYNCED" ]; then            # the top-level script: $R is the rea
     export AIDYN_WORK="${AIDYN_WORK:-$HOME/.cache/aidyn-build/$(basename "$R")}"
     mkdir -p "$AIDYN_WORK"
     ( flock 9
-      rsync -a --delete --exclude .git --exclude /.venv --exclude /build --exclude /.claude \
+      rsync -a --delete --exclude .git --exclude /.venv --exclude /build \
         --exclude '*.z64' --exclude '*.n64' --exclude '*.v64' --exclude /aidyn.local.sh "$R/" "$AIDYN_WORK/checkout/"
     ) 9> "$AIDYN_WORK/.checkout.lock"
     export AIDYN_MIRROR="$AIDYN_WORK/checkout"

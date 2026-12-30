@@ -281,8 +281,8 @@ Gfx* PauseWidget::Render(Gfx* g, s16 x0, s16 y0, s16 x1, s16 y1) {
                     Port_Log("button icons: the DETAILS key cap at (%d, %d), the page's picture %d", w->posX + 281,
                              w->posY + 210, w->borg8 ? (int)w->borg8->head.index : -2);
                 }
-                // (U98g, Jeremy's report 2026-12-03-195908: "add ()s around the K as well": 6 wider to the right for them)
-                // (Jeremy, 2026-12-14: with a mod's party page, its Details 6 right and 4 up, on the shop hint's line; the
+                // (U98g, report 2026-12-03-195908: "add ()s around the K as well": 6 wider to the right for them)
+                // (2026-12-14: with a mod's party page, its Details 6 right and 4 up, on the shop hint's line; the
                 // key cap with it: make_titles.py PARTY_WORDS)
                 int dx = Port_PartyPageModded() ? 6 : 0, dy = Port_PartyPageModded() ? -4 : 0;
                 g = Port_ButtonIconBadge(g, 0x84, w->posX + 281 + dx, w->posY + 210 + dy, w->posX + 298 + dx,

@@ -139,7 +139,7 @@ void Port_PadBindKeep(u16 bit) {
     if (!added) return;
     if (sConfig) sConfig->HoldSaves();
     // the press was another action's on this device: that action gets this action's old mapping (a swap), so no
-    // action is left without a button (Jeremy was stranded with A and B on one button; stealing alone left holes)
+    // action is left without a button (a playtest was stranded with A and B on one button; stealing alone left holes)
     std::string pressName = added->GetPhysicalInputName();
     std::vector<std::string> old;   // this button's other mappings on the device (the old binding)
     for (auto& [id, mapping] : button->GetAllButtonMappings())

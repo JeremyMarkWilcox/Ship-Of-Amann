@@ -45,9 +45,9 @@
 extern u32 gold_train_price;
 extern u32 exp_train_price;
 
-// PORT (U102, Q93; Jeremy's report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
+// PORT (U102, Q93; report 2026-12-03-200823: "With organizing skills maybe we could do a combat skill, verse
 // non combat skill sections?"): with INVENTORY SECTIONS the skill lists show ALL, COMBAT (the weapons, the shield and
-// Warrior) or OTHER (the rest: Wizard among them, Jeremy: it has its uses outside a battle). The member's list has
+// Warrior) or OTHER (the rest: Wizard among them: it has its uses outside a battle). The member's list has
 // the tabs (the party page, a trainer's, after a battle); the trainer's own list follows it. One section for both.
 static u8 sPortSkillSection = 0;
 static bool PortSkillShown(u8 kind, s32 index) {   // kind: 0 a skill, 1 a weapon, 2 the shield
@@ -376,7 +376,7 @@ u32 WidgetSkillTrain::GetNumber() {
     return WidgetN_Other;
 }
 
-// PORT (U113, Q95; Jeremy's report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment it
+// PORT (U113, Q95; report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment it
 // just zeros out the xp cost ... 'Cannot train you further' if their skill lvl training cap is below the character's
 // current level"): Confirm's refusals, in Confirm's order, for the trainer's cost lines (WidgetMenuSpells::GetPrices).
 const char* WidgetSkillTrain::PortWhyNot(u16 id, u16 teacherLV) {

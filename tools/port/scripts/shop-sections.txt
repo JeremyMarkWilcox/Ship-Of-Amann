@@ -1,4 +1,4 @@
-# U100 (tracker Q91; Jeremy's report 2026-12-03-200633: "the Buy having sub categories like the inventory would be
+# U100 (tracker Q91; report 2026-12-03-200633: "the Buy having sub categories like the inventory would be
 # shopping a million times easier"): with INVENTORY SECTIONS a shop's own list has tabs, ALL WEAPONS ARMOR ITEMS, at the
 # bottom of its panel; Y (C-up) on the shop's side goes to the next; Appraise (the game's C-up) is then Z on that side.
 # Becan's shop in Erromon (potions and weapons): each section in turn (the log's "inventory page" lines list the

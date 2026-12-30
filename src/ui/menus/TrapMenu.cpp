@@ -76,7 +76,7 @@ u8 TrapMenu::InitMenu(voxelObject* v) {
     return WHANDLE->AddWidget(menu);
 }
 
-// PORT (U105, Jeremy 2026-12-08): a member picked in the "who should try" box disarms the trap (they have the skill and
+// PORT (U105, 2026-12-08): a member picked in the "who should try" box disarms the trap (they have the skill and
 // the Stamina: the box lists only those): DisarmSkill's roll with that member.
 static BaseWidget* Port_DisarmWith(BaseWidget* a, BaseWidget* b) {
     if (gCurrentTrapVoxel == NULL) return NULL;

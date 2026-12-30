@@ -40,7 +40,7 @@
 #include "ui/widgets/WidgetClipText.h"
 
 // PORT (U98d-f): the inventory's section tabs (WidgetTrainShop::PortMakeTabs, TrainShop.cpp since U102)
-#define PORT_TABS_Y 79   // (Jeremy, 2026-12-12: a pixel lower, clear of the gold above it; was 78)
+#define PORT_TABS_Y 79   // (2026-12-12: a pixel lower, clear of the gold above it; was 78)
 #define PORT_TABS_SHOP_Y 190   // (U100) a shop's, under its value lines
 
 #define MEMBER_ITEMS 15            // other items a party member can carry
@@ -125,9 +125,9 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 sectio
         // PORT (U98d, Q89): INVENTORY SECTIONS: the party page's inventory (the equipment screen's list) gets a row of
         // tabs over its title, ALL WEAPONS ARMOR ITEMS KEY, the one shown lit; C-up (or a click on a tab) changes it
         if (this->dollMenu && Port_InvSectionsOn()) {
-            // (U98e, Jeremy's report 2026-12-03-193919: "a little overlap with the Inventory over it ... make the
+            // (U98e, report 2026-12-03-193919: "a little overlap with the Inventory over it ... make the
             // header ... a little smaller to fit inside the lines": the INVENTORY picture at 0.72, its letters
-            // between the title's two lines, about 88 to 97; "add a (Y) hint ... to the left of All": the C-up
+            // between the title's two lines, about 88 to 97; a (Y) hint to the left of All: the C-up
             // button's icon, the player's own with BUTTON ICONS: YOURS)
             Port_Log("inventory title: %d x %d", (int)this->TitleWidget->width, (int)this->TitleWidget->height);
             this->TitleWidget->width = (u16)(this->TitleWidget->width * 0.72f);
@@ -136,7 +136,7 @@ WidgetInvShop::WidgetInvShop(IInventory* inv, DollEquipmentMenu* doll, u8 sectio
             PortMakeTabs(PORT_INV_SECTIONS, 70, PORT_TABS_Y);
         }
     } else if (gGlobals.pause.Shopkeep != (ItemID)Item_NONE && Port_InvSectionsOn()) {
-        // PORT (U100, Q91; Jeremy's report 2026-12-03-200633: "the Buy having sub categories like the inventory would
+        // PORT (U100, Q91; report 2026-12-03-200633: "the Buy having sub categories like the inventory would
         // be shopping a million times easier"): a shop's own list (not a treasure's) gets the tabs too, ALL WEAPONS
         // ARMOR ITEMS (shops sell no key items), in the empty space at the bottom of its panel under the value lines
         // (the Buy title fills the panel's top); Y (C-up) on the shop's side or a click changes it (WidgetBarter)
@@ -168,7 +168,7 @@ void WidgetInvShop::PortSectionChanged() {
     PortRebuild();
 }
 
-// PORT (U101, Q92; Jeremy's report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
+// PORT (U101, Q92; report 2026-12-03-203338: "add it to the characters side as well. Maybe by Character, and
 // then a list at the end ... everything not worn by anyone and then you can toggle through the sections by (Y)"): a
 // shop's party list by who has it: a tab per member (their names), then PACK (what nobody wears: what can be sold);
 // it opens on the member shown at the top. The SELL picture smaller between its lines, as the inventory's.
@@ -192,7 +192,7 @@ void WidgetInvShop::PortOwnerTabs() {
         this->TitleWidget->height = (u16)(this->TitleWidget->height * 0.72f);
         this->TitleWidget->SetCoords(158, 85);
     }
-    // (U101b, Jeremy's report 2026-12-03-204759: "shift the (Y) to the right and give it a little space": the shop's
+    // (U101b, report 2026-12-03-204759: "shift the (Y) to the right and give it a little space": the shop's
     // panel and its shadow cover the list's first 8 or so; the row starts 12 in, at most 142 wide as the font measures
     // it (it draws about 0.88 of that: 122 for a measured 139 in his screenshot, so it ends by x 300), smaller if the
     // names need it: his party (Alaron, Abrecan, Rheda, Brenna) at 0.65, the longest (Abrecan, Donovan, Farris) 0.57)

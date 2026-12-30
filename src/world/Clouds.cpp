@@ -74,7 +74,7 @@ void Clouds::Free(void) {
 
 // Move the clouds with the wind and draw the ones in front of the camera.
 // (Matched with six register pins, a last resort: four from outside round 7, two more
-// later; 58 differing lines in plain C++. See STUCK.md.)
+// later; 58 differing lines in plain C++.)
 Gfx* Clouds::Render(Gfx* g) {
     Camera_struct* camera = &gGlobals.gameVars.camera;
     if (camera == NULL) return g;

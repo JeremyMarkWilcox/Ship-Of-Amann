@@ -2,7 +2,7 @@ Ship Of Amann v0.9.0
 ====================
 
 Aidyn Chronicles: The First Mage (N64) running natively on Windows, with
-95 of its bugs fixed and more than 20 optional improvements. This is an early playtest: the whole
+98 of its bugs fixed and more than 20 optional improvements. This is an early playtest: the whole
 story can be played, but expect rough edges, and please report them.
 
 The game itself isn't included. The download has redrawn and cleaned-up menu art, but you need your
@@ -69,6 +69,7 @@ ship-of-amann.exe        the game
 ship-of-amann.pdb        lets crash reports name the code that crashed (keep it next to the exe)
 f3d.o2r                  the renderer's shaders (the game won't start without it)
 gamecontrollerdb.txt     the community's list of game controllers
+cursor\                  the mouse pointer's two pictures
 mods\00_Ship_Of_Amann_Art.o2r
                          the redrawn menu art. Take it out of mods\ to see the N64's own pictures
 CHANGES.md               everything this version changes from the N64 game: bug fixes, settings, controls
@@ -76,7 +77,8 @@ LICENSE, THIRD_PARTY.md, THIRD_PARTY_LICENSES.txt
                          the licences
 
 Made by the game, next to the exe: baserom.us.z64 (its copy of your ROM), saves\ (your saves and
-autosaves), logs\, crashes\, reports\, screens\ and ship-of-amann.cfg.json (your settings).
+autosaves), logs\, crashes\, reports\, screens\, ship-of-amann.cfg.json (your settings) and
+ship-of-amann.cfg.json.bak (a copy of them, used if the settings file is ever damaged).
 
 Mods: put .o2r files in mods\. Yours load after the art above, so where both replace a picture,
 yours is the one you see.

@@ -1,5 +1,5 @@
 // PORT (U87, tracker Q84): OLD CONTROLLERS (Options, Controls; off by default). Off, SDL's DirectInput controller
-// system is not started (SDL_HINT_JOYSTICK_DIRECTINPUT "0"). Measured with a stack catcher (2026-12-01, Jeremy's Xbox
+// system is not started (SDL_HINT_JOYSTICK_DIRECTINPUT "0"). Measured with a stack catcher (2026-12-01, Xbox
 // Series X pad): each time a controller connects or goes, SDL scans every input device on the PC on the game's main
 // thread, DirectInput's scan (asking each device its product name) about 190 ms and again about 100 ms a moment after,
 // HIDAPI's about 105 ms: the game stood still for up to 290 ms. Xbox, PlayStation and Switch pads don't need

@@ -95,10 +95,10 @@ bool WidgetMenuWorldMap::Init() {
             int cx, cy;
             float px, pz;
             if (!Port_GuideMapPlace(cur[i], &cx, &cy, &px, &pz)) continue;
-            // (U74, Jeremy 2026-11-28: half the party's marker and a shape each, so the party's own reads first: a main
+            // (U74, 2026-11-28: half the party's marker and a shape each, so the party's own reads first: a main
             // step the marker's star at half size in gold, an optional one a small blue square; stand-ins until
             // Jeremy's two icons)
-            // (U76c, Jeremy's report 2026-11-28-134835: smaller, they need colours that show: a dark amber and a deep
+            // (U76c, report 2026-11-28-134835: smaller, they need colours that show: a dark amber and a deep
             // blue, each on a black outline a pixel wider all round, drawn first)
             WidgetBorg8* marks[2] = { WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel),
                                       WidgetB8(s->main ? BORG8_WorldMapMarker : BORG8_Pixel) };
@@ -109,13 +109,13 @@ bool WidgetMenuWorldMap::Init() {
             }
             s16 x = (s16)((cx - 1 + px / 100.0f) * 6.15f) + 35, y = (s16)((cy - 4 + pz / 100.0f) * 6.68f) + 29;
             // (2026-12-13) a mod's icon for it (Jeremy's crown or sealed scroll): drawn once, as drawn, 6 game px
-            // (9 at first: Jeremy, "maybe half the size?"; two thirds keeps the drawing readable at 1080p)
+            // (9 at first: "maybe half the size?"; two thirds keeps the drawing readable at 1080p)
             s32 icon = s->main ? PORT_PICTURE_QUEST_MAIN : PORT_PICTURE_QUEST_SIDE;
             if (Port_ModHasPicture(icon)) {
                 delete marks[0];
                 delete marks[1];
                 WidgetBorg8* mark = WidgetB8(icon);
-                // (the main quest's crown a little bigger, its own shape: Jeremy, 2026-12-13)
+                // (the main quest's crown a little bigger, its own shape: 2026-12-13)
                 const s16 w = s->main ? 8 : 6, h = 6;
                 mark->SetWidth(w);
                 mark->SetHeight(h);
@@ -133,7 +133,7 @@ bool WidgetMenuWorldMap::Init() {
                 mark->SetWidth(sz);
                 mark->SetHeight(sz);
                 if (layer == 0) mark->SetColor(0, 0, 0, 255);
-                else if (s->main) mark->SetColor(215, 150, 30, 255);   // (U76d: "a darker yellow ... a tad to the orange")
+                else if (s->main) mark->SetColor(215, 150, 30, 255);   // (U76d)
                 else mark->SetColor(30, 80, 230, 255);
                 Link(mark);
                 // (centred where the full-size mark was: its corner 3 up and left of the place)

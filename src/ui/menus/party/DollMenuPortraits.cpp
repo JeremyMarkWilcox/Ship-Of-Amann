@@ -189,7 +189,7 @@ void DollMenuPortraits::SchoolAspectIcons(u8 dir) {
     } else this->schoolIcon = NULL;
 }
 
-// PORT (Jeremy, 2026-12-14): straight to `member`: each portrait slides once to its new place (the big one's or a
+// PORT (2026-12-14): straight to `member`: each portrait slides once to its new place (the big one's or a
 // small one's, the constructor's layout), not a slide per member between; the name and icons fade as a step's do
 void DollMenuPortraits::PortJumpTo(u8 member) {
     if (AnimationCount() || this->partySize < 2 || member >= this->partySize || member == this->selectedMember) return;

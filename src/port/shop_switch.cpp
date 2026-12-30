@@ -59,7 +59,7 @@ bool Port_ShopSwitchAsk() {
     if (!sBoth || !sKeeper || gGlobals.playerCharStruct.current_shopkeep != sKeeper) return false;
     bool shop = gGlobals.pause.pauseMenuState == PauseMenuState_Barter;
     if (shop != (sOpen == 1)) return false;   // (a treasure, after a battle: not his)
-    // (Jeremy, 2026-12-12) some conversations' names are internal labels ("STAI01"): with a digit
+    // (2026-12-12) some conversations' names are internal labels ("STAI01"): with a digit
     // in it, no name (a table of the shopkeepers' real names is a task for later)
     const char* name = gEntityDB ? gEntityDB->GetEntityName(sKeeper) : NULL;
     bool real = name && *name;

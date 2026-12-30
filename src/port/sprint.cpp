@@ -92,7 +92,7 @@ Gfx* Port_SprintDraw(Gfx* g) {   // (U84) see port/sprint.h
     sShow--;
     if (gGlobals.playerCharStruct.gameStateB != GameStateB_3) return g;   // (as the autosave's note: only on the map)
     Port_PictureSideScope portSide(Port_PictureEdgeSide(1));
-    // (U85, Jeremy's report 2026-12-01-165135: "SprintON" / "SprintOff" should have a space): the font's space draws
+    // (U85, report 2026-12-01-165135: "SprintON" / "SprintOff" should have a space): the font's space draws
     // next to nothing at this scale, so the two words are drawn apart with the quest line's gap (guide.cpp)
     const char* word2 = sOn ? "ON" : "OFF";
     const float scale = 0.65f;

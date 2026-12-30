@@ -1,4 +1,4 @@
-// PORT (U58, Jeremy 2026-11-26): the save's picture, sharp. The game keeps a 64x32 picture of the middle of the screen
+// PORT (U58, 2026-11-26): the save's picture, sharp. The game keeps a 64x32 picture of the middle of the screen
 // in each save (QuestData::TakeSnapshot: 4,096 bytes, stretched over the Load page's 104x78 box: a blur). The save
 // keeps it, unchanged (old saves, other builds and Eternal Chaos read the same files); beside the saves the port also
 // writes the whole 4:3 screen at 416x312 (4x the box) as a PNG, named by a hash of the small picture's bytes
@@ -30,7 +30,7 @@ std::string Port_SavePicturePath(const void* thumb, u32 bytes);
 // The data check: a made-up capture in place of the frame's.
 void Port_SavePictureSetCaptureForCheck(const u16* rgba5551);
 
-// U107 (sweep 5 S5-E2; Jeremy 2026-12-09, option 2: "only the used save icons should remain"). Every save writes a
+// U107 (sweep 5 S5-E2; 2026-12-09, option 2). Every save writes a
 // picture (the autosave after each door and battle too), and none was ever removed: the folder grew by one per save.
 // Now a save's picture goes when the save is written over or deleted, unless another save on either pak still shows
 // the same small picture (two saves made at one spot share a file), or the save replacing it is that picture.

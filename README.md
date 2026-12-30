@@ -3,7 +3,7 @@
 **A native PC port of *Aidyn Chronicles: The First Mage*, the 2001 Nintendo 64 RPG.**
 
 Ship Of Amann runs at your screen's resolution and 60 frames a second, in widescreen, with
-mouse, keyboard and controller support. It fixes 95 of the original's bugs and adds more than
+mouse, keyboard and controller support. It fixes 98 of the original's bugs and adds more than
 20 optional improvements.
 
 **Status:** early playtest, Windows only.
@@ -53,7 +53,9 @@ The SHA-1 of a `.z64` dump should be `f80e135e7e962308f51bb9f7600b25213549c688`.
 ### Found a bug?
 
 Press **F11** where it happens. The game saves a report with a screenshot, and opens the reports
-folder when you quit. Zip the report and send it to me:
+folder when you quit. Zip the report and send it to me. [Known issues](docs/KNOWN_ISSUES.md) lists what is already known.
+
+Where to send it:
 
 - **Email:** jeremymarkwilcox@gmail.com
 - **Discord:** jerichoblack
@@ -62,10 +64,11 @@ folder when you quit. Zip the report and send it to me:
 
 An RPG this size is too big to replay by hand after every change, so the game tests itself:
 
-- **Nearly 500 data checks** cover saves, items, maps, dialogue, graphics and audio.
-- **More than 130 scripts** play the game with real button presses. Many reproduce a bug that was
+- **More than 500 data checks** cover saves, items, maps, dialogue, graphics and audio.
+- **More than 150 scripts** play the game with real button presses. Many reproduce a bug that was
   fixed, so it can't come back unnoticed.
-- **A story run** plays the main quest through to the ending and checks 66 steps on the way.
+- **A story run** plays the main quest up to the last chapter and checks 66 steps on the way. The last
+  battle, the ending and the credits have scripts of their own.
 - **Crash and bug reports** record where the player was and what the code was doing.
 
 [How the checks work](docs/CHECK_EVERYTHING.md) · [Bug tracker](docs/BUGS.md) · [File formats](docs/formats)

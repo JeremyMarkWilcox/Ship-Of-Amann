@@ -27,7 +27,7 @@ BaseWidget* Quit(BaseWidget*, BaseWidget*) {
     }
     return NULL;
 }
-// (S9b's darker fill, Jeremy 2026-11-02: "should be darker so it doesn't look like an overlap", is every question
+// (S9b's darker fill, 2026-11-02: "should be darker so it doesn't look like an overlap", is every question
 // box's since Q44: WidgetChoiceDia::Render.)
 
 // Q43: the question and the choices each centred in the box as a block (the widest line, then the widest choice), the

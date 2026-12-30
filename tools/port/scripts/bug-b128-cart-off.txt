@@ -1,4 +1,4 @@
-# B128 (sweep 5 S5-A2; Jeremy 2026-12-09: "we should hide the cart and carter"): CART TRAVEL switched to ORIGINAL in a
+# B128 (sweep 5 S5-A2; 2026-12-09): CART TRAVEL switched to ORIGINAL in a
 # town loaded with it on. Before U107 the cart stopped being drawn but its carter stayed and still sold trips (Erromon
 # for 100 gold) until the party left. U107: he is sent away at once (his wanderer and actor freed, his object made
 # inactive: `use` finds nothing to use); were he reached anyway, he would say nothing (Port_CartTalk).

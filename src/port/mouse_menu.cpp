@@ -250,7 +250,7 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
             if (!doll) return 0;
             if (e.index < 4) {   // a portrait: only a click, the member's own (the portraits slide round to it)
                 if (!click || !doll->portraits || sMemberSteps) return 0;
-                // (Jeremy, 2026-12-14: stepping C-left / C-right slid through the members between: straight there)
+                // (2026-12-14: stepping C-left / C-right slid through the members between: straight there)
                 if (e.index == gPartyPicker) return 0;
                 Port_Log("mouse: portrait of member %d: straight to it", e.index);
                 doll->PortSelectMember((u8)e.index);
@@ -288,7 +288,7 @@ u16 Apply(const Target& e, bool click, float px = 0.0f, float py = 0.0f) {
                 }
                 return 0;
             }
-            if (e.index == 200) return click ? kDRight : 0;   // the list's title: the next list (as Right: Jeremy, 2026-12-12)
+            if (e.index == 200) return click ? kDRight : 0;   // the list's title: the next list (as Right: 2026-12-12)
             if (e.index == 300) return click ? kL : 0;       // the page arrows: the pages left and right (L, R)
             if (e.index == 301) return click ? kR : 0;
             return 0;
@@ -433,7 +433,7 @@ static bool BackUseless() {
         int state = ((IntroMenuSub*)gGlobals.title.titleScreen->substruct)->menuState;
         if (state == IntroM_StartGameMenu || state == IntroM_processIntoMenu) return true;
     }
-    // (Jeremy's report 2026-12-14-181420: a shopkeeper's "buy or train?" answers showed BACK, which did nothing: a
+    // (report 2026-12-14-181420: a shopkeeper's "buy or train?" answers showed BACK, which did nothing: a
     // conversation on the map runs in game state 1, not GameStateA_Dialog; B never leaves one, in either)
     // (not a shop or trainer the talk opened: game state 7 and others keep BACK)
     if (BattleMenuOpen()) return true;   // (2026-12-22: a battle's held menu closes by letting its button go)
@@ -443,7 +443,7 @@ static bool BackUseless() {
 Gfx* Port_MouseBackDraw(Gfx* g) {
     if (sBackDrawn) return g;
     sBackDrawn = true;
-    g = Port_HaggleNoteDraw(g);   // (Jeremy, 2026-12-14: once a frame, over the shop)
+    g = Port_HaggleNoteDraw(g);   // (2026-12-14: once a frame, over the shop)
     bool show = sShown && !BackUseless() && font_pointer;
     if (show != sBackShown)
         Port_Log("mouse: BACK %s (pointer %d, game state %d, title %d)", show ? "shown" : "hidden", (int)sShown,
@@ -465,7 +465,7 @@ Gfx* Port_MouseBackDraw(Gfx* g) {
     font_pointer->col.G = sBackHover ? 220 : 240;
     font_pointer->col.B = sBackHover ? 60 : 240;
     font_pointer->col.A = 255;
-    // (U69b, Jeremy: "the BACK isn't centered": the capitals' middle on the box's, 4 down; was 2)
+    // (U69b: "the BACK isn't centered": the capitals' middle on the box's, 4 down; was 2)
     Font::PrintMain(font_pointer, &g, (char*)text, x0 + 5, y0 + 4, 0, 320, 0, 0, 320, 240, scale, scale);
     if (!sTargetsOff)
         sBuilding.push_back({PORT_MOUSE_BACK, nullptr, 1, x0 - 2 + Port_PictureSideShift(), (float)y0 - 2,
@@ -597,7 +597,7 @@ void Port_MouseFrameDone() {
         }
         float dx = x - sLastX, dy = y - sLastY;
         bool moved = dx >= 0.5f || dx <= -0.5f || dy >= 0.5f || dy <= -0.5f;
-        // (2026-12-22, Jeremy: letting the button go picks the spell highlighted "and we can leave that but I'd like the
+        // (2026-12-22: letting the button go picks the spell highlighted "and we can leave that but I'd like the
         // left click to select it immedately as well") In a battle's held menu a left click picks at once what letting
         // go would: the entry the pointer is on; or, when the keys or the wheel moved the highlight since the pointer
         // moved, the one they left it on, wherever the pointer rests.

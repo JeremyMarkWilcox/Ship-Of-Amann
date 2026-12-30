@@ -1,4 +1,4 @@
-// PORT (U99, tracker Q90; Jeremy 2026-12-02: "Can you equip the weapon when you buy it? I felt like there isn't an
+// PORT (U99, tracker Q90; 2026-12-02: "Can you equip the weapon when you buy it? I felt like there isn't an
 // option to ask 'Equip now'"; his choice: both ways). In a shop (the game had no way to equip there):
 //  - after buying gear the member shown at the top can wear (a weapon, armour, a shield, a ring or other gear; the
 //    game's own checks: Port_GearWhyNot), a question: "Equip the <item> on <member>?" EQUIP / KEEP IT. EQUIP puts it

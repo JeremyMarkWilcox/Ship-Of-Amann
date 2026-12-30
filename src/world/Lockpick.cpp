@@ -24,7 +24,7 @@
 #include "port/port_log.h"
 #include <cstdio>
 
-// PORT (U105, Jeremy 2026-12-08: the best Thief tries; when they're too tired, the player picks another who can): the
+// PORT (U105, 2026-12-08: the best Thief tries; when they're too tired, the player picks another who can): the
 // lock and the choice box's members.
 static voxelObject* sPortPickVox = NULL;
 

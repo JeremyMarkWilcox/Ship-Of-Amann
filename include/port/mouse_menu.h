@@ -4,8 +4,8 @@
 // a left click on empty space does nothing, the wheel steps the list (D-pad up / down). Walking, in conversations
 // (a click moves the talk on, as before) and in battle outside its menus the pointer hides and a left click is A as
 // before. A conversation's answers are a menu: the pointer shows for them, with a chirp. MOUSE IN MENUS (Options,
-// Controls; on by default): whether the pointer stays in menus while a pad is in use (U85, Jeremy: "simply a setting
-// to show the mouse WHEN the gamepad is on. It shouldn't do anything if there is no gamepad"); off, it hides while the
+// Controls; on by default): whether the pointer stays in menus while a pad is in use (U85);
+// off, it hides while the
 // pad is the device in use and comes back when the mouse moves. With the mouse and keyboard the menus always take it.
 // (2026-12-22) A battle's held menus (the right button or K, C-down: the spells and skills; C-up: the items) open while
 // the button is down and letting it go picks the entry highlighted, as shipped. A left click picks at once, the button
@@ -63,7 +63,7 @@ void Port_MouseTargetsOff(bool off);
 // (U63) A press of `button` (the N64's bits) at the next controller read, as a click's: the options pages' BACK row
 // presses B, so each page goes back the way its B does.
 void Port_MousePressButton(u16 button);
-// (U64, Jeremy 2026-11-27: "a physical button in the same location where it works everywhere") BACK, white on a
+// (U64, 2026-11-27) BACK, white on a
 // dark plate, yellow under the pointer, in the window's bottom-left corner (the left margin when wide) on every menu
 // the pointer is up for, but where B does nothing (the title's first menus, a conversation's answers): a click is B,
 // so each screen goes back as its B does. Drawn after the menus (WidgetHandler::Render, once a frame: U65, in the

@@ -44,7 +44,7 @@
 // PORT (stage I3): the groups and their lines. The texts are the game's strings where it has them (upper case, as
 // its font shows them); the port's lines carry their value in the text (ChangeWidgetText refreshes it).
 static const char* OptionsText_Audio() { return gGlobals.CommonStrings[0xA3]; }
-static const char* OptionsText_Sound() { return "SFX"; }   // (the game's text says SOUND for the effects; Jeremy: SFX)
+static const char* OptionsText_Sound() { return "SFX"; }   // (the game's text says SOUND for the effects)
 static const char* OptionsText_Master() { return "MASTER"; }       // (port/volume.h)
 static const char* OptionsText_Ambience() { return "AMBIENCE"; }
 static const char* OptionsText_Music() { return gGlobals.CommonStrings[0xA5]; }
@@ -69,7 +69,7 @@ static const OptionsLineDef kGraphicsLines[] = {
 static const char* OptionsText_Defaults() { return "DEFAULTS"; }
 static const char* OptionsText_Bind() { return ""; }   // (a bind line's text is made in ShowGroup: action and binding)
 static const OptionsLineDef kControlsLines[] = {
-    { OptionsLine_Toggle, Port_RunSpeedOptionText, Port_RunSpeedOptionFlip, NULL, 0, "FASTER THAN ORIGINAL" },   // (U96; U97, Jeremy's report 2026-12-02-172302)
+    { OptionsLine_Toggle, Port_RunSpeedOptionText, Port_RunSpeedOptionFlip, NULL, 0, "FASTER THAN ORIGINAL" },   // (U96; U97, report 2026-12-02-172302)
     { OptionsLine_Toggle, Port_SprintOptionText, Port_SprintOptionFlip, NULL, 0, "THE SPRINT BUTTON: FASTER STILL" },
     { OptionsLine_Toggle, Port_MouseMenuOptionText, Port_MouseMenuOptionFlip, NULL, 0, "SHOW THE MOUSE IN MENUS WITH A PAD ON" },   // (U45, Q48)
     { OptionsLine_Toggle, Port_ButtonIconsOptionText, Port_ButtonIconsOptionFlip, NULL, 0, "N64 ICONS, OR THE BUTTONS YOU PRESS" },   // (U50, Q61)
@@ -108,17 +108,17 @@ static const char* OptionsBindText(const OptionsLineDef* line, bool listening) {
     return sBindLineText;
 }
 // PORT (stage L0): the enhancements, a line for each row of port/enhance.h's table (its text and help come from the
-// table, by the row in `action`). Q46 (2026-11-16, Jeremy's pick): in three pages flipped with C-left / C-right, as
+// table, by the row in `action`). Q46 (2026-11-16, pick): in three pages flipped with C-left / C-right, as
 // the Options groups are, so each fits without scrolling: BATTLE, RULES, HELPERS, on the pause menu (this game's) and
 // on the new-game page (with BEGIN on each; Start begins from any line). A new row must be put on one of the pages:
 // the static_assert below counts them.
-// (U65, Q73, Jeremy: "Not sure why we need the 'This game' in the headers?": the left arrow went under the roll; each
+// (U65, Q73: "Not sure why we need the 'This game' in the headers?": the left arrow went under the roll; each
 // page is only ever the pause menu's (this game) or the new game's)
 static const char* OptionsText_PageBattle() { return "BATTLE"; }
 static const char* OptionsText_PageRules() { return "RULES"; }
 static const char* OptionsText_PageHelpers() { return "HELPERS"; }
 static const char* OptionsText_Begin() { return "< BEGIN <"; }   // (U65, Q72: a skull either side, the font's '<')
-// PORT (Jeremy, 2026-12-12): BEGIN and the ALL line in a soft purple (the titles' glow, lighter), at the lines' size,
+// PORT (2026-12-12): BEGIN and the ALL line in a soft purple (the titles' glow, lighter), at the lines' size,
 // so they stand out but fit (copper at first); the
 // skulls stay white (two white copies of the line over it, each clipped to its skull). The page's: InitMenu forgets
 // them, ShowGroup makes them again (they're linked to the page, which frees them with itself).
@@ -211,7 +211,7 @@ std::vector<std::string> Options_HelpLines() {
     return out;
 }
 #define OPTIONS_HELP_Y 222   // the help line's y: a gap under the last row (OPTIONS_ROWS)
-// The group arrows: in the page's line colour since U57 (Jeremy, 2026-11-26), white on the title's dark panel, brown
+// The group arrows: in the page's line colour since U57 (2026-11-26), white on the title's dark panel, brown
 // on the parchment; the rule and the help line too since U54 (they were the accent, OPTIONS_ACCENT in optionsMenu.h).
 // PORT (Q58): on the pause menu's parchment the group arrows are the darker purple (OPTIONS_ACCENT_DARK: the light one
 // measured 1.0:1 over the blotches), lit under the pointer in the title's gold (as the calendar's arrow); from the
@@ -370,7 +370,7 @@ void WidgetOptionsConfig::InitMenu(u8 page) {
         col.G = 42;
         sub->blue0 = 34;
         col.B = 34;
-        // PORT (U61, Jeremy 2026-11-27: "it should be the same color on the character menu screen"): back to the party
+        // PORT (U61, 2026-11-27): back to the party
         // page's list colour (COLOR_RED1, the game's own for these lines), over Q58's darker brown
         sub->red0 = 130;
         col.R = 130;
@@ -504,19 +504,19 @@ void WidgetOptionsConfig::ShowGroup(u8 group) {
     }
     LayoutRows();
     if (!sub->HelpText) {   // the help line, at the page's foot (made once)
-        // (stage I4: plain, not outlined: the outlined version was hard to read, Jeremy; the accent colour since K3)
+        // (stage I4: plain, not outlined: the outlined version was hard to read; the accent colour since K3)
         sub->HelpText = WClipTXTSafe((char*)"");
         sub->HelpText->SetCoords(OPTIONS_HELP_X, OPTIONS_HELP_Y);
-        // (U54, Jeremy 2026-11-26: "the purple kind of breaks the vibe and isn't as readable as white": the lines'
+        // (U54, 2026-11-26: "the purple kind of breaks the vibe and isn't as readable as white": the lines'
         // own colour, white on the title's dark panel, the scroll lists' brown on the parchment; was OPTIONS_ACCENT)
         sub->HelpText->SetColor(sub->red0, sub->green0, sub->blue0, sub->alpha0);
-        // (U61, Jeremy 2026-11-27: "the bottom should be white since it is mostly off of the page": in the pause menu the
+        // (U61, 2026-11-27: "the bottom should be white since it is mostly off of the page": in the pause menu the
         // line sits under the parchment's torn edge, so white there too)
         if (!sub->fromTitle) sub->HelpText->SetColor(225, 225, 225, sub->alpha0);
         sub->HelpText->boundX1 = OPTIONS_HELP_X1;   // (B92: every help line is measured against this: the data check)
         Link(sub->HelpText);
     }
-    // PORT (Q65, Jeremy 2026-11-26): on BATTLE, RULES and HELPERS, the ALL switch's line above the rule, at the right
+    // PORT (Q65, 2026-11-26): on BATTLE, RULES and HELPERS, the ALL switch's line above the rule, at the right
     // (what C-UP, or a click on it, does next: port/enhance.h Port_EnhanceAllNext); the pages' rows end well above it
     if (def->name == OptionsText_PageBattle || def->name == OptionsText_PageRules || def->name == OptionsText_PageHelpers) {
         sub->AllHint = WClipTXTSafe((char*)Port_EnhanceAllHint(sub->fromTitle));
@@ -591,7 +591,7 @@ void WidgetOptionsConfig::PortMouseSelect(u8 line) {
     LayoutRows();
     RefreshHelp();
 }
-// PORT (U45c, Jeremy: "make them highlight as well"): the page arrow under the pointer in the chosen line's highlight
+// PORT (U45c): the page arrow under the pointer in the chosen line's highlight
 // colour (the title's gold, the parchment's darker purple: Q47's), the other in the page's accent
 void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
@@ -600,7 +600,7 @@ void WidgetOptionsConfig::PortMouseArrowHover(s8 side) {
     OptionsArrowColor(sub, sub->arrowR, side > 0);
 }
 // PORT (Q65): the ALL line lit under the pointer (as the arrows: the chosen line's gold from the title, the light gold
-// on the parchment), else the accent (the dark one on the parchment, Jeremy 2026-11-26: easier to read)
+// on the parchment), else the accent (the dark one on the parchment, 2026-11-26: easier to read)
 void WidgetOptionsConfig::PortMouseAllHover(bool lit) {
     OptionsConfigSubstruct* sub = (OptionsConfigSubstruct*)substruct;
     portAllHover = lit;

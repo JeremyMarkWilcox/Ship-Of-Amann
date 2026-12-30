@@ -22,7 +22,7 @@
 #include "borg/borg13.h"
 #include "port/port_log.h"
 
-// PORT (Jeremy, 2026-12-14, report 2026-12-14-181420): a shopkeeper's or trainer's "buy or train?" answers had no
+// PORT (2026-12-14, report 2026-12-14-181420): a shopkeeper's or trainer's "buy or train?" answers had no
 // way out (B does nothing in a conversation; the BACK on screen did nothing): a last answer, PORT_ANSWER_LEAVE, ends
 // the conversation as the script's own "end" command does. Only where an answer leads to a shop or lessons.
 #define PORT_ANSWER_LEAVE 0xFFFE   // (an answer's line is a u8: never this)

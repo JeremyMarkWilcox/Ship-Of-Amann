@@ -1,4 +1,4 @@
-# U113 (tracker Q95; Jeremy's report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment
+# U113 (tracker Q95; report 2026-12-03-200823: "we should label if you can learn a skill or not. At the moment
 # it just zeros out the xp cost ... 'Cannot train you further' if their skill lvl training cap is below the character's
 # current level"): at a trainer a lesson the member can't buy says why on the cost lines, in the game's own terms ("Can't
 # learn this", "Can't train you further", "Already mastered"; spells: "Needs the Wizard skill", "Needs Wizard N", "Not

@@ -35,11 +35,11 @@ The biggest changes. Each is described in full further down.
 
 **The stone portals** tell you what they're doing. A portal only works once you've touched both it and its twin, and the game never said so: walking into a portal now shows "Portal found" (and whether its twin is found too), and standing in one that works asks "Travel through the portal?". Pressing A at it still travels at once, as before.
 
-**95 bug fixes**, most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script, and by a program that played it at random for over 1,200 hours: battles that froze (Escape, Wraith Touch, hold spells), getting stuck for good in the hills, the Chaos Isle tower's ladder, conversations that crashed or never ended, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
+**98 bug fixes**, most found by running every map cell, door, battle, spell, item, conversation, shop and save in the game by script, and by a program that played it at random for over 1,200 hours: battles that froze (Escape, Wraith Touch, hold spells), getting stuck for good in the hills, the Chaos Isle tower's ladder, conversations that crashed or never ended, saves that lost a potion or the weather, and wrong prices, ranges and descriptions. The table below lists them all.
 
 ## Bug fixes
 
-95 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
+98 of the N64 game's bugs are fixed outright, with no setting to turn them back on; the last three rows point to fixes you choose. The ID is the bug's row in the project's tracker; "port" marks bugs found while building the port.
 
 | ID | The bug | What happens now |
 | --- | --- | --- |
@@ -138,6 +138,9 @@ The biggest changes. Each is described in full further down.
 | port | An Endurance spell that ends on a wounded member leaves extra maximum hit points until the next load; Exhaustion on someone with little Stamina raises their maximum to 90 | Both end where they began |
 | port | Taking off one of two Rings of Healing stops the other one's healing too | The other goes on healing |
 | port | Camping where the desert begins, on the way to Ugarit, can crash the game | You meet the desert's monsters there |
+| port | The last flask of its kind does nothing when it hits: no flight, no burst, and the flask is gone | It bursts like any other |
+| port | The sound and music volumes sink a little with every save | They stay where you set them |
+| port | A new game begun after a Game Over shows the map rooms the last game had explored | A new game's maps start unexplored |
 | port | Thief's hit bonus applies from any side (its description says from behind) | A fix you can turn on (Enhancements below) |
 | port | The Ranger's harvest skill does nothing | A fix you can turn on (Enhancements below) |
 | port | No autosave: a crash loses everything since your last save | Autosaves (Saving below) |

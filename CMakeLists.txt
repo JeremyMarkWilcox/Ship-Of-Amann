@@ -143,7 +143,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE ${AMANN_STAMP_DIR})
 target_compile_definitions(${PROJECT_NAME} PRIVATE "AMANN_VERSION=\"${PROJECT_VERSION}\"")   # (0.9.0, before the commit)
 # PORT (U46f): libultraship's PNG reader (stb_image) for the pointer's pictures (port/main.cpp, port/cursor_art.h)
 target_link_libraries(${PROJECT_NAME} PRIVATE stb)
-# No console window (Jeremy, 2026-10-31: crashes close it, and the log, the reports and a script's result are in
+# No console window (2026-10-31: crashes close it, and the log, the reports and a script's result are in
 # files): a windowed program on Windows that still starts at main(). Started from a terminal it writes there
 # (port/main.cpp: AttachToTerminal).
 if(WIN32)
