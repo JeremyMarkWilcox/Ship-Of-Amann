@@ -8,7 +8,9 @@ mouse, keyboard and controller support. It fixes 98 of the original's bugs and a
 
 **Status:** early playtest, Windows only.
 
-![Ship of Amann Logo](docs/images/ship_of_aman.png)
+<p align="center">
+  <img src="docs/images/ship_of_aman.png" alt="Ship of Amann logo" width="240">
+</p>
 
 
 ![Gwernia Castle at sunset, in widescreen](docs/images/castle.jpg)
