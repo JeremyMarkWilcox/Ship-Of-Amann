@@ -8,12 +8,15 @@ mouse, keyboard and controller support. It fixes 98 of the original's bugs and a
 
 **Status:** early playtest, Windows only.
 
+![Gwernia Castle at sunset, in widescreen](docs/ship_of_aman.jpg)
+
 ![Gwernia Castle at sunset, in widescreen](docs/images/castle.jpg)
 
 | | |
 |---|---|
 | ![Aiming at a Giant Bat, with the turn order along the top](docs/images/battle-aim.jpg) | ![New battle HUD](docs/images/battle_system.jpg) | 
-| ![New Inventory system](docs/images/updated_inventory_system.jpg) | ![Comparing a ring with your gear before equipping it](docs/images/gear-compare.jpg) | |
+| ![New Inventory system](docs/images/updated_inventory_system.jpg) | ![Comparing a ring with your gear before equipping it](docs/images/gear-compare.jpg) |
+| ![New Hunt Option](docs/images/new_hunt_option.jpg) | ![New quest marker](docs/images/new_quest_marker.jpg) | |
 
 ## What's new
 
