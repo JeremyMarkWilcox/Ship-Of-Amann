@@ -12,8 +12,8 @@ mouse, keyboard and controller support. It fixes 98 of the original's bugs and a
 
 | | |
 |---|---|
-| ![Aiming at a Giant Bat, with the turn order along the top](docs/images/battle-aim.jpg) | | ![New battle HUD](docs/images/battle_system.jpg) | 
-| ![New Inventory system](docs/images/updated_inventory_system.jpg) | | ![Comparing a ring with your gear before equipping it](docs/images/gear-compare.jpg) | |
+| ![Aiming at a Giant Bat, with the turn order along the top](docs/images/battle-aim.jpg) | ![New battle HUD](docs/images/battle_system.jpg) | 
+| ![New Inventory system](docs/images/updated_inventory_system.jpg) | ![Comparing a ring with your gear before equipping it](docs/images/gear-compare.jpg) | |
 
 ## What's new
 
